@@ -36,6 +36,7 @@ pub(crate) fn paths_or_project_documents(paths: &[PathBuf]) -> Result<Vec<PathBu
     let project = project_here()?;
     let cwd = current_dir_canonical()?;
     let documents = project
+        .files()?
         .documents()
         .iter()
         .map(|document| relative_to(&cwd, document.path()))

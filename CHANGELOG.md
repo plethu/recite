@@ -178,6 +178,16 @@ versions before 1.0.
   The
   [source format reference](https://recite.plethu.co.uk/reference/source-format/#placeholders-and-plural-lines)
   now covers placeholders, plural lines and `[inputs]`.
+- When Recite can't read one of a project's files, such as a `.recite` file that isn't UTF-8,
+  commands that read the whole project now name the file and stop. Before, several skipped it and
+  could still succeed.
+- `recite coverage`, `run` and `trace` now name the missing asset when a project hasn't been
+  compiled, instead of saying it has no fixtures.
+- In `recite-config`, `ProjectDiscoveryReport::files`, `ProjectManifest::find_catalogs` and
+  `find_fixtures` return an `Incomplete` error when anything can't be read. They replace
+  `documents`, `catalogs`, `discover_catalogs` and `discover_fixtures`, which made it easy to miss
+  that files had been left out. The old methods are deprecated and will be removed in 0.4.0. To use
+  the readable files anyway, call `Incomplete::into_readable`.
 
 ## [0.3.1] - 2026-12-15
 

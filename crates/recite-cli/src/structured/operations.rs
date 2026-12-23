@@ -29,6 +29,7 @@ use crate::schema_inspection::machine_path;
 
 mod fmt;
 mod import;
+mod incomplete;
 mod prose;
 
 pub(super) struct CommandFailure {
@@ -48,6 +49,19 @@ impl CommandFailure {
 }
 
 pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFailure> {
+    dispatch(command).or_else(|failure| match *failure.error {
+        CliError::IncompleteProject(ref diagnostics) => {
+            match incomplete::content_diagnostics(failure.operation, diagnostics) {
+                Ok(Some(data)) => Ok(StructuredOutcome::content_diagnostics(data)),
+                Ok(None) => Err(failure),
+                Err(error) => Err(CommandFailure::new(error, failure.operation, failure.path)),
+            }
+        }
+        _ => Err(failure),
+    })
+}
+
+fn dispatch(command: Command) -> Result<StructuredOutcome, CommandFailure> {
     match command {
         Command::Prose(ProseCommand::Check(args)) => {
             let path = args.paths.first().cloned();
@@ -239,9 +253,7 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
 }
 
 fn block_rename(args: &RenameBlockArgs) -> Result<StructuredOutcome, CliError> {
-    // Structured mode writes only protocol records, so discovery diagnostics go nowhere.
-    let outcome = rename_block(args, &mut std::io::sink(), &crate::default_messages())?;
-    match outcome {
+    match rename_block(args)? {
         RenameOutcome::Renamed(renamed) => {
             Ok(StructuredOutcome::success(SuccessData::BlockRename {
                 from: renamed.from,

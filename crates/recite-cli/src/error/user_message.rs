@@ -105,7 +105,9 @@ impl CliError {
                 MsgId::CliErrorDecodeAsset,
                 [("path", display_path(path)), ("source", source.to_string())],
             ),
-            Self::Diagnostics => messages.text(MsgId::CliErrorDiagnostics),
+            Self::Diagnostics | Self::IncompleteProject(_) => {
+                messages.text(MsgId::CliErrorDiagnostics)
+            }
             Self::DiagnosticRendering { source } => messages.format(
                 MsgId::CliErrorDiagnosticRendering,
                 [("source", source.clone())],

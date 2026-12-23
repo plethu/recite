@@ -41,7 +41,6 @@ pub(super) fn prepare(files: usize) -> Input {
     }
     let discovery = recite_config::discover_project(directory.path())
         .unwrap_or_else(|error| panic!("project input: {error}"));
-    assert_eq!(discovery.documents().len(), files);
     Input {
         discovery: Some(discovery),
         files,

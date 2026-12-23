@@ -3,7 +3,7 @@ use recite_compiler::authoring::{
     BuildGeneration, BuildInput, BuildInputAuthority, BuildInputKind, BuildRequest,
     SnapshotGeneration,
 };
-use recite_config::ProjectDiscoveryReport;
+use recite_config::{DiscoveredDocument, ProjectDiscoveryReport};
 use recite_core::{DocumentKey, schema::ProjectSchema};
 
 use super::super::PROJECT_MANIFEST_FILE;
@@ -12,6 +12,7 @@ use crate::{ProjectBuildPreparationError, ProjectBuildRequest};
 pub(super) fn unchanged(
     previous: &ProjectBuildRequest,
     discovery: &ProjectDiscoveryReport,
+    documents: &[DiscoveredDocument],
     schema: Option<&ProjectSchema>,
     schema_key: Option<&DocumentKey>,
 ) -> bool {
@@ -35,14 +36,14 @@ pub(super) fn unchanged(
         .iter()
         .filter(|input| input.kind() == &BuildInputKind::Source)
         .map(|input| (input.key(), input.content()))
-        .eq(discovery
-            .documents()
+        .eq(documents
             .iter()
             .map(|document| (document.key(), Some(document.text()))))
 }
 
 pub(super) fn capture(
     discovery: &ProjectDiscoveryReport,
+    documents: &[DiscoveredDocument],
     schema: Option<&ProjectSchema>,
     schema_key: Option<DocumentKey>,
     generation: BuildGeneration,
@@ -54,14 +55,14 @@ pub(super) fn capture(
             reason: error.to_string(),
         }
     })?;
-    let mut inputs = Vec::with_capacity(discovery.documents().len() + 2);
+    let mut inputs = Vec::with_capacity(documents.len() + 2);
     inputs.push(BuildInput::new(
         manifest_key,
         BuildInputKind::Manifest,
         BuildInputAuthority::Saved,
         discovery.manifest().source().source_text(),
     ));
-    for document in discovery.documents() {
+    for document in documents {
         inputs.push(BuildInput::new(
             document.key().clone(),
             BuildInputKind::Source,

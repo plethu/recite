@@ -36,7 +36,7 @@ pub(super) fn run(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let project = EditProject::load(&args.paths, &args.catalogs, stderr, messages)?;
+    let project = EditProject::load(&args.paths, &args.catalogs)?;
     let mut kernel = AuthoringKernel::with_unavailable_schema();
     let generation = kernel.snapshot().generation();
     kernel
@@ -127,7 +127,7 @@ fn renamed_fixtures(
     from: &StableId,
     to: &StableId,
 ) -> Result<Vec<(PathBuf, String)>, CliError> {
-    let (fixtures, _) = manifest.discover_fixtures();
+    let fixtures = manifest.find_fixtures()?;
     let mut renamed = Vec::new();
     for fixture in fixtures {
         let path = fixture.path().to_owned();

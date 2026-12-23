@@ -47,6 +47,9 @@ pub(crate) enum CliError {
         source: CompiledAssetDecodeError,
     },
     Diagnostics,
+    /// The command needed every file of a project that has some it couldn't read. Both output
+    /// formats show the diagnostics.
+    IncompleteProject(Vec<recite_core::Diagnostic>),
     DiagnosticRendering {
         source: String,
     },

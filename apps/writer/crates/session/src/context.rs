@@ -38,6 +38,7 @@ pub fn load(report: &recite_config::ProjectDiscoveryReport) -> Result<ProjectCon
     }
     Ok(ProjectContext {
         documents: report
+            .files()?
             .documents()
             .iter()
             .map(|document| SavedDocument::new(document.key().clone(), document.text()))

@@ -99,14 +99,8 @@ impl ProjectFiles {
         control.checkpoint()?;
         let report = recite_config::discover_project(path)?;
         control.checkpoint()?;
-        if !report.is_complete() {
-            return Err(FileError::Incomplete);
-        }
-        let paths: Vec<_> = report
-            .documents()
-            .iter()
-            .map(|d| d.path().to_owned())
-            .collect();
+        let documents = report.files()?.documents();
+        let paths: Vec<_> = documents.iter().map(|d| d.path().to_owned()).collect();
         let requested = requested.map(|path| report.manifest().project_root().join(path));
         let current = match requested {
             Some(path) if paths.contains(&path) => path,
@@ -116,11 +110,7 @@ impl ProjectFiles {
         let saved: std::sync::Arc<str> = read_regular(&current)?.into();
         let recovery = RecoveryStore::open(&current)?;
         let mut context = crate::load_context(&report)?;
-        if let Some(document) = report
-            .documents()
-            .iter()
-            .find(|document| document.path() == current)
-        {
+        if let Some(document) = documents.iter().find(|document| document.path() == current) {
             crate::share_saved_source(&mut context, document.key(), &saved);
         }
         control.checkpoint()?;
@@ -129,8 +119,7 @@ impl ProjectFiles {
             control,
         )?);
         let root = report.manifest().project_root().to_owned();
-        let names = report
-            .documents()
+        let names = documents
             .iter()
             .map(|d| (d.path().to_owned(), d.key().as_str().to_owned()))
             .collect();

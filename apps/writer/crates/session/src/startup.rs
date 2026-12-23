@@ -63,6 +63,8 @@ impl LaunchOptions {
             let report = recite_config::discover_project(project).map_err(|e| e.to_string())?;
             let path = project.join(document);
             let entry = report
+                .files()
+                .map_err(|error| crate::FileError::from(error).to_string())?
                 .documents()
                 .iter()
                 .find(|entry| entry.path() == path)

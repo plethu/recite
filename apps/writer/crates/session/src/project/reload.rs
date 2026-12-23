@@ -138,25 +138,18 @@ impl ReloadRequest {
         control.checkpoint()?;
         let report = recite_config::discover_project(&self.origin.root)?;
         control.checkpoint()?;
-        if !report.is_complete() {
-            return Err(FileError::Incomplete);
-        }
+        let found = report.files()?.documents();
         if report.manifest().project_root() != self.origin.root {
             return Err(FileError::ProjectRootChanged);
         }
         for path in std::iter::once(&self.origin.path)
             .chain(self.origin.retained.iter().map(|origin| &origin.path))
         {
-            if !report
-                .documents()
-                .iter()
-                .any(|document| document.path() == path)
-            {
+            if !found.iter().any(|document| document.path() == path) {
                 return Err(FileError::SessionExcluded(path.clone()));
             }
         }
-        let key = report
-            .documents()
+        let key = found
             .iter()
             .find(|document| document.path() == self.origin.path)
             .ok_or(FileError::Selection)?
@@ -191,8 +184,7 @@ impl ReloadRequest {
         {
             model.select(View::Passage(id))?;
         }
-        let documents = report
-            .documents()
+        let documents = found
             .iter()
             .map(|document| ProjectDocument {
                 path: document.path().to_owned(),

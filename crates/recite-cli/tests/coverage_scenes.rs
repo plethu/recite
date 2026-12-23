@@ -153,3 +153,25 @@ fn a_scene_compiled_from_other_text_is_read_for_itself() {
     let north = here(temp.path(), &[]);
     north.assert_stdout_contains("line @cot at");
 }
+
+#[test]
+fn a_project_not_yet_compiled_is_told_its_asset_is_missing() {
+    let temp = TempDir::new().expect("tempdir");
+    write_project_manifest(
+        temp.path(),
+        concat!(
+            "[discovery]\nfixtures = [\"tests/*.toml\"]\n",
+            "[[scenes]]\nid = \"start\"\nasset = \"build/start.recitec\"\nblock = \"start\"\n",
+        ),
+    );
+    write_file(
+        temp.path(),
+        "tests/a.toml",
+        "[dialogue]\nscene = \"start\"\n",
+    );
+    for command in ["coverage", "run", "trace"] {
+        let output = run(recite().arg(command).current_dir(temp.path()));
+        output.assert_failure();
+        output.assert_stderr_contains("build/start.recitec");
+    }
+}

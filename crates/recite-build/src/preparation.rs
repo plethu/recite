@@ -75,14 +75,17 @@ pub(crate) fn prepare_discovered_with_previous(
         .map(recite_config::DiscoveryDiagnostic::as_core_diagnostic)
         .collect::<Vec<_>>();
 
-    if !discovery.is_complete() {
-        diagnostics.extend(
-            validate_sources(discovery.documents(), None, false)
-                .map_err(|message| ProjectBuildPreparationError::Authoring { message })?,
-        );
-        sort_diagnostics(&mut diagnostics);
-        return Ok(ProjectBuildPreparation::Rejected { diagnostics });
-    }
+    let documents = match discovery.files() {
+        Ok(files) => files.documents(),
+        Err(incomplete) => {
+            diagnostics.extend(
+                validate_sources(incomplete.into_readable().documents(), None, false)
+                    .map_err(|message| ProjectBuildPreparationError::Authoring { message })?,
+            );
+            sort_diagnostics(&mut diagnostics);
+            return Ok(ProjectBuildPreparation::Rejected { diagnostics });
+        }
+    };
 
     let (schema, schema_key) = match discovered.load_schema().map_err(schema_failure)? {
         Some(loaded) => {
@@ -107,12 +110,19 @@ pub(crate) fn prepare_discovered_with_previous(
         schema.as_ref(),
     ));
     let unchanged = previous.filter(|request| {
-        inputs::unchanged(request, discovery, schema.as_ref(), schema_key.as_ref())
+        inputs::unchanged(
+            request,
+            discovery,
+            documents,
+            schema.as_ref(),
+            schema_key.as_ref(),
+        )
     });
     let mut captured = unchanged.map(|previous| previous.build_request().clone());
-    if unchanged.is_none() && diagnostics.is_empty() && !discovery.documents().is_empty() {
+    if unchanged.is_none() && diagnostics.is_empty() && !documents.is_empty() {
         let build = inputs::capture(
             discovery,
+            documents,
             schema.as_ref(),
             schema_key.clone(),
             generation,
@@ -126,13 +136,13 @@ pub(crate) fn prepare_discovered_with_previous(
         if !validation.is_empty() {
             // Preserve the authoring diagnostic boundary for malformed sources.
             diagnostics.extend(
-                validate_sources(discovery.documents(), schema.as_ref(), true)
+                validate_sources(documents, schema.as_ref(), true)
                     .map_err(|message| ProjectBuildPreparationError::Authoring { message })?,
             );
         }
     } else if unchanged.is_none() {
         diagnostics.extend(
-            validate_sources(discovery.documents(), schema.as_ref(), true)
+            validate_sources(documents, schema.as_ref(), true)
                 .map_err(|message| ProjectBuildPreparationError::Authoring { message })?,
         );
     }
@@ -141,7 +151,7 @@ pub(crate) fn prepare_discovered_with_previous(
         return Ok(ProjectBuildPreparation::Rejected { diagnostics });
     }
 
-    if discovery.documents().is_empty() {
+    if documents.is_empty() {
         return Err(ProjectBuildPreparationError::NoInputs);
     }
 
@@ -150,6 +160,7 @@ pub(crate) fn prepare_discovered_with_previous(
     } else {
         inputs::capture(
             discovery,
+            documents,
             schema.as_ref(),
             schema_key,
             generation,

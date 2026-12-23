@@ -30,7 +30,7 @@ fn repair_exports_the_captured_field_with_backup_and_stays_out_of_source_discove
     assert_eq!(backup.draft.draft_snapshot().as_str(), draft);
     let report = recite_config::discover_project(directory.path())?;
     assert_eq!(
-        report.documents().len(),
+        report.files().expect("complete project").documents().len(),
         1,
         "repair text and JSON cannot enter compilation"
     );

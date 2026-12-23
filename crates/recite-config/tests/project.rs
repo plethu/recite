@@ -3,8 +3,8 @@ use std::fs;
 use std::os::unix::fs as unix_fs;
 
 use recite_config::{
-    Coverage, DiscoveryDiagnostic, DocumentKey, DocumentKeyError, ProjectDiscoveryError,
-    discover_project,
+    Coverage, DiscoveredDocument, DiscoveryDiagnostic, DocumentKey, DocumentKeyError,
+    ProjectDiscoveryError, ProjectDiscoveryReport, discover_project,
 };
 use tempfile::TempDir;
 
@@ -20,6 +20,15 @@ fn write(root: &std::path::Path, relative: &str, content: &str) {
     fs::write(path, content).expect("test file");
 }
 
+fn documents(report: &ProjectDiscoveryReport) -> &[DiscoveredDocument] {
+    report.files().expect("complete project").documents()
+}
+
+fn readable(report: &ProjectDiscoveryReport) -> &[DiscoveredDocument] {
+    let incomplete = report.files().expect_err("incomplete project");
+    incomplete.into_readable().documents()
+}
+
 #[test]
 fn version_and_default_discovery_are_explicit() {
     let temp = TempDir::new().expect("tempdir");
@@ -29,8 +38,8 @@ fn version_and_default_discovery_are_explicit() {
     let report = discover_project(temp.path()).expect("project discovery");
     assert_eq!(report.manifest().roots().len(), 1);
     assert_eq!(report.manifest().roots()[0].relative(), ".");
-    assert_eq!(report.documents().len(), 1);
-    assert_eq!(report.documents()[0].key().as_str(), "dialogue.recite");
+    assert_eq!(documents(&report).len(), 1);
+    assert_eq!(documents(&report)[0].key().as_str(), "dialogue.recite");
     assert_eq!(report.coverage(), Coverage::Complete);
 }
 
@@ -42,14 +51,14 @@ fn discovered_keys_use_core_validation_without_changing_values() {
 
     let report = discover_project(temp.path()).expect("project discovery");
     assert_eq!(
-        report.documents()[0].key().as_str(),
+        documents(&report)[0].key().as_str(),
         "nested/dialogue.recite"
     );
     assert_eq!(
         DocumentKey::new("nested/dialogue.recite")
             .expect("discovered key is valid")
             .as_str(),
-        report.documents()[0].key().as_str()
+        documents(&report)[0].key().as_str()
     );
     assert!(matches!(
         DocumentKey::new("nested/../dialogue.recite"),
@@ -123,8 +132,7 @@ fn roots_preserve_order_warn_on_overlap_and_reject_duplicates() {
     fs::create_dir_all(temp.path().join("other")).expect("unrelated root");
     let report = discover_project(temp.path()).expect("overlap is a warning");
     assert_eq!(
-        report
-            .documents()
+        documents(&report)
             .iter()
             .map(|doc| doc.key().as_str())
             .collect::<Vec<_>>(),
@@ -141,7 +149,7 @@ fn roots_preserve_order_warn_on_overlap_and_reject_duplicates() {
         DiscoveryDiagnostic::OverlappingRoot { owner, .. }
             if owner.ends_with("src")
     )));
-    assert_eq!(report.documents()[0].root_index(), 0);
+    assert_eq!(documents(&report)[0].root_index(), 0);
     assert_eq!(report.coverage(), Coverage::Complete);
 
     write(
@@ -177,8 +185,7 @@ fn builtins_custom_excludes_and_unicode_are_deterministic() {
     }
     let report = discover_project(temp.path()).expect("project discovery");
     assert_eq!(
-        report
-            .documents()
+        documents(&report)
             .iter()
             .map(|doc| doc.key().as_str())
             .collect::<Vec<_>>(),
@@ -197,7 +204,7 @@ fn a_bare_directory_exclude_covers_every_path_beneath_it() {
     write(temp.path(), "kept.recite", ":: kept\n");
     write(temp.path(), "drafts/deep/ignored.recite", ":: ignored\n");
     let report = discover_project(temp.path()).expect("project discovery");
-    assert_eq!(report.documents().len(), 1);
+    assert_eq!(documents(&report).len(), 1);
 
     // Per-path callers (CLI walks, watch events) agree with the directory walk.
     let manifest = report.manifest();
@@ -257,7 +264,7 @@ fn exclude_dot_segments_are_normalized_before_matching() {
             .collect::<Vec<_>>(),
         ["generated/**", "nested/ignored/**"]
     );
-    assert_eq!(report.documents().len(), 1);
+    assert_eq!(documents(&report).len(), 1);
 }
 
 #[test]
@@ -267,7 +274,7 @@ fn invalid_utf8_source_is_retained_as_partial_coverage() {
     fs::write(temp.path().join("broken.recite"), [0xff, 0xfe]).expect("invalid source");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert_eq!(report.documents(), []);
+    assert_eq!(readable(&report), []);
     assert!(
         report
             .diagnostics()
@@ -320,8 +327,7 @@ fn symlink_directories_are_not_recurred_and_outside_files_are_reported() {
     .expect("file link");
     let report = discover_project(temp.path()).expect("project discovery");
     assert_eq!(
-        report
-            .documents()
+        readable(&report)
             .iter()
             .map(|doc| doc.key().as_str())
             .collect::<Vec<_>>(),
@@ -356,7 +362,7 @@ fn symlink_files_must_remain_inside_their_configured_source_root() {
     .expect("source link");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert_eq!(report.documents(), []);
+    assert_eq!(readable(&report), []);
     assert!(report.diagnostics().iter().any(|diagnostic| matches!(
         diagnostic,
         DiscoveryDiagnostic::FileOutsideProject { path, target }
@@ -385,6 +391,58 @@ fn canonical_symlink_targets_cannot_bypass_excludes() {
     .expect("excluded target link");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert_eq!(report.documents(), []);
+    assert_eq!(documents(&report), []);
     assert_eq!(report.coverage(), Coverage::Complete);
+}
+
+#[test]
+#[expect(deprecated, reason = "0.3.1 accessors keep their results until 0.4.0")]
+fn deprecated_accessors_still_give_the_readable_files() {
+    let temp = TempDir::new().expect("tempdir");
+    write(
+        temp.path(),
+        "recite.project.toml",
+        "format_version = 1\n\n[discovery]\ncatalogs = [\"*.po\"]\nfixtures = [\"*.toml\"]\n",
+    );
+    write(temp.path(), "a.recite", ":: a\n");
+    write(temp.path(), "fr.po", "");
+    write(temp.path(), "run.toml", "");
+    fs::write(temp.path().join("broken.recite"), [0xff, 0xfe]).expect("invalid source");
+
+    let report = discover_project(temp.path()).expect("project discovery");
+    assert_eq!(report.documents(), readable(&report));
+    assert_eq!(report.documents().len(), 1);
+    assert_eq!(report.catalogs().len(), 1);
+    let manifest = report.manifest();
+    assert_eq!(manifest.discover_catalogs().0, report.catalogs());
+    assert_eq!(manifest.discover_fixtures().0.len(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn only_linked_sources_and_folders_from_outside_make_a_project_incomplete() {
+    use unix_fs::symlink;
+
+    let temp = TempDir::new().expect("tempdir");
+    let outside = TempDir::new().expect("outside tempdir");
+    write(temp.path(), "recite.project.toml", "format_version = 1\n");
+    write(temp.path(), "main.recite", ":: main\n");
+    write(outside.path(), "tavern.ogg", "");
+    write(outside.path(), "shared/extra.recite", ":: extra\n");
+
+    symlink(
+        outside.path().join("tavern.ogg"),
+        temp.path().join("tavern.ogg"),
+    )
+    .expect("asset link");
+    let report = discover_project(temp.path()).expect("project discovery");
+    assert_eq!(documents(&report).len(), 1);
+
+    symlink(outside.path().join("shared"), temp.path().join("shared")).expect("folder link");
+    let report = discover_project(temp.path()).expect("project discovery");
+    assert_eq!(readable(&report).len(), 1);
+    assert!(matches!(
+        report.diagnostics(),
+        [DiscoveryDiagnostic::FileOutsideProject { path, .. }] if path.ends_with("shared")
+    ));
 }

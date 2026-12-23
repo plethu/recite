@@ -8,7 +8,7 @@ use super::WorkspaceConfig;
 use super::config::{WorkspaceDiscovery, WorkspaceDiscoveryState};
 use crate::paths::{file_path_to_uri, uri_to_file_path};
 use crate::summary::SavedFileIdentity;
-use recite_config::DiscoveredDocument;
+use recite_config::{DiscoveredDocument, Incomplete};
 
 #[path = "project_diagnostics.rs"]
 pub(super) mod project_diagnostics;
@@ -62,7 +62,8 @@ impl SavedProjectIndex {
             match discovery.state {
                 WorkspaceDiscoveryState::Manifest(report) => {
                     index.add_manifest_diagnostics(&report);
-                    for document in report.documents() {
+                    let files = report.files().unwrap_or_else(Incomplete::into_readable);
+                    for document in files.documents() {
                         index.insert_discovered(document);
                     }
                     if report.manifest().project_root() != discovery.root {

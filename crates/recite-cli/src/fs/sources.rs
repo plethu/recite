@@ -11,7 +11,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::compile::CompileInput;
-use recite_config::{ProjectDiscoveryReport, discover_project};
+use recite_config::{DiscoveredDocument, Incomplete, ProjectDiscoveryReport, discover_project};
 use recite_core::Diagnostic;
 
 use super::inputs::{collect_input_files, common_path_prefix, compile_path_root};
@@ -32,8 +32,6 @@ pub(crate) enum LooseKeys<'a> {
 pub(crate) struct SourceSet {
     /// The sources the command acts on, in path order.
     pub(crate) named: Vec<KeyedSource>,
-    /// Other project sources, read only so references into them resolve.
-    pub(crate) context: Vec<KeyedSource>,
     project: Option<ProjectDiscoveryReport>,
     display: BTreeMap<String, String>,
     /// The canonical directory the source keys are relative to, when they share one.
@@ -47,6 +45,14 @@ pub(crate) struct KeyedSource {
 }
 
 impl KeyedSource {
+    fn discovered(document: &DiscoveredDocument) -> Self {
+        Self {
+            path: document.path().to_owned(),
+            key: document.key().as_str().to_owned(),
+            source: document.text().to_owned(),
+        }
+    }
+
     pub(crate) fn compile_input(&self) -> CompileInput {
         CompileInput::new(self.key.clone(), self.source.clone())
     }
@@ -70,25 +76,22 @@ impl SourceSet {
         let root = loose_root(&files, &canonical, loose);
         let keys = loose_keys(&files, &canonical, root.as_deref());
         let named = read_keyed(files.into_iter().zip(keys))?;
-        Ok(Self::new(named, Vec::new(), None, root))
+        Ok(Self::new(named, None, root))
     }
 
     fn project_sources() -> Result<Self, CliError> {
         let project = super::here::project_here()?;
         let named = project
+            .files()?
             .documents()
             .iter()
-            .map(|document| KeyedSource {
-                path: document.path().to_owned(),
-                key: document.key().as_str().to_owned(),
-                source: document.text().to_owned(),
-            })
+            .map(KeyedSource::discovered)
             .collect::<Vec<_>>();
         if named.is_empty() {
             return Err(CliError::NoInputs);
         }
         let root = fs::canonicalize(project.manifest().project_root()).ok();
-        Ok(Self::new(named, Vec::new(), Some(project), root))
+        Ok(Self::new(named, Some(project), root))
     }
 
     fn in_project(
@@ -102,42 +105,53 @@ impl SourceSet {
             .map(|path| project_key(root, path))
             .collect::<Vec<_>>();
         let named = read_keyed(files.into_iter().zip(keys))?;
-        let named_keys = named
+        Ok(Self::new(named, Some(project), Some(root.to_owned())))
+    }
+
+    /// The project's other sources, so references into them resolve.
+    ///
+    /// # Errors
+    /// When one can't be read, since a reference into it would look broken.
+    pub(crate) fn context(&self) -> Result<Vec<KeyedSource>, CliError> {
+        let Some(project) = &self.project else {
+            return Ok(Vec::new());
+        };
+        let named = self
+            .named
             .iter()
             .map(|source| source.key.as_str())
             .collect::<BTreeSet<_>>();
-        let context = project
+        Ok(project
+            .files()?
             .documents()
             .iter()
-            .filter(|document| !named_keys.contains(document.key().as_str()))
-            .map(|document| KeyedSource {
-                path: document.path().to_owned(),
-                key: document.key().as_str().to_owned(),
-                source: document.text().to_owned(),
-            })
-            .collect();
-        Ok(Self::new(
-            named,
-            context,
-            Some(project),
-            Some(root.to_owned()),
-        ))
+            .filter(|document| !named.contains(document.key().as_str()))
+            .map(KeyedSource::discovered)
+            .collect())
     }
 
     fn new(
         named: Vec<KeyedSource>,
-        context: Vec<KeyedSource>,
         project: Option<ProjectDiscoveryReport>,
         key_root: Option<PathBuf>,
     ) -> Self {
-        let display = named
-            .iter()
-            .chain(&context)
-            .map(|source| (source.key.clone(), shown_path(&source.path)))
+        let discovered = project.iter().flat_map(|project| {
+            project
+                .files()
+                .unwrap_or_else(Incomplete::into_readable)
+                .documents()
+        });
+        let display = discovered
+            .map(|document| (document.key().as_str().to_owned(), document.path()))
+            .chain(
+                named
+                    .iter()
+                    .map(|source| (source.key.clone(), source.path.as_path())),
+            )
+            .map(|(key, path)| (key, shown_path(path)))
             .collect();
         Self {
             named,
-            context,
             project,
             display,
             key_root,

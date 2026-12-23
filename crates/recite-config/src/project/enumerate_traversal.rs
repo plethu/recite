@@ -106,22 +106,17 @@ impl Enumeration<'_> {
                 return;
             }
         };
-        // Symlink directories are intentionally never traversed. Symlink files
-        // are accepted only when their canonical target remains in this source
-        // root and the project.
+        // Symlink directories are never traversed. One that leads out of this source root is
+        // reported, since the sources in it are missed.
         if file_type.is_symlink() {
-            match std::fs::canonicalize(&path) {
-                Ok(target)
-                    if !target.starts_with(self.project_root)
-                        || !target.starts_with(self.source_root) =>
-                {
+            if let Ok(target) = std::fs::canonicalize(&path)
+                && target.is_dir()
+            {
+                if !target.starts_with(self.project_root) || !target.starts_with(self.source_root) {
                     self.diagnostics
                         .push(DiscoveryDiagnostic::FileOutsideProject { path, target });
-                    return;
                 }
-                Ok(target) if target.is_dir() => return,
-                Ok(_) => {}
-                Err(_) => {}
+                return;
             }
         } else if file_type.is_dir() {
             self.collect_directory(&path);

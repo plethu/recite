@@ -36,7 +36,11 @@ fn prepared_sources_preserve_complete_authoring_diagnostics()
                 .manifest()
                 .load_schema()?
                 .and_then(|loaded| loaded.into_report().schema);
-            let mut expected = validate_sources(discovery.documents(), schema.as_ref(), true)?;
+            let mut expected = validate_sources(
+                discovery.files().expect("complete project").documents(),
+                schema.as_ref(),
+                true,
+            )?;
             sort_diagnostics(&mut expected);
             let actual = ProjectBuildRequest::prepare(directory.path())?;
             assert_eq!(

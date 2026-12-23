@@ -73,7 +73,14 @@ fn manifest_edits_preserve_open_documents_before_writing() -> Result<(), Box<dyn
     }
     let valid = original.replace("trial", "revised");
     let reviewed = settings.validate_preserving_documents(&valid, &documents)?;
-    assert_eq!(reviewed.documents().len(), 2);
+    assert_eq!(
+        reviewed
+            .files()
+            .expect("complete project")
+            .documents()
+            .len(),
+        2
+    );
     assert_eq!(std::fs::read_to_string(&path)?, original);
     let mut earlier_edit = settings.clone();
     settings.save_preserving_documents(&valid, &documents)?;

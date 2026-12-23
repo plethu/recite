@@ -209,20 +209,21 @@ fn coverage_run(
     request: &recite_writer_model::CoverageRequest,
     scene: Option<String>,
 ) -> Prepared {
-    let found = recite_config::discover_project(&root).map(|report| {
-        let manifest = report.manifest();
-        let scenes = manifest.source().manifest().scenes.clone();
-        let fixtures = manifest
-            .discover_fixtures()
-            .0
-            .into_iter()
-            .map(|fixture| recite_writer_model::ProjectFixture {
-                key: fixture.key().as_str().to_owned(),
-                path: fixture.path().to_owned(),
-            })
-            .collect::<Vec<_>>();
-        (scenes, fixtures)
-    });
+    let found = recite_config::discover_project(&root)
+        .map_err(recite_writer_session::FileError::from)
+        .and_then(|report| {
+            let manifest = report.manifest();
+            let scenes = manifest.source().manifest().scenes.clone();
+            let fixtures = manifest
+                .find_fixtures()?
+                .into_iter()
+                .map(|fixture| recite_writer_model::ProjectFixture {
+                    key: fixture.key().as_str().to_owned(),
+                    path: fixture.path().to_owned(),
+                })
+                .collect::<Vec<_>>();
+            Ok((scenes, fixtures))
+        });
     let (scenes, fixtures) = match found {
         Ok(found) => found,
         Err(error) => {

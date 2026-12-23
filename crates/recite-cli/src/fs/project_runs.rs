@@ -59,9 +59,11 @@ pub(crate) fn scenes_of(project: &ProjectDiscoveryReport) -> Vec<Scene> {
 /// The fixtures `[discovery].fixtures` selects in the project around `asset`, named relative to
 /// the working directory when they are under it. `FixturesRequired` when it selects none.
 pub(crate) fn project_fixtures(asset: &Path) -> Result<Vec<PathBuf>, CliError> {
+    // The asset's folder doesn't exist until the project is first compiled.
     let start = asset
-        .parent()
-        .filter(|parent| !parent.as_os_str().is_empty())
+        .ancestors()
+        .skip(1)
+        .find(|folder| folder.is_dir())
         .unwrap_or_else(|| Path::new("."));
     let project = match discover_project(start) {
         Ok(project) => project,
@@ -70,7 +72,7 @@ pub(crate) fn project_fixtures(asset: &Path) -> Result<Vec<PathBuf>, CliError> {
         }
         Err(source) => return Err(CliError::ProjectDiscovery { source }),
     };
-    let (fixtures, _) = project.manifest().discover_fixtures();
+    let fixtures = project.manifest().find_fixtures()?;
     if fixtures.is_empty() {
         return Err(ProjectDefaultError::FixturesRequired.into());
     }

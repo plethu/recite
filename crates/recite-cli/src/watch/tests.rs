@@ -301,24 +301,6 @@ fn fixing_invalid_source_allows_later_rebuild_to_recover() {
 }
 
 #[test]
-fn source_collection_skips_hidden_directories_and_target() {
-    let temp = TempDir::new().expect("tempdir");
-    write_project(temp.path());
-    let kept = write_file(temp.path(), "dialogue/main.recite", valid_source());
-    write_file(temp.path(), ".hidden/hidden.recite", valid_source());
-    write_file(temp.path(), "target/generated.recite", valid_source());
-
-    let sources = recite_config::discover_project(temp.path())
-        .expect("project discovery")
-        .documents()
-        .iter()
-        .map(|document| document.path().to_owned())
-        .collect::<Vec<_>>();
-
-    assert_eq!(sources, vec![kept]);
-}
-
-#[test]
 fn directory_delete_events_rebuild_configured_roots_but_not_excludes() {
     let temp = TempDir::new().expect("tempdir");
     write_file(

@@ -3,7 +3,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use recite_compiler::authoring::{TranslationCatalog, untranslated_blocks};
-use recite_config::{PROJECT_MANIFEST_FILE, ProjectManifest};
+use recite_config::{Incomplete, PROJECT_MANIFEST_FILE, ProjectManifest};
 use recite_core::Diagnostic;
 use recite_core::po::{PoDocument, PoStatusIndex};
 
@@ -40,7 +40,9 @@ impl TranslationService {
             return Some(Arc::clone(catalogs));
         }
         let manifest = manifest()?;
-        let (files, _) = manifest.discover_catalogs();
+        let files = manifest
+            .find_catalogs()
+            .unwrap_or_else(Incomplete::into_readable);
         let catalogs = Arc::new(
             files
                 .iter()

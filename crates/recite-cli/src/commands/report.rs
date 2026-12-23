@@ -118,7 +118,7 @@ fn compare(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<ChangeReport, CliError> {
-    let fixtures = ProjectFixtures::read(discovery);
+    let fixtures = ProjectFixtures::read(discovery)?;
     let changed = match (before, after) {
         (Some(before), Some(after)) => !same_build(before, after),
         (before, after) => before.is_some() || after.is_some(),
@@ -192,16 +192,16 @@ struct ProjectFixtures {
 }
 
 impl ProjectFixtures {
-    fn read(discovery: &ProjectDiscoveryReport) -> Self {
+    fn read(discovery: &ProjectDiscoveryReport) -> Result<Self, CliError> {
         let manifest = discovery.manifest();
-        let (fixtures, _) = manifest.discover_fixtures();
-        Self {
+        let fixtures = manifest.find_fixtures()?;
+        Ok(Self {
             scenes: manifest.source().manifest().scenes.clone(),
             paths: fixtures
                 .iter()
                 .map(|fixture| fixture.path().to_owned())
                 .collect(),
-        }
+        })
     }
 
     /// Every scene's start block, each once.
@@ -298,7 +298,7 @@ fn translations(
         .map(|id| id.as_str())
         .chain(changes.choices.added_or_revised().map(|id| id.as_str()))
         .collect::<BTreeSet<_>>();
-    if changed.is_empty() || discovery.catalogs().is_empty() {
+    if changed.is_empty() || discovery.files()?.catalogs().is_empty() {
         return Ok(Vec::new());
     }
     let lines = after

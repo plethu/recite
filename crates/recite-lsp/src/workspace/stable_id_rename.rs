@@ -145,10 +145,9 @@ impl LspWorkspace {
         let Some(manifest) = self.saved.manifest_for_partition(partition) else {
             return Ok(Vec::new());
         };
-        let (discovered, diagnostics) = manifest.discover_catalogs();
-        if !diagnostics.is_empty() {
-            return Err(self.refusal(MsgId::LspRenameIdIncomplete, []));
-        }
+        let discovered = manifest
+            .find_catalogs()
+            .map_err(|_| self.refusal(MsgId::LspRenameIdIncomplete, []))?;
         let mut catalogs = Vec::with_capacity(discovered.len());
         for catalog in discovered {
             let unreadable = || {

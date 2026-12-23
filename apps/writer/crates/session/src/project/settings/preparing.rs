@@ -123,6 +123,7 @@ impl SettingsWork {
             release,
             schema: report.manifest().source().manifest().project.schema.clone(),
             documents: report
+                .files()?
                 .documents()
                 .iter()
                 .map(|document| document.path().to_owned())

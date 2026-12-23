@@ -14,6 +14,12 @@ impl From<super::ImportInputError> for CliError {
     }
 }
 
+impl<T> From<recite_config::Incomplete<T>> for CliError {
+    fn from(incomplete: recite_config::Incomplete<T>) -> Self {
+        Self::IncompleteProject(incomplete.diagnostics())
+    }
+}
+
 impl From<recite_core::CoreValueError> for CliError {
     fn from(error: recite_core::CoreValueError) -> Self {
         Self::Core(error)

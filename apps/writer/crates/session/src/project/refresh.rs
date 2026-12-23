@@ -136,17 +136,11 @@ impl RefreshRequest {
         if report.manifest().project_root() != self.origin.root {
             return Err(FileError::ProjectRootChanged);
         }
-        if !report.is_complete() {
-            return Err(FileError::Incomplete);
-        }
+        let found = report.files()?.documents();
         for path in std::iter::once(&self.origin.current)
             .chain(self.origin.retained.iter().map(|(path, _)| path))
         {
-            if !report
-                .documents()
-                .iter()
-                .any(|document| document.path() == path)
-            {
+            if !found.iter().any(|document| document.path() == path) {
                 return Err(FileError::SessionExcluded(path.clone()));
             }
         }
@@ -168,8 +162,7 @@ impl RefreshRequest {
             }
         }
         let analysis = self.analysis.prepare(accepted, control)?;
-        let documents: Vec<_> = report
-            .documents()
+        let documents: Vec<_> = found
             .iter()
             .map(|document| ProjectDocument {
                 path: document.path().to_owned(),

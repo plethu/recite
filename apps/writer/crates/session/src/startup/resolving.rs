@@ -115,6 +115,8 @@ pub(crate) fn validate_document(
     let report = recite_config::discover_project(root).map_err(|e| e.to_string())?;
     let path = root.join(document);
     let selected = report
+        .files()
+        .map_err(|error| crate::FileError::from(error).to_string())?
         .documents()
         .iter()
         .find(|entry| entry.path() == path)
