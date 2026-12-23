@@ -196,6 +196,7 @@ struct RawProjectSaves {
 #[serde(deny_unknown_fields)]
 struct RawProjectBindings {
     unity: Option<RawUnityBindings>,
+    godot: Option<RawGodotBindings>,
 }
 
 #[derive(Deserialize)]
@@ -203,6 +204,12 @@ struct RawProjectBindings {
 struct RawUnityBindings {
     path: String,
     namespace: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawGodotBindings {
+    path: String,
 }
 
 #[derive(Default, Deserialize)]
@@ -279,6 +286,10 @@ impl RawProjectManifest {
                     path: unity.path,
                     namespace: unity.namespace,
                 }),
+                godot: self
+                    .bindings
+                    .godot
+                    .map(|godot| super::GodotBindings { path: godot.path }),
             },
             scenes: self
                 .scenes

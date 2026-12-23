@@ -1,23 +1,19 @@
-use std::collections::VecDeque;
-
 use godot::builtin::{Callable, GString, PackedByteArray, VarArray, VarDictionary, Variant};
 use godot::classes::{INode, Node, Timer};
 use godot::prelude::*;
 use recite_adapter::RestoreOutcome;
 use recite_core::LocaleId;
 
-use crate::adapter::{
-    AdapterError, AdapterErrorKind, AdapterResult, ReciteDialogueDriver,
-    ReciteOutput as AdapterOutput,
-};
+use crate::adapter::{AdapterError, AdapterErrorKind, AdapterResult, ReciteDialogueDriver};
 use crate::binding_types::{ReciteAdapterError, ReciteOperationResult, ReciteOutputObject};
 use crate::catalog_resource::ReciteDialogueCatalogResource;
 use crate::condition_callable::evaluate_callable_condition;
 use crate::convert::{
-    error_dictionary, fallback_dictionary, interpolation_values, output_dictionary,
-    resumed_dictionary,
+    error_dictionary, fallback_dictionary, interpolation_values, resumed_dictionary,
 };
+use crate::delivery::Outbox;
 use crate::dialogue_resource::ReciteDialogueResource;
+use crate::handlers::Handlers;
 use crate::live_reload::LiveReload;
 
 #[derive(GodotClass)]
@@ -25,8 +21,8 @@ use crate::live_reload::LiveReload;
 pub struct ReciteDialogueNode {
     base: Base<Node>,
     pub(crate) driver: ReciteDialogueDriver,
-    pending_outputs: VecDeque<VarDictionary>,
-    emitting_outputs: bool,
+    pub(crate) outbox: Outbox,
+    pub(crate) handlers: Handlers,
     pub(crate) live: Option<LiveReload>,
     pub(crate) live_timer: Option<Gd<Timer>>,
 }
@@ -46,6 +42,11 @@ impl ReciteDialogueNode {
 
     #[signal]
     fn adapter_error(error: Gd<ReciteAdapterError>);
+
+    /// When an effect had no handler, or its handler stopped before completing it. A blocking effect
+    /// has been failed, so the conversation continues.
+    #[signal]
+    fn effect_failed(effect: VarDictionary, reason: GString);
 
     #[func]
     fn start(
@@ -76,6 +77,7 @@ impl ReciteDialogueNode {
         };
         let block_id = optional_string(block_id);
         let variant = optional_string(variant);
+        self.report_unhandled_calls(&asset);
         let result = self.driver.start_with_variant(
             &asset,
             block_id.as_deref(),
@@ -203,6 +205,7 @@ impl ReciteDialogueNode {
         };
         let variant = optional_string(variant);
         let max_level = optional_string(max_level);
+        self.report_unhandled_calls(&asset);
         let result = self.driver.restore_with_level(
             &asset,
             snapshot_bytes.as_slice(),
@@ -229,7 +232,10 @@ impl ReciteDialogueNode {
     #[func]
     fn end_session(&mut self) -> Gd<ReciteOperationResult> {
         match self.driver.end_session() {
-            Ok(()) => ReciteOperationResult::success(VarArray::new()),
+            Ok(()) => {
+                self.outbox.forget_delivery();
+                ReciteOperationResult::success(VarArray::new())
+            }
             Err(error) => self.emit_error_result(error),
         }
     }
@@ -291,6 +297,7 @@ impl ReciteDialogueNode {
     #[func]
     fn register_condition(&mut self, name: GString, callable: Callable) {
         let name = name.to_string();
+        self.handlers.forget_condition(&name);
         self.driver.register_condition(name, move |call| {
             evaluate_callable_condition(&callable, call)
         });
@@ -298,7 +305,9 @@ impl ReciteDialogueNode {
 
     #[func]
     fn unregister_condition(&mut self, name: GString) {
-        self.driver.unregister_condition(&name.to_string());
+        let name = name.to_string();
+        self.handlers.forget_condition(&name);
+        self.driver.unregister_condition(&name);
     }
 
     #[func]
@@ -310,53 +319,6 @@ impl ReciteDialogueNode {
             }
             Err(error) => self.emit_error_result(error),
         }
-    }
-
-    fn apply_driver_result(
-        &mut self,
-        result: AdapterResult<Vec<AdapterOutput>>,
-    ) -> Gd<ReciteOperationResult> {
-        match result {
-            Ok(outputs) => ReciteOperationResult::success(self.emit_outputs(outputs)),
-            Err(error) => self.emit_error_result(error),
-        }
-    }
-
-    fn emit_outputs(&mut self, outputs: Vec<AdapterOutput>) -> VarArray {
-        if let Some(live) = &mut self.live {
-            live.follow(&outputs);
-        }
-        let mut result_outputs = VarArray::new();
-        for output in outputs {
-            let data = output_dictionary(&output);
-            // Signal handlers may mutate nested payloads; the returned batch stays separate.
-            self.pending_outputs.push_back(data.duplicate_deep());
-            result_outputs.push(&data.to_variant());
-        }
-        self.drain_outputs();
-        result_outputs
-    }
-
-    pub(crate) fn emit_reloaded(&mut self, outputs: &[AdapterOutput]) {
-        let mut reloaded = VarArray::new();
-        for output in outputs {
-            reloaded.push(&output_dictionary(output).to_variant());
-        }
-        self.base_mut()
-            .emit_signal("reloaded", &[reloaded.to_variant()]);
-    }
-
-    fn drain_outputs(&mut self) {
-        if self.emitting_outputs {
-            return;
-        }
-        self.emitting_outputs = true;
-        while let Some(output) = self.pending_outputs.pop_front() {
-            let output = ReciteOutputObject::new(output);
-            self.base_mut()
-                .emit_signal("output", &[output.to_variant()]);
-        }
-        self.emitting_outputs = false;
     }
 
     pub(crate) fn emit_error_result(&mut self, error: AdapterError) -> Gd<ReciteOperationResult> {

@@ -4,21 +4,27 @@
 //! translate to a host-independent adapter core that preserves Recite runtime
 //! semantics.
 
+mod acknowledge;
 mod adapter;
 mod adapter_error;
 mod adapter_model;
 mod adapter_surface;
 mod binding_types;
 mod bindings;
+mod calls;
 mod catalog;
 mod catalog_persistence;
 mod catalog_po_resource;
 mod catalog_resource;
 mod condition_callable;
 mod convert;
+mod delivery;
 mod dialogue_resource;
+mod generated_type;
+mod handlers;
 mod live_reload;
 
+pub use acknowledge::ReciteAck;
 pub use adapter::{ConditionHandlerResult, ReciteDialogueDriver};
 pub use adapter_error::{AdapterError, AdapterErrorKind, AdapterResult};
 pub use adapter_surface::{ConditionCall, ReciteDialogueAsset, ReciteOutput};

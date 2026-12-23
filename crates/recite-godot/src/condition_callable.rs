@@ -17,12 +17,7 @@ pub(crate) fn evaluate_callable_condition(
 
     let query = condition_query_dictionary(call);
     let result = callable.call(&[query.to_variant()]);
-    if let Ok(failure) = result.try_to::<Gd<ReciteConditionFailure>>() {
-        return Err(AdapterError::with_detail(
-            AdapterErrorKind::ConditionEvaluationFailed,
-            failure.bind().reason(),
-        ));
-    }
+    reported_failure(&result)?;
     match call.expected_type() {
         ConditionExpectedType::Bool => result.try_to::<bool>().map(ConditionValue::Bool),
         ConditionExpectedType::Enum => result
@@ -35,6 +30,17 @@ pub(crate) fn evaluate_callable_condition(
             format!("condition callable returned an incompatible value: {error}"),
         )
     })
+}
+
+/// An error when the callable returned a `ReciteConditionFailure`.
+pub(crate) fn reported_failure(answer: &Variant) -> AdapterResult<()> {
+    match answer.try_to::<Gd<ReciteConditionFailure>>() {
+        Ok(failure) => Err(AdapterError::with_detail(
+            AdapterErrorKind::ConditionEvaluationFailed,
+            failure.bind().reason(),
+        )),
+        Err(_) => Ok(()),
+    }
 }
 
 fn condition_query_dictionary(call: ConditionCall<'_>) -> VarDictionary {

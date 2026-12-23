@@ -42,6 +42,7 @@ pub struct ProjectFormat {
 #[non_exhaustive]
 pub struct ProjectBindings {
     pub unity: Option<UnityBindings>,
+    pub godot: Option<GodotBindings>,
 }
 
 /// `[bindings.unity]`: a C# file with a type for each effect and condition in the schema.
@@ -51,6 +52,14 @@ pub struct UnityBindings {
     /// Project-relative path of the file to write.
     pub path: String,
     pub namespace: Option<String>,
+}
+
+/// `[bindings.godot]`: a script with a type for each effect and condition in the schema.
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct GodotBindings {
+    /// Project-relative path of the file to write. Its name gives the script's class name.
+    pub path: String,
 }
 
 /// `[saves]`: the release players' saves were taken against.

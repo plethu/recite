@@ -66,3 +66,4 @@ func _process(_delta: float) -> void:
 		push_error("Recite schema export: %s" % result.error)
 	else:
 		print("Recite schema exported: %s" % _schema_output)
+		EditorInterface.get_resource_filesystem().scan()

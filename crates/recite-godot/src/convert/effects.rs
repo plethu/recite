@@ -17,7 +17,7 @@ pub(super) fn effects_array(effects: &[DialogueEffectRequest]) -> VarArray {
     array
 }
 
-pub(super) fn effect_dictionary(effect: &DialogueEffectRequest) -> VarDictionary {
+pub(crate) fn effect_dictionary(effect: &DialogueEffectRequest) -> VarDictionary {
     let mut dictionary = VarDictionary::new();
     dictionary.set("id", effect.id.as_str());
     dictionary.set("mode", effect.mode.as_str());
