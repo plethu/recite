@@ -38,6 +38,8 @@ clap_complete.workspace = true
 crossterm.workspace = true
 hex.workspace = true
 notify.workspace = true
+# Reads host Rust code for `project upgrade`.
+proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
 ratatui.workspace = true
 recite-adapter.workspace = true
 recite-benchmarks = { path = "../recite-benchmarks", version = "=0.3.1", optional = true }

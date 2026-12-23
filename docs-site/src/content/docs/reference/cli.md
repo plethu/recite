@@ -379,11 +379,12 @@ recite coverage build/scenes.recitec --block main --require tests/coverage.toml
 ### `recite project upgrade [--schema-source <TOML>] [--dry-run] [PROJECT_ROOT]`
 
 Rewrites a project's dialogue and fixtures for Recite's breaking changes, and updates the
-translation catalogue entries for the lines it rewrites. Each breaking change has a migration that
-finds the old syntax itself, so a project doesn't need to record which release it was written for,
-and running the command again changes nothing. Nothing is written until every migration has worked
-out its changes. `--dry-run` lists the lines that would change without writing them. A project with
-errors is refused, unless a migration removes them.
+translation catalogue entries for the lines it rewrites. It also updates your Rust code for Recite's
+API changes. Each breaking change has a migration that finds the old syntax itself, so a project
+doesn't need to record which release it was written for, and running the command again changes
+nothing. Nothing is written until every migration has worked out its changes. `--dry-run` lists the
+lines that would change without writing them. A project with errors is refused, unless a migration
+removes them.
 
 Some migrations need new schema declarations. Pass `--schema-source` with the standalone TOML file
 the project's schema is exported from, and the upgrade adds the declarations to that file and
@@ -392,11 +393,16 @@ syntax. A migration also leaves a line alone when it can't rewrite it without ch
 means. Either way the line is listed with the reason, and the command still exits 0. Recorded and
 approved voice lines stay current.
 
-| Migration         | Rewrites                                                                                                                                                                                                                                                       |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inputs`          | Lines and choices that use `bind=(name:type=$value)`: `{name}` becomes `{value}`, and a plural line's count becomes `plural=value`.                                                                                                                            |
-| `fixture scenes`  | Fixtures that name no scene get `[dialogue] scene`: the project's only scene, or the only scene where the fixture has a choice for every prompt it reaches. A fixture that could run in several scenes, or in none, is listed so you can add `scene` yourself. |
-| `fixture choices` | The `[choices]` table in a fixture becomes a list in play order, `choices` under `[dialogue]`. A fixture that doesn't play to the end is reported with the reason, so you can finish it with `recite play --record`.                                           |
+| Migration         | Rewrites                                                                                                                                                                                                                                                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `inputs`          | Lines and choices that use `bind=(name:type=$value)`: `{name}` becomes `{value}`, and a plural line's count becomes `plural=value`.                                                                                                                                                                                                                    |
+| `fixture scenes`  | Fixtures that name no scene get `[dialogue] scene`: the project's only scene, or the only scene where the fixture has a choice for every prompt it reaches. A fixture that could run in several scenes, or in none, is listed so you can add `scene` yourself.                                                                                         |
+| `fixture choices` | The `[choices]` table in a fixture becomes a list in play order, `choices` under `[dialogue]`. A fixture that doesn't play to the end is reported with the reason, so you can finish it with `recite play --record`.                                                                                                                                   |
+| `preview results` | In Rust, `ConditionAnswer` becomes `PreviewConditionResult`, `PreviewCommand::Answer { answer, .. }` becomes `PreviewCommand::Resolve { result, .. }`, `PreviewSession::answer` becomes `resolve`, and `PreviewConditionResult::from_answer(&x)` becomes `x.clone()`. `session.answer(…)` changes only in files that import `recite_runtime::preview`. |
+
+The Rust migration edits files in the project's Cargo workspace, or in the project folder if there
+isn't one. It matches names, not types, so check its changes with `--dry-run` first, and run `cargo
+fmt` and `cargo check` afterwards.
 
 ## Migration inspection
 
