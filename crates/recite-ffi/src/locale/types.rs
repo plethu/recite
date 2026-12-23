@@ -134,6 +134,7 @@ pub struct ReciteLocaleAttempt {
     pub locale: *const c_char,
     pub context: *const c_char,
     pub key: *const c_char,
+    // ast-grep-ignore: rust-numeric-identities — ffi: a C struct's field
     pub selected_arm: i32,
     pub outcome: u32,
 }
@@ -162,6 +163,7 @@ pub struct ReciteLocaleAttempt {
 pub struct ReciteLocaleResult {
     pub ok: u8,
     pub text: *const c_char,
+    // ast-grep-ignore: rust-numeric-identities — ffi: a C struct's field
     pub selected_arm: i32,
     pub matched_locale: *const c_char,
     pub matched_context: *const c_char,

@@ -5,12 +5,12 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use recite_adapter::{AdapterError, ReciteDialogueCatalog};
 use recite_core::LocaleId;
 
-use crate::asset::alloc_handle;
 use crate::buffer::checked_bytes;
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::{CatalogHandle, SessionHandle};
 use crate::session::{FfiLocaleSource, ensure_session_thread, lock_sessions};
 
-type CatalogMap = Mutex<BTreeMap<u64, Arc<ReciteDialogueCatalog>>>;
+type CatalogMap = Mutex<BTreeMap<CatalogHandle, Arc<ReciteDialogueCatalog>>>;
 
 fn catalogs() -> &'static CatalogMap {
     static CATALOGS: OnceLock<CatalogMap> = OnceLock::new();
@@ -22,11 +22,13 @@ fn catalogs() -> &'static CatalogMap {
 /// Holders only insert, remove or replace whole immutable catalogues, so a panic while the lock
 /// was held cannot leave the map or a catalogue half-updated.
 pub(crate) fn lock_catalogs()
--> std::sync::MutexGuard<'static, BTreeMap<u64, Arc<ReciteDialogueCatalog>>> {
+-> std::sync::MutexGuard<'static, BTreeMap<CatalogHandle, Arc<ReciteDialogueCatalog>>> {
     catalogs().lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-pub(crate) fn catalog_for_handle(handle: u64) -> Result<Arc<ReciteDialogueCatalog>, ReciteStatus> {
+pub(crate) fn catalog_for_handle(
+    handle: CatalogHandle,
+) -> Result<Arc<ReciteDialogueCatalog>, ReciteStatus> {
     lock_catalogs().get(&handle).cloned().ok_or_else(|| {
         set_last_error("unknown catalogue handle");
         ReciteStatus::InvalidHandle
@@ -44,9 +46,9 @@ pub unsafe extern "C" fn recite_catalog_create(catalog_handle_out: *mut u64) -> 
             set_last_error("null pointer argument");
             return ReciteStatus::Validation;
         }
-        let handle = alloc_handle();
+        let handle = CatalogHandle::allocate();
         lock_catalogs().insert(handle, Arc::new(ReciteDialogueCatalog::new()));
-        unsafe { *catalog_handle_out = handle };
+        unsafe { *catalog_handle_out = handle.to_abi() };
         ReciteStatus::Ok
     })
 }
@@ -65,6 +67,7 @@ pub unsafe extern "C" fn recite_catalog_add_po(
     po_len: usize,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let catalog_handle = CatalogHandle::from_abi(catalog_handle);
         if locale.is_null() || po_bytes.is_null() {
             set_last_error("null pointer argument");
             return ReciteStatus::Validation;
@@ -127,6 +130,7 @@ pub unsafe extern "C" fn recite_catalog_add_po(
 #[unsafe(no_mangle)]
 pub extern "C" fn recite_catalog_free(catalog_handle: u64) {
     crate::boundary::contain_panics(|| {
+        let catalog_handle = CatalogHandle::from_abi(catalog_handle);
         lock_catalogs().remove(&catalog_handle);
     })
 }
@@ -139,6 +143,8 @@ pub extern "C" fn recite_session_set_catalog(
     catalog_handle: u64,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let session_handle = SessionHandle::from_abi(session_handle);
+        let catalog_handle = CatalogHandle::from_abi(catalog_handle);
         let mut guard = match lock_sessions() {
             Ok(guard) => guard,
             Err(status) => return status,

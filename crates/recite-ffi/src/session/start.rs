@@ -1,5 +1,6 @@
 use crate::buffer::ReciteBuffer;
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::SessionHandle;
 
 /// Creates and begins a session that needs no host configuration before traversal.
 /// For conditions, interpolation values or locale providers, use create, the
@@ -31,6 +32,12 @@ pub unsafe extern "C" fn recite_session_start(
         if status != ReciteStatus::Ok {
             return status;
         }
-        unsafe { super::begin_and_publish(handle, session_handle_out, batch_out) }
+        unsafe {
+            super::begin_and_publish(
+                SessionHandle::from_abi(handle),
+                session_handle_out,
+                batch_out,
+            )
+        }
     })
 }

@@ -1,5 +1,6 @@
 use crate::buffer::ReciteBuffer;
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::SessionHandle;
 
 /// Encodes the current session state as an opaque msgpack snapshot.
 ///
@@ -14,6 +15,7 @@ pub unsafe extern "C" fn recite_session_snapshot(
     snapshot_out: *mut ReciteBuffer,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let session_handle = SessionHandle::from_abi(session_handle);
         if snapshot_out.is_null() {
             set_last_error("null pointer argument");
             return ReciteStatus::Validation;

@@ -12,6 +12,7 @@ use recite_runtime::{
 
 use crate::condition::ConditionEntry;
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::SessionHandle;
 use crate::locale::FfiLocaleProvider;
 use recite_adapter::{DriverError, ReciteDialogueCatalog, SessionDriver};
 
@@ -47,7 +48,7 @@ pub use snapshot::recite_session_snapshot;
 pub use start::recite_session_start;
 pub use values::{recite_session_free, recite_session_set_interpolation_values};
 
-type SessionMap = Mutex<BTreeMap<u64, FfiSession>>;
+type SessionMap = Mutex<BTreeMap<SessionHandle, FfiSession>>;
 
 fn sessions() -> &'static SessionMap {
     static SESSIONS: OnceLock<SessionMap> = OnceLock::new();
@@ -59,11 +60,11 @@ thread_local! {
 }
 
 pub(crate) struct SessionRegistryGuard {
-    guard: std::sync::MutexGuard<'static, BTreeMap<u64, FfiSession>>,
+    guard: std::sync::MutexGuard<'static, BTreeMap<SessionHandle, FfiSession>>,
 }
 
 impl Deref for SessionRegistryGuard {
-    type Target = BTreeMap<u64, FfiSession>;
+    type Target = BTreeMap<SessionHandle, FfiSession>;
 
     fn deref(&self) -> &Self::Target {
         &self.guard
@@ -124,13 +125,13 @@ impl FfiSession {
 // Convenience entrypoints validate outputs before allocating. Publish the
 // handle only after begin succeeds; failure frees the prepared session.
 unsafe fn begin_and_publish(
-    handle: u64,
+    handle: SessionHandle,
     session_handle_out: *mut u64,
     batch_out: *mut crate::buffer::ReciteBuffer,
 ) -> ReciteStatus {
-    let status = unsafe { recite_session_begin(handle, batch_out) };
+    let status = unsafe { recite_session_begin(handle.to_abi(), batch_out) };
     if status == ReciteStatus::Ok {
-        unsafe { *session_handle_out = handle };
+        unsafe { *session_handle_out = handle.to_abi() };
     } else {
         discard_prepared(handle);
     }
@@ -141,7 +142,7 @@ unsafe fn begin_and_publish(
 ///
 /// Inside a callback the registry is already held, and after a contained panic it may be
 /// poisoned; the session then stays until the registry's next fault recovery or process exit.
-fn discard_prepared(handle: u64) {
+fn discard_prepared(handle: SessionHandle) {
     if SESSION_REGISTRY_ACTIVE.get() {
         return;
     }

@@ -1,6 +1,7 @@
 use crate::buffer::ReciteBuffer;
 use crate::condition::FfiContext;
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::SessionHandle;
 use crate::output::{encode_batch, encode_batch_output};
 
 use recite_runtime::EffectAck;
@@ -25,6 +26,7 @@ pub unsafe extern "C" fn recite_session_acknowledge_effect(
     batch_out: *mut ReciteBuffer,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let session_handle = SessionHandle::from_abi(session_handle);
         if effect_request_id.is_null() || batch_out.is_null() {
             set_last_error("null pointer argument");
             return ReciteStatus::Validation;

@@ -1,6 +1,7 @@
 use crate::buffer::ReciteBuffer;
 use crate::condition::{ConditionEntry, FfiContext, SendPtr};
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::SessionHandle;
 use crate::output::{encode_batch, encode_batch_output};
 
 use super::{driver_failure, locale_resolution};
@@ -21,6 +22,7 @@ pub unsafe extern "C" fn recite_session_begin(
     batch_out: *mut ReciteBuffer,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let session_handle = SessionHandle::from_abi(session_handle);
         if batch_out.is_null() {
             set_last_error("null pointer argument");
             return ReciteStatus::Validation;
@@ -96,6 +98,7 @@ pub unsafe extern "C" fn recite_session_register_condition(
     userdata: *mut std::ffi::c_void,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let session_handle = SessionHandle::from_abi(session_handle);
         if name.is_null() {
             set_last_error("null name argument");
             return ReciteStatus::Validation;
