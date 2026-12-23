@@ -160,6 +160,8 @@ struct RawProjectManifest {
     #[serde(default)]
     saves: RawProjectSaves,
     #[serde(default)]
+    bindings: RawProjectBindings,
+    #[serde(default)]
     scenes: Vec<RawProjectScene>,
 }
 
@@ -181,6 +183,19 @@ struct RawProjectFormat {
 #[serde(deny_unknown_fields)]
 struct RawProjectSaves {
     baseline: Option<String>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawProjectBindings {
+    unity: Option<RawUnityBindings>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawUnityBindings {
+    path: String,
+    namespace: Option<String>,
 }
 
 #[derive(Default, Deserialize)]
@@ -251,6 +266,12 @@ impl RawProjectManifest {
             },
             saves: super::ProjectSaves {
                 baseline: self.saves.baseline,
+            },
+            bindings: super::ProjectBindings {
+                unity: self.bindings.unity.map(|unity| super::UnityBindings {
+                    path: unity.path,
+                    namespace: unity.namespace,
+                }),
             },
             scenes: self
                 .scenes

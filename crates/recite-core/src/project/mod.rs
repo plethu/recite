@@ -26,6 +26,7 @@ pub struct ProjectManifest {
     pub prose: ProjectProse,
     pub format: ProjectFormat,
     pub saves: ProjectSaves,
+    pub bindings: ProjectBindings,
     pub scenes: Vec<ProjectScene>,
 }
 
@@ -34,6 +35,22 @@ pub struct ProjectManifest {
 #[non_exhaustive]
 pub struct ProjectFormat {
     pub indent: crate::Indent,
+}
+
+/// `[bindings]`: the source files `recite schema bindings` writes for the game's engine.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct ProjectBindings {
+    pub unity: Option<UnityBindings>,
+}
+
+/// `[bindings.unity]`: a C# file with a type for each effect and condition in the schema.
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct UnityBindings {
+    /// Project-relative path of the file to write.
+    pub path: String,
+    pub namespace: Option<String>,
 }
 
 /// `[saves]`: the release players' saves were taken against.

@@ -32,6 +32,17 @@ namespace Recite.Unity
             left.Add(ReciteStringValidation.Validate(name, nameof(name)));
         }
 
+        /// <summary>The effects an output asks the game for.</summary>
+        internal static IReadOnlyList<ReciteEffect> Requested(ReciteOutput output)
+        {
+            switch (output)
+            {
+                case ReciteEffectOutput requested: return new[] { requested.Effect };
+                case ReciteEndOutput end: return end.DeferredEffects;
+                default: return Array.Empty<ReciteEffect>();
+            }
+        }
+
         /// <summary>
         /// Runs the effect's handler. When it can't, fails the effect so the conversation continues,
         /// and returns why.
