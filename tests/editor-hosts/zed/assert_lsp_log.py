@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -48,6 +49,33 @@ def has_canonical_missing_id_quick_fix(result: Any) -> bool:
         and bool(action.get("edit", {}).get("documentChanges"))
         for action in result
     )
+
+
+def offered_missing_id(action: dict[str, Any], uri: str) -> str:
+    """Return the text a missing-ID quick fix inserts, having checked the rest of its edit."""
+    assert action.get("kind") == "quickfix"
+    assert any(
+        diagnostic.get("code") == "RECITE_ID001"
+        for diagnostic in action.get("diagnostics", [])
+        if isinstance(diagnostic, dict)
+    ), "canonical Zed quick-fix omitted RECITE_ID001"
+    change = next(
+        (
+            change
+            for change in action.get("edit", {}).get("documentChanges", [])
+            if change.get("textDocument", {}).get("uri") == uri and change.get("edits")
+        ),
+        None,
+    )
+    assert change is not None, "canonical Zed quick-fix omitted its document edit"
+    assert change["textDocument"].get("version") == 0
+    (edit,) = change["edits"]
+    assert edit["range"] == {
+        "start": {"line": 1, "character": 1},
+        "end": {"line": 1, "character": 1},
+    }
+    assert re.fullmatch(r" @[a-z][0-9a-z]{6}", edit["newText"])
+    return edit["newText"]
 
 
 def main() -> int:
@@ -227,38 +255,12 @@ def main() -> int:
         if isinstance(action, dict) and action.get("title") == "Insert missing stable ID"
     ]
     assert actions, "Recite returned no canonical missing-ID quick-fix through Zed"
-    action = actions[0]
-    assert action.get("kind") == "quickfix"
-    assert any(
-        diagnostic.get("code") == "RECITE_ID001"
-        for diagnostic in action.get("diagnostics", [])
-        if isinstance(diagnostic, dict)
-    ), "canonical Zed quick-fix omitted RECITE_ID001"
-    changes = action.get("edit", {}).get("documentChanges", [])
-    action_change = next(
-        (
-            change
-            for change in changes
-            if change.get("textDocument", {}).get("uri") == f"{project}/code-action.recite"
-            and change.get("edits")
-        ),
-        None,
-    )
-    assert action_change is not None, "canonical Zed quick-fix omitted its document edit"
-    assert action_change["textDocument"].get("version") == 0
-    assert action_change["edits"] == [
-        {
-            "range": {
-                "start": {"line": 1, "character": 1},
-                "end": {"line": 1, "character": 1},
-            },
-            "newText": action_change["edits"][0]["newText"],
-        }
-    ]
-    new_text = action_change["edits"][0]["newText"]
-    assert new_text == " @ca4w7az"
+    offered_ids = [offered_missing_id(action, code_action_uri) for action in actions]
     applied_code_action = (project_path / "code-action.recite").read_text(encoding="utf-8")
-    assert applied_code_action.splitlines()[1] == f">{new_text}"
+    # Zed asks for the fix more than once, and each response carries a fresh ID.
+    assert applied_code_action.splitlines()[1] in [f">{new_id}" for new_id in offered_ids], (
+        "Zed saved a missing-ID edit that Recite never offered"
+    )
     rename_transactions = [
         (request, responses[request_id].get("result"))
         for request_id, request in requests.items()

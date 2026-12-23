@@ -32,6 +32,6 @@ reason = "#51/#202: pinned VS Code/VSCodium acquisition, VSIX setup, API/keyboar
 
 [[exceptions]]
 path = "scripts/editors/check-zed-host.sh"
-max_lines = 861
+max_lines = 779
 issue = "#192"
 reason = "#192: pinned Zed package setup, extension inspection, LSP/input probes, and process cleanup share one Linux host acceptance runner; split package setup from host phases before adding another capability/acquisition family"

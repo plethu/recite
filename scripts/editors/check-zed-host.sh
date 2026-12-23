@@ -52,7 +52,7 @@ fi
 extension_dir="$repo_root/editors/zed"
 fixture="$repo_root/fixtures/recite/invalid/parser_marker_leading_prose.recite"
 capability_fixture="$repo_root/fixtures/recite/valid/core_language_spike.recite"
-grammar_revision="2fa765b64a7c02532166b1472c21cd794c0886c1"
+grammar_revision="d1dd358502fefbb50a0b3f85aeddbcdd0d989a29"
 timeout_seconds="${RECITE_ZED_TIMEOUT:-90}"
 keep_probe="${RECITE_ZED_KEEP:-}"
 if ! [[ "$timeout_seconds" =~ ^[1-9][0-9]*$ ]]; then
@@ -127,6 +127,7 @@ chmod 700 "$runtime_dir"
 cleanup_status=0
 evidence_failure=0
 cage_pid=""
+keyboard_pid=""
 probe_processes() {
   local process_root="${cage_pid:-0}"
   # Match the unique probe path and every descendant of this run's private
@@ -200,8 +201,13 @@ terminate_probe_processes() {
   echo "ERROR: private probe process remained after bounded KILL: ${remaining[*]}" >&2
   return 1
 }
+release_keyboard() {
+  [[ -z "$keyboard_pid" ]] || kill "$keyboard_pid" 2>/dev/null || true
+  keyboard_pid=""
+}
 cleanup() {
   cleanup_status=$?
+  release_keyboard
   terminate_probe_processes || true
   if [[ -n "$cage_pid" ]]; then
     wait "$cage_pid" 2>/dev/null || true
@@ -379,70 +385,8 @@ host_env=(
   "RECITE_PROBE_LSP_LOG=$lsp_log"
 )
 
-press() {
-  "${host_env[@]}" wtype "$@"
-}
-type_text() {
-  "${host_env[@]}" wtype -d 4 -- "$1"
-}
-open_file() {
-  local path="$1"
-  # Zed's documented file picker action is Ctrl-P on Linux. Unlike a
-  # command-palette search, this leaves the selected path in the picker rather
-  # than accidentally inserting it into the current buffer.
-  press -M ctrl -k p -m ctrl
-  sleep 1
-  # A project-relative path keeps excluded host fixtures addressable without
-  # allowing the file finder to create a new root-level buffer when a nested
-  # basename is not indexed as a unique result.
-  type_text "${path#"$project_dir/"}"
-  press -k Return
-  sleep 5
-}
-place_cursor_in_divert() {
-  press -M ctrl -k f -m ctrl
-  type_text '-> work'
-  press -k Return
-  press -k Escape
-  press -k Left
-  for _ in {1..5}; do
-    press -k Right
-  done
-}
-place_cursor_in_definition() {
-  press -M ctrl -k f -m ctrl
-  type_text ':: work'
-  press -k Return
-  press -k Escape
-  press -k Left
-  for _ in {1..5}; do
-    press -k Right
-  done
-}
-place_cursor_in_missing_id() {
-  press -M ctrl -k f -m ctrl
-  type_text '>'
-  press -k Return
-  sleep 1
-  press -k Escape
-  sleep 1
-  press -k Left
-  press -M shift -k Right -m shift
-  sleep 1
-}
-place_cursor_after_non_bmp() {
-  # Start from the document beginning so the first `if` match is the one on
-  # the marker line, not the later malformed condition fixture.
-  press -M ctrl -k Home -m ctrl
-  press -M ctrl -k f -m ctrl
-  # The ASCII token starts immediately after the marker and separator at
-  # UTF-16 character 14; collapsing its search selection lands there without
-  # depending on editor-specific Unicode cursor movement.
-  type_text 'if you'
-  press -k Return
-  press -k Escape
-  press -k Left
-}
+# shellcheck source=scripts/editors/zed-window.sh
+source "$repo_root/scripts/editors/zed-window.sh"
 wait_for_file() {
   local path="$1"
   local waited=0
@@ -467,7 +411,11 @@ wait_for_log() {
   local waited=0
   while ! [[ -f "$zed_log" ]] || ! rg -q -- "$pattern" "$zed_log"; do
     ((waited += 1))
-    ((waited >= timeout_seconds)) && return 1
+    ((waited >= timeout_seconds)) && {
+      echo "Zed's log never matched: $pattern" >&2
+      rg -A 5 -- ' ERROR ' "$zed_log" >&2 || true
+      return 1
+    }
     sleep 1
   done
 }
@@ -479,16 +427,6 @@ wait_for_probe_process() {
     ((waited >= timeout_seconds)) && return 1
     sleep 1
   done
-}
-capture() {
-  local name="$1"
-  "${host_env[@]}" grim "$probe_dir/$name.png"
-  [[ -s "$probe_dir/$name.png" ]] || {
-    echo "grim produced an empty screenshot: $name" >&2
-    return 1
-  }
-  capture_hash="$(sha256sum "$probe_dir/$name.png" | awk '{print $1}')"
-  printf '%s_sha256=%s\n' "$name" "$capture_hash"
 }
 start_host() {
   local stage="$1"
@@ -504,6 +442,10 @@ start_host() {
     echo "private Cage Wayland socket did not appear" >&2
     return 1
   }
+  # Each wtype call attaches its own keyboard. Without one that stays attached, Zed can still be
+  # binding the first when its keys arrive, and loses them.
+  "${host_env[@]}" wtype -s 3600000 &
+  keyboard_pid=$!
   wait_for_log 'Rendered first frame' || {
     echo "Zed did not render a first frame; see $stage_log and $zed_log" >&2
     return 1
@@ -525,6 +467,7 @@ stop_host() {
   type_text 'zed: quit' || true
   press -k Return || true
   press -M alt -k F4 -m alt || true
+  release_keyboard
   local waited=0
   while [[ -n "$(probe_processes)" ]]; do
     ((waited += 1))
@@ -546,16 +489,14 @@ stop_host() {
 
 echo "== private compositor and checked-in extension install =="
 start_host install
-press -M ctrl -M shift -k p -m shift -m ctrl
-sleep 1
-type_text 'zed: install dev extension'
-press -k Return
-sleep 1
+open_from_palette 'zed: install dev extension'
 press -M ctrl -k a -m ctrl
 type_text "$extension_copy"
+wait_for_new_screen
 capture install-path
 press -k Return
-wait_for_log "finished compiling extension $extension_copy"
+# Some Zed versions quote the path.
+wait_for_log "finished compiling extension \"?$extension_copy"
 [[ -f "$extension_copy/extension.wasm" ]] || {
   echo "Zed reported extension compilation but did not write extension.wasm" >&2
   exit 1
@@ -615,10 +556,7 @@ echo "recite_lsp_process=observed"
 host_action() {
   local action="$1"
   local screenshot="$2"
-  press -M ctrl -M shift -k p -m shift -m ctrl
-  sleep 1
-  type_text "$action"
-  press -k Return
+  run_from_palette "$action"
   sleep 2
   capture "$screenshot"
   press -k Escape
@@ -651,11 +589,7 @@ place_cursor_in_definition
 host_action 'editor: find all references' lsp-references
 place_cursor_in_definition
 rename_action() {
-  press -M ctrl -M shift -k p -m shift -m ctrl
-  sleep 1
-  type_text 'editor: rename'
-  press -k Return
-  sleep 2
+  open_from_palette 'editor: rename'
   capture lsp-rename-before
   type_text 'work_renamed'
   press -k Return
@@ -668,11 +602,7 @@ rename_action
 open_file "$project_dir/code-action.recite"
 place_cursor_in_missing_id
 code_action_apply() {
-  press -M ctrl -M shift -k p -m shift -m ctrl
-  sleep 1
-  type_text 'editor: toggle code actions'
-  press -k Return
-  sleep 2
+  open_from_palette 'editor: toggle code actions'
   capture lsp-code-actions
   press -k Return
   sleep 3
@@ -708,7 +638,7 @@ assert ":: work\n" not in after
 assert "    -> work\n" not in after
 PY
 echo "lsp_rename_edit=non_empty_workspace_edit_applied_and_saved"
-wait_for_file_match "$project_dir/code-action.recite" '^> @ca4w7az([[:space:]]*)$' || {
+wait_for_file_match "$project_dir/code-action.recite" '^> @[a-z][0-9a-z]{6}([[:space:]]*)$' || {
   echo "Zed did not apply the canonical missing-ID workspace edit" >&2
   sed -n '1,12p' "$project_dir/code-action.recite" >&2
   exit 1
@@ -723,11 +653,7 @@ host_action 'diagnostics: deploy' diagnostics-panel
 spawn_task() {
   local label="$1"
   local screenshot="$2"
-  press -M ctrl -M shift -k p -m shift -m ctrl
-  sleep 1
-  type_text 'task: spawn'
-  press -k Return
-  sleep 1
+  open_from_palette 'task: spawn'
   type_text "$label"
   press -k Return
   sleep 6
@@ -811,11 +737,7 @@ echo "diagnostic_navigation=next_and_previous_keyboard_actions_observed"
 # Spawn the language-provided validation task through Zed's command palette.
 # Its PATH wrapper records the actual task argv and status while the child is
 # still the exact recite binary built above.
-press -M ctrl -M shift -k p -m shift -m ctrl
-sleep 1
-type_text 'task: spawn'
-press -k Return
-sleep 1
+open_from_palette 'task: spawn'
 type_text 'Recite: validate current file'
 press -k Return
 sleep 6
@@ -826,11 +748,7 @@ assert_task_record 1 validate --format structured "$fixture_dir/fixture.recite"
 # Spawn watch and stop it with Ctrl-C in the task terminal. Zed's documented
 # task surface has no machine-readable cancellation API, so process absence
 # after this genuine key event is the bounded lifecycle assertion.
-press -M ctrl -M shift -k p -m shift -m ctrl
-sleep 1
-type_text 'task: spawn'
-press -k Return
-sleep 1
+open_from_palette 'task: spawn'
 type_text 'Recite: watch worktree'
 press -k Return
 sleep 8
