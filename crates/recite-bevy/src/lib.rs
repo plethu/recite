@@ -7,10 +7,12 @@
 
 mod asset;
 mod context;
+mod handlers;
 mod output;
 mod plugin;
 mod schema;
 mod session;
+mod typed;
 
 pub use asset::{
     ReciteAssetFreshness, ReciteAssetImport, ReciteAssetStatus, ReciteDialogueAsset,
@@ -18,6 +20,10 @@ pub use asset::{
 };
 pub use context::{
     ReciteCatalog, ReciteConditions, ReciteInterpolation, ReciteSessionInterpolation,
+};
+pub use handlers::{
+    ReciteAck, ReciteAppExt, ReciteConditionCall, ReciteEffectCall, ReciteEffectFailed,
+    ReciteEffectProblem, ReciteUnhandledCall, unhandled_calls,
 };
 pub use output::{
     OutputSequence, ReciteOutput, ReciteOutputValue, ReciteSessionMissing, ReciteSessionOutput,
@@ -29,5 +35,15 @@ pub use schema::{
 pub use session::{
     ReciteOwner, ReciteRequest, ReciteRestore, ReciteSession, ReciteSessionRequest, ReciteStart,
 };
+
+pub use typed::{
+    ReciteAnswer, ReciteArgument, ReciteArgumentError, ReciteCall, ReciteCondition, ReciteEffect,
+    ReciteEnumValues, ReciteParameter, ReciteSymbols,
+};
+
+// The derives name these through this crate, so a game needs no other Recite dependency for them.
+pub use recite_bevy_macros::{ReciteCondition, ReciteEffect, ReciteId, ReciteSymbols};
+pub use recite_core::{ast::EffectMode, schema::SchemaTypeRef};
+pub use recite_runtime::{ConditionValue, DialogueArgument};
 
 pub use recite_adapter::{AdapterError, AdapterErrorKind, ReciteDialogueCatalog, ReloadFallback};

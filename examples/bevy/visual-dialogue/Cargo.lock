@@ -3814,10 +3814,21 @@ dependencies = [
  "bevy_asset",
  "bevy_ecs",
  "bevy_reflect",
+ "log",
  "recite-adapter",
+ "recite-bevy-macros",
  "recite-core",
  "recite-runtime",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "recite-bevy-macros"
+version = "0.3.1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

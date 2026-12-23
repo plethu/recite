@@ -3,10 +3,12 @@ use std::collections::{BTreeSet, btree_map::Entry};
 use recite_core::Diagnostic;
 use recite_core::ast::EffectMode;
 use recite_core::schema::{
-    ConditionDefinition, ConditionReturnType, EffectDefinition, ParameterDefinition,
-    ProducerIdentity, ProjectSchema, SchemaTypeRef, SpeakerDefinition, export_schema_manifest_json,
-    export_schema_manifest_json_with_producer,
+    ConditionDefinition, ConditionReturnType, EffectDefinition, EnumTypeDefinition,
+    ParameterDefinition, ProducerIdentity, ProjectSchema, SchemaTypeDefinition, SchemaTypeRef,
+    SpeakerDefinition, export_schema_manifest_json, export_schema_manifest_json_with_producer,
 };
+
+use crate::typed::{ReciteAnswer, ReciteCall, ReciteCondition, ReciteEffect, ReciteEnumValues};
 
 /// Maps Rust declarations to canonical Recite parameter types. Host newtypes
 /// can implement this with a registered enum or registry name.
@@ -109,6 +111,64 @@ impl ReciteSchema {
             }
         };
         Ok(EffectBuilder { definition })
+    }
+
+    /// Declares an effect, and any enums its arguments use.
+    pub fn declare_effect<T: ReciteEffect>(&mut self) -> Result<(), SchemaRegistrationError> {
+        let params = self.parameters::<T>()?;
+        let effect = self.effect(T::NAME)?;
+        effect.definition.modes.extend(T::MODES);
+        effect.definition.params = params;
+        Ok(())
+    }
+
+    /// Declares a condition, and any enums its arguments or answer use.
+    pub fn declare_condition<T: ReciteCondition>(&mut self) -> Result<(), SchemaRegistrationError> {
+        let params = self.parameters::<T>()?;
+        let returns = match T::Answer::ENUM {
+            Some(answer) => {
+                self.declare_enum(answer)?;
+                ConditionReturnType::Enum(answer.name.to_owned())
+            }
+            None => ConditionReturnType::Bool,
+        };
+        let condition = self.condition(T::NAME)?;
+        condition.definition.params = params;
+        condition.definition.returns = returns;
+        Ok(())
+    }
+
+    fn parameters<T: ReciteCall>(
+        &mut self,
+    ) -> Result<Vec<ParameterDefinition>, SchemaRegistrationError> {
+        T::parameters()
+            .into_iter()
+            .map(|parameter| {
+                if let Some(values) = parameter.values {
+                    self.declare_enum(values)?;
+                }
+                Ok(parameter.definition)
+            })
+            .collect()
+    }
+
+    /// The same enum can be declared again, as every call that uses it does.
+    fn declare_enum(&mut self, declared: ReciteEnumValues) -> Result<(), SchemaRegistrationError> {
+        let values = declared.values.iter().copied().map(str::to_owned).collect();
+        let definition = SchemaTypeDefinition::Enum(EnumTypeDefinition::new(values));
+        match self.schema.types.entry(declared.name.to_owned()) {
+            Entry::Vacant(entry) => {
+                entry.insert(definition);
+            }
+            Entry::Occupied(entry) if *entry.get() == definition => {}
+            Entry::Occupied(_) => {
+                return Err(SchemaRegistrationError {
+                    kind: "enum",
+                    name: declared.name.to_owned(),
+                });
+            }
+        }
+        Ok(())
     }
 
     pub fn speaker(
