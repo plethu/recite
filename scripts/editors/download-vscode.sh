@@ -23,7 +23,8 @@ case "$VSCODE_PLATFORM" in
     executable="$directory/code"
     ;;
   win32-x64-archive)
-    unzip -q "$archive" -d "$directory"
+    # Git Bash has no unzip, and its own tar can't read zips; the one in Windows can.
+    "$SYSTEMROOT/System32/tar.exe" -xf "$archive" -C "$directory"
     executable="$directory/Code.exe"
     ;;
   darwin-arm64)
