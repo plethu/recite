@@ -6,6 +6,7 @@ use bevy_ecs::world::{Mut, World};
 use recite_adapter::AdapterError;
 
 use crate::asset::ReciteRevision;
+use crate::handlers::Acknowledgement;
 use crate::output::{ReciteOutput, ReciteSessionMissing, ReciteSessionOutput};
 
 #[cfg(debug_assertions)]
@@ -80,27 +81,67 @@ impl ReciteSessionRequest {
 pub(crate) struct RequestCursors {
     owner: MessageCursor<ReciteRequest>,
     sessions: MessageCursor<ReciteSessionRequest>,
+    acknowledgements: MessageCursor<Acknowledgement>,
 }
 
-/// Applies the owner's requests, then every other session's, each in the order they were sent.
+/// Applies the owner's requests, then every other session's, then acknowledgements from typed
+/// handlers, each in the order they were sent.
 pub(crate) fn process_requests(world: &mut World) {
-    let (owner_requests, session_requests) =
+    let (owner_requests, session_requests, acknowledgements) =
         world.resource_scope(|world, mut cursors: Mut<RequestCursors>| {
             (
                 unread(world, &mut cursors.owner),
                 unread(world, &mut cursors.sessions),
+                unread(world, &mut cursors.acknowledgements),
             )
         });
     if !owner_requests.is_empty() {
         world.resource_scope(|world, mut owner: Mut<ReciteOwner>| {
             for request in owner_requests {
-                let (sequence, value) = owner.0.answer(world, None, request);
-                world.write_message(ReciteOutput { sequence, value });
+                answer_owner(world, &mut owner.0, request);
             }
         });
     }
     for request in session_requests {
         answer_session(world, request);
+    }
+    for acknowledgement in acknowledgements {
+        acknowledge(world, acknowledgement);
+    }
+}
+
+fn answer_owner(world: &mut World, owner: &mut SessionState, request: ReciteRequest) {
+    let (sequence, value) = owner.answer(world, None, request);
+    world.write_message(ReciteOutput {
+        sequence,
+        value,
+        conversation: owner.conversation(),
+    });
+}
+
+/// Does nothing when the effect's conversation is over.
+fn acknowledge(world: &mut World, acknowledgement: Acknowledgement) {
+    let Acknowledgement {
+        session,
+        conversation,
+        effect,
+        ack,
+    } = acknowledgement;
+    let state = match session {
+        Some(session) => world
+            .get::<ReciteSession>(session)
+            .map(|session| &session.0),
+        None => Some(&world.resource::<ReciteOwner>().0),
+    };
+    if state.is_none_or(|state| state.conversation() != conversation) {
+        return;
+    }
+    let request = ReciteRequest::AcknowledgeEffect { effect, ack };
+    match session {
+        Some(session) => answer_session(world, ReciteSessionRequest { session, request }),
+        None => world.resource_scope(|world, mut owner: Mut<ReciteOwner>| {
+            answer_owner(world, &mut owner.0, request);
+        }),
     }
 }
 
@@ -148,10 +189,12 @@ fn answer_session(world: &mut World, request: ReciteSessionRequest) {
     let (sequence, value) = detached
         .state
         .answer(detached.world, Some(session), request);
+    let conversation = detached.state.conversation();
     drop(detached);
     world.write_message(ReciteSessionOutput {
         session,
         sequence,
         value,
+        conversation,
     });
 }

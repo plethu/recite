@@ -20,7 +20,11 @@ pub(crate) fn reload_sessions(world: &mut World, mut seen: Local<Option<Tick>>) 
     if world.resource::<ReciteOwner>().0.is_behind(world) {
         world.resource_scope(|world, mut owner: Mut<ReciteOwner>| {
             if let Some((sequence, value)) = owner.0.reload(world, None) {
-                world.write_message(ReciteOutput { sequence, value });
+                world.write_message(ReciteOutput {
+                    sequence,
+                    value,
+                    conversation: owner.0.conversation(),
+                });
             }
         });
     }
@@ -35,12 +39,14 @@ pub(crate) fn reload_sessions(world: &mut World, mut seen: Local<Option<Tick>>) 
             continue;
         };
         let output = detached.state.reload(detached.world, Some(session));
+        let conversation = detached.state.conversation();
         drop(detached);
         if let Some((sequence, value)) = output {
             world.write_message(ReciteSessionOutput {
                 session,
                 sequence,
                 value,
+                conversation,
             });
         }
     }

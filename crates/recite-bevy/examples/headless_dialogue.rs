@@ -8,10 +8,12 @@ use bevy_asset::{AssetPlugin, Assets, Handle};
 use bevy_ecs::{
     message::{MessageCursor, Messages},
     resource::Resource,
+    system::{In, ResMut},
 };
 use recite_bevy::{
-    ReciteCatalog, ReciteConditions, ReciteDialogueAsset, ReciteOutput, ReciteOutputValue,
-    RecitePlugin, ReciteRequest, ReciteRestore, ReciteSchema, ReciteStart,
+    ReciteAck, ReciteAppExt, ReciteCatalog, ReciteCondition, ReciteConditionCall,
+    ReciteDialogueAsset, ReciteEffect, ReciteEffectCall, ReciteOutput, ReciteOutputValue,
+    RecitePlugin, ReciteRequest, ReciteRestore, ReciteSchema, ReciteStart, unhandled_calls,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
@@ -19,20 +21,53 @@ use recite_core::{
     compiled::{CompiledAssetId, CompilerVersion, SourceMapId},
     schema::{ProducerIdentity, load_schema_manifest_str},
 };
-use recite_runtime::{
-    ConditionValue, DialogueEffectRequest, DialogueEvent, EffectAck, EffectMode,
-    localisation::TextDomain,
-};
+use recite_runtime::{DialogueEvent, localisation::TextDomain};
+
+#[derive(ReciteCondition)]
+struct HasClearance;
+
+#[derive(ReciteEffect)]
+#[recite(immediate)]
+struct PlayChime;
+
+#[derive(ReciteEffect)]
+#[recite(blocking)]
+struct GrantKey;
+
+#[derive(ReciteEffect)]
+#[recite(deferred)]
+struct MarkSeen;
 
 #[derive(Resource)]
 struct Clearance(bool);
 
+/// The key being handed over, which the conversation waits for.
+#[derive(Resource, Default)]
+struct Handover(Option<ReciteAck>);
+
+fn has_clearance(call: &ReciteConditionCall<HasClearance>) -> bool {
+    call.world.resource::<Clearance>().0
+}
+
+fn play_chime(_: In<ReciteEffectCall<PlayChime>>) {
+    println!("game plays the chime");
+}
+
+fn grant_key(In(call): In<ReciteEffectCall<GrantKey>>, mut handover: ResMut<Handover>) {
+    println!("game starts handing over the key");
+    handover.0 = Some(call.ack);
+}
+
+fn mark_seen(_: In<ReciteEffectCall<MarkSeen>>) {
+    println!("game marks the scene as seen");
+}
+
 fn schema() -> Result<ReciteSchema, recite_bevy::SchemaRegistrationError> {
     let mut schema = ReciteSchema::new();
-    schema.condition("has_clearance")?.returns_bool();
-    let _ = schema.effect("play_chime")?.immediate();
-    let _ = schema.effect("grant_key")?.blocking();
-    let _ = schema.effect("mark_seen")?.deferred();
+    schema.declare_condition::<HasClearance>()?;
+    schema.declare_effect::<PlayChime>()?;
+    schema.declare_effect::<GrantKey>()?;
+    schema.declare_effect::<MarkSeen>()?;
     Ok(schema)
 }
 
@@ -112,15 +147,6 @@ fn snapshot(outputs: &[ReciteOutput]) -> Result<Vec<u8>, io::Error> {
     }
 }
 
-fn game_effect(request: &DialogueEffectRequest) -> Result<&'static str, io::Error> {
-    match (request.function.as_str(), request.mode) {
-        ("play_chime", EffectMode::Immediate) => Ok("play_chime"),
-        ("grant_key", EffectMode::Blocking) => Ok("grant_key"),
-        ("mark_seen", EffectMode::Deferred) => Ok("mark_seen"),
-        _ => Err(io::Error::other("unexpected typed game effect")),
-    }
-}
-
 fn start(handle: Handle<ReciteDialogueAsset>) -> Result<ReciteRequest, Box<dyn std::error::Error>> {
     let mut start = ReciteStart::new(handle);
     start.locale = Some(LocaleId::new("fr-FR")?);
@@ -152,12 +178,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let source = include_str!("assets/demo.recite");
     let mut app = App::new();
     app.add_plugins((AssetPlugin::default(), RecitePlugin));
-    app.insert_resource(Clearance(true));
-    app.world_mut()
-        .resource_mut::<ReciteConditions>()
-        .register("has_clearance", |world, _| {
-            Ok(ConditionValue::Bool(world.resource::<Clearance>().0))
-        });
+    app.insert_resource(Clearance(true))
+        .init_resource::<Handover>()
+        .add_recite_condition(has_clearance)
+        .add_recite_effect(play_chime)
+        .add_recite_effect(grant_key)
+        .add_recite_effect(mark_seen);
     app.world_mut()
         .resource_mut::<ReciteCatalog>()
         .0
@@ -169,19 +195,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "Bienvenue.",
             Some("formal"),
         )?;
+    let dialogue = compile(source, &schema)?;
+    assert_eq!(unhandled_calls(app.world(), &dialogue), []);
     let handle = app
         .world_mut()
         .resource_mut::<Assets<ReciteDialogueAsset>>()
-        .add(compile(source, &schema)?);
+        .add(dialogue);
     app.update();
     let mut cursor = MessageCursor::<ReciteOutput>::default();
 
     let opening = send(&mut app, &mut cursor, start(handle.clone())?);
     let first = batch(&opening)?;
     assert!(matches!(&first[0], DialogueEvent::Line(line) if line.text == "Bienvenue."));
-    if let DialogueEvent::Effect(effect) = &first[1] {
-        println!("game handles {} ({:?})", game_effect(effect)?, effect.id);
-    }
     let prompt_save = snapshot(&send(&mut app, &mut cursor, ReciteRequest::Snapshot))?;
     send(&mut app, &mut cursor, ReciteRequest::End);
     let mut restore = ReciteRestore::new(handle.clone(), prompt_save.clone());
@@ -192,20 +217,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ReciteRequest::Restore(restore),
     ))?;
 
-    let work = send(
+    send(
         &mut app,
         &mut cursor,
         ReciteRequest::SelectChoice(ChoiceId::new("rthh7ab")?),
     );
-    let pending = batch(&work)?
-        .iter()
-        .find_map(|event| match event {
-            DialogueEvent::Effect(effect) if effect.mode == EffectMode::Blocking => Some(effect),
-            _ => None,
-        })
-        .ok_or_else(|| io::Error::other("expected blocking effect"))?;
-    println!("game handles {} ({:?})", game_effect(pending)?, pending.id);
-    let effect_id = pending.id.clone();
     let blocked_save = snapshot(&send(&mut app, &mut cursor, ReciteRequest::Snapshot))?;
     send(&mut app, &mut cursor, ReciteRequest::End);
     let mut restore = ReciteRestore::new(handle.clone(), blocked_save);
@@ -215,21 +231,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         &mut cursor,
         ReciteRequest::Restore(restore),
     ))?;
-    let ending = send(
-        &mut app,
-        &mut cursor,
-        ReciteRequest::AcknowledgeEffect {
-            effect: effect_id,
-            ack: EffectAck::Completed,
-        },
+    // The restored save asked for the key again, so the handover starts over.
+    let handover = app.world_mut().resource_mut::<Handover>().0.take();
+    let handed_over = handover.ok_or_else(|| io::Error::other("expected a blocking effect"))?;
+    handed_over.complete(&mut app.world_mut().commands());
+    app.world_mut().flush();
+    app.update();
+    let ending = cursor
+        .read(app.world().resource::<Messages<ReciteOutput>>())
+        .cloned()
+        .collect::<Vec<_>>();
+    assert!(
+        batch(&ending)?
+            .iter()
+            .any(|event| matches!(event, DialogueEvent::End { .. }))
     );
-    for event in batch(&ending)? {
-        if let DialogueEvent::End { deferred_effects } = event {
-            for effect in deferred_effects {
-                println!("game handles {} ({:?})", game_effect(effect)?, effect.id);
-            }
-        }
-    }
 
     // The authoring loop rebuilds changed source, then Bevy accepts that new
     // revision. This conversation has ended, so the next one plays it.

@@ -1,0 +1,22 @@
+[package]
+name = "recite-bevy-macros"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Derives for recite-bevy's typed effects and conditions."
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1.0.107"
+quote = "1.0.47"
+syn = "2.0.119"
+
+[lints]
+workspace = true

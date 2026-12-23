@@ -17,7 +17,7 @@ print(workspace["package"]["version"], workspace["dependencies"]["bevy_ecs"]["ve
 PY
 )
 
-crates=(recite-core recite-parser recite-compiler recite-runtime recite-adapter recite-ui recite-bevy)
+crates=(recite-core recite-parser recite-compiler recite-runtime recite-adapter recite-ui recite-bevy-macros recite-bevy)
 patches=()
 for crate in "${crates[@]}"; do
   patches+=(--config "patch.crates-io.$crate.path=\"$repo_root/crates/$crate\"")
@@ -54,7 +54,7 @@ packages = pathlib.Path(sys.argv[1])
 unpacked = pathlib.Path(sys.argv[2])
 version = sys.argv[3]
 names = ("recite-core", "recite-parser", "recite-compiler", "recite-runtime",
-         "recite-adapter", "recite-ui", "recite-bevy")
+         "recite-adapter", "recite-ui", "recite-bevy-macros", "recite-bevy")
 lines = []
 for name in names:
     archive = packages / f"{name}-{version}.crate"
@@ -114,7 +114,9 @@ CARGO_TARGET_DIR="$target_dir" cargo tree --manifest-path "$scratch/consumer/Car
   --offline >"$stage/dependency-tree.txt"
 for crate in "${crates[@]}"; do
   [[ "$crate" == "recite-ui" ]] && continue # only an unpublished dev dependency
-  rg -Fq "$crate v$package_version ($scratch/unpacked/$crate-$package_version)" "$stage/dependency-tree.txt"
+  label="$crate v$package_version"
+  [[ "$crate" == "recite-bevy-macros" ]] && label+=" (proc-macro)"
+  rg -Fq "$label ($scratch/unpacked/$crate-$package_version)" "$stage/dependency-tree.txt"
 done
 if rg -q 'bevy_render|wgpu|winit|bevy_window' "$stage/dependency-tree.txt"; then
   echo "renderer/window dependency leaked into CPU-only adapter" >&2
