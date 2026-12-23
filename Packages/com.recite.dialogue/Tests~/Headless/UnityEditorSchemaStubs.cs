@@ -34,6 +34,7 @@ namespace UnityEditor
         public static string GetAssetPath(object asset) => "Assets/Schema.asset";
         public static string AssetPathToGUID(string path) => Guid;
         public static void ImportAsset(string path, ImportAssetOptions options) { Imports++; }
+        public static void Refresh() { }
     }
     public static class EditorApplication
     {

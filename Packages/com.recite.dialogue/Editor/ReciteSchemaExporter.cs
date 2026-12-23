@@ -165,7 +165,7 @@ namespace Recite.Unity.Editor
             if (File.Exists(pending.OutputPath)) File.Replace(pending.StagedPath, pending.OutputPath, null);
             else File.Move(pending.StagedPath, pending.OutputPath);
             AssetDatabase.ImportAsset(pending.OutputAssetPath, ImportAssetOptions.ForceUpdate);
-            return true;
+            return ReciteBindingsUpdate.Run(registration, pending.OutputPath);
         }
 
         private sealed class PendingExport : IDisposable
@@ -226,7 +226,7 @@ namespace Recite.Unity.Editor
         }
 
         // Project asset paths must not include literal quotes; surrounding quotes preserve spaces.
-        private static string QuoteArgument(string path)
+        internal static string QuoteArgument(string path)
         {
             if (path.IndexOf('"') >= 0) throw new ArgumentException("Recite paths cannot contain quotes", nameof(path));
             return "\"" + path + "\"";

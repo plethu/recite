@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "producer": {
+    "kind": "standalone",
+    "id": "unity-calls"
+  },
+  "producer_fingerprints": [
+    {
+      "id": "unity-calls",
+      "kind": "standalone",
+      "algorithm": "blake3",
+      "value": "1ba3aa4d42327555771909f2b282fa0e29f9af66c6c01da852cbb81b82079030"
+    }
+  ],
+  "types": {
+    "mood": {
+      "kind": "enum",
+      "values": [
+        "angry",
+        "calm"
+      ]
+    }
+  },
+  "registries": {
+    "item": {
+      "values": [
+        "lamp",
+        "rope"
+      ]
+    }
+  },
+  "speakers": {
+    "ferry-man": {}
+  },
+  "conditions": {
+    "feels": {
+      "params": [
+        {
+          "name": "mood",
+          "type": "enum:mood"
+        }
+      ],
+      "returns": "bool"
+    },
+    "mood_of": {
+      "params": [
+        {
+          "name": "who",
+          "type": "speaker"
+        }
+      ],
+      "returns": "enum:mood"
+    }
+  },
+  "availability_reasons": {},
+  "effects": {
+    "give_item": {
+      "modes": [
+        "blocking"
+      ],
+      "params": [
+        {
+          "name": "item",
+          "type": "registry:item"
+        },
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ]
+    },
+    "ring": {
+      "modes": [
+        "deferred",
+        "immediate"
+      ],
+      "params": [
+        {
+          "name": "loud",
+          "type": "bool"
+        },
+        {
+          "name": "pitch",
+          "type": "float"
+        }
+      ]
+    }
+  },
+  "metadata_domains": {},
+  "metadata": {},
+  "markup": {},
+  "projection_queries": {},
+  "presentation_projectors": {}
+}
