@@ -181,7 +181,10 @@ fn asset_calls_lists_each_effect_and_condition_with_its_arguments() {
         args,
     };
     let lamp = Argument::Identifier("lamp".to_owned());
-    assert_eq!(calls.effects, [call("give", vec![lamp, Argument::Integer(2)])]);
+    assert_eq!(
+        calls.effects,
+        [call("give", vec![lamp, Argument::Integer(2)])]
+    );
     let key = Argument::String("key".to_owned());
     assert_eq!(calls.conditions, [call("owns", vec![key])]);
     assert_eq!(

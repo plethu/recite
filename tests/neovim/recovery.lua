@@ -203,10 +203,7 @@ wait_for(function()
   stable_restart = candidates[1]
   return stable_restart ~= nil and stable_restart.initialized and stable_restart.id ~= stable_id
 end, "stable client did not recover after a second crash")
-assert_true(
-  restart_delays[#restart_delays] == 100,
-  "stable recovery retained an excessive backoff"
-)
+assert_true(restart_delays[#restart_delays] == 100, "stable recovery retained an excessive backoff")
 
 -- Reusing an active owned client must preserve the lifecycle's pending
 -- stability timer. Without that, the timer is orphaned after the first crash
