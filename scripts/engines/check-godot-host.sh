@@ -152,6 +152,16 @@ cargo run --locked --quiet --manifest-path "$repo_root/Cargo.toml" -p recite -- 
   "$tmpdir/dialogue/schema_prompt.recite"
 cp "$tmpdir/dialogue/schema_prompt.recitec" "$tmpdir/dialogue/schema_b.recitec"
 
+recite="$CARGO_TARGET_DIR/debug/recite"
+"$recite" schema export --schema "$tmpdir/calls/schema.toml" --output "$tmpdir/calls/schema.json"
+"$recite" schema bindings "$tmpdir/calls"
+if ! diff -u "$repo_root/tests/godot-host/calls/dialogue_calls.gd" "$tmpdir/calls/dialogue_calls.gd"; then
+  echo "Godot typed call fixture is out of date; copy the new dialogue_calls.gd into tests/godot-host/calls." >&2
+  exit 1
+fi
+"$recite" compile --schema "$tmpdir/calls/schema.json" --output "$tmpdir/dialogue/calls.recitec" \
+  "$tmpdir/calls/calls.recite"
+
 godot_env=(
   env
   "HOME=$tmpdir/home"
@@ -202,6 +212,18 @@ run_editor_scan() {
   cat "$log_file" >&2
   return 1
 }
+
+echo "== compare reserved type names ==" >&2
+if ! run_godot "$tmpdir/type-names.log" timeout 30s "${godot_env[@]}" "$godot_bin" \
+  --headless --path "$tmpdir" --script res://type_names.gd; then
+  cat "$tmpdir/type-names.log" >&2
+  exit 1
+fi
+if ! diff -u "$repo_root/crates/recite-cli/src/schema_bindings/godot_types.txt" \
+  <(sed -n 's/^type //p' "$tmpdir/type-names.log"); then
+  echo "godot_types.txt doesn't match Godot ${required_godot_version}; update it from this diff." >&2
+  exit 1
+fi
 
 echo "== initialize Godot extension registry ==" >&2
 run_editor_scan "registry" "$tmpdir" "$tmpdir/editor.log"

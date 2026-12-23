@@ -145,7 +145,10 @@ impl ReciteDialogueNode {
             resource.adopt(&bytes, asset.clone());
         }
         drop(resource);
-        match self.driver.reload(&asset, &live.shown) {
+        self.handlers.check_again(asset.asset_id());
+        self.report_unhandled_calls(&asset);
+        let shown = self.live.as_ref().map_or(&[][..], |live| &live.shown);
+        match self.driver.reload(&asset, shown) {
             Ok(ReloadOutcome::Reloaded { output, .. }) => self.emit_reloaded(&output),
             Ok(ReloadOutcome::Fallback(fallback)) => godot_warn!(
                 "Recite kept the running dialogue on its old version ({}). Start it again to play the new one.",

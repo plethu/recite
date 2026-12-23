@@ -1,6 +1,7 @@
 //! Source files that give a game one type for each effect and condition in its schema.
 
 mod csharp;
+mod gdscript;
 mod names;
 mod output;
 #[cfg(test)]
@@ -20,7 +21,8 @@ use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
 
 use csharp::unity;
-pub(crate) use output::{files, paths};
+use gdscript::godot;
+pub(crate) use output::{BindingsFile, files, paths};
 
 /// Why a schema has no bindings.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -181,7 +183,8 @@ impl fmt::Display for BindingsError {
             Self::NoSchema => formatter
                 .write_str("recite.project.toml declares no [project].schema to write types for"),
             Self::NoSettings => formatter.write_str(
-                "recite.project.toml doesn't say where to write; set path under [bindings.unity]",
+                "recite.project.toml doesn't say where to write; set path under [bindings.unity] or \
+                 [bindings.godot]",
             ),
         }
     }

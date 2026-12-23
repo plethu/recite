@@ -78,7 +78,7 @@ fn a_project_has_to_say_where_bindings_go() {
     let (_temp, root) = project("");
     let output = run(recite().current_dir(&root).args(["schema", "bindings"]));
     assert!(!output.status.success());
-    output.assert_stderr_contains("set path under [bindings.unity]");
+    output.assert_stderr_contains("set path under [bindings.unity] or [bindings.godot]");
 }
 
 #[test]
@@ -87,4 +87,21 @@ fn bindings_stay_inside_the_project() {
     let output = run(recite().current_dir(&root).args(["schema", "bindings"]));
     assert!(!output.status.success());
     output.assert_stderr_contains("has to be a .cs file inside the project");
+}
+
+#[test]
+fn a_project_can_have_bindings_for_both_engines() {
+    let godot = "[bindings.godot]\npath = \"calls.gd\"\n";
+    let (_temp, root) = project(&(unity(BINDINGS) + godot));
+    run(recite().current_dir(&root).args(["schema", "bindings"])).assert_success();
+    let script = fs::read_to_string(root.join("calls.gd")).expect("reads the script");
+    assert!(script.contains("class GiveItemEffect:"));
+
+    fs::remove_file(root.join("calls.gd")).expect("removes the script");
+    let check = run(recite()
+        .current_dir(&root)
+        .args(["project", "validate", "--fresh", "."]));
+    assert!(!check.status.success());
+    check.assert_stderr_contains("'calls.gd' doesn't match the schema");
+    check.assert_stderr_contains("recite.project.toml:8");
 }

@@ -42,6 +42,11 @@ impl ReciteDialogueDriver {
         self.conditions.remove(name);
     }
 
+    #[must_use]
+    pub fn has_condition(&self, name: &str) -> bool {
+        self.conditions.contains_key(name)
+    }
+
     pub fn set_interpolation_values(&mut self, values: InterpolationValues) {
         self.interpolation_values = values;
     }

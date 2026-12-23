@@ -1,0 +1,15 @@
+:: start default
+! immediate ring(true, 1.5)
+! deferred ring(false, 0.5)
+! blocking give_item(lamp, 2)
+:if feels(angry)
+  > @c1
+    Angry.
+:match mood_of(ferry-man)
+  :case calm
+    > @c2
+      Calm.
+  :case _
+    > @c3
+      Other.
+-> END

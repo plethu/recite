@@ -9,5 +9,6 @@ mod values;
 pub(crate) use core::{
     argument_dictionary, bytes_to_packed, error_dictionary, output_dictionary, result_dictionary,
 };
+pub(crate) use effects::effect_dictionary;
 pub(crate) use restore::{fallback_dictionary, resumed_dictionary};
-pub(crate) use values::interpolation_values;
+pub(crate) use values::{argument_variant, interpolation_values};
