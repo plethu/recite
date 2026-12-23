@@ -5,7 +5,9 @@ use recite_adapter::{AdapterError, ReloadFallback};
 use recite_runtime::DialogueEvent;
 use recite_runtime::resume::{ResumeFallback, ResumeReport};
 
+use crate::handlers::Conversation;
 use crate::{ReciteDialogueAsset, ReciteRequest};
+
 mod sequence;
 pub use sequence::OutputSequence;
 
@@ -16,6 +18,7 @@ pub use sequence::OutputSequence;
 pub struct ReciteOutput {
     pub sequence: OutputSequence,
     pub value: ReciteOutputValue,
+    pub(crate) conversation: Conversation,
 }
 
 /// One result of a [`ReciteSession`](crate::ReciteSession), numbered within that session.
@@ -25,6 +28,7 @@ pub struct ReciteSessionOutput {
     pub session: Entity,
     pub sequence: OutputSequence,
     pub value: ReciteOutputValue,
+    pub(crate) conversation: Conversation,
 }
 
 /// Hands back a request whose entity has no [`ReciteSession`](crate::ReciteSession), because it has

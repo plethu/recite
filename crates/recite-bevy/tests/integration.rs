@@ -13,5 +13,9 @@ mod reload;
 mod schema_producer;
 #[path = "sessions.rs"]
 mod sessions;
+#[path = "typed_calls.rs"]
+mod typed_calls;
+#[path = "typed_handlers.rs"]
+mod typed_handlers;
 #[path = "workflow_project.rs"]
 mod workflow_project;

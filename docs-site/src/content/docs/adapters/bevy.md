@@ -70,33 +70,17 @@ frames with no queued requests, no traversal runs.
 
 ## Run a session
 
-Register pure condition handlers in `ReciteConditions` and load a `.recitec` through
-`AssetServer::load::<ReciteDialogueAsset>(path)`, or add one built with
+Load a `.recitec` through `AssetServer::load::<ReciteDialogueAsset>(path)`, or add one built with
 `ReciteDialogueAsset::from_bytes` to `Assets`. Either way, wait for `ReciteAssetImport::Accepted` in
 `ReciteAssetStatus` (which arrives a frame after the asset) before starting a session. Then drive
 the session by sending `ReciteRequest` messages and reading `ReciteOutput`:
 
 ```rust
 use bevy_ecs::prelude::*;
-use recite_bevy::{
-    ReciteConditions, ReciteDialogueAsset, ReciteOutput, ReciteOutputValue, ReciteRequest,
-};
-use recite_core::{ChoiceId, LocaleId};
-use recite_runtime::{ConditionValue, DialogueEvent, EffectAck, EffectMode};
+use recite_bevy::{ReciteOutput, ReciteOutputValue};
+use recite_runtime::DialogueEvent;
 
-#[derive(Resource)]
-struct BoardingPass(bool);
-
-fn register_conditions(mut conditions: ResMut<ReciteConditions>) {
-    conditions.register("has_boarding_pass", |world, _query| {
-        Ok(ConditionValue::Bool(world.resource::<BoardingPass>().0))
-    });
-}
-
-fn handle_outputs(
-    mut outputs: MessageReader<ReciteOutput>,
-    mut requests: MessageWriter<ReciteRequest>,
-) {
+fn show_dialogue(mut outputs: MessageReader<ReciteOutput>) {
     for output in outputs.read() {
         let ReciteOutputValue::Dialogue(events) = &output.value else {
             continue;
@@ -105,19 +89,8 @@ fn handle_outputs(
             match event {
                 DialogueEvent::Line(line) => println!("{}", line.text),
                 DialogueEvent::Prompt { choices, .. } => {
-                    // Present choices to the player, then send SelectChoice(choice.id).
+                    // Present choices to the player, then send ReciteRequest::SelectChoice(choice.id).
                     let _ = choices;
-                }
-                DialogueEvent::Effect(effect) if effect.mode == EffectMode::Blocking => {
-                    // Perform the game action, then acknowledge by stable effect ID.
-                    requests.write(ReciteRequest::AcknowledgeEffect {
-                        effect: effect.id.clone(),
-                        ack: EffectAck::Completed,
-                    });
-                }
-                DialogueEvent::End { deferred_effects } => {
-                    // Run any deferred effects queued during the scene.
-                    let _ = deferred_effects;
                 }
                 _ => {}
             }
@@ -125,6 +98,77 @@ fn handle_outputs(
     }
 }
 ```
+
+### Effects and conditions
+
+Write each effect and condition as a Rust type with its arguments as fields, and add a handler:
+
+```rust
+use bevy_app::App;
+use bevy_ecs::prelude::*;
+use recite_bevy::{
+    ReciteAppExt, ReciteCondition, ReciteConditionCall, ReciteEffect, ReciteEffectCall,
+};
+
+#[derive(ReciteCondition)]
+struct HasItem {
+    item: String,
+}
+
+#[derive(ReciteEffect)]
+#[recite(blocking)]
+struct GrantItem {
+    item: String,
+    count: i64,
+}
+
+#[derive(Resource, Default)]
+struct Inventory(Vec<String>);
+
+fn has_item(call: &ReciteConditionCall<HasItem>) -> bool {
+    call.world.resource::<Inventory>().0.contains(&call.condition.item)
+}
+
+fn grant_item(
+    In(call): In<ReciteEffectCall<GrantItem>>,
+    mut inventory: ResMut<Inventory>,
+    mut commands: Commands,
+) {
+    for _ in 0..call.effect.count {
+        inventory.0.push(call.effect.item.clone());
+    }
+    call.ack.complete(&mut commands);
+}
+
+fn add_handlers(app: &mut App) {
+    app.init_resource::<Inventory>()
+        .add_recite_condition(has_item)
+        .add_recite_effect(grant_item);
+}
+```
+
+Dialogue calls these as `:if has_item("lamp")` and `! blocking grant_item("lamp", 2)`. A blocking
+effect pauses the conversation until you complete `ack`. To wait for an animation, keep `ack` in a
+component until it ends.
+
+When a `.recitec` loads, Recite logs an error for any effect or condition with no handler or
+mismatched arguments. In tests, check that `unhandled_calls(world, asset)` is empty. If an effect
+can't be handled, Recite sends `ReciteEffectFailed` and the conversation continues.
+
+Arguments are passed in field order, so swapping two fields of the same type changes what existing
+dialogue does.
+
+| Type or attribute                                | Use                                                                           |
+| ------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `#[recite(immediate)]`, `blocking` or `deferred` | How the effect runs. List more than one if dialogue can choose.               |
+| `#[recite(name = "…")]`                          | Dialogue name, when it differs from the snake-case Rust name.                 |
+| `#[recite(returns = Mood)]`                      | Answers a condition with an enum instead of `bool`.                           |
+| `#[derive(ReciteSymbols)]`                       | Allows an enum as an argument or answer.                                      |
+| `#[derive(ReciteId)]`                            | Treats a `String` wrapper struct as an ID from the registry set by `name`.    |
+| `app.leave_recite_effect("…")`                   | Leaves an effect for your system to read from `ReciteOutput` and acknowledge. |
+
+You can still match effects in `ReciteOutput` and register conditions in `ReciteConditions` by name.
+Once you add a typed effect, list the others with `leave_recite_effect`.
 
 ### Core resources and messages
 
@@ -220,16 +264,16 @@ in the new file, the conversation continues with the old text until you start it
 
 ## Schema export and refresh
 
-Declare conditions, effects, speakers, and registries with `ReciteSchema` (or `recite_schema!`) and
-export the manifest with a stable producer ID independent of filesystem paths:
+Declare effect and condition types, speakers and registries with `ReciteSchema`. Export the manifest
+with a stable producer ID independent of filesystem paths:
 
 ```rust
 use recite_bevy::ReciteSchema;
 use recite_core::schema::ProducerIdentity;
 
 let mut schema = ReciteSchema::new();
-schema.condition("has_boarding_pass")?.returns_bool();
-let _ = schema.effect("unlock_airlock")?.blocking();
+schema.declare_condition::<HasItem>()?;
+schema.declare_effect::<GrantItem>()?;
 
 let json = schema.export_json_with_producer(
     ProducerIdentity::new("bevy", "my-game/dialogue-schema")?,

@@ -6,8 +6,8 @@ feature set uses Bevy's app, ECS, and asset APIs without a renderer, window, aud
 
 Add `AssetPlugin` before `RecitePlugin` in a headless `App`; normal Bevy `DefaultPlugins` already
 include the asset plugin. Send ordered `ReciteRequest` messages, then read `ReciteOutput` messages
-after `ReciteSet::ProcessRequests`. Register pure condition handlers in `ReciteConditions`; execute
-emitted effect requests in game systems and acknowledge blocking requests by their stable ID.
+after `ReciteSet::ProcessRequests`. Derive `ReciteEffect` and `ReciteCondition` on your types and
+add handlers with `add_recite_effect` and `add_recite_condition`.
 
 In debug builds, running sessions switch to a reloaded asset. In release builds, they keep the
 revision they started with. A failed asset load keeps the last accepted cache entry and emits a
@@ -16,10 +16,9 @@ compiled asset IDs, choice IDs, and effect IDs remain independent of Bevy `Asset
 values. Source/schema freshness cannot be determined from compiled bytes alone; run `recite project
 validate --fresh` in the authoring project.
 
-The Rust schema producer supports fallible typed builders and the `recite_schema!` declaration
-macro. Export native declarations with `ReciteSchema::export_json_with_producer` and a stable
-`ProducerIdentity` (`kind = "bevy"`) so the generated manifest records accurate ownership. The
-lower-level `export_json` emits an unowned canonical manifest.
+`ReciteSchema` declares those types, or entries by name with builders or `recite_schema!`. Export
+the manifest with `ReciteSchema::export_json_with_producer` and a stable `ProducerIdentity` (`kind =
+"bevy"`) to record ownership. `export_json` emits an unowned manifest.
 
 ## Verification
 

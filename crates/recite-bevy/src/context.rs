@@ -60,6 +60,10 @@ impl ReciteConditions {
         self.handlers.insert(name.into(), Box::new(handler));
     }
 
+    pub(crate) fn has(&self, name: &str) -> bool {
+        self.handlers.contains_key(name)
+    }
+
     pub fn unregister(&mut self, name: &str) {
         self.handlers.remove(name);
     }

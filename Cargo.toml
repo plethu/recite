@@ -5,6 +5,7 @@ members = [
     "crates/recite-adapter",
     "crates/recite-benchmarks",
     "crates/recite-bevy",
+    "crates/recite-bevy-macros",
     "crates/recite-build",
     "crates/recite-cli",
     "crates/recite-compiler",
@@ -97,6 +98,7 @@ bevy_app = { version = "0.20.1", default-features = false, features = ["std"] }
 bevy_asset = { version = "0.20.1", default-features = false }
 bevy_ecs = { version = "0.20.1", default-features = false, features = ["std"] }
 bevy_reflect = { version = "0.20.1", default-features = false, features = ["std"] }
+log = { version = "0.4", default-features = false }
 blake3 = "1.8.5"
 clap = { version = "4.5.51", features = ["derive", "string", "wrap_help"] }
 clap_complete = "4.6.12"
@@ -121,6 +123,7 @@ recite-adapter = { path = "crates/recite-adapter", version = "0.3.1" }
 recite-build = { path = "crates/recite-build", version = "0.3.1" }
 recite-compiler = { path = "crates/recite-compiler", version = "0.3.1" }
 recite-config = { path = "crates/recite-config", version = "0.3.1", default-features = false }
+recite-bevy-macros = { path = "crates/recite-bevy-macros", version = "0.3.1" }
 recite-core = { path = "crates/recite-core", version = "0.3.1" }
 recite-fixture = { path = "crates/recite-fixture", version = "=0.3.1" }
 recite-fixturegen = { path = "crates/recite-fixturegen", version = "=0.3.1" }

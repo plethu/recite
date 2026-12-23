@@ -4,6 +4,9 @@ use bevy_ecs::schedule::{IntoScheduleConfigs, SystemSet};
 
 use crate::asset::{AssetCache, failed_assets, refresh_assets};
 use crate::context::{ReciteCatalog, ReciteConditions, ReciteInterpolation};
+use crate::handlers::{
+    Acknowledgement, ReciteEffectFailed, ReciteHandlers, check_assets, deliver_effects,
+};
 #[cfg(debug_assertions)]
 use crate::session::reload_sessions;
 use crate::session::{RequestCursors, process_requests};
@@ -35,12 +38,15 @@ impl Plugin for RecitePlugin {
             .init_resource::<ReciteCatalog>()
             .init_resource::<ReciteInterpolation>()
             .init_resource::<RequestCursors>()
+            .init_resource::<ReciteHandlers>()
             .add_message::<ReciteRequest>()
             .add_message::<ReciteOutput>()
             .add_message::<ReciteSessionRequest>()
             .add_message::<ReciteSessionOutput>()
             .add_message::<ReciteSessionMissing>()
             .add_message::<ReciteAssetStatus>()
+            .add_message::<Acknowledgement>()
+            .add_message::<ReciteEffectFailed>()
             .configure_sets(
                 Update,
                 (
@@ -52,11 +58,12 @@ impl Plugin for RecitePlugin {
             )
             .add_systems(
                 Update,
-                (refresh_assets, failed_assets)
+                (refresh_assets, failed_assets, check_assets)
                     .chain()
                     .in_set(ReciteSet::PrepareContext),
             )
-            .add_systems(Update, process_requests.in_set(ReciteSet::ProcessRequests));
+            .add_systems(Update, process_requests.in_set(ReciteSet::ProcessRequests))
+            .add_systems(Update, deliver_effects.in_set(ReciteSet::Output));
         // Shipped dialogue doesn't change under a player, so release builds leave this out.
         #[cfg(debug_assertions)]
         app.add_systems(

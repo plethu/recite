@@ -8,6 +8,7 @@ use super::request::{ReciteRequest, ReciteRestore, ReciteStart};
 use crate::ReciteDialogueAsset;
 use crate::asset::{AssetCache, CachedRevision, ReciteRevision};
 use crate::context::SessionHost;
+use crate::handlers::Conversation;
 use crate::output::{OutputSequence, ReciteOutputValue};
 
 #[cfg(debug_assertions)]
@@ -21,6 +22,7 @@ pub(super) struct SessionState {
     variant: Option<String>,
     active_revision: Option<ReciteRevision>,
     next_sequence: OutputSequence,
+    conversation: Conversation,
     #[cfg(debug_assertions)]
     reloading: reload::Reloading,
 }
@@ -49,9 +51,21 @@ impl SessionState {
         let value = self
             .apply(&SessionHost { world, entity }, request)
             .unwrap_or_else(|error| ReciteOutputValue::Error { error, handle_id });
+        let started = handle_id.is_some()
+            && matches!(
+                value,
+                ReciteOutputValue::Dialogue(_) | ReciteOutputValue::Resumed { .. }
+            );
+        if started || matches!(value, ReciteOutputValue::Ended) {
+            self.conversation.advance();
+        }
         #[cfg(debug_assertions)]
         self.reloading.follow(handle_id, &value);
         (self.number(), value)
+    }
+
+    pub(super) fn conversation(&self) -> Conversation {
+        self.conversation
     }
 
     fn number(&mut self) -> OutputSequence {
