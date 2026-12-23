@@ -38,6 +38,7 @@ pub struct SaveImpactSummary {
     pub exact: usize,
     // ast-grep-ignore: rust-numeric-identities — compatibility: a published count
     pub unchanged_block: usize,
+    // ast-grep-ignore: rust-usize-identity — compatibility: a published count
     pub text_edited: usize,
     pub relocated: usize,
     /// Resumed points whose prompt is evaluated again from patched content.

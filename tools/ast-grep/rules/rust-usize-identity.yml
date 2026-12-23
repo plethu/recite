@@ -23,11 +23,12 @@ note: |
   sees no return types or tests. It takes a singular that ends in `s`, such as
   `axis`, for a plural. The counting words are listed twice, for names and for
   variants: keep the lists alike. A bare adjective that counts, such as `exact`,
-  passes only as the whole name.
+  passes only as the whole name, and a participle also after a plural:
+  `taken` and `arms_taken`, but not `arm_taken`.
 
 utils:
   counting-name:
-    regex: "[^su]s$|(^|_|#|&)(len|length|count|size|capacity|index|idx|offset|width|height|depth|limit|max|min|maximum|minimum|expected|actual|required|found|used|cap|total|budget|position|start|end|cursor|line|column|row|stride|rank|radius|degree|threshold|remaining|next|attempted|removed|added|filled|saved|taken|listed|allocated|skipped|written|read|mtu|indent|byte|line_number|longest|visited|upgraded|relocated|edited)$|^(exact|fallback|unchanged_block|offered_only|already_present|deferred|immediate|blocking)$|^bytes_|^(r#)?[a-z][a-z0-9]?$|^_"
+    regex: "[^su]s$|(^|_|#|&)(len|length|count|size|capacity|index|idx|offset|width|height|depth|limit|max|min|maximum|minimum|expected|actual|cap|total|budget|position|start|end|cursor|line|column|row|stride|rank|radius|degree|threshold|next|mtu|indent|byte|line_number|longest)$|^&?([a-z_]*[^su]s_)?(required|found|used|remaining|attempted|removed|added|filled|saved|taken|listed|allocated|skipped|written|read|visited|upgraded|relocated|edited)$|^(exact|fallback|unchanged_block|offered_only|already_present|deferred|immediate|blocking)$|^bytes_|^(r#)?[a-z][a-z0-9]?$|^_"
 
 rule:
   any:
@@ -54,7 +55,7 @@ rule:
         - not:
             has:
               field: name
-              regex: "[^su]s$|(Len|Length|Count|Size|Capacity|Index|Idx|Offset|Width|Height|Depth|Limit|Max|Min|Maximum|Minimum|Expected|Actual|Required|Found|Used|Cap|Total|Budget|Position|Start|End|Cursor|Line|Column|Row|Stride|Rank|Radius|Degree|Threshold|Remaining|Next|Attempted|Removed|Added|Filled|Saved|Taken|Listed|Allocated|Skipped|Written|Read|Mtu|Indent|Byte|LineNumber|Longest|Visited|Upgraded|Relocated|Edited|TooLarge|TooLong|TooMany)$"
+              regex: "[^su]s$|(Len|Length|Count|Size|Capacity|Index|Idx|Offset|Width|Height|Depth|Limit|Max|Min|Maximum|Minimum|Expected|Actual|Cap|Total|Budget|Position|Start|End|Cursor|Line|Column|Row|Stride|Rank|Radius|Degree|Threshold|Next|Mtu|TooLarge|TooLong|TooMany|Indent|Byte|LineNumber|Longest)$|^([A-Za-z]*[^su]s)?(Required|Found|Used|Remaining|Attempted|Removed|Added|Filled|Saved|Taken|Listed|Allocated|Skipped|Written|Read|Visited|Upgraded|Relocated|Edited)$"
     - kind: function_type
       has:
         kind: parameters

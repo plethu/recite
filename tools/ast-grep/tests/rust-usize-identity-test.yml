@@ -18,6 +18,8 @@ valid:
   - "struct Tally { visited: usize, upgraded: usize, relocated: usize, edited: usize, longest: usize }"
   - "enum Notice { Upgraded(usize), LineNumber(usize) }"
   - "struct Summary { exact: usize, fallback: usize, deferred: usize }"
+  - "struct Reach { arms_taken: usize, pages_visited: Option<usize> }"
+  - "enum Notice { Read(usize), BlocksRead(usize) }"
 invalid:
   - "fn input(&self, player: usize) {}"
   - "fn seat(local: Option<usize>) {}"
@@ -41,3 +43,9 @@ invalid:
   - "struct Step { first: Option<usize> }"
   - "struct Plan { inexact: usize, deferred_page: usize }"
   - "fn show(number: usize) {}"
+  - "struct Reach { block_read: usize }"
+  - "fn reach(choice_taken: usize) {}"
+  - "struct Visit { page_visited: usize }"
+  - "struct Change { entry_edited: Option<usize> }"
+  - "enum Notice { BlockRead(usize) }"
+  - "enum Notice { PageVisited(usize) }"
