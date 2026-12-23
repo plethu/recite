@@ -44,7 +44,7 @@ pub(crate) fn run(
     messages: &Messages,
 ) -> Result<(), CliError> {
     let BlockCommand::Rename(args) = command;
-    match rename(&args, stderr, messages)? {
+    match rename(&args)? {
         RenameOutcome::Renamed(renamed) => {
             writeln!(
                 stderr,
@@ -68,14 +68,8 @@ pub(crate) fn run(
 }
 
 /// Renames the block `args` names, writing every file the rename changes.
-///
-/// `stderr` receives only the diagnostics of a project whose discovery is incomplete.
-pub(crate) fn rename(
-    args: &RenameBlockArgs,
-    stderr: &mut dyn Write,
-    messages: &Messages,
-) -> Result<RenameOutcome, CliError> {
-    let project = EditProject::load(&args.paths, &[], stderr, messages)?;
+pub(crate) fn rename(args: &RenameBlockArgs) -> Result<RenameOutcome, CliError> {
+    let project = EditProject::load(&args.paths, &[])?;
     let mut kernel = AuthoringKernel::with_unavailable_schema();
     let generation = kernel.snapshot().generation();
     kernel

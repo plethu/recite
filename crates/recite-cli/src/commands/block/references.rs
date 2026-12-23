@@ -33,7 +33,7 @@ pub(super) fn rename(
             text,
         });
     }
-    let (fixtures, _) = manifest.discover_fixtures();
+    let fixtures = manifest.find_fixtures()?;
     for fixture in fixtures {
         if let Some(text) = rewrite(fixture.path(), |document| {
             rename_choice_key(document, from, to)

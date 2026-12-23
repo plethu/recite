@@ -55,7 +55,10 @@ impl TranslationChecker {
         key: &str,
         source: &str,
     ) -> Vec<Diagnostic> {
-        let (selected, _) = configuration.0.discover_catalogs();
+        let selected = configuration
+            .0
+            .find_catalogs()
+            .unwrap_or_else(recite_config::Incomplete::into_readable);
         let mut known = std::mem::take(&mut self.files);
         self.files = selected
             .iter()

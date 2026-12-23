@@ -35,10 +35,7 @@ fn non_utf8_discovery_rejects_build_without_overwriting_existing_asset() {
         stderr.contains(&format!("{}:1:1", source.display())),
         "{stderr}"
     );
-    assert!(
-        stderr.contains("project source is not valid UTF-8"),
-        "{stderr}"
-    );
+    assert!(stderr.contains("isn't saved as UTF-8"), "{stderr}");
 }
 
 #[test]

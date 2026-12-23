@@ -21,7 +21,7 @@ impl std::fmt::Display for CliError {
                     display_path(path)
                 )
             }
-            Self::Diagnostics => formatter.write_str("diagnostics reported"),
+            Self::Diagnostics | Self::IncompleteProject(_) => formatter.write_str("diagnostics reported"),
             Self::DiagnosticRendering { source } => {
                 write!(formatter, "failed to render diagnostic: {source}")
             }

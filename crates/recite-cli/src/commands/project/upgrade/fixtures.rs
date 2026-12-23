@@ -63,7 +63,7 @@ pub(super) fn changes(
     messages: &Messages,
 ) -> Result<(Vec<Change>, Vec<Note>), CliError> {
     let manifest = discovery.manifest();
-    let (fixtures, _) = manifest.discover_fixtures();
+    let fixtures = manifest.find_fixtures()?;
     let mut upgrader = FixtureUpgrader {
         project,
         upgrade,

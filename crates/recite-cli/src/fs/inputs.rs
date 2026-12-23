@@ -27,7 +27,8 @@ pub(crate) fn validate_sources(
     let mut source_files = Vec::new();
     let mut parse_diagnostics = Vec::new();
 
-    for source in sources.named.iter().chain(&sources.context) {
+    let context = sources.context()?;
+    for source in sources.named.iter().chain(&context) {
         let parse = parse(&source.key, &source.source);
         let lowered = parse.lower_source_file();
         parse_diagnostics.extend(lowered.diagnostics);

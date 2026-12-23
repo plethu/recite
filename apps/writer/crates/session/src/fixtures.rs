@@ -86,7 +86,10 @@ fn key(folder: &str, name: &str) -> String {
 /// one that already holds a fixture.
 fn folder(manifest: &ProjectManifest, name: &str) -> String {
     let named = manifest.fixture_folders();
-    let used = manifest.discover_fixtures().0.into_iter().map(|fixture| {
+    let found = manifest
+        .find_fixtures()
+        .unwrap_or_else(recite_config::Incomplete::into_readable);
+    let used = found.into_iter().map(|fixture| {
         let key = fixture.key().as_str();
         key.rsplit_once('/')
             .map_or("", |(folder, _)| folder)

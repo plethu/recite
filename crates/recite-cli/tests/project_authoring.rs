@@ -76,10 +76,11 @@ fn validate_project_stops_project_checks_after_non_utf8_source_discovery() {
         stderr.contains(&format!("{}:1:1", unreadable.display())),
         "{stderr}"
     );
-    assert!(
-        stderr.contains("project source is not valid UTF-8"),
-        "{stderr}"
+    let message = format!(
+        "{} isn't saved as UTF-8. Reopen it with its original encoding, then save it as UTF-8.",
+        unreadable.display()
     );
+    assert_eq!(stderr.matches(&message).count(), 1, "{stderr}");
     assert!(
         !stderr.contains("RECITE_VALIDATE007"),
         "partial discovery must not run project-wide reference checks: {stderr}"

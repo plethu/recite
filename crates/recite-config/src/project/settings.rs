@@ -51,12 +51,9 @@ impl ProjectSettings {
         documents: &[PathBuf],
     ) -> Result<super::ProjectDiscoveryReport, ProjectSettingsError> {
         let report = validate(&self.path, replacement)?;
+        let kept = report.files()?.documents();
         for path in documents {
-            if !report
-                .documents()
-                .iter()
-                .any(|document| document.path() == path)
-            {
+            if !kept.iter().any(|document| document.path() == path) {
                 return Err(ProjectSettingsError::OpenDocument(path.clone()));
             }
         }
@@ -92,21 +89,19 @@ impl ProjectSettings {
     }
 }
 
+impl<T> From<super::Incomplete<T>> for ProjectSettingsError {
+    fn from(incomplete: super::Incomplete<T>) -> Self {
+        Self::Validation(incomplete.diagnostics())
+    }
+}
+
 fn validate(
     path: &Path,
     text: &str,
 ) -> Result<super::ProjectDiscoveryReport, ProjectSettingsError> {
     let root = path.parent().ok_or(ProjectSettingsError::Missing)?;
     let report = super::manifest::discover_source(root.to_owned(), path.to_owned(), text)?;
-    if !report.is_complete() {
-        return Err(ProjectSettingsError::Validation(
-            report
-                .diagnostics()
-                .iter()
-                .map(|diagnostic| diagnostic.as_core_diagnostic())
-                .collect(),
-        ));
-    }
+    report.files()?;
     let schema = if let Some(loaded) = report.manifest().load_schema()? {
         let loaded = loaded.into_report();
         if !loaded.diagnostics.is_empty() {

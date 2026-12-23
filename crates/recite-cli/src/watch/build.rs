@@ -237,6 +237,8 @@ where
 
 fn discovery_input_keys(discovery: &recite_config::ProjectDiscoveryReport) -> Vec<String> {
     let mut inputs = discovery
+        .files()
+        .unwrap_or_else(recite_config::Incomplete::into_readable)
         .documents()
         .iter()
         .map(|document| document.key().as_str().to_owned())

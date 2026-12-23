@@ -13,7 +13,7 @@ use recite_core::DocumentKey;
 use super::diagnostics::DiscoveryDiagnostic;
 use super::enumerate::is_excluded_relative;
 use super::glob::GlobPattern;
-use super::{PROJECT_MANIFEST_FILE, project_relative_key};
+use super::{PROJECT_MANIFEST_FILE, approximate_key, project_relative_key};
 
 pub(super) const CATALOG_SUFFIX: &str = ".po";
 pub(super) const FIXTURE_SUFFIX: &str = ".toml";
@@ -142,9 +142,7 @@ impl Walk<'_> {
         entries.sort_by_key(std::fs::DirEntry::file_name);
         for entry in entries {
             let path = entry.path();
-            let Some(relative) = project_relative_key(self.project_root, &path) else {
-                self.diagnostics
-                    .push(DiscoveryDiagnostic::NonUtf8Path { path });
+            let Some(relative) = approximate_key(self.project_root, &path) else {
                 continue;
             };
             if is_excluded_relative(&relative, self.excludes) {
@@ -161,9 +159,7 @@ impl Walk<'_> {
     }
 
     fn file(&mut self, path: PathBuf) {
-        let Some(relative) = project_relative_key(self.project_root, &path) else {
-            self.diagnostics
-                .push(DiscoveryDiagnostic::NonUtf8Path { path });
+        let Some(relative) = approximate_key(self.project_root, &path) else {
             return;
         };
         if !selects(self.pattern, self.suffix, self.excludes, &relative) {

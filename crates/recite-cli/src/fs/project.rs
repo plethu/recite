@@ -4,7 +4,7 @@ use recite_compiler::authoring::{
     AuthoringKernel, AuthoringRequest, AuthoringSnapshot, CancellationToken, FixtureSource,
     SavedDocument, SnapshotGeneration,
 };
-use recite_config::{ProjectDiscoveryReport, ProjectManifest, discover_project};
+use recite_config::{Incomplete, ProjectDiscoveryReport, ProjectManifest, discover_project};
 use recite_core::{
     Diagnostic,
     compiled::SchemaFingerprint,
@@ -119,7 +119,10 @@ fn validate_project_sources(
     schema: Option<&ProjectSchema>,
     schema_is_valid: bool,
 ) -> Result<Vec<Diagnostic>, CliError> {
-    let saved_documents = report
+    let files = report.files();
+    let complete = files.is_ok();
+    let saved_documents = files
+        .unwrap_or_else(Incomplete::into_readable)
         .documents()
         .iter()
         .map(|document| SavedDocument::new(document.key().clone(), document.text().to_owned()));
@@ -145,7 +148,7 @@ fn validate_project_sources(
         saved_documents,
         std::iter::empty(),
     );
-    if report.is_complete() {
+    if complete {
         kernel.apply(request)
     } else {
         kernel.apply_with_incomplete_project(request)
@@ -175,11 +178,11 @@ fn validate_project_fixtures(
     manifest: &ProjectManifest,
     dialogue: &AuthoringSnapshot,
 ) -> Result<Vec<Diagnostic>, CliError> {
-    let (fixtures, unreadable) = manifest.discover_fixtures();
-    let mut diagnostics = unreadable
-        .iter()
-        .map(recite_config::DiscoveryDiagnostic::as_core_diagnostic)
-        .collect::<Vec<_>>();
+    let mut diagnostics = Vec::new();
+    let fixtures = manifest.find_fixtures().unwrap_or_else(|incomplete| {
+        diagnostics = incomplete.diagnostics();
+        incomplete.into_readable()
+    });
     let control = CancellationToken::new();
     let dialogue = dialogue.query(&control);
     let mut checker = dialogue.fixture_checker();

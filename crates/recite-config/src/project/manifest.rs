@@ -5,6 +5,7 @@ use recite_core::project::{ProjectFormat, ProjectManifestSource};
 use super::diagnostics::{DiscoveryDiagnostic, ProjectDiscoveryError};
 use super::enumerate::{Coverage, DiscoveredDocument, DiscoveredRoot, is_excluded_relative};
 use super::glob::GlobPattern;
+use super::incomplete::Incomplete;
 use super::project_relative_key;
 use super::selection::{
     CATALOG_SUFFIX, DiscoveredFile, FIXTURE_SUFFIX, enumerate_selected, literal_base, selects,
@@ -76,34 +77,40 @@ impl ProjectManifest {
     /// Re-enumerates the catalogues these globs select now, sorted by key.
     ///
     /// Editors call this when an operation needs catalogues, so a catalogue
-    /// added after discovery is not missed. Diagnostics mean the selection may
-    /// be incomplete.
-    #[must_use]
-    pub fn discover_catalogs(&self) -> (Vec<DiscoveredFile>, Vec<DiscoveryDiagnostic>) {
-        let mut diagnostics = Vec::new();
-        let catalogs = enumerate_selected(
-            &self.project_root,
-            &self.catalogs,
-            CATALOG_SUFFIX,
-            &self.exclude_patterns,
-            &mut diagnostics,
-        );
-        (catalogs, diagnostics)
+    /// added after discovery is not missed.
+    ///
+    /// # Errors
+    /// [`Incomplete`] when a folder or file name couldn't be read.
+    pub fn find_catalogs(&self) -> Result<Vec<DiscoveredFile>, Incomplete<Vec<DiscoveredFile>>> {
+        self.select(&self.catalogs, CATALOG_SUFFIX)
     }
 
     /// Enumerates the runtime fixtures `[discovery].fixtures` selects now, sorted by key.
-    /// Diagnostics mean the selection may be incomplete.
-    #[must_use]
-    pub fn discover_fixtures(&self) -> (Vec<DiscoveredFile>, Vec<DiscoveryDiagnostic>) {
+    ///
+    /// # Errors
+    /// [`Incomplete`] when a folder or file name couldn't be read.
+    pub fn find_fixtures(&self) -> Result<Vec<DiscoveredFile>, Incomplete<Vec<DiscoveredFile>>> {
+        self.select(&self.fixtures, FIXTURE_SUFFIX)
+    }
+
+    fn select(
+        &self,
+        patterns: &[(String, GlobPattern)],
+        suffix: &str,
+    ) -> Result<Vec<DiscoveredFile>, Incomplete<Vec<DiscoveredFile>>> {
         let mut diagnostics = Vec::new();
-        let fixtures = enumerate_selected(
+        let files = enumerate_selected(
             &self.project_root,
-            &self.fixtures,
-            FIXTURE_SUFFIX,
+            patterns,
+            suffix,
             &self.exclude_patterns,
             &mut diagnostics,
         );
-        (fixtures, diagnostics)
+        if diagnostics.is_empty() {
+            Ok(files)
+        } else {
+            Err(Incomplete::new(files, diagnostics))
+        }
     }
 
     /// The folder each `[discovery].fixtures` pattern looks under, in declaration order.
@@ -174,16 +181,20 @@ impl ProjectDiscoveryReport {
         &self.manifest
     }
 
-    #[must_use]
-    pub fn documents(&self) -> &[DiscoveredDocument] {
-        &self.documents
-    }
-
-    /// Dialogue PO catalogues selected by `[discovery].catalogs`, sorted by
-    /// key. Callers read their text when an operation needs it.
-    #[must_use]
-    pub fn catalogs(&self) -> &[DiscoveredFile] {
-        &self.catalogs
+    /// The project's files, when discovery found and read every one.
+    ///
+    /// # Errors
+    /// [`Incomplete`] when a source, root or catalogue folder couldn't be read.
+    pub fn files(&self) -> Result<ProjectFiles<'_>, Incomplete<ProjectFiles<'_>>> {
+        let files = ProjectFiles {
+            documents: &self.documents,
+            catalogs: &self.catalogs,
+        };
+        if self.coverage.is_complete() {
+            Ok(files)
+        } else {
+            Err(Incomplete::new(files, self.diagnostics.clone()))
+        }
     }
 
     #[must_use]
@@ -199,6 +210,27 @@ impl ProjectDiscoveryReport {
     #[must_use]
     pub const fn is_complete(&self) -> bool {
         self.coverage.is_complete()
+    }
+}
+
+/// The sources and catalogues of a project, each sorted by key.
+#[derive(Clone, Copy, Debug)]
+pub struct ProjectFiles<'a> {
+    documents: &'a [DiscoveredDocument],
+    catalogs: &'a [DiscoveredFile],
+}
+
+impl<'a> ProjectFiles<'a> {
+    #[must_use]
+    pub const fn documents(self) -> &'a [DiscoveredDocument] {
+        self.documents
+    }
+
+    /// Dialogue PO catalogues selected by `[discovery].catalogs`. Callers read their text when an
+    /// operation needs it.
+    #[must_use]
+    pub const fn catalogs(self) -> &'a [DiscoveredFile] {
+        self.catalogs
     }
 }
 

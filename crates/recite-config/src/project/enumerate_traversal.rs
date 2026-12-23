@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use super::super::diagnostics::DiscoveryDiagnostic;
 use super::super::glob::GlobPattern;
-use super::super::project_relative_key;
+use super::super::{approximate_key, project_relative_key};
 use super::{DiscoveredDocument, DiscoveredRoot, DocumentKey, is_excluded_relative};
 
 pub(super) fn collect_root(
@@ -66,31 +66,13 @@ impl Enumeration<'_> {
 
     fn collect_entry(&mut self, entry: &std::fs::DirEntry) {
         let path = entry.path();
-        let file_name = match entry.file_name().to_str() {
-            Some(name) => name.to_owned(),
-            None => {
-                self.diagnostics
-                    .push(DiscoveryDiagnostic::NonUtf8Path { path });
-                return;
-            }
-        };
-        let relative = match path.strip_prefix(self.project_root) {
-            Ok(_) => match project_relative_key(self.project_root, &path) {
-                Some(relative) => relative,
-                None => {
-                    self.diagnostics
-                        .push(DiscoveryDiagnostic::NonUtf8Path { path });
-                    return;
-                }
-            },
-            Err(_) => {
-                self.diagnostics
-                    .push(DiscoveryDiagnostic::FileOutsideProject {
-                        path: path.clone(),
-                        target: path,
-                    });
-                return;
-            }
+        let Some(relative) = approximate_key(self.project_root, &path) else {
+            self.diagnostics
+                .push(DiscoveryDiagnostic::FileOutsideProject {
+                    path: path.clone(),
+                    target: path,
+                });
+            return;
         };
         if is_excluded_relative(&relative, self.excludes) {
             return;
@@ -106,22 +88,17 @@ impl Enumeration<'_> {
                 return;
             }
         };
-        // Symlink directories are intentionally never traversed. Symlink files
-        // are accepted only when their canonical target remains in this source
-        // root and the project.
+        // Symlink directories are never traversed. One that leads out of this source root is
+        // reported, since the sources in it are missed.
         if file_type.is_symlink() {
-            match std::fs::canonicalize(&path) {
-                Ok(target)
-                    if !target.starts_with(self.project_root)
-                        || !target.starts_with(self.source_root) =>
-                {
+            if let Ok(target) = std::fs::canonicalize(&path)
+                && target.is_dir()
+            {
+                if !target.starts_with(self.project_root) || !target.starts_with(self.source_root) {
                     self.diagnostics
                         .push(DiscoveryDiagnostic::FileOutsideProject { path, target });
-                    return;
                 }
-                Ok(target) if target.is_dir() => return,
-                Ok(_) => {}
-                Err(_) => {}
+                return;
             }
         } else if file_type.is_dir() {
             self.collect_directory(&path);
@@ -130,13 +107,12 @@ impl Enumeration<'_> {
             return;
         }
 
-        self.collect_source(path, &file_name);
+        if is_source(&path) {
+            self.collect_source(path);
+        }
     }
 
-    fn collect_source(&mut self, path: PathBuf, file_name: &str) {
-        if !file_name.ends_with(".recite") {
-            return;
-        }
+    fn collect_source(&mut self, path: PathBuf) {
         let canonical = match std::fs::canonicalize(&path) {
             Ok(path)
                 if path.starts_with(self.project_root) && path.starts_with(self.source_root) =>
@@ -156,11 +132,7 @@ impl Enumeration<'_> {
                 return;
             }
         };
-        if !canonical
-            .file_name()
-            .and_then(|name| name.to_str())
-            .is_some_and(|name| name.ends_with(".recite"))
-        {
+        if !is_source(&canonical) {
             return;
         }
         let Some(key) = project_relative_key(self.project_root, &canonical) else {
@@ -214,4 +186,9 @@ impl Enumeration<'_> {
             });
         }
     }
+}
+
+fn is_source(path: &Path) -> bool {
+    path.file_name()
+        .is_some_and(|name| name.as_encoded_bytes().ends_with(b".recite"))
 }

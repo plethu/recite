@@ -2,17 +2,14 @@
 //! sees them.
 
 use std::collections::BTreeMap;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::SavedDocument;
-use recite_config::{ProjectDiscoveryError, discover_project};
+use recite_config::{ProjectDiscoveryError, ProjectDiscoveryReport, discover_project};
 use recite_core::DocumentKey;
 
-use crate::diagnostics::report_diagnostics;
 use crate::error::CliError;
 use crate::fs::{collect_input_files, display_path};
-use crate::i18n::Messages;
 
 /// Every source and catalogue the edit reads, keyed relative to their
 /// common directory so keys stay valid and unique.
@@ -20,19 +17,14 @@ pub(super) struct EditProject {
     pub(super) sources: BTreeMap<DocumentKey, (PathBuf, String)>,
     pub(super) catalogs: BTreeMap<DocumentKey, (PathBuf, String)>,
     /// The project the sources came from, when they came from one.
-    pub(super) report: Option<recite_config::ProjectDiscoveryReport>,
+    pub(super) report: Option<ProjectDiscoveryReport>,
 }
 
 impl EditProject {
     /// Reads the sources at `paths`, or with none the project here, and its catalogues with
-    /// `extra_catalogs`. A project whose discovery is incomplete is refused with diagnostics, since
-    /// a file it missed could use the name an edit introduces.
-    pub(super) fn load(
-        paths: &[PathBuf],
-        extra_catalogs: &[PathBuf],
-        stderr: &mut dyn Write,
-        messages: &Messages,
-    ) -> Result<Self, CliError> {
+    /// `extra_catalogs`. An incomplete project is refused, since a file it missed could use the name
+    /// an edit introduces.
+    pub(super) fn load(paths: &[PathBuf], extra_catalogs: &[PathBuf]) -> Result<Self, CliError> {
         let start = paths
             .first()
             .cloned()
@@ -43,23 +35,15 @@ impl EditProject {
             Err(ProjectDiscoveryError::NotFound { .. }) if !paths.is_empty() => None,
             Err(source) => return Err(CliError::ProjectDiscovery { source }),
         };
-        // A partial walk could hide a header or catalogue using the new ID.
-        if let Some(report) = &report
-            && !report.is_complete()
-        {
-            let diagnostics = report
-                .diagnostics()
-                .iter()
-                .map(recite_config::DiscoveryDiagnostic::as_core_diagnostic)
-                .collect::<Vec<_>>();
-            report_diagnostics(stderr, messages, diagnostics.iter())?;
-            return Err(CliError::Diagnostics);
-        }
+        let files = report
+            .as_ref()
+            .map(ProjectDiscoveryReport::files)
+            .transpose()?;
 
         let source_paths = if paths.is_empty() {
-            report
+            files
                 .iter()
-                .flat_map(|report| report.documents())
+                .flat_map(|files| files.documents())
                 .map(|document| document.path().to_owned())
                 .collect()
         } else {
@@ -68,9 +52,9 @@ impl EditProject {
         if source_paths.is_empty() {
             return Err(CliError::NoInputs);
         }
-        let mut catalog_paths = report
+        let mut catalog_paths = files
             .iter()
-            .flat_map(|report| report.catalogs())
+            .flat_map(|files| files.catalogs())
             .map(|catalog| catalog.path().to_owned())
             .collect::<Vec<_>>();
         catalog_paths.extend(extra_catalogs.iter().cloned());

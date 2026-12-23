@@ -26,6 +26,8 @@ fn project(catalogs: &str) -> TempDir {
 
 fn keys(report: &recite_config::ProjectDiscoveryReport) -> Vec<&str> {
     report
+        .files()
+        .expect("complete project")
         .catalogs()
         .iter()
         .map(|catalog| catalog.key().as_str())
@@ -39,7 +41,7 @@ fn catalogues_are_opt_in() {
     write(temp.path(), "locales/fr.po", "");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert_eq!(report.catalogs(), []);
+    assert_eq!(keys(&report), Vec::<&str>::new());
     let catalogs = report.manifest().catalogs();
     assert!(catalogs.is_empty(), "{catalogs:?}");
 }
@@ -62,17 +64,15 @@ fn declared_globs_select_sorted_unique_po_files() {
         report.manifest().catalogs(),
         ["locales/**/*.po", "locales/fr.po", "extra/de.po"]
     );
-    assert!(report.is_complete());
     assert!(
-        report.catalogs()[0]
+        report.files().expect("complete project").catalogs()[0]
             .path()
             .ends_with(std::path::Path::new("locales/fr.po"))
     );
 
     // Re-enumeration sees catalogues added after discovery.
     write(temp.path(), "locales/de.po", "");
-    let (catalogs, diagnostics) = report.manifest().discover_catalogs();
-    assert_eq!(diagnostics, []);
+    let catalogs = report.manifest().find_catalogs().expect("every catalogue");
     assert_eq!(
         catalogs
             .iter()
@@ -109,6 +109,7 @@ fn catalogue_symlinks_must_stay_inside_the_project() {
     .expect("symlink");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert_eq!(report.catalogs(), []);
-    assert!(!report.is_complete());
+    let incomplete = report.files().expect_err("incomplete project");
+    assert_eq!(incomplete.diagnostics().len(), 1);
+    assert_eq!(incomplete.into_readable().catalogs(), []);
 }

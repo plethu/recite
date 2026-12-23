@@ -125,3 +125,9 @@ pub enum FileError {
     #[error("File operation failed: {0}")]
     Io(#[from] io::Error),
 }
+
+impl<T> From<recite_config::Incomplete<T>> for FileError {
+    fn from(_: recite_config::Incomplete<T>) -> Self {
+        Self::Incomplete
+    }
+}

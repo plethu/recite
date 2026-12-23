@@ -73,15 +73,7 @@ impl ProjectFiles {
         messages: &Messages,
     ) -> Result<Self, CliError> {
         // A partial source walk would report present entries as removed.
-        if !report.is_complete() {
-            let diagnostics = report
-                .diagnostics()
-                .iter()
-                .map(recite_config::DiscoveryDiagnostic::as_core_diagnostic)
-                .collect::<Vec<_>>();
-            report_diagnostics(stderr, messages, diagnostics.iter())?;
-            return Err(CliError::Diagnostics);
-        }
+        let files = report.files()?;
         let manifest = report.manifest();
         let root = manifest.project_root().to_owned();
         let (schema, schema_path) = match manifest
@@ -99,7 +91,7 @@ impl ProjectFiles {
             }
             None => (None, None),
         };
-        let documents = report
+        let documents = files
             .documents()
             .iter()
             .map(|document| {
@@ -113,7 +105,7 @@ impl ProjectFiles {
         let source_language = manifest.source().manifest().prose.language.clone();
         let scenes = manifest.source().manifest().scenes.clone();
 
-        let mut paths = report
+        let mut paths = files
             .catalogs()
             .iter()
             .map(|catalog| catalog.path().to_owned())

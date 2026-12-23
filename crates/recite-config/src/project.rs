@@ -4,9 +4,11 @@
 //! It deliberately does not parse dialogue or speak an editor protocol; those
 //! concerns remain in the compiler and LSP crates respectively.
 
+mod deprecated;
 mod diagnostics;
 mod enumerate;
 mod glob;
+mod incomplete;
 mod manifest;
 mod schema;
 mod selection;
@@ -21,8 +23,9 @@ pub use enumerate::{
     Coverage, DiscoveredDocument, DiscoveredRoot, allows_unscoped_source_path,
     discover_unscoped_sources, is_excluded_source_name,
 };
+pub use incomplete::Incomplete;
 pub use manifest::{
-    PROJECT_MANIFEST_FILE, PROJECT_MANIFEST_FORMAT_VERSION, ProjectDiscoveryReport,
+    PROJECT_MANIFEST_FILE, PROJECT_MANIFEST_FORMAT_VERSION, ProjectDiscoveryReport, ProjectFiles,
     ProjectManifest, discover_project, find_project_root, project_format,
 };
 pub use recite_core::{DocumentKey, DocumentKeyError};
@@ -44,6 +47,16 @@ fn project_relative_key(project_root: &std::path::Path, path: &std::path::Path) 
         key.push_str(component);
     }
     Some(key)
+}
+
+/// [`project_relative_key`] with any bytes that aren't UTF-8 replaced. It says whether a path could
+/// be one the project uses, so only those need a real key.
+fn approximate_key(project_root: &std::path::Path, path: &std::path::Path) -> Option<String> {
+    let relative = path.strip_prefix(project_root).ok()?;
+    let components = relative
+        .components()
+        .map(|component| component.as_os_str().to_string_lossy());
+    Some(components.collect::<Vec<_>>().join("/"))
 }
 
 #[cfg(test)]

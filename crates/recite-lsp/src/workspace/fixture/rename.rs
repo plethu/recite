@@ -8,6 +8,7 @@ use lsp_types::{
     Range, TextDocumentEdit, TextEdit, Uri,
 };
 use recite_compiler::authoring::{CancellationToken, FixtureSource, StableIdTarget};
+use recite_config::Incomplete;
 use recite_core::StableId;
 use recite_ui::MsgId;
 
@@ -141,9 +142,9 @@ impl LspWorkspace {
                 });
             }
         }
-        let (saved, diagnostics) = manifest.discover_fixtures();
-        let mut unreadable = !diagnostics.is_empty();
-        for file in saved {
+        let saved = manifest.find_fixtures();
+        let mut unreadable = saved.is_err();
+        for file in saved.unwrap_or_else(Incomplete::into_readable) {
             if open.contains(file.path()) {
                 continue;
             }

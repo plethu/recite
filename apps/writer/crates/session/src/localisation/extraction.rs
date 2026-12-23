@@ -18,18 +18,15 @@ pub fn template(
     let report = if let Some(files) = files {
         let discovered =
             recite_config::discover_project(files.root()).map_err(|e| e.to_string())?;
-        if !discovered.is_complete() {
-            return Err(wording(MsgId::WriterCreateIncomplete));
-        }
+        let found = discovered
+            .files()
+            .map_err(|_| wording(MsgId::WriterCreateIncomplete))?
+            .documents();
         if discovered.manifest().project_root() != files.root() {
             return Err(crate::FileError::ProjectRootChanged.to_string());
         }
         for path in files.session_paths() {
-            if !discovered
-                .documents()
-                .iter()
-                .any(|document| document.path() == path)
-            {
+            if !found.iter().any(|document| document.path() == path) {
                 return Err(crate::FileError::SessionExcluded(path.clone()).to_string());
             }
         }

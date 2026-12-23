@@ -60,6 +60,21 @@ pub(crate) fn run_command(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
+    match dispatch(command, stdout, stderr, messages) {
+        Err(CliError::IncompleteProject(diagnostics)) => {
+            report_diagnostics(stderr, messages, diagnostics.iter())?;
+            Err(CliError::Diagnostics)
+        }
+        result => result,
+    }
+}
+
+fn dispatch(
+    command: Command,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<(), CliError> {
     match command {
         Command::New(args) => new::run(args, stderr, messages),
         Command::Validate(args) => validate::run(&args, stderr, messages),

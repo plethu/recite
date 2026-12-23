@@ -72,7 +72,7 @@ pub(crate) fn structured_error(
         CliError::DecodeAsset { path, .. } => {
             asset(ErrorCode::DecodeAsset, ErrorOperation::LoadAsset, path)
         }
-        CliError::Diagnostics => {
+        CliError::Diagnostics | CliError::IncompleteProject(_) => {
             internal(ErrorCode::Diagnostics, fallback_operation, fallback_path)
         }
         CliError::DiagnosticRendering { .. } => internal(

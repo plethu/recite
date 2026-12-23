@@ -48,6 +48,9 @@ fn literal_backslash_filename_cannot_collide_with_valid_document_key() {
         discover_project(temp.path()).unwrap_or_else(|error| panic!("project discovery: {error}"));
     assert_eq!(
         report
+            .files()
+            .expect_err("a key that isn't a path")
+            .into_readable()
             .documents()
             .iter()
             .map(|document| document.key().as_str())

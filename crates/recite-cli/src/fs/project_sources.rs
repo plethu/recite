@@ -42,6 +42,8 @@ pub(super) fn added_project_sources(
         })
         .collect::<std::collections::BTreeSet<_>>();
     project
+        .files()
+        .unwrap_or_else(recite_config::Incomplete::into_readable)
         .documents()
         .iter()
         .filter(|document| {

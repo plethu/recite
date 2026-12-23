@@ -1,4 +1,6 @@
 use std::fs;
+#[cfg(unix)]
+use std::os::unix::fs::symlink;
 
 use recite_config::{ProjectDiscoveryError, discover_project};
 use tempfile::TempDir;
@@ -37,8 +39,7 @@ fn declared_globs_select_sorted_unique_toml_files_when_asked() {
     );
 
     let report = discover_project(temp.path()).expect("project discovery");
-    let (fixtures, diagnostics) = report.manifest().discover_fixtures();
-    assert_eq!(diagnostics, []);
+    let fixtures = report.manifest().find_fixtures().expect("every fixture");
     assert_eq!(
         fixtures
             .iter()
@@ -69,7 +70,7 @@ fn fixtures_are_opt_in() {
     write(temp.path(), "fixtures/dock.toml", "");
 
     let report = discover_project(temp.path()).expect("project discovery");
-    assert_eq!(report.manifest().discover_fixtures().0, []);
+    assert_eq!(report.manifest().find_fixtures(), Ok(Vec::new()));
 }
 
 #[test]
@@ -96,5 +97,34 @@ fn an_exclude_may_not_empty_a_fixture_pattern() {
     assert!(
         matches!(error, ProjectDiscoveryError::InvalidExclude { .. }),
         "{error:?}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_fixture_linked_from_outside_the_project_makes_the_list_incomplete() {
+    let outside = TempDir::new().expect("outside tempdir");
+    write(outside.path(), "dock.toml", "");
+    let temp = project(r#"["fixtures/*.toml"]"#);
+    write(temp.path(), "fixtures/home.toml", "");
+    symlink(
+        outside.path().join("dock.toml"),
+        temp.path().join("fixtures/dock.toml"),
+    )
+    .expect("symlink");
+
+    let report = discover_project(temp.path()).expect("project discovery");
+    let incomplete = report
+        .manifest()
+        .find_fixtures()
+        .expect_err("incomplete fixtures");
+    assert_eq!(incomplete.diagnostics().len(), 1);
+    assert_eq!(
+        incomplete
+            .into_readable()
+            .iter()
+            .map(|fixture| fixture.key().as_str())
+            .collect::<Vec<_>>(),
+        ["fixtures/home.toml"]
     );
 }

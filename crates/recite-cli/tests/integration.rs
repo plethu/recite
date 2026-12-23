@@ -107,6 +107,8 @@ mod structured_watch;
 mod support;
 #[path = "trace_metrics.rs"]
 mod trace_metrics;
+#[path = "unreadable_files.rs"]
+mod unreadable_files;
 #[path = "upgrade_host_rust.rs"]
 mod upgrade_host_rust;
 #[path = "user_config.rs"]
