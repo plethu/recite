@@ -460,7 +460,7 @@ fn a_name_that_is_not_utf8_matters_only_for_a_file_the_project_uses() {
         "format_version = 1\n\n[discovery]\ncatalogs = [\"**/*.po\"]\n",
     );
     write(temp.path(), "main.recite", ":: main\n");
-    let folder = temp.path().join(named(b"caf\xe9"));
+    let folder = temp.path().join(named(b"\xe9t\xe9"));
     fs::create_dir(&folder).expect("folder");
     fs::write(folder.join("song.ogg"), "").expect("asset");
     fs::write(temp.path().join(named(b"\xe9.png")), "").expect("asset");
