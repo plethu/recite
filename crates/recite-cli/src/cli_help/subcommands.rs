@@ -7,6 +7,7 @@ mod project;
 mod prose;
 mod recording;
 mod save;
+mod schema;
 mod script;
 
 use args::{
@@ -140,60 +141,6 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
                 messages,
             );
         }
-        "schema inspect" => {
-            set_about(command, messages.text(MsgId::CliHelpCommandSchemaInspect));
-            set_positional_arg_help(
-                command,
-                "schema",
-                messages.text(MsgId::CliHelpArgSchemaInspection),
-                messages,
-            );
-        }
-        "schema export" => {
-            set_about(command, messages.text(MsgId::CliHelpCommandSchemaExport));
-            set_arg_help(
-                command,
-                "schema",
-                messages.text(MsgId::CliHelpArgSchemaInspection),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "output",
-                messages.text(MsgId::CliHelpArgOutputSchema),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "producer_kind",
-                messages.text(MsgId::CliHelpArgProducerKind),
-                messages,
-            );
-            set_arg_help(
-                command,
-                "producer_id",
-                messages.text(MsgId::CliHelpArgProducerId),
-                messages,
-            );
-        }
-        "schema check" => {
-            set_about(command, messages.text(MsgId::CliHelpCommandSchemaCheck));
-            set_positional_arg_help(
-                command,
-                "project_root",
-                messages.text(MsgId::CliHelpArgSchemaFreshRoot),
-                messages,
-            );
-        }
-        "schema bindings" => {
-            set_about(command, messages.text(MsgId::CliHelpCommandSchemaBindings));
-            set_positional_arg_help(
-                command,
-                "project_root",
-                messages.text(MsgId::CliHelpArgProjectRoot),
-                messages,
-            );
-        }
         "catalog status" | "catalog refresh" => {
             let about = if path == "catalog status" {
                 MsgId::CliHelpCommandCatalogStatus
@@ -262,7 +209,9 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
         "project" | "project validate" | "project upgrade" => {
             project::localise(command, messages, &path);
         }
-        "schema" => localise_group(command, messages, MsgId::CliHelpCommandSchema, &path),
+        "schema" | "schema inspect" | "schema export" | "schema check" | "schema bindings" => {
+            schema::localise(command, messages, &path);
+        }
         "save" | "save impact" | "save inspect" => save::localise(command, messages, &path),
         "new" => {
             set_about(command, messages.text(MsgId::CliHelpCommandNew));

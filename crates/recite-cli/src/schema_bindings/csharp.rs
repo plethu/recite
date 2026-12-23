@@ -40,6 +40,9 @@ const USED_TYPES: [&str; 6] = [
     "ReciteConditionValue",
 ];
 
+const CSHARP_BOOL: &str = "bool";
+const CSHARP_STRING: &str = "string";
+
 const VALUES_CLASS: &str = "ReciteBindingValues";
 const SPEAKERS_CLASS: &str = "Speakers";
 
@@ -79,7 +82,7 @@ pub(crate) fn unity(
         let type_name = types.claim(pascal_case(name) + "Condition", source.clone())?;
         let fields = fields(&type_name, &source, &condition.params, &enums)?;
         let (answer, value) = match &condition.returns {
-            ConditionReturnType::Bool => ("bool", "Bool(answer)".to_owned()),
+            ConditionReturnType::Bool => (CSHARP_BOOL, "Bool(answer)".to_owned()),
             ConditionReturnType::Enum(returned) => (
                 enums[returned.as_str()].type_name.as_str(),
                 format!("Enum({VALUES_CLASS}.Name(answer))"),
@@ -155,10 +158,10 @@ fn fields(
             SchemaTypeRef::String
             | SchemaTypeRef::Symbol
             | SchemaTypeRef::Speaker
-            | SchemaTypeRef::Registry(_) => ("string", format!("arguments.String({index})")),
+            | SchemaTypeRef::Registry(_) => (CSHARP_STRING, format!("arguments.String({index})")),
             SchemaTypeRef::Int => ("long", format!("arguments.Int({index})")),
             SchemaTypeRef::Float => ("double", format!("arguments.Float({index})")),
-            SchemaTypeRef::Bool => ("bool", format!("arguments.Bool({index})")),
+            SchemaTypeRef::Bool => (CSHARP_BOOL, format!("arguments.Bool({index})")),
             SchemaTypeRef::Enum(name) => {
                 let name = enums[name.as_str()].type_name.as_str();
                 (
