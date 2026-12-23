@@ -1,4 +1,5 @@
 use recite_core::LocaleId;
+use recite_core::po::{PluralArm, evaluate_plural_form};
 use recite_runtime::localisation::{
     LocaleError, LocaleLookupAttempt, LocaleLookupOutcome, LocaleLookupProvenance, LocaleMatch,
     LocaleProvider, PluralResolution, PluralResolutionAttempt, PluralResolutionOutcome,
@@ -88,7 +89,8 @@ impl LocaleProvider for ReciteDialogueCatalog {
                     ));
                     continue;
                 };
-                let arm = recite_core::po::evaluate_plural_form(header, count)
+                let arm = evaluate_plural_form(header, count)
+                    .map(PluralArm::new)
                     .map_err(|error| LocaleError::new(error.to_string()))?;
                 let Some(entry) = self.plural_entry(
                     candidate_locale,
@@ -105,7 +107,11 @@ impl LocaleProvider for ReciteDialogueCatalog {
                     ));
                     continue;
                 };
-                let Some(text) = entry.translations.get(arm).filter(|text| !text.is_empty()) else {
+                let Some(text) = entry
+                    .translations
+                    .get(arm.index())
+                    .filter(|text| !text.is_empty())
+                else {
                     attempts.push(attempt(
                         candidate_locale,
                         &candidate_context,
@@ -125,7 +131,7 @@ impl LocaleProvider for ReciteDialogueCatalog {
                 return Ok(PluralResolution {
                     translation: Some(PluralTranslation {
                         template: text.clone(),
-                        selected_arm: arm,
+                        selected_arm: arm.index(),
                         matched: Some(LocaleMatch::new(
                             candidate_locale.clone(),
                             candidate_context,
@@ -184,14 +190,14 @@ fn attempt(
     locale: &LocaleId,
     context: &str,
     key: &str,
-    selected_arm: Option<usize>,
+    selected_arm: Option<PluralArm>,
     outcome: PluralResolutionOutcome,
 ) -> PluralResolutionAttempt {
     PluralResolutionAttempt {
         locale: locale.clone(),
         context: context.to_owned(),
         key: key.to_owned(),
-        selected_arm,
+        selected_arm: selected_arm.map(PluralArm::index),
         outcome,
     }
 }

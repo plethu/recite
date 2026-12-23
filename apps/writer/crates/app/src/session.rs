@@ -2,7 +2,8 @@
 mod exclusive;
 pub use exclusive::{Checkout, ExclusiveTicket, FrozenProject, RecoveryReason};
 use recite_writer_model::{
-    ConditionValue, EffectAck, PreparedPreview, Preview, WRITER_EXAMPLES, Workbench, WorkbenchError,
+    ConditionValue, EffectAck, OfferedChoice, PreparedPreview, Preview, WRITER_EXAMPLES, Workbench,
+    WorkbenchError,
 };
 use recite_writer_session::{
     FileError, ProjectSession, examples::ExampleSessions, project::ProjectFiles,
@@ -95,7 +96,7 @@ impl Session {
             Self::Working { .. } | Self::Recovering { .. } => Err(preview),
         }
     }
-    pub fn advance_preview(&mut self, choice: Option<usize>) -> Result<(), FileError> {
+    pub fn advance_preview(&mut self, choice: Option<OfferedChoice>) -> Result<(), FileError> {
         match self {
             Self::Project(project) => project
                 .current_mut()

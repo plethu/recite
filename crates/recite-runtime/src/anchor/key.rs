@@ -179,5 +179,5 @@ fn choice_ids<S: Serializer>(
 }
 
 fn digest<S: Serializer>(digest: &Digest, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.collect_seq(digest.iter())
+    serializer.collect_seq(digest.as_bytes())
 }

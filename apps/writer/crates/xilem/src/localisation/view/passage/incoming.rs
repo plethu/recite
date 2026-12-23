@@ -15,7 +15,7 @@ pub(super) fn incoming(
     let links = incoming
         .links
         .iter()
-        .skip(incoming.page * 4)
+        .skip(incoming.page.first_item(4))
         .take(4)
         .map(|link| {
             let origin = link.origin.clone();
@@ -66,18 +66,21 @@ pub(super) fn incoming(
                                 "Previous incoming prompts",
                                 |writer: &mut Writer| {
                                     if let Some(beat) = &mut writer.localisation.passage {
-                                        beat.incoming.page = beat.incoming.page.saturating_sub(1);
+                                        beat.incoming.page = beat.incoming.page.previous();
                                     }
                                 },
                             )
-                            .disabled(incoming.page == 0),
+                            .disabled(incoming.page.is_first()),
                             text_button(scale, "More incoming prompts", |writer: &mut Writer| {
                                 if let Some(beat) = &mut writer.localisation.passage {
-                                    beat.incoming.page = (beat.incoming.page + 1)
-                                        .min(beat.incoming.links.len().saturating_sub(1) / 4);
+                                    beat.incoming.page = beat
+                                        .incoming
+                                        .page
+                                        .next()
+                                        .within(beat.incoming.links.len().div_ceil(4));
                                 }
                             })
-                            .disabled((incoming.page + 1) * 4 >= incoming.links.len()),
+                            .disabled(incoming.page.is_last_of(incoming.links.len().div_ceil(4))),
                         ))
                         .gap(space::SIBLINGS.px())
                     }),

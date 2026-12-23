@@ -1,6 +1,6 @@
 //! Visible cards retain their native identity when panning changes mount membership.
 use crate::Writer;
-use recite_writer_session::map::topology::Topology;
+use recite_writer_session::map::topology::{NodeIndex, Topology};
 use std::collections::BTreeMap;
 use xilem::{
     Pod, ViewCtx, WidgetView,
@@ -17,10 +17,13 @@ pub(super) struct Cards<V> {
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum CardKey {
     Beat(String),
-    Duplicate { beat: String, source_index: usize },
+    Duplicate {
+        beat: String,
+        source_index: NodeIndex,
+    },
 }
-pub(super) fn key(graph: &Topology, index: usize) -> CardKey {
-    let beat = graph.blocks[index].id.clone();
+pub(super) fn key(graph: &Topology, index: NodeIndex) -> CardKey {
+    let beat = graph.block(index).id.clone();
     if graph.ids.get(&beat) == Some(&index) {
         CardKey::Beat(beat)
     } else {

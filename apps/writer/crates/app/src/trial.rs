@@ -5,7 +5,8 @@ pub use crate::{
     map::Workspace,
     workspaces::Screen,
 };
-use recite_writer_model::{PreparedPreview, Preview};
+use recite_writer_model::{OfferedChoice, PreparedPreview, Preview};
+use recite_writer_session::PageIndex;
 use recite_writer_session::preview::{Request, trace::Browser};
 use std::{
     fmt,
@@ -30,8 +31,8 @@ pub struct Trial {
     pub visible: bool,
     pub enum_value: String,
     pub status: String,
-    pub choice_page: usize,
-    pub effect_page: usize,
+    pub choice_page: PageIndex,
+    pub effect_page: PageIndex,
     pub trace: Browser,
     pub context_details: bool,
     pub fixture: Option<fixture::RunFixture>,
@@ -67,8 +68,8 @@ impl Trial {
             visible: false,
             enum_value: String::new(),
             status: preparation::GUIDANCE.into(),
-            choice_page: 0,
-            effect_page: 0,
+            choice_page: PageIndex::FIRST,
+            effect_page: PageIndex::FIRST,
             trace: Default::default(),
             context_details: false,
             fixture: None,
@@ -190,8 +191,8 @@ impl Writer {
                 Ok(previous) => {
                     self.trial.settings.open = false;
                     self.trial.enum_value.clear();
-                    self.trial.choice_page = 0;
-                    self.trial.effect_page = 0;
+                    self.trial.choice_page = PageIndex::FIRST;
+                    self.trial.effect_page = PageIndex::FIRST;
                     self.trial.trace.restart();
                     self.trial.context_details = false;
                     self.trial.fixture = None;
@@ -238,17 +239,17 @@ impl Writer {
             .filter(|_| self.trial.visible)
             .map_or(0, |page| page.choices.len())
     }
-    /// Choose the preview's `index`th reply, as its numbered row or digit key does.
-    pub fn choose_preview(&mut self, index: usize) {
-        if index < self.preview_choices() {
-            let result = self.session.advance_preview(Some(index));
+    /// Choose one of the preview's replies, as its numbered row or digit key does.
+    pub fn choose_preview(&mut self, choice: OfferedChoice) {
+        if choice.index() < self.preview_choices() {
+            let result = self.session.advance_preview(Some(choice));
             self.report_trial_step(result);
         }
     }
     /// Reset preview paging and show the outcome of a playback step.
     pub fn report_trial_step(&mut self, result: Result<(), recite_writer_session::FileError>) {
-        self.trial.choice_page = 0;
-        self.trial.effect_page = 0;
+        self.trial.choice_page = PageIndex::FIRST;
+        self.trial.effect_page = PageIndex::FIRST;
         self.trial.status = match result {
             Ok(()) => String::new(),
             Err(error) => error.to_string(),

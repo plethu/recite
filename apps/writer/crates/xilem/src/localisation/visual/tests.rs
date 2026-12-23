@@ -2,6 +2,7 @@ use super::*;
 use crate::presentation::ShapedText;
 use crate::tests::support::mounted::mount_with;
 use recite_config::WriterPresentationField;
+use recite_core::po::PluralArm;
 use std::fmt::Write as _;
 use xilem::masonry::{
     accesskit::Role,
@@ -65,7 +66,7 @@ fn catalogue_queue_entry_busy_and_close_render_at_personal_scales() {
             let key = key(&writer);
             writer.update_translation(
                 &key,
-                0,
+                PluralArm::FIRST,
                 "Le dernier tram attend. Une traduction en cours, à relire avant publication."
                     .into(),
             );

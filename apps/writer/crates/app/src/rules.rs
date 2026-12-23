@@ -4,7 +4,8 @@ pub mod rows;
 pub mod selection;
 pub use crate::{Phase, Writer};
 use recite_core::ast::EffectMode;
-use recite_writer_model::{ReplyRules, RuleArgument, RuleExpression};
+use recite_writer_model::{ConditionPath, EffectIndex, ReplyRules, RuleArgument, RuleExpression};
+use recite_writer_session::PageIndex;
 pub use rows::Row;
 use std::sync::Arc;
 
@@ -17,8 +18,8 @@ impl StructureRevision {
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CallTarget {
-    Condition(Vec<usize>),
-    Effect(usize),
+    Condition(ConditionPath),
+    Effect(EffectIndex),
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ArgumentTarget {
@@ -32,7 +33,9 @@ impl ArgumentTarget {
                 RuleExpression::Call { arguments, .. } => arguments.get(self.index),
                 _ => None,
             },
-            CallTarget::Effect(index) => rules.effects.get(*index)?.arguments.get(self.index),
+            CallTarget::Effect(index) => {
+                rules.effects.get(index.index())?.arguments.get(self.index)
+            }
         }
     }
     fn get_mut<'a>(&self, rules: &'a mut ReplyRules) -> Option<&'a mut RuleArgument> {
@@ -41,9 +44,11 @@ impl ArgumentTarget {
                 RuleExpression::Call { arguments, .. } => arguments.get_mut(self.index),
                 _ => None,
             },
-            CallTarget::Effect(index) => {
-                rules.effects.get_mut(*index)?.arguments.get_mut(self.index)
-            }
+            CallTarget::Effect(index) => rules
+                .effects
+                .get_mut(index.index())?
+                .arguments
+                .get_mut(self.index),
         }
     }
 }
@@ -51,7 +56,7 @@ impl ArgumentTarget {
 pub struct Controls {
     pub revision: StructureRevision,
     pub rows: Vec<Row>,
-    pub page: usize,
+    pub page: PageIndex,
     pub expanded: Option<CallTarget>,
     refresh_status: Option<String>,
 }
@@ -97,7 +102,7 @@ impl ReplySession {
         let rows = rows::project(&projection);
         if self.controls.rows != rows {
             self.controls.revision.advance();
-            self.controls.page = 0;
+            self.controls.page = PageIndex::FIRST;
             self.controls.expanded = None;
         }
         self.controls.rows = rows;

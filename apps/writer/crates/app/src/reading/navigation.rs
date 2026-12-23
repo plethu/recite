@@ -18,7 +18,7 @@ impl Writer {
         if self
             .reading
             .selected_row
-            .is_none_or(|row| range.contains(&row))
+            .is_none_or(|row| range.contains(&row.index()))
         {
             self.reading.window = window;
             return;

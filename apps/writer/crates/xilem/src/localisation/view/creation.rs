@@ -92,7 +92,7 @@ fn choices(writer: &Writer) -> impl WidgetView<Writer> + use<> {
     let choices = state
         .choices
         .iter()
-        .skip(state.page * 8)
+        .skip(state.page.first_item(8))
         .take(8)
         .map(|choice| {
             let value = choice.value.clone();
@@ -114,21 +114,21 @@ fn choices(writer: &Writer) -> impl WidgetView<Writer> + use<> {
                     scale,
                     format!(
                         "Languages {}–{} of {}",
-                        state.page * 8 + 1,
-                        ((state.page + 1) * 8).min(state.choices.len()),
+                        state.page.first_item(8) + 1,
+                        state.page.next().first_item(8).min(state.choices.len()),
                         state.choices.len()
                     ),
                 ),
                 text_button(scale, "Previous languages", |writer: &mut Writer| {
-                    writer.localisation.creation.page =
-                        writer.localisation.creation.page.saturating_sub(1)
+                    writer.localisation.creation.page = writer.localisation.creation.page.previous()
                 })
-                .disabled(state.page == 0 || writer.project_action_blocked()),
+                .disabled(state.page.is_first() || writer.project_action_blocked()),
                 text_button(scale, "More languages", |writer: &mut Writer| {
-                    writer.localisation.creation.page += 1
+                    writer.localisation.creation.page = writer.localisation.creation.page.next()
                 })
                 .disabled(
-                    (state.page + 1) * 8 >= state.choices.len() || writer.project_action_blocked(),
+                    state.page.is_last_of(state.choices.len().div_ceil(8))
+                        || writer.project_action_blocked(),
                 ),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)

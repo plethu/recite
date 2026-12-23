@@ -1,8 +1,9 @@
 use recite_compiler::authoring::{CancellationToken, CatalogInput, CatalogResolutionPolicy};
 use recite_core::{LocaleId, ScalarValue, po::PoDocument};
 use recite_runtime::{ConditionValue, preview::PreviewTrace};
-use recite_writer_model::{PreviewSetup, Workbench};
-use recite_writer_session::preview::trace::{Browser, FIELDS, Place, Projection};
+use recite_writer_model::{OfferedChoice, PreviewSetup, Workbench};
+use recite_writer_session::PageIndex;
+use recite_writer_session::preview::trace::{Browser, FIELDS, Place, Projection, RecordIndex};
 use recite_writer_session::preview::{
     Inputs, Request,
     trace::{Section, condition, effect},
@@ -20,7 +21,7 @@ fn fields(
     let mut fields = Vec::new();
     for index in 0..record.field_count() {
         let field = record.field(index).ok_or("missing trace field")?;
-        let value = field.part(0).value;
+        let value = field.part(PageIndex::FIRST).value;
         fields.push((field.name.into_owned(), value));
     }
     Ok(fields)
@@ -33,7 +34,10 @@ fn record_pages_keep_function_and_typed_arguments_together_and_clamp_obsolete_cu
     model.start_preview().unwrap();
     let mut browser = Browser {
         open: true,
-        place: Place::Record { index: 0, page: 0 },
+        place: Place::Record {
+            index: RecordIndex::new(0),
+            page: PageIndex::FIRST,
+        },
         ..Default::default()
     };
     let Projection::Record(page) = browser.project(model.preview_trace().unwrap()) else {
@@ -53,13 +57,13 @@ fn record_pages_keep_function_and_typed_arguments_together_and_clamp_obsolete_cu
         );
     }
     browser.place = Place::Record {
-        index: usize::MAX,
-        page: usize::MAX,
+        index: RecordIndex::new(usize::MAX),
+        page: PageIndex::new(usize::MAX),
     };
     let Projection::Record(page) = browser.project(model.preview_trace().unwrap()) else {
         panic!("clamped page")
     };
-    assert_eq!(page.page, page.pages - 1);
+    assert_eq!(page.page, PageIndex::new(page.pages - 1));
     assert!(
         page.fields
             .iter()
@@ -67,7 +71,7 @@ fn record_pages_keep_function_and_typed_arguments_together_and_clamp_obsolete_cu
     );
     browser.restart();
     assert!(
-        matches!(browser.project(model.preview_trace().unwrap()), Projection::List(page) if page.page == 0)
+        matches!(browser.project(model.preview_trace().unwrap()), Projection::List(page) if page.page == PageIndex::FIRST)
     );
 }
 
@@ -106,7 +110,7 @@ fn typed_arguments_and_pending_versus_committed_choices_remain_distinct() {
     }
     model.resolve_preview(ConditionValue::Bool(true)).unwrap();
     model.advance_preview(None).unwrap();
-    model.advance_preview(Some(0)).unwrap();
+    model.advance_preview(Some(OfferedChoice::new(0))).unwrap();
     let trace = model.preview_trace().unwrap();
     let captions: Vec<_> = (0..Section::Events.len(trace))
         .map(|index| Section::Events.record(trace, index).unwrap().caption())

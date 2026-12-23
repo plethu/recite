@@ -268,7 +268,7 @@ fn saves(writer: &Writer) -> impl WidgetView<Writer> + use<> {
 }
 fn feedback(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let panel = &writer.workspaces.settings;
-    let page = panel.feedback.get(panel.feedback_page)?;
+    let page = panel.feedback.get(panel.feedback_page.index())?;
     Some(
         flex_col((
             paragraph(
@@ -283,16 +283,19 @@ fn feedback(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
                         "Previous settings report",
                         |writer: &mut Writer| {
                             writer.workspaces.settings.feedback_page =
-                                writer.workspaces.settings.feedback_page.saturating_sub(1)
+                                writer.workspaces.settings.feedback_page.previous()
                         },
                     )
-                    .disabled(panel.feedback_page == 0),
+                    .disabled(panel.feedback_page.is_first()),
                     text_button(
                         writer.ui_scale(),
                         "More settings report",
-                        |writer: &mut Writer| writer.workspaces.settings.feedback_page += 1,
+                        |writer: &mut Writer| {
+                            writer.workspaces.settings.feedback_page =
+                                writer.workspaces.settings.feedback_page.next()
+                        },
                     )
-                    .disabled(panel.feedback_page + 1 >= panel.feedback.len()),
+                    .disabled(panel.feedback_page.is_last_of(panel.feedback.len())),
                 ))
             }),
         ))

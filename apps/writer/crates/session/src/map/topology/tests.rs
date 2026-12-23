@@ -15,7 +15,7 @@ fn incident_lists_include_end_and_missing_targets_and_do_not_duplicate_self_link
         document.script_snapshot().unwrap(),
         &placement::Positions::new(),
     );
-    assert_eq!(graph.incident[0], vec![0, 1, 2]);
+    assert_eq!(graph.incident[0], [0, 1, 2].map(LinkIndex::new));
     assert_eq!(graph.links[0].destination, "END");
     assert_eq!(graph.links[2].destination, "absent");
 }

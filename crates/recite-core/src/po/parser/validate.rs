@@ -1,5 +1,6 @@
 use super::diagnostics::{PoDiagnostic, PoPluralDiagnostic, error, error_span};
 use super::types::EntryBuilder;
+use crate::po::PluralArm;
 
 mod headers;
 mod markup;
@@ -31,12 +32,14 @@ pub(super) fn validate(
                 PoDiagnostic::InvalidPluralArms(PoPluralDiagnostic::ContiguousArms),
             ));
         }
-        for (expected, arm) in b.plural_translations.iter().enumerate() {
-            if arm.index != Some(expected) {
+        for (index, translation) in b.plural_translations.iter().enumerate() {
+            if translation.index != Some(index) {
                 return Err(error(
                     name,
                     line,
-                    PoDiagnostic::InvalidPluralArms(PoPluralDiagnostic::ExpectedArm(expected)),
+                    PoDiagnostic::InvalidPluralArms(PoPluralDiagnostic::ExpectedArm(
+                        PluralArm::new(index),
+                    )),
                 ));
             }
         }
@@ -117,7 +120,9 @@ pub(super) fn validate(
             source,
             line,
             b,
-            super::types::PoFieldTarget::PluralTranslation(translation.index.unwrap_or(0)),
+            super::types::PoFieldTarget::PluralTranslation(PluralArm::new(
+                translation.index.unwrap_or(0),
+            )),
             expected,
             &translation.text,
         )?;
@@ -126,7 +131,9 @@ pub(super) fn validate(
             source,
             line,
             b,
-            super::types::PoFieldTarget::PluralTranslation(translation.index.unwrap_or(0)),
+            super::types::PoFieldTarget::PluralTranslation(PluralArm::new(
+                translation.index.unwrap_or(0),
+            )),
             if translation.index == Some(0) {
                 b.source_text.as_deref().unwrap_or_default()
             } else {

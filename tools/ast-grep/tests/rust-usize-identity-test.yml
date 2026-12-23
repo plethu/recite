@@ -1,0 +1,56 @@
+id: rust-usize-identity
+valid:
+  - |
+    struct PlayerId(u16);
+    struct Ring { players: usize, len: usize, row: usize, max_depth: usize }
+  - "fn first(count: usize) -> PlayerId { PlayerId(0) }"
+  - "enum Refused { Players { expected: usize, actual: usize } }"
+  - "struct Buffer { bytes_allocated: usize, filled: usize, saved: usize }"
+  - "enum Refused { Capacity(usize), Row(usize), DatagramTooLarge(usize) }"
+  - "fn read(&len: &usize, r#end: usize) {}"
+  - "fn wrap(step: Step, len: usize) -> usize { 0 }"
+  - "fn coefficient(i: usize, _unused: usize) {}"
+  - "enum Segment { Key(String), Index(usize), Bytes(usize) }"
+  - "fn new(last: impl Fn(usize) -> Input) {}"
+  - "fn input(&self, player: PlayerId) {}"
+  - "fn set(cell: impl Fn(usize, usize) -> bool) {}"
+  - "struct Line { indent: usize, line_number: usize, byte: usize }"
+  - "struct Tally { visited: usize, upgraded: usize, relocated: usize, edited: usize, longest: usize }"
+  - "enum Notice { Upgraded(usize), LineNumber(usize) }"
+  - "struct Summary { exact: usize, fallback: usize, deferred: usize }"
+  - "struct Reach { arms_taken: usize, pages_visited: Option<usize> }"
+  - "enum Notice { Read(usize), BlocksRead(usize) }"
+  - "struct Cursor { next: usize, lines_expected: usize }"
+  - "enum Notice { Next(usize), LinesExpected(usize) }"
+invalid:
+  - "fn input(&self, player: usize) {}"
+  - "fn seat(local: Option<usize>) {}"
+  - "struct Burst { late: usize }"
+  - "enum Refused { NotRemote { player: usize } }"
+  - "enum Place { Region(usize) }"
+  - "fn call(friend: usize) {}"
+  - "struct Fight { boss: usize, arrow: usize }"
+  - "enum Foe { Boss(usize) }"
+  - "fn draw(cell: impl Fn(&[u8], usize)) {}"
+  - |
+    fn frame(
+        local: impl FnMut(
+            Step,
+            usize,
+        ),
+    ) {}
+  - "fn frame(local: impl FnMut(Step, usize, &mut Input)) {}"
+  - "enum Mesh { Duplicate { first: usize, second: usize } }"
+  - "struct Leg { last: usize }"
+  - "struct Step { first: Option<usize> }"
+  - "struct Plan { inexact: usize, deferred_page: usize }"
+  - "fn show(number: usize) {}"
+  - "struct Reach { block_read: usize }"
+  - "fn reach(choice_taken: usize) {}"
+  - "struct Visit { page_visited: usize }"
+  - "struct Change { entry_edited: Option<usize> }"
+  - "enum Notice { BlockRead(usize) }"
+  - "enum Notice { PageVisited(usize) }"
+  - "struct Queue { choice_next: usize }"
+  - "fn check(block_expected: usize, block_actual: usize) {}"
+  - "enum Notice { ChoiceNext(usize) }"

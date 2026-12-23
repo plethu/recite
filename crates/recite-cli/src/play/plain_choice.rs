@@ -5,6 +5,7 @@ use recite_runtime::{DialogueChoice, preview::PreviewPrompt};
 
 use crate::error::CliError;
 use crate::i18n::{Messages, MsgId};
+use crate::item_number::ItemNumber;
 
 use super::choice_selection::ChoiceSelection;
 use super::plain_input::read_line;
@@ -44,7 +45,7 @@ impl<R: Read + ?Sized, W: Write + ?Sized> PlainPlayUi<'_, R, W> {
             };
             self.row(Row {
                 label: Label::Choice {
-                    number: index + 1,
+                    number: ItemNumber::of_index(index),
                     selected: false,
                     available: choice.availability.is_available(),
                 },

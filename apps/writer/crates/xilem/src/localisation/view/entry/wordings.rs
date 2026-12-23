@@ -13,10 +13,10 @@ pub(super) fn wordings(
     }
     let scale = writer.ui_scale();
     let pages = choices.len().div_ceil(8);
-    let page = entry.wording_page.min(pages - 1);
+    let page = entry.wording_page.within(pages);
     let choices = choices
         .iter()
-        .skip(page * 8)
+        .skip(page.first_item(8))
         .take(8)
         .map(|wording| {
             let key = EntryKey {
@@ -50,19 +50,19 @@ pub(super) fn wordings(
                 .gap(space::SIBLINGS.px()),
             (pages > 1).then(|| {
                 flex_col((
-                    label(scale, format!("Wording page {} of {pages}", page + 1)),
+                    label(scale, format!("Wording page {} of {pages}", page.number())),
                     text_button(scale, "Previous wordings", move |writer: &mut Writer| {
                         if let Some(entry) = &mut writer.localisation.entry {
-                            entry.wording_page = page.saturating_sub(1);
+                            entry.wording_page = page.previous();
                         }
                     })
-                    .disabled(blocked || page == 0),
+                    .disabled(blocked || page.is_first()),
                     text_button(scale, "More wordings", move |writer: &mut Writer| {
                         if let Some(entry) = &mut writer.localisation.entry {
-                            entry.wording_page = page + 1;
+                            entry.wording_page = page.next();
                         }
                     })
-                    .disabled(blocked || page + 1 >= pages),
+                    .disabled(blocked || page.is_last_of(pages)),
                 ))
                 .cross_axis_alignment(CrossAxisAlignment::Start)
                 .gap(space::SIBLINGS.px())

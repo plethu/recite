@@ -22,7 +22,7 @@ pub(super) fn read(source: &str, builder: &mut Builder<'_>) -> Result<(), Import
     };
     for (index, text) in source.lines().enumerate() {
         let line = Line {
-            number: index + 1,
+            line_number: index + 1,
             text,
         };
         state = match state {
@@ -118,14 +118,14 @@ fn emit(node: Node<'_>, builder: &mut Builder<'_>) -> Result<(), ImportError> {
     }
     builder.block(
         node.name,
-        builder.text_provenance(node.header.number, node.header.text)?,
+        builder.text_provenance(node.header.line_number, node.header.text)?,
     )?;
     for line in node.lines {
         let text = line.text.trim();
         if text.is_empty() || text.starts_with("//") {
             continue;
         }
-        let provenance = builder.text_provenance(line.number, line.text)?;
+        let provenance = builder.text_provenance(line.line_number, line.text)?;
         if let Some(target) = jump(text) {
             builder.jump(Target::Block(target), provenance)?;
         } else {

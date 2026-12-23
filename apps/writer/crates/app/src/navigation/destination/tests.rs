@@ -187,8 +187,8 @@ fn source_update_links_use_logical_change_ordinals_even_when_the_first_change_ne
         })
         .unwrap();
     let mut target = location(Screen::Updates);
-    target.page = 1;
+    target.page = PageIndex::new(1);
     writer.follow_location(&target).unwrap();
     assert_eq!(writer.current_location().screen, Screen::Updates);
-    assert_eq!(writer.current_location().page, 1);
+    assert_eq!(writer.current_location().page, PageIndex::new(1));
 }

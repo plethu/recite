@@ -60,7 +60,6 @@ pub(super) fn report_on<'i>(
 ) -> Result<CoverageReport, CoverageError> {
     let asset_fingerprint = canonical_compiled_dialogue_fingerprint(dialogue)
         .map_err(|error| CoverageError::Fingerprint(error.to_string()))?;
-    let entry = entry.as_u32() as usize;
     let observed = runs
         .iter()
         .map(|run| RunObservations::new(entry, &run.observations))
@@ -95,7 +94,7 @@ pub(super) fn report_on<'i>(
             };
             CoverageItem {
                 unit: item.unit.clone(),
-                block: dialogue.blocks[item.block].id.clone(),
+                block: dialogue.blocks[item.block.as_u32() as usize].id.clone(),
                 location: item.location.clone(),
                 state,
                 observed_by,
@@ -107,7 +106,7 @@ pub(super) fn report_on<'i>(
         asset_id: dialogue.header.asset_id.as_str().to_owned(),
         asset_fingerprint,
         schema_fingerprint: dialogue.header.schema_fingerprint.clone(),
-        entry_block: dialogue.blocks[entry].id.clone(),
+        entry_block: dialogue.blocks[entry.as_u32() as usize].id.clone(),
         fixtures: runs.iter().map(|run| run.fixture.clone()).collect(),
     };
     Ok(CoverageReport {
@@ -122,7 +121,9 @@ pub(super) fn report_on<'i>(
             .map(|run| {
                 run.entered
                     .into_iter()
-                    .filter_map(|block| Some(dialogue.blocks.get(block)?.id.clone()))
+                    .filter_map(|block| {
+                        Some(dialogue.blocks.get(block.as_u32() as usize)?.id.clone())
+                    })
                     .collect()
             })
             .collect(),
@@ -202,7 +203,7 @@ impl CoverageReport {
 }
 
 struct RunObservations<'a> {
-    entered: BTreeSet<usize>,
+    entered: BTreeSet<BlockIndex>,
     lines: BTreeSet<&'a str>,
     offered: BTreeSet<&'a str>,
     selected: BTreeSet<&'a str>,
@@ -210,7 +211,7 @@ struct RunObservations<'a> {
 }
 
 impl<'a> RunObservations<'a> {
-    fn new(entry: usize, observations: &'a [Observation]) -> Self {
+    fn new(entry: BlockIndex, observations: &'a [Observation]) -> Self {
         let mut run = Self {
             entered: BTreeSet::from([entry]),
             lines: BTreeSet::new(),
@@ -230,7 +231,7 @@ impl<'a> RunObservations<'a> {
                     run.selected.insert(id.as_str());
                 }
                 Observation::EnteredBlock(block) => {
-                    run.entered.insert(block.as_u32() as usize);
+                    run.entered.insert(*block);
                 }
                 Observation::TookBranch { statement, arm } => {
                     run.arms.insert((*statement, *arm));

@@ -51,14 +51,14 @@ impl Shell {
     pub fn filter_picker(&mut self, query: String) {
         if let Some(picker) = &mut self.picker {
             picker.query = query;
-            picker.active = 0;
-            picker.anchor = 0;
+            picker.active_index = 0;
+            picker.anchor_index = 0;
             picker.limit = 100;
         }
         self.refresh_picker();
     }
     pub fn submit_picker(&mut self) {
-        let active = self.picker.as_ref().map_or(0, |picker| picker.active);
+        let active = self.picker.as_ref().map_or(0, |picker| picker.active_index);
         self.activate_picker(active);
     }
     pub fn load_picker_matches(&mut self) {
@@ -89,7 +89,7 @@ impl Shell {
                 picker
                     .matches
                     .get(index)
-                    .and_then(|index| picker.entries.get(*index))
+                    .map(|entry| entry.of(&picker.entries))
             })
             .map(|entry| entry.item.clone());
         match item {

@@ -4,6 +4,7 @@ pub use crate::attention::{DocumentMenu, EditingTarget, FieldRestoration, PaneMo
 pub use crate::localisation::TranslationTarget;
 use crate::workspaces::rename::inline::Target as RenameTarget;
 use recite_config::{WriterCommand, WriterShortcuts};
+use recite_writer_model::OfferedChoice;
 
 mod invoke;
 mod scope;
@@ -88,7 +89,7 @@ pub enum Action {
     /// Esc on a modal surface: close Settings, or keep editing rather than close.
     DismissModal(Modal),
     /// A digit key: the preview's numbered reply.
-    ChoosePreview(usize),
+    ChoosePreview(OfferedChoice),
     /// F2 on a sidebar beat row or a map card: rename that beat in place there.
     RenameBeat(RenameTarget),
     /// Ctrl+Down and Ctrl+Up: the next or previous beat of the scene.

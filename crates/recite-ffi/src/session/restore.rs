@@ -1,5 +1,6 @@
 use crate::buffer::ReciteBuffer;
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::SessionHandle;
 
 /// Restores and begins a checkpoint needing no host configuration.
 /// Use prepare_restore, the session setters, then begin when resumption needs
@@ -38,6 +39,12 @@ pub unsafe extern "C" fn recite_session_restore(
         if status != ReciteStatus::Ok {
             return status;
         }
-        unsafe { super::begin_and_publish(handle, session_handle_out, batch_out) }
+        unsafe {
+            super::begin_and_publish(
+                SessionHandle::from_abi(handle),
+                session_handle_out,
+                batch_out,
+            )
+        }
     })
 }

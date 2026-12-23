@@ -5,6 +5,7 @@ pub use crate::{
     session::{Checkout, RecoveryReason},
     workspaces::location as workspace,
 };
+use recite_writer_session::PageIndex;
 use recite_writer_session::location::{self, Screen};
 
 pub(super) struct Plan {
@@ -128,7 +129,7 @@ impl Prepared {
     }
 }
 impl Writer {
-    pub(crate) fn show_current_catalogue_beat(&mut self, page: usize) -> Result<(), String> {
+    pub(crate) fn show_current_catalogue_beat(&mut self, page: PageIndex) -> Result<(), String> {
         if self.phase != crate::Phase::Writing || self.project_action_blocked() {
             return Err("Finish the current action before opening translations.".into());
         }

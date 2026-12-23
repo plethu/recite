@@ -43,7 +43,7 @@ pub(crate) struct ShapedText {
     colours: Vec<Brush>,
     align: TextAlign,
     shaped: Vec<Shaped>,
-    active: usize,
+    active_index: usize,
     clock: u64,
     accessibility: LayoutAccessibility,
     /// Abbreviation candidates shaped since construction, for cost tests.
@@ -63,7 +63,7 @@ impl ShapedText {
             colours: Vec::new(),
             align: TextAlign::Start,
             shaped: Vec::new(),
-            active: 0,
+            active_index: 0,
             clock: 0,
             accessibility: LayoutAccessibility::default(),
             abbreviation_shapes: 0,
@@ -118,7 +118,7 @@ impl ShapedText {
     /// The text currently drawn, which ends in an ellipsis when abbreviated.
     pub(crate) fn displayed_text(&self) -> &str {
         self.shaped
-            .get(self.active)
+            .get(self.active_index)
             .and_then(|shaped| shaped.abbreviation.as_ref())
             .map_or(self.text.as_ref(), |abbreviation| &abbreviation.text)
     }
@@ -159,7 +159,7 @@ impl ShapedText {
 
     fn reshape(this: &mut WidgetMut<'_, Self>) {
         this.widget.shaped.clear();
-        this.widget.active = 0;
+        this.widget.active_index = 0;
         this.ctx.request_layout();
     }
     fn replace_ranged(&mut self, styles: Vec<(Range<usize>, StyleProperty)>) {
@@ -218,7 +218,7 @@ impl Widget for ShapedText {
         match event {
             Update::FontsChanged => {
                 self.shaped.clear();
-                self.active = 0;
+                self.active_index = 0;
                 ctx.request_layout();
             }
             Update::DisabledChanged(_) => ctx.request_render(),
@@ -272,8 +272,8 @@ impl Widget for ShapedText {
         let inline_space = size.width as f32;
         let max_advance = (breaking == LineBreaking::WordWrap).then_some(inline_space);
         let (fonts, layouts) = ctx.text_contexts();
-        self.active = self.shape(fonts, layouts, max_advance);
-        let shaped = &mut self.shaped[self.active];
+        self.active_index = self.shape(fonts, layouts, max_advance);
+        let shaped = &mut self.shaped[self.active_index];
         if shaped.aligned != Some((self.align, inline_space)) {
             shaped.aligned = Some((self.align, inline_space));
             align_within(&mut shaped.layout, max_advance, inline_space, self.align);
@@ -304,7 +304,7 @@ impl Widget for ShapedText {
         painter: &mut Painter<'_>,
     ) {
         let colour = props.get::<ContentColor>(ctx.property_cache());
-        if let Some(shaped) = self.shaped.get(self.active) {
+        if let Some(shaped) = self.shaped.get(self.active_index) {
             render_text(
                 painter,
                 Affine::IDENTITY,
@@ -323,7 +323,7 @@ impl Widget for ShapedText {
         props: &PropertiesRef<'_>,
         node: &mut Node,
     ) {
-        let Some(shaped) = self.shaped.get(self.active) else {
+        let Some(shaped) = self.shaped.get(self.active_index) else {
             return;
         };
         let origin = Point::ORIGIN + ctx.border_box_translation();

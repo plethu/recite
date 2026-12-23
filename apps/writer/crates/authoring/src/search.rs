@@ -4,7 +4,7 @@ pub use excerpt::passage_excerpt;
 mod results;
 use recite_compiler::authoring::{Interrupted, SavedDocument, WorkControl};
 mod region;
-use region::RegionIndex;
+use region::{HitIndex, RegionIndex};
 pub use results::SearchResults;
 mod document;
 use document::DocumentIndex;
@@ -127,7 +127,7 @@ impl SearchIndex {
         self.len() == 0
     }
     pub fn search(&self, query: &SearchQuery, limit: usize) -> (usize, Vec<SearchHit>) {
-        self.search_with(query, limit, |document, id| document.hits[id].clone())
+        self.search_with(query, limit, |document, id| document.hit(id).clone())
     }
     /// Immutable result handles retain their saved index shards, including across saves.
     pub fn search_results(&self, query: &SearchQuery, limit: usize) -> SearchResults {
@@ -141,7 +141,7 @@ impl SearchIndex {
         &self,
         query: &SearchQuery,
         limit: usize,
-        mut hit: impl FnMut(&Arc<RegionIndex>, usize) -> T,
+        mut hit: impl FnMut(&Arc<RegionIndex>, HitIndex) -> T,
     ) -> (usize, Vec<T>) {
         // Reuse one query workspace across all immutable shards.
         let mut postings = Postings::with_capacity(query.words().len());

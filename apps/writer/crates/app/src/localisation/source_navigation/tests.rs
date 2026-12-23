@@ -2,7 +2,7 @@ use super::*;
 use crate::navigation::worker::Job;
 pub use crate::workspaces::Screen;
 use crate::{test_support as support, workspaces::tests::ToolDriver};
-use recite_core::po::PoEntryId;
+use recite_core::po::{PluralArm, PoEntryId};
 use std::fs;
 use tokio::sync::mpsc;
 
@@ -68,7 +68,7 @@ fn source_actions_cross_files_preserve_po_drafts_and_stage_preview_only_after_su
         let mut fixture = fixture(PO);
         let writer = &mut fixture.writer;
         let key = key(writer);
-        writer.update_translation(&key, 0, "Unsaved translation.".into());
+        writer.update_translation(&key, PluralArm::FIRST, "Unsaved translation.".into());
         writer.change(|model| {
             model.set_draft("Applied source draft.".into());
             Ok(())
@@ -161,7 +161,9 @@ fn stale_catalogue_or_entry_scope_and_cancellation_reject_apply_and_destination_
                 completed = fixture.jobs.try_recv().unwrap().execute();
             }
             match changed {
-                "typing" => writer.update_translation(&key, 0, "Newer PO draft.".into()),
+                "typing" => {
+                    writer.update_translation(&key, PluralArm::FIRST, "Newer PO draft.".into())
+                }
                 "entry" => {
                     let id = writer
                         .localisation

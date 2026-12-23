@@ -378,7 +378,7 @@ pub(super) fn levels(
                     .clone()
             })
             .collect(),
-        next: next.saturating_sub(start) as usize,
+        next_index: next.saturating_sub(start) as usize,
     };
     snapshot
         .continuation_stack

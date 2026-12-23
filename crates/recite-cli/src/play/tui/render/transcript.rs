@@ -220,28 +220,28 @@ const GUTTER: &str = "  \u{2502} ";
 
 /// Wrap by terminal display width: CJK and other wide characters take two columns, and a run
 /// with no spaces (as in Chinese or Japanese) breaks between characters.
-pub(super) fn wrap_display(text: &str, available: usize) -> Vec<String> {
+pub(super) fn wrap_display(text: &str, width: usize) -> Vec<String> {
     let mut rows = Vec::new();
     let mut current = String::new();
     for word in text.split_whitespace() {
         let separator = usize::from(!current.is_empty());
-        if current.width() + separator + word.width() <= available {
+        if current.width() + separator + word.width() <= width {
             if separator == 1 {
                 current.push(' ');
             }
             current.push_str(word);
             continue;
         }
-        if !current.is_empty() && word.width() <= available {
+        if !current.is_empty() && word.width() <= width {
             rows.push(std::mem::take(&mut current));
             current.push_str(word);
             continue;
         }
-        if separator == 1 && current.width() + 1 < available {
+        if separator == 1 && current.width() + 1 < width {
             current.push(' ');
         }
         for ch in word.chars() {
-            if current.width() + ch.width().unwrap_or(0) > available {
+            if current.width() + ch.width().unwrap_or(0) > width {
                 rows.push(std::mem::take(&mut current));
             }
             current.push(ch);

@@ -16,6 +16,7 @@ use masonry::{
     },
     widgets::{Passthrough, TextArea},
 };
+use recite_writer_app::reading::RowIndex;
 use recite_writer_model::{View, Workbench};
 use xilem::WidgetView;
 
@@ -47,7 +48,7 @@ fn initial_edit_keeps_the_whole_beat_and_rejected_navigation_keeps_its_draft() {
     let writer = support::open(&directory).unwrap();
     let mut mounted = mount_writer(writer);
     assert_eq!(mounted.state().reading.rows.len(), 2);
-    assert_eq!(mounted.state().reading.selected_row, Some(0));
+    assert_eq!(mounted.state().reading.selected_row, Some(RowIndex::new(0)));
     assert_eq!(mounted.state().reading.replies, 1);
     let rows = mounted.state().reading.rows.clone();
     let selected = mounted.state().session.model().view().clone();

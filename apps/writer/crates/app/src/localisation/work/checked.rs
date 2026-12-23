@@ -4,6 +4,7 @@ pub use crate::localisation::presentation::Presentation;
 use crate::localisation::presentation::describe;
 use recite_compiler::authoring::WorkControl;
 use recite_writer_model::Passage;
+use recite_writer_session::PageIndex;
 use recite_writer_session::localisation::catalogue::Catalogue;
 pub use slot::{Checkout, Owner};
 use std::sync::Arc;
@@ -116,7 +117,7 @@ impl Checked {
                 return Ok(Completion::Compared(Some(Comparison {
                     inspection: compared.inspection,
                     changes,
-                    page: 0,
+                    page: PageIndex::FIRST,
                 })));
             }
             describe(

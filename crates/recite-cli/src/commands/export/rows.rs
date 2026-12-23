@@ -9,6 +9,7 @@ use recite_compiler::authoring::{
 };
 
 use crate::i18n::{Messages, MsgId};
+use crate::item_number::ItemNumber;
 
 /// The widest the ID column grows, in characters; a longer ID takes its room from its own row.
 pub(super) const ID_COLUMN_CHARS: usize = 16;
@@ -69,7 +70,7 @@ pub(super) enum Row {
     },
     Choice {
         depth: usize,
-        number: usize,
+        number: ItemNumber,
         text: String,
         untranslated: Option<String>,
         /// The conditions that offer the choice.
@@ -93,7 +94,7 @@ impl Row {
 
     /// Whether the row adds to the choices just before it rather than starting a list.
     pub(super) fn continues_list(&self) -> bool {
-        matches!(self, Self::Choice { number, .. } if *number > 1)
+        matches!(self, Self::Choice { number, .. } if *number > ItemNumber::FIRST)
     }
 }
 
@@ -153,7 +154,12 @@ fn entries(entries: &[ScriptEntry], depth: usize, messages: &Messages, rows: &mu
                     rows.push(line_row(line, depth, messages));
                 }
                 for (index, choice) in choices.iter().enumerate() {
-                    rows.push(choice_row(choice, index + 1, depth, messages));
+                    rows.push(choice_row(
+                        choice,
+                        ItemNumber::of_index(index),
+                        depth,
+                        messages,
+                    ));
                 }
             }
             ScriptEntry::If {
@@ -226,7 +232,7 @@ fn line_row(line: &ScriptLine, depth: usize, messages: &Messages) -> Row {
     }
 }
 
-fn choice_row(choice: &ScriptChoice, number: usize, depth: usize, messages: &Messages) -> Row {
+fn choice_row(choice: &ScriptChoice, number: ItemNumber, depth: usize, messages: &Messages) -> Row {
     let requires = choice
         .requires
         .iter()

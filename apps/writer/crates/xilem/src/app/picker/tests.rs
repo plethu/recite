@@ -39,7 +39,7 @@ fn go_to_applies_draft_uses_the_worker_and_preserves_cross_document_selection() 
     app.filter_picker("other".into());
     assert_eq!(app.picker.as_ref().unwrap().matches.len(), 2);
     app.step_picker(true);
-    let index = app.picker.as_ref().unwrap().active;
+    let index = app.picker.as_ref().unwrap().active_index;
     app.activate_picker(index);
     assert!(app.picker.is_none());
     let writer = app.writer.as_mut().unwrap();
@@ -277,7 +277,10 @@ fn a_choice_slip_opens_on_the_current_value_and_marks_its_label_expanded() {
         assert!(mounted.is_expanded(name, true), "{name}");
         let picker = mounted.state().picker.as_ref().unwrap();
         (
-            picker.entries[picker.matches[picker.active]].title.clone(),
+            picker.matches[picker.active_index]
+                .of(&picker.entries)
+                .title
+                .clone(),
             picker.one_kind(),
         )
     };
@@ -302,7 +305,7 @@ fn a_choice_slip_opens_on_the_current_value_and_marks_its_label_expanded() {
         open(&mut mounted, "Change destination, station_history…"),
         ("station_history".into(), false)
     );
-    let index = mounted.state().picker.as_ref().unwrap().active;
+    let index = mounted.state().picker.as_ref().unwrap().active_index;
     mounted.state_mut().activate_picker(index);
     mounted.settle();
     assert!(mounted.is_expanded("Change destination, station_history…", false));

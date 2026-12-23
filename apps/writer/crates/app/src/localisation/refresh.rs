@@ -15,7 +15,25 @@ pub struct Refresh {
     /// The contexts of the entries kept as they are when the updates are applied.
     pub kept: BTreeSet<String>,
     /// The rows whose diff is open under them.
-    pub open: BTreeSet<usize>,
+    pub open: BTreeSet<UpdateIndex>,
+}
+/// A changed entry, by its row in the review.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub struct UpdateIndex(usize);
+impl UpdateIndex {
+    pub const fn new(index: usize) -> Self {
+        Self(index)
+    }
+    /// The update a link's page names: the first page names none.
+    pub(super) fn from_page(page: PageIndex) -> Option<Self> {
+        page.index().checked_sub(1).map(Self)
+    }
+    pub(super) const fn page(self) -> PageIndex {
+        PageIndex::new(self.0 + 1)
+    }
+    pub(super) fn of(self, rows: &[Update]) -> Option<&Update> {
+        rows.get(self.0)
+    }
 }
 /// One changed entry: what changed, where, and what a translator keeps with it.
 pub struct Update {
@@ -45,9 +63,8 @@ impl Refresh {
         }
     }
     /// Whether the entry in `row` keeps its record rather than taking the update.
-    pub fn is_kept(&self, row: usize) -> bool {
-        self.rows
-            .get(row)
+    pub fn is_kept(&self, row: UpdateIndex) -> bool {
+        row.of(&self.rows)
             .is_some_and(|update| self.kept.contains(&update.context))
     }
 }
@@ -133,9 +150,9 @@ impl Writer {
         }
     }
     /// Accept the update in `row` (the default) or keep its entry as it is.
-    pub fn keep_source_update(&mut self, row: usize, keep: bool) {
+    pub fn keep_source_update(&mut self, row: UpdateIndex, keep: bool) {
         if let Some(refresh) = &mut self.localisation.refresh
-            && let Some(update) = refresh.rows.get(row)
+            && let Some(update) = row.of(&refresh.rows)
         {
             let context = update.context.clone();
             if keep {
@@ -146,7 +163,7 @@ impl Writer {
         }
     }
     /// Open or close the diff under the update in `row`.
-    pub fn toggle_source_update(&mut self, row: usize) {
+    pub fn toggle_source_update(&mut self, row: UpdateIndex) {
         if let Some(refresh) = &mut self.localisation.refresh
             && !refresh.open.remove(&row)
         {

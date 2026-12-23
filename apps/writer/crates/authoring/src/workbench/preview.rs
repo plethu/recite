@@ -1,8 +1,8 @@
 //! Trial publication stays with the revision-checked workbench.
 use super::{Workbench, WorkbenchError};
 use crate::{
-    PreparedPreview, Preview, PreviewPage, PreviewProvenance, PreviewRequest, PreviewSetup,
-    PreviewTurn, RecordedRun,
+    OfferedChoice, PreparedPreview, Preview, PreviewPage, PreviewProvenance, PreviewRequest,
+    PreviewSetup, PreviewTurn, RecordedRun,
 };
 
 /// The most turns a transcript keeps; the oldest give way first.
@@ -55,12 +55,15 @@ impl Workbench {
     pub fn preview_transcript(&self) -> &[PreviewTurn] {
         &self.transcript
     }
-    pub fn advance_preview(&mut self, choice_index: Option<usize>) -> Result<(), WorkbenchError> {
-        let choice = choice_index
-            .map(|index| {
+    pub fn advance_preview(
+        &mut self,
+        offered: Option<OfferedChoice>,
+    ) -> Result<(), WorkbenchError> {
+        let choice = offered
+            .map(|offered| {
                 self.page
                     .as_ref()
-                    .and_then(|p| p.choices.get(index))
+                    .and_then(|p| p.choices.get(offered.index()))
                     .map(|c| (c.id.clone(), c.text.clone()))
                     .ok_or(WorkbenchError::NoPreview)
             })

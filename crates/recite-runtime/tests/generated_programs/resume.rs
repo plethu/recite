@@ -252,7 +252,7 @@ fn check_resume(
     if report.prompt == PromptResume::Reevaluated
         && let Some(level) = resumed_levels.last_mut()
     {
-        level.next += 1;
+        level.next_index += 1;
     }
     let resumed_history = candidate
         .reference

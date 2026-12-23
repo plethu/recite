@@ -9,12 +9,12 @@ use proptest::option;
 use proptest::prelude::*;
 
 use crate::program::{
-    Actor, ArmSpec, ChoiceSpec, Cond, CountSource, EffectMode, EffectSpec, FileSpec, LineSpec,
-    Program, Scrutinee, Stmt, Target,
+    Actor, ArmSpec, BlockPosition, ChoiceSpec, Cond, CountSource, EffectMode, EffectSpec,
+    FileIndex, FileSpec, LineSpec, Program, Scrutinee, SpeakerIndex, Stmt, Target,
 };
 
 /// Marks a target whose block is chosen by normalization from a selector.
-pub(crate) const RAW_FILE: usize = usize::MAX;
+pub(crate) const RAW_FILE: FileIndex = FileIndex::new(usize::MAX);
 
 const WORDS: [&str; 8] = [
     "Hello", "Maybe", "Onward", "Quiet", "Rain", "Sure", "Tomorrow", "Wait",
@@ -74,13 +74,18 @@ pub(crate) fn cond() -> BoxedStrategy<Cond> {
         .boxed()
 }
 
+/// A target for normalization to choose from `selector`.
+pub(crate) fn raw_block(selector_index: usize) -> Target {
+    Target::Block(BlockPosition {
+        file: RAW_FILE,
+        index: selector_index,
+    })
+}
+
 fn raw_target() -> impl Strategy<Value = Target> {
     prop_oneof![
         1 => Just(Target::End),
-        4 => any::<u8>().prop_map(|selector| Target::Block {
-            file: RAW_FILE,
-            block: usize::from(selector),
-        }),
+        4 => any::<u8>().prop_map(|selector| raw_block(usize::from(selector))),
     ]
 }
 
@@ -136,7 +141,7 @@ fn line(prompt: bool) -> BoxedStrategy<Stmt> {
         .prop_map(|(speaker, count, text, choices)| {
             Stmt::Line(LineSpec {
                 id: String::new(),
-                speaker,
+                speaker: speaker.map(SpeakerIndex::new),
                 count,
                 text,
                 choices,

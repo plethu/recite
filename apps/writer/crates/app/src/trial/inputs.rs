@@ -4,7 +4,7 @@ use crate::attention::{Pane, PaneMotion};
 use recite_core::ast::{InterpolationBinding, InterpolationType};
 use recite_writer_session::preview::parse_value;
 use recite_writer_session::{
-    choices::PickerOption, localisation::setup::languages, preview::Inputs,
+    PageIndex, choices::PickerOption, localisation::setup::languages, preview::Inputs,
 };
 use std::collections::BTreeMap;
 pub const VALUE_PAGE: usize = 4;
@@ -33,10 +33,10 @@ pub struct Settings {
     pub variant: String,
     pub include_drafts: bool,
     pub values: BTreeMap<String, String>,
-    pub binding_page: usize,
+    pub binding_page: PageIndex,
     pub query: String,
     pub languages: Vec<PickerOption>,
-    pub language_page: usize,
+    pub language_page: PageIndex,
     /// The language the preview used before source-only was turned on, restored when it is off.
     pub remembered_locale: String,
     /// Source-only is off but no language is chosen yet: the language search is open for one.
@@ -102,7 +102,7 @@ impl Writer {
             parse_value(binding.value_type, value).is_err()
         });
         self.trial.settings.review = if let Some((index, binding)) = invalid {
-            self.trial.settings.binding_page = index / VALUE_PAGE;
+            self.trial.settings.binding_page = PageIndex::holding(index, VALUE_PAGE);
             Review::Value {
                 value: binding.value.clone(),
                 kind: binding.value_type,
@@ -117,7 +117,7 @@ impl Writer {
         let settings = &mut self.trial.settings;
         settings.languages = languages::matches(&query);
         settings.query = query;
-        settings.language_page = 0;
+        settings.language_page = PageIndex::FIRST;
     }
     /// Whether the preview uses the source language only: no language chosen and none being
     /// chosen.

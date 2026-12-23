@@ -34,8 +34,12 @@ pub(super) fn build_dialogue(
     AssetBuilder::new(inputs, options, schema).compile()
 }
 
+/// A statement's row, held before its kind is known.
+#[derive(Clone, Copy)]
+struct StatementSlot(usize);
+
 struct ReservedStatement<'a> {
-    index: usize,
+    slot: StatementSlot,
     plan: StatementPlan<'a>,
 }
 

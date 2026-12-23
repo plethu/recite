@@ -1,6 +1,7 @@
 //! Bindings mounted for the moment, tried before the configured shortcuts: the open picker, the
 //! project form, the document menu, history, beat stepping and leaving focus mode.
 use super::*;
+use recite_writer_model::OfferedChoice;
 #[cfg(test)]
 mod tests;
 
@@ -125,5 +126,6 @@ fn preview_key(
         .parse::<usize>()
         .ok()
         .filter(|digit| (1..=9).contains(digit))?;
-    (digit <= context.preview_choices).then_some(Action::ChoosePreview(digit - 1))
+    (digit <= context.preview_choices)
+        .then_some(Action::ChoosePreview(OfferedChoice::new(digit - 1)))
 }

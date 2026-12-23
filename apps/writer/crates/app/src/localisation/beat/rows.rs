@@ -1,7 +1,8 @@
 //! Typed bilingual records reuse the manuscript's structural reading projection.
 pub use super::{EntryKey, Owner, text};
-pub use crate::reading::{Content, PassageNumber, Row as ReadingRow};
+pub use crate::reading::{Content, PassageNumber, ReplyNumber, Row as ReadingRow, RowIndex};
 use recite_writer_model::{AnalysisStamp, Passage};
+use recite_writer_session::PageIndex;
 use recite_writer_session::localisation::catalogue::EntryDetails;
 use std::sync::Arc;
 
@@ -12,11 +13,11 @@ pub enum Row {
 pub struct PassageRow {
     pub source: Passage,
     pub number: PassageNumber,
-    pub reply: Option<usize>,
+    pub reply: Option<ReplyNumber>,
     pub groups: Arc<[String]>,
     pub pages: Vec<String>,
-    pub source_page: usize,
-    pub form_page: usize,
+    pub source_page: PageIndex,
+    pub form_page: PageIndex,
     /// Whether the translation's details are disclosed under the row.
     pub details: bool,
     pub translation: Option<Translation>,
@@ -26,20 +27,20 @@ pub struct Translation {
     pub details: Arc<EntryDetails>,
 }
 pub struct Context {
-    pub index: usize,
+    pub index: RowIndex,
     pub groups: Arc<[String]>,
     pub pages: Vec<String>,
-    pub page: usize,
+    pub page: PageIndex,
     /// A continuation line, which the frontend sets in interface type so its arrow renders.
     pub continuation: bool,
 }
 #[derive(Clone, PartialEq)]
 pub enum RowIdentity {
     Passage(String),
-    Structural(AnalysisStamp, usize),
+    Structural(AnalysisStamp, RowIndex),
 }
 impl Row {
-    pub fn prepare(owner: Option<&Owner>, row: &ReadingRow, index: usize) -> Self {
+    pub fn prepare(owner: Option<&Owner>, row: &ReadingRow, index: RowIndex) -> Self {
         match &row.content {
             Content::Passage { passage, number } => Self::Passage(PassageRow {
                 source: passage.clone(),
@@ -47,8 +48,8 @@ impl Row {
                 reply: row.reply,
                 groups: row.groups.clone(),
                 pages: text::reading_pages(&passage.text),
-                source_page: 0,
-                form_page: 0,
+                source_page: PageIndex::FIRST,
+                form_page: PageIndex::FIRST,
                 details: false,
                 translation: owner.and_then(|owner| {
                     let id = owner.catalogue.entry_for(&passage.id, &passage.text)?;
@@ -74,12 +75,12 @@ impl Row {
             }
         }
     }
-    pub fn context(row: &ReadingRow, index: usize, text: &str) -> Self {
+    pub fn context(row: &ReadingRow, index: RowIndex, text: &str) -> Self {
         Self::Context(Context {
             index,
             groups: row.groups.clone(),
             pages: text::reading_pages(text),
-            page: 0,
+            page: PageIndex::FIRST,
             continuation: false,
         })
     }

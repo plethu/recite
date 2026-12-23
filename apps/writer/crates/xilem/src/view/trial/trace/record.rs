@@ -2,6 +2,8 @@ use super::*;
 use crate::WriterLayout;
 use crate::presentation::source_text;
 use crate::presentation::space;
+use recite_writer_session::PageIndex;
+use recite_writer_session::preview::trace::RecordIndex;
 
 pub(super) fn record(
     writer: &Writer,
@@ -25,15 +27,13 @@ pub(super) fn record(
             scale,
             "Return to trace records",
             move |writer: &mut Writer| {
-                writer.trial.trace.place = Place::List {
-                    page: index / RECORDS,
-                }
+                writer.trial.trace.place = Place::List { page: index.page() }
             },
         )
         .disabled(disabled),
         paragraph(
             scale,
-            format!("Trace record {} · {summary}", index + 1),
+            format!("Trace record {} · {summary}", index.number()),
             writer.script_width(),
         ),
         flex_col(fields)
@@ -43,7 +43,7 @@ pub(super) fn record(
             flex_col((
                 label(
                     scale,
-                    format!("Record details · page {} of {pages}", page + 1),
+                    format!("Record details · page {} of {pages}", page.number()),
                 ),
                 text_button(
                     scale,
@@ -51,18 +51,18 @@ pub(super) fn record(
                     move |writer: &mut Writer| {
                         writer.trial.trace.place = Place::Record {
                             index,
-                            page: page.saturating_sub(1),
+                            page: page.previous(),
                         }
                     },
                 )
-                .disabled(disabled || page == 0),
+                .disabled(disabled || page.is_first()),
                 text_button(scale, "More record details", move |writer: &mut Writer| {
                     writer.trial.trace.place = Place::Record {
                         index,
-                        page: page + 1,
+                        page: page.next(),
                     }
                 })
-                .disabled(disabled || page + 1 >= pages),
+                .disabled(disabled || page.is_last_of(pages)),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px())
@@ -74,7 +74,7 @@ pub(super) fn record(
 fn field(
     writer: &Writer,
     preview: FieldPreview,
-    record: usize,
+    record: RecordIndex,
     disabled: bool,
 ) -> impl WidgetView<Writer> + use<> {
     let scale = writer.ui_scale();
@@ -96,7 +96,7 @@ fn field(
                         writer.trial.trace.place = Place::Value(ValuePosition {
                             record,
                             field,
-                            part: 0,
+                            part: PageIndex::FIRST,
                         })
                     },
                 )

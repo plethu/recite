@@ -25,14 +25,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 struct Args {
     variant: String,
     scales: Vec<BenchmarkScale>,
-    repeat: usize,
+    repeats: usize,
 }
 
 impl Args {
     fn parse() -> Result<Self, String> {
         let mut variant = active_storage().to_owned();
         let mut scales = BenchmarkScale::DEFAULT.to_vec();
-        let mut repeat = 3;
+        let mut repeats = 3;
         let mut args = std::env::args().skip(1);
 
         while let Some(arg) = args.next() {
@@ -45,9 +45,9 @@ impl Args {
                         .map_err(|error| error.to_string())?;
                 }
                 "--repeat" => {
-                    repeat = usize::from_str(&required_value("--repeat", args.next())?)
+                    repeats = usize::from_str(&required_value("--repeat", args.next())?)
                         .map_err(|error| format!("--repeat must be a positive integer: {error}"))?;
-                    if repeat == 0 {
+                    if repeats == 0 {
                         return Err("--repeat must be greater than zero".to_owned());
                     }
                 }
@@ -59,7 +59,7 @@ impl Args {
         Ok(Self {
             variant,
             scales,
-            repeat,
+            repeats,
         })
     }
 }
@@ -68,7 +68,8 @@ impl Args {
 struct IdMemoryReport {
     variant: String,
     active_storage: &'static str,
-    repeat: usize,
+    #[serde(rename = "repeat")]
+    repeats: usize,
     storage: IdStorageReport,
     scales: Vec<ScaleReport>,
 }
@@ -101,35 +102,35 @@ struct TimingSummary {
 fn build_report(args: &Args) -> BenchmarkResult<IdMemoryReport> {
     let mut scales = Vec::with_capacity(args.scales.len());
     for scale in &args.scales {
-        scales.push(build_scale_report(*scale, args.repeat)?);
+        scales.push(build_scale_report(*scale, args.repeats)?);
     }
 
     Ok(IdMemoryReport {
         variant: args.variant.clone(),
         active_storage: active_storage(),
-        repeat: args.repeat,
+        repeats: args.repeats,
         storage: id_storage_report(),
         scales,
     })
 }
 
-fn build_scale_report(scale: BenchmarkScale, repeat: usize) -> BenchmarkResult<ScaleReport> {
+fn build_scale_report(scale: BenchmarkScale, repeats: usize) -> BenchmarkResult<ScaleReport> {
     let project = BenchmarkProject::load(scale)?;
     let compiler = CompilerProject::load(&project)?;
     let source_ids = source_id_metrics(&compiler.source_files());
-    let parse = time_operation(repeat, || {
+    let parse = time_operation(repeats, || {
         let inputs = compiler.compile_inputs();
         parse_inputs(&inputs).map(|parsed| {
             black_box(parsed);
         })
     })?;
-    let lower = time_operation(repeat, || {
+    let lower = time_operation(repeats, || {
         let inputs = compiler.compile_inputs();
         lower_inputs(&inputs).map(|sources| {
             black_box(sources);
         })
     })?;
-    let compile_with_schema = time_operation(repeat, || {
+    let compile_with_schema = time_operation(repeats, || {
         compiler.compile_with_schema().map(|compiled| {
             black_box(compiled);
         })
@@ -139,7 +140,7 @@ fn build_scale_report(scale: BenchmarkScale, repeat: usize) -> BenchmarkResult<S
     let runtime_fixture = RuntimeFixture::load(&project.runtime_fixture_source()?)?;
     let runtime_fixture_ids = runtime_fixture_id_metrics(&runtime_fixture);
     let runtime = RuntimeProject::load(&project, &compiled)?;
-    let full_traversal = time_operation(repeat, || {
+    let full_traversal = time_operation(repeats, || {
         let events = runtime.driver().full_traversal()?;
         black_box(events);
         Ok(())
@@ -165,11 +166,11 @@ fn build_scale_report(scale: BenchmarkScale, repeat: usize) -> BenchmarkResult<S
     reason = "benchmark timing is intentionally outside deterministic runtime measurements"
 )]
 fn time_operation(
-    repeat: usize,
+    repeats: usize,
     mut operation: impl FnMut() -> BenchmarkResult<()>,
 ) -> BenchmarkResult<TimingSummary> {
-    let mut samples = Vec::with_capacity(repeat);
-    for _ in 0..repeat {
+    let mut samples = Vec::with_capacity(repeats);
+    for _ in 0..repeats {
         let started = Instant::now();
         operation()?;
         samples.push(duration_ms(started.elapsed()));

@@ -1,4 +1,5 @@
 //! Native map presentation owns camera and selection; Workbench owns authored edits.
+use recite_writer_session::map::topology::NodeIndex;
 pub mod actions;
 pub mod connections;
 pub mod input;
@@ -111,11 +112,11 @@ pub enum Gesture {
         beat: String,
         original: Node,
         current: Node,
-        mounted: Vec<usize>,
+        mounted: Vec<NodeIndex>,
     },
 }
 impl Gesture {
-    fn mounted(&self) -> Option<&[usize]> {
+    fn mounted(&self) -> Option<&[NodeIndex]> {
         match self {
             Self::Idle | Self::Panning { .. } => None,
             Self::Moving { mounted, .. } => Some(mounted),

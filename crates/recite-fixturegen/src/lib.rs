@@ -39,6 +39,7 @@
 mod config;
 mod content;
 mod generator;
+mod numbers;
 mod summary;
 
 pub use config::{FixtureConfigSet, FixtureError, FixtureProfile, GenerateMode};

@@ -1,4 +1,5 @@
 use super::*;
+use recite_writer_model::OfferedChoice;
 
 fn preview_bounds(mounted: &ViewHarness<App, impl Logic<App>>) -> Rect {
     labelled_bounds(mounted, "Conversation preview")
@@ -313,7 +314,7 @@ fn a_speaker_named_reply_leaves_the_reply_tier_s_label_alone() {
         writer.session.advance_preview(None).unwrap();
     }
     assert_eq!(writer.preview_choices(), 1);
-    writer.choose_preview(0);
+    writer.choose_preview(OfferedChoice::new(0));
     let mut mounted = mount(App::with_writer(writer), page);
     mounted.settle();
     assert!(mounted.shows_text("Hello yourself."));

@@ -145,12 +145,12 @@ fn reply_actions(state: &Writer, rules: &ReplyRules) -> impl WidgetView<Writer> 
 }
 fn fields(state: &Writer, reply: &ReplySession) -> impl WidgetView<Writer> + use<> {
     let pages = reply.controls.rows.len().div_ceil(PAGE).max(1);
-    let page = reply.controls.page.min(pages - 1);
+    let page = reply.controls.page.within(pages);
     let rows = reply
         .controls
         .rows
         .iter()
-        .skip(page * PAGE)
+        .skip(page.first_item(PAGE))
         .take(PAGE)
         .map(|row| row_view(state, reply, row))
         .collect::<Vec<_>>();
@@ -181,12 +181,12 @@ fn row_view(state: &Writer, reply: &ReplySession, row: &Row) -> Box<AnyWidgetVie
 }
 fn pagination(state: &Writer, reply: &ReplySession) -> Option<impl WidgetView<Writer> + use<>> {
     let pages = reply.controls.rows.len().div_ceil(PAGE).max(1);
-    let page = reply.controls.page.min(pages - 1);
+    let page = reply.controls.page.within(pages);
     (pages > 1).then(|| {
         flex_col((
             label(
                 state.ui_scale(),
-                format!("Rule fields · {} of {pages}", page + 1),
+                format!("Rule fields · {} of {pages}", page.number()),
             ),
             flex_row((
                 text_button(
@@ -194,21 +194,21 @@ fn pagination(state: &Writer, reply: &ReplySession) -> Option<impl WidgetView<Wr
                     "Previous fields",
                     move |state: &mut Writer| {
                         if let Some(reply) = &mut state.rules {
-                            reply.controls.page = page.saturating_sub(1);
+                            reply.controls.page = page.previous();
                         }
                     },
                 )
-                .disabled(page == 0),
+                .disabled(page.is_first()),
                 text_button(
                     state.ui_scale(),
                     "Next fields",
                     move |state: &mut Writer| {
                         if let Some(reply) = &mut state.rules {
-                            reply.controls.page = (page + 1).min(pages - 1);
+                            reply.controls.page = page.next().within(pages);
                         }
                     },
                 )
-                .disabled(page + 1 >= pages),
+                .disabled(page.is_last_of(pages)),
             ))
             .gap(space::SIBLINGS.px()),
         ))

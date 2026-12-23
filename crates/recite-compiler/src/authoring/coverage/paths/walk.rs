@@ -20,12 +20,16 @@ use super::trail::{Step, Trail, Way, back};
 /// How many legs are kept from one event before a prompt only adds those that show something new.
 const FULL_LEGS: usize = 1_024;
 
+/// A trail, by its place among those a walk keeps.
+#[derive(Clone, Copy)]
+struct TrailId(usize);
+
 /// One way from an event, or the start, to the next, that some state of the game is known to take.
 pub(super) struct Leg {
     pub(super) from: Point,
     pub(super) to: Point,
-    trail: usize,
-    last: Option<usize>,
+    trail: TrailId,
+    last_index: Option<usize>,
 }
 
 /// A way round to the same block without an event, which some state of the game is known to take
@@ -54,7 +58,7 @@ pub(super) struct Walked {
 impl Walked {
     /// What `leg` passes, last first.
     pub(super) fn places(&self, leg: &Leg) -> impl Iterator<Item = Place> {
-        back(&self.trails[leg.trail], leg.last).map(|step| step.place)
+        back(&self.trails[leg.trail.0], leg.last_index).map(|step| step.place)
     }
 }
 
@@ -165,10 +169,10 @@ impl Walk<'_> {
             steps: Vec::new(),
             ways: vec![Way {
                 at: from,
-                last: None,
+                last_index: None,
                 certain: true,
             }],
-            followed: 0,
+            statement_count: 0,
             legs: 0,
             taken: BTreeSet::new(),
         };
@@ -177,7 +181,7 @@ impl Walk<'_> {
                 self.arrive(&mut trail, way, Point::End);
                 continue;
             };
-            trail.followed += 1;
+            trail.statement_count += 1;
             if trail.exact() || self.merged.insert(statement) {
                 self.statement(&mut trail, statement, way);
             }
@@ -359,8 +363,8 @@ impl Walk<'_> {
             self.found.legs.push(Leg {
                 from: trail.from,
                 to,
-                trail: self.found.trails.len(),
-                last: way.last,
+                trail: TrailId(self.found.trails.len()),
+                last_index: way.last_index,
             });
         }
     }

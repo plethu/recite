@@ -1,7 +1,7 @@
 //! Encode borrowed session rows without materializing an owned save snapshot.
 use recite_core::{
     ChoiceId,
-    compiled::{CompiledDialogue, CompiledSourceFile},
+    compiled::{BlockIndex, CompiledDialogue, CompiledSourceFile, StatementIndex},
 };
 use serde::{Serialize, Serializer};
 
@@ -37,9 +37,9 @@ pub(crate) struct SessionSnapshotRef<'a> {
     block_id: &'a str,
     #[serde(serialize_with = "digests")]
     block_digests: BlockDigests,
-    current_block: u32,
+    current_block: SavedBlock,
     current_range: DialogueSessionRangeSnapshot,
-    next_statement: u32,
+    next_statement: SavedStatement,
     #[serde(serialize_with = "frames")]
     continuation_stack: &'a [StatementFrame],
     resume_anchor: ResumeAnchor<'a>,
@@ -89,9 +89,9 @@ impl<'a> SessionSnapshotRef<'a> {
             sources: &session.sources,
             block_id: block.id.as_str(),
             block_digests: cache.digests(view, session.current_block)?,
-            current_block: session.current_block.as_u32(),
+            current_block: session.current_block.into(),
             current_range: range_snapshot(session.current_range),
-            next_statement: session.next_statement.as_u32(),
+            next_statement: session.next_statement.into(),
             continuation_stack: &session.continuation_stack,
             resume_anchor: resume_anchor(
                 view,
@@ -129,16 +129,38 @@ impl<'a> SessionSnapshotRef<'a> {
     }
 }
 
+/// A block's number as saves hold it.
+#[derive(Serialize)]
+#[serde(transparent)]
+struct SavedBlock(u32);
+
+impl From<BlockIndex> for SavedBlock {
+    fn from(block: BlockIndex) -> Self {
+        Self(block.as_u32())
+    }
+}
+
+/// A statement's number as saves hold it.
+#[derive(Serialize)]
+#[serde(transparent)]
+struct SavedStatement(u32);
+
+impl From<StatementIndex> for SavedStatement {
+    fn from(statement: StatementIndex) -> Self {
+        Self(statement.as_u32())
+    }
+}
+
 #[derive(Serialize)]
 struct PendingEffectRef<'a> {
-    statement: u32,
+    statement: SavedStatement,
     request: EffectRequestRef<'a>,
 }
 
 impl<'a> PendingEffectRef<'a> {
     fn new(effect: &'a PendingEffect) -> Self {
         Self {
-            statement: effect.statement.as_u32(),
+            statement: effect.statement.into(),
             request: EffectRequestRef::new(&effect.request),
         }
     }
@@ -179,11 +201,11 @@ fn digests<S: Serializer>(digests: &BlockDigests, serializer: S) -> Result<S::Ok
     BlockDigestsRef {
         content: FingerprintRef {
             algorithm: DIGEST_ALGORITHM,
-            digest: &digests.content,
+            digest: digests.content.as_bytes(),
         },
         structure: FingerprintRef {
             algorithm: DIGEST_ALGORITHM,
-            digest: &digests.structure,
+            digest: digests.structure.as_bytes(),
         },
     }
     .serialize(serializer)

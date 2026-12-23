@@ -149,7 +149,7 @@ pub fn stale_picker_receipt_cannot_edit_a_different_effect_after_removal() {
     let mut fixture = fixture().unwrap();
     let writer = &mut fixture.writer;
     let target = ArgumentTarget {
-        call: CallTarget::Effect(0),
+        call: CallTarget::Effect(EffectIndex::new(0)),
         index: 0,
     };
     writer.rules.as_mut().unwrap().projection.effects[0].arguments[0].choices =
@@ -159,7 +159,7 @@ pub fn stale_picker_receipt_cannot_edit_a_different_effect_after_removal() {
         panic!("expected a rule request")
     };
     assert!(request.is_current(writer));
-    writer.remove_effect(0);
+    writer.remove_effect(EffectIndex::new(0));
     let before = writer.session.model().recovery();
     assert!(!request.apply(writer, selection::Choice::Argument("bell".into())));
     assert_eq!(writer.session.model().recovery(), before);

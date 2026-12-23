@@ -1,4 +1,5 @@
 //! Standalone TOML stays in the user's editor; Writer owns validation and publication.
+use recite_writer_session::PageIndex;
 use recite_writer_session::declarations::SourceStatus;
 use std::path::{Path, PathBuf};
 #[derive(Default)]
@@ -14,7 +15,7 @@ pub struct Panel {
     pub path: String,
     pub import: String,
     pub preview: Vec<String>,
-    pub page: usize,
+    pub page: PageIndex,
     pub artifact: Option<PathBuf>,
     pub archive: Option<PathBuf>,
     pub validation: Validation,
@@ -65,7 +66,7 @@ impl Panel {
         validation: &Result<SourceStatus, String>,
     ) {
         self.preview = preview;
-        self.page = 0;
+        self.page = PageIndex::FIRST;
         self.validation = match validation {
             Ok(status) => Validation::Valid(*status),
             Err(error) => Validation::Invalid(

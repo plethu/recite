@@ -83,7 +83,7 @@ struct Preferences {
 }
 RUST
 ast-grep scan --config tools/ast-grep/sgconfig.yml
-# Numeric identity policy covers fresh production source in every owned workspace.
+# Identity policy covers fresh production source in every owned workspace.
 # No Git metadata or pre-existing file list may be required to enforce it.
 for scope in crates/demo/src crates/demo/src/nested \
   apps/writer/crates/xilem/src apps/writer/crates/xilem/src/nested \
@@ -101,18 +101,25 @@ RUST
     echo "numeric identity scan must reject fresh source in $scope (exit $status)" >&2
     exit 1
   fi
+  echo 'fn open(friend: usize) {}' >"$scope/identity.rs"
+  status=0
+  ast-grep scan --config tools/ast-grep/sgconfig.yml --filter '^rust-usize-identity$' || status=$?
+  if [[ "$status" != 1 ]]; then
+    echo "usize identity scan must reject fresh source in $scope (exit $status)" >&2
+    exit 1
+  fi
   cat >"$scope/identity.rs" <<'RUST'
 struct CommandGeneration(u64);
 struct Pending { generation: Option<CommandGeneration>, count: u64, index: usize }
 fn accept(expected_revision: CommandGeneration) {}
 RUST
-  ast-grep scan --config tools/ast-grep/sgconfig.yml --filter '^rust-numeric-identities$'
+  ast-grep scan --config tools/ast-grep/sgconfig.yml --filter '^rust-(numeric-identities|usize-identity)$'
   # Fixture data is intentionally outside the production domain-type rule.
   cat >"$scope/tests.rs" <<'RUST'
-struct Fixture { generation: u64 }
+struct Fixture { generation: u64, friend: usize }
 RUST
   mkdir -p "$scope/tests"
   cp "$scope/tests.rs" "$scope/tests/support.rs"
-  ast-grep scan --config tools/ast-grep/sgconfig.yml --filter '^rust-numeric-identities$'
+  ast-grep scan --config tools/ast-grep/sgconfig.yml --filter '^rust-(numeric-identities|usize-identity)$'
 done
 echo "Complete Rust structural scan boundaries passed."

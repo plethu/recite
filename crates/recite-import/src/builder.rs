@@ -6,14 +6,14 @@ use recite_core::{Indent, SourcePosition, SourceSpan, SpeakerId, StatementHeader
 
 use crate::diagnostics::{ImportIssue, item};
 use crate::ids::ImportedIds;
-use crate::names::BlockNames;
+use crate::names::{BlockNames, FileIndex};
 use crate::{
     ImportError, ImportFile, ImportItem, ImportedSource, Location, Provenance, SourceMapping,
 };
 
 /// Generates one file's Recite source as its reader reports blocks, lines, choices and jumps.
 pub(super) struct Builder<'a> {
-    index: usize,
+    file: FileIndex,
     indent: Indent,
     names: &'a BlockNames,
     ids: &'a mut ImportedIds,
@@ -54,14 +54,14 @@ pub(super) enum Target<'a> {
 impl<'a> Builder<'a> {
     /// `index` is the file's position in the request.
     pub(super) fn new(
-        index: usize,
+        index: FileIndex,
         file: &ImportFile<'_>,
         indent: Indent,
         names: &'a BlockNames,
         ids: &'a mut ImportedIds,
     ) -> Self {
         Self {
-            index,
+            file: index,
             indent,
             names,
             ids,
@@ -138,8 +138,8 @@ impl<'a> Builder<'a> {
                 format!("Empty or repeated block: {name}"),
             );
         }
-        let target = self.names.local(self.index, name);
-        let default = if self.index == 0 && self.blocks.len() == 1 {
+        let target = self.names.local(self.file, name);
+        let default = if self.file == FileIndex::FIRST && self.blocks.len() == 1 {
             self.generated.default_block = Some(target.clone());
             " default"
         } else {
@@ -266,7 +266,7 @@ impl<'a> Builder<'a> {
             Target::End => return Ok(Some(END_DIVERT_TARGET.to_owned())),
             Target::Block(name) => name,
         };
-        match self.names.target(self.index, name) {
+        match self.names.target(self.file, name) {
             Ok(target) => Ok(Some(target)),
             Err(ambiguous) => {
                 self.issue(

@@ -118,7 +118,7 @@ impl<'a> Solver<'a> {
         let left = self.left.get();
         let mut search = Search::new(self, wanted, SEARCH_LIMIT.min(left));
         let verdict = search.run();
-        self.left.set(left.saturating_sub(search.looked));
+        self.left.set(left.saturating_sub(search.looks));
         verdict
     }
 
@@ -145,7 +145,7 @@ struct Search<'s> {
     wanted: Vec<(&'s Formula, bool)>,
     known: BTreeMap<CallId, bool>,
     order: Vec<CallId>,
-    looked: usize,
+    looks: usize,
     limit: usize,
 }
 
@@ -158,7 +158,7 @@ impl<'s> Search<'s> {
                 .collect(),
             known: BTreeMap::new(),
             order: Vec::new(),
-            looked: 0,
+            looks: 0,
             limit,
         }
     }
@@ -169,7 +169,7 @@ impl<'s> Search<'s> {
             let before = self.order.len();
             let mut open = None;
             for index in 0..self.wanted.len() {
-                if self.looked >= self.limit {
+                if self.looks >= self.limit {
                     return Verdict::Unknown;
                 }
                 let (formula, value) = self.wanted[index];
@@ -208,7 +208,7 @@ impl<'s> Search<'s> {
 
     /// Learns what `formula` having `value` settles. Gives a call to try when that isn't enough.
     fn force(&mut self, formula: &'s Formula, value: bool) -> Result<Option<CallId>, Conflict> {
-        self.looked += 1;
+        self.looks += 1;
         match formula {
             Formula::Call(call) => match self.known.get(call) {
                 Some(known) if *known == value => Ok(None),
@@ -247,7 +247,7 @@ impl<'s> Search<'s> {
 
     /// The formula's value, or a call it still depends on.
     fn evaluate(&mut self, formula: &Formula) -> Result<bool, CallId> {
-        self.looked += 1;
+        self.looks += 1;
         match formula {
             Formula::Call(call) => self.known.get(call).copied().ok_or(*call),
             Formula::Not(part) => self.evaluate(part).map(|value| !value),

@@ -4,6 +4,7 @@ use crate::{
     tests::support::mounted::{Drive, mount},
 };
 use recite_core::ast::InterpolationType;
+use recite_writer_session::PageIndex;
 use std::fs;
 use xilem::{WidgetView, masonry::widgets::Passthrough};
 
@@ -65,7 +66,10 @@ fn reviewing_a_failed_restart_targets_current_values_and_preserves_its_diagnosti
         "1 1 1 1 1 1"
     );
     mounted.activate("Review current inputs");
-    assert_eq!(mounted.state().trial.settings.binding_page, 1);
+    assert_eq!(
+        mounted.state().trial.settings.binding_page,
+        PageIndex::new(1)
+    );
     assert!(
         matches!(&mounted.state().trial.settings.review, Review::Value { value, kind: InterpolationType::Integer } if value == "input5")
     );

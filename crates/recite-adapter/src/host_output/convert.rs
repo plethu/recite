@@ -1,3 +1,4 @@
+use recite_core::po::PluralArm;
 use recite_core::{ScalarValue, Value};
 use recite_runtime::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonOrigin,
@@ -52,18 +53,19 @@ fn host_line(line: DialogueLine) -> HostLine {
 }
 
 fn host_plural(plural: DialoguePlural) -> HostPlural {
+    let selected_arm = PluralArm::new(plural.selected_arm);
     HostPlural {
         singular_source_text: plural.singular_source_text,
         plural_source_text: plural.plural_source_text,
         count: plural.count,
-        selected_arm: plural.selected_arm,
-        resolution: host_plural_resolution(plural.resolution, plural.selected_arm),
+        selected_arm,
+        resolution: host_plural_resolution(plural.resolution, selected_arm),
     }
 }
 
 fn host_plural_resolution(
     resolution: DialoguePluralResolution,
-    selected_arm: usize,
+    selected_arm: PluralArm,
 ) -> HostPluralResolution {
     let attempts = resolution
         .attempts
@@ -78,7 +80,7 @@ fn host_plural_attempt(attempt: PluralResolutionAttempt) -> HostPluralAttempt {
         locale: attempt.locale.into(),
         context: attempt.context,
         key: attempt.key,
-        selected_arm: attempt.selected_arm,
+        selected_arm: attempt.selected_arm.map(PluralArm::new),
         outcome: plural_outcome_name(&attempt.outcome),
     }
 }

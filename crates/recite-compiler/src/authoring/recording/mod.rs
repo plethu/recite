@@ -8,7 +8,7 @@ mod import;
 
 use std::collections::BTreeSet;
 
-use recite_core::compiled::{CompiledDialogue, CompiledStatementKind, StatementRange};
+use recite_core::compiled::{CompiledDialogue, CompiledStatementKind, LineIndex, StatementRange};
 use recite_core::po::{PoDocument, PoReviewState};
 use recite_core::recording::{HandoffRow, RecordingRevision, RecordingSidecar, StoredStatus};
 use recite_core::{ScalarValue, Value};
@@ -51,7 +51,7 @@ pub fn recording_items(
             if !seen.insert(index) {
                 continue;
             }
-            let line = &dialogue.lines[index as usize];
+            let line = &dialogue.lines[index.as_u32() as usize];
             let speaker = line
                 .speaker
                 .or(block.default_speaker)
@@ -93,14 +93,14 @@ pub fn recording_items(
     items
 }
 
-fn collect_lines(dialogue: &CompiledDialogue, range: StatementRange, lines: &mut Vec<u32>) {
+fn collect_lines(dialogue: &CompiledDialogue, range: StatementRange, lines: &mut Vec<LineIndex>) {
     let start = range.start.as_u32() as usize;
     for statement in &dialogue.statements[start..start + range.len as usize] {
         match &statement.kind {
-            CompiledStatementKind::Line(line) => lines.push(line.as_u32()),
+            CompiledStatementKind::Line(line) => lines.push(*line),
             CompiledStatementKind::Prompt {
                 line: Some(line), ..
-            } => lines.push(line.as_u32()),
+            } => lines.push(*line),
             CompiledStatementKind::If {
                 then_statements,
                 else_statements,

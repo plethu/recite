@@ -6,11 +6,16 @@ pub use crate::{navigation::Target as NavigationTarget, test_support as support}
 pub use std::fs;
 pub use tokio::sync::mpsc;
 
+use recite_core::po::PluralArm;
 #[test]
 pub fn dirty_catalogue_replacement_is_refused_before_document_selection_changes() {
     let (directory, mut writer, _driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Keep this translation draft.".into());
+    writer.update_translation(
+        &key,
+        PluralArm::FIRST,
+        "Keep this translation draft.".into(),
+    );
     let before = writer.session.model().recovery();
     let candidate = directory.path().join("other.po");
     fs::copy(directory.path().join("fr.po"), &candidate).unwrap();

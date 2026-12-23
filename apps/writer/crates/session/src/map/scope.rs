@@ -1,12 +1,15 @@
 //! Large scenes open around the selected beat; omitted content stays explicit.
-use super::{layout::HEIGHT, topology::Topology};
+use super::{
+    layout::HEIGHT,
+    topology::{LinkIndex, NodeIndex, Topology},
+};
 use std::collections::{BTreeSet, VecDeque};
 
 #[derive(Clone, PartialEq)]
 pub struct Scope {
     pub members: BTreeSet<String>,
-    pub node_indices: Vec<usize>,
-    pub edge_indices: Vec<usize>,
+    pub node_indices: Vec<NodeIndex>,
+    pub link_indices: Vec<LinkIndex>,
     pub bounds: (f32, f32, f32, f32),
 }
 pub fn nearby(graph: &Topology, selected: Option<&str>) -> Option<Scope> {
@@ -16,58 +19,58 @@ pub fn nearby(graph: &Topology, selected: Option<&str>) -> Option<Scope> {
     }
     let start = selected
         .and_then(|id| graph.ids.get(id).copied())
-        .unwrap_or(0);
+        .unwrap_or_default();
     let mut selected = BTreeSet::from([start]);
     let mut pending = VecDeque::from([start]);
     while let Some(index) = pending.pop_front() {
-        for &next in &graph.adjacency[index] {
+        for &next in &graph.adjacency[index.index()] {
             if selected.len() < 80 && selected.insert(next) {
                 pending.push_back(next);
             }
         }
     }
-    let members: BTreeSet<_> = selected.iter().map(|i| blocks[*i].id.clone()).collect();
+    let members: BTreeSet<_> = selected
+        .iter()
+        .map(|i| graph.block(*i).id.clone())
+        .collect();
     let mut boxes: Vec<_> = selected
         .iter()
         .map(|i| {
-            let n = &graph.nodes[*i];
+            let n = graph.node(*i);
             (n.x, n.y, n.width, HEIGHT)
         })
         .collect();
     let edges: BTreeSet<_> = selected
         .iter()
-        .flat_map(|i| graph.incident[*i].iter().copied())
+        .flat_map(|i| graph.incident[i.index()].iter().copied())
         .collect();
-    let edge_indices: Vec<_> = edges
+    let link_indices: Vec<_> = edges
         .into_iter()
         .filter(|index| {
-            let link = &graph.links[*index];
+            let link = graph.link(*index);
             members.contains(&link.origin) && members.contains(&link.destination)
         })
         .collect();
     boxes.extend(
-        edge_indices
+        link_indices
             .iter()
-            .filter_map(|index| graph.routes[*index].as_ref().map(|route| route.bounds)),
+            .filter_map(|index| graph.route(*index).map(|route| route.bounds)),
     );
-    let (node_indices, edge_indices) = if graph.ids.len() == blocks.len() {
-        (selected.into_iter().collect(), edge_indices)
+    let (node_indices, link_indices) = if graph.ids.len() == blocks.len() {
+        (selected.into_iter().collect(), link_indices)
     } else {
         // Malformed duplicate beat IDs retain the original membership-based
         // rendering, while bounds still describe the BFS neighbourhood above.
         (
-            blocks
-                .iter()
-                .enumerate()
-                .filter_map(|(index, block)| members.contains(&block.id).then_some(index))
+            graph
+                .node_indices()
+                .filter(|index| members.contains(&graph.block(*index).id))
                 .collect(),
             graph
-                .links
-                .iter()
-                .enumerate()
-                .filter_map(|(index, link)| {
-                    (members.contains(&link.origin) && members.contains(&link.destination))
-                        .then_some(index)
+                .link_indices()
+                .filter(|index| {
+                    let link = graph.link(*index);
+                    members.contains(&link.origin) && members.contains(&link.destination)
                 })
                 .collect(),
         )
@@ -85,7 +88,7 @@ pub fn nearby(graph: &Topology, selected: Option<&str>) -> Option<Scope> {
     Some(Scope {
         members,
         node_indices,
-        edge_indices,
+        link_indices,
         bounds: (left, top, right - left, bottom - top),
     })
 }

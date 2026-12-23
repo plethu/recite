@@ -15,18 +15,23 @@ fn large_neighbourhood_keeps_selection_and_counts_hidden_beats()
         blocks
             .iter()
             .enumerate()
-            .filter_map(|(index, block)| { scope.members.contains(&block.id).then_some(index) })
+            .filter_map(|(index, block)| {
+                scope
+                    .members
+                    .contains(&block.id)
+                    .then_some(NodeIndex::new(index))
+            })
             .collect::<Vec<_>>()
     );
     assert_eq!(
-        scope.edge_indices,
+        scope.link_indices,
         graph
             .links
             .iter()
             .enumerate()
             .filter_map(|(index, link)| {
                 (scope.members.contains(&link.origin) && scope.members.contains(&link.destination))
-                    .then_some(index)
+                    .then_some(LinkIndex::new(index))
             })
             .collect::<Vec<_>>()
     );
@@ -63,8 +68,8 @@ fn duplicate_ids_preserve_render_membership_without_expanding_bfs_bounds()
     let blocks = document.script_snapshot()?;
     let graph = Topology::new(blocks, &Default::default());
     let scope = nearby(&graph, None).ok_or("scope")?;
-    assert_eq!(scope.node_indices, vec![0, 299]);
-    assert_eq!(scope.edge_indices, vec![0]);
+    assert_eq!(scope.node_indices, [0, 299].map(NodeIndex::new));
+    assert_eq!(scope.link_indices, [LinkIndex::new(0)]);
     assert_eq!(scope.members, BTreeSet::from(["beat_0".into()]));
     let first = &graph.nodes[0];
     assert_eq!(scope.bounds, (first.x, first.y, first.width, HEIGHT));

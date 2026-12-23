@@ -1,5 +1,6 @@
 use super::*;
 use crate::tests::support::mounted::mount_with;
+use recite_writer_model::EffectIndex;
 use xilem::masonry::accesskit;
 use xilem::masonry::{
     core::WidgetId,
@@ -44,7 +45,8 @@ fn rule_fields_and_expanded_actions_render_at_personal_scales() {
                     writer.rules.as_mut().unwrap().controls.expanded = Some(target.call)
                 }
                 "effect-actions" => {
-                    writer.rules.as_mut().unwrap().controls.expanded = Some(CallTarget::Effect(0))
+                    writer.rules.as_mut().unwrap().controls.expanded =
+                        Some(CallTarget::Effect(EffectIndex::new(0)))
                 }
                 "invalid" => writer.edit_rule_argument(target, "-".into()),
                 _ => {}

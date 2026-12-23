@@ -4,9 +4,10 @@ use recite_adapter::resume_names::fallback_reason_name;
 use recite_adapter::{LoadedDialogue, PreparedRestore, SessionDriver};
 use recite_runtime::resume::{ResumeLevel, ResumeOptions};
 
-use crate::asset::{alloc_handle, lock_assets};
+use crate::asset::lock_assets;
 use crate::buffer::{ReciteBuffer, checked_bytes};
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::{AssetHandle, SessionHandle};
 use recite_adapter::host_output::HostRestoreReport;
 
 /// Accept only a restore against the exact saved asset.
@@ -47,6 +48,7 @@ pub unsafe extern "C" fn recite_session_prepare_resume(
     report_out: *mut ReciteBuffer,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let asset_handle = AssetHandle::from_abi(asset_handle);
         if session_handle_out.is_null() || report_out.is_null() {
             set_last_error("null pointer argument");
             return ReciteStatus::Validation;
@@ -72,7 +74,7 @@ pub unsafe extern "C" fn recite_session_prepare_resume(
         match rmp_serde::to_vec_named(&report) {
             Ok(bytes) => {
                 unsafe {
-                    *session_handle_out = handle.unwrap_or(0);
+                    *session_handle_out = handle.map_or(0, SessionHandle::to_abi);
                     *report_out = ReciteBuffer::from_bytes(bytes);
                 }
                 ReciteStatus::Ok
@@ -138,7 +140,13 @@ pub unsafe extern "C" fn recite_session_resume(
             }
             return ReciteStatus::Ok;
         }
-        let status = unsafe { super::begin_and_publish(handle, session_handle_out, batch_out) };
+        let status = unsafe {
+            super::begin_and_publish(
+                SessionHandle::from_abi(handle),
+                session_handle_out,
+                batch_out,
+            )
+        };
         if status == ReciteStatus::Ok {
             unsafe { *report_out = report };
         } else {
@@ -150,11 +158,11 @@ pub unsafe extern "C" fn recite_session_resume(
 
 /// Prepares a restore; a resumed session is registered and its handle returned.
 unsafe fn prepare(
-    asset_handle: u64,
+    asset_handle: AssetHandle,
     snapshot_bytes: *const u8,
     snapshot_len: usize,
     options: &ResumeOptions,
-) -> Result<(Option<u64>, PreparedRestore), ReciteStatus> {
+) -> Result<(Option<SessionHandle>, PreparedRestore), ReciteStatus> {
     let bytes = match unsafe { checked_bytes(snapshot_bytes, snapshot_len, "snapshot bytes") } {
         Ok(bytes) => bytes,
         Err(error) => {
@@ -176,7 +184,7 @@ unsafe fn prepare(
     if !matches!(prepared, PreparedRestore::Resumed(_)) {
         return Ok((None, prepared));
     }
-    let handle = alloc_handle();
+    let handle = SessionHandle::allocate();
     let mut guard = super::lock_sessions()?;
     guard.insert(handle, super::FfiSession::prepared(driver));
     Ok((Some(handle), prepared))
@@ -185,10 +193,10 @@ unsafe fn prepare(
 /// Restores through the legacy exact-only entrypoints: any change to the
 /// compiled asset is a save/load incompatibility.
 pub(super) unsafe fn prepare_exact(
-    asset_handle: u64,
+    asset_handle: AssetHandle,
     snapshot_bytes: *const u8,
     snapshot_len: usize,
-) -> Result<u64, ReciteStatus> {
+) -> Result<SessionHandle, ReciteStatus> {
     match unsafe {
         prepare(
             asset_handle,

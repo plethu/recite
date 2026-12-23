@@ -1,4 +1,5 @@
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::SessionHandle;
 use crate::interpolation::{ReciteInterpolationValue, parse_interpolation_values};
 
 /// Replaces the typed interpolation values attached to a session.
@@ -18,6 +19,7 @@ pub unsafe extern "C" fn recite_session_set_interpolation_values(
     values_len: usize,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let session_handle = SessionHandle::from_abi(session_handle);
         let mut guard = match super::lock_sessions() {
             Ok(guard) => guard,
             Err(status) => return status,
@@ -51,6 +53,7 @@ pub unsafe extern "C" fn recite_session_set_interpolation_values(
 #[unsafe(no_mangle)]
 pub extern "C" fn recite_session_free(session_handle: u64) {
     crate::boundary::contain_panics(|| {
+        let session_handle = SessionHandle::from_abi(session_handle);
         let Ok(mut guard) = super::lock_sessions() else {
             return;
         };

@@ -1,3 +1,5 @@
+use recite_core::po::PluralArm;
+use recite_writer_session::PageIndex;
 use std::fmt::Write as _;
 #[path = "context/tests.rs"]
 mod context;
@@ -209,7 +211,11 @@ fn bilingual_fields_keep_independent_native_history_plural_arms_and_frozen_draft
 fn checked_beat_navigation_retains_catalogue_drafts_and_rejects_hidden_row_save() {
     let (_directory, mut writer) = fixture();
     let first = row_key(&writer, 0);
-    writer.update_translation(&first, 0, "Keep across beat navigation.".into());
+    writer.update_translation(
+        &first,
+        PluralArm::FIRST,
+        "Keep across beat navigation.".into(),
+    );
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let (sender, mut jobs) = mpsc::unbounded_channel();
     writer.navigation.sender = Some(sender);
@@ -223,7 +229,7 @@ fn checked_beat_navigation_retains_catalogue_drafts_and_rejects_hidden_row_save(
     assert_eq!(writer.localisation.passage.as_ref().unwrap().name, "later");
     writer.save_focused_translation(&TranslationField::new(first.clone()).0.unwrap());
     assert!(!writer.localisation.saving());
-    writer.update_translation(&first, 0, "Stale row typing.".into());
+    writer.update_translation(&first, PluralArm::FIRST, "Stale row typing.".into());
     writer.review_translation(&first, true);
     writer.discard_translation(&first);
     writer.inspect("start".into());
@@ -262,7 +268,7 @@ fn bilingual_page_and_frozen_checkout_cost_stay_bounded_as_the_beat_grows() {
             .unwrap();
         let beat = writer.localisation.passage.as_ref().unwrap();
         assert_eq!(beat.total, count + 1);
-        assert_eq!(beat.page, (count - 2) / PAGE);
+        assert_eq!(beat.page, PageIndex::new((count - 2) / PAGE));
         assert_eq!(beat.rows.len(), PAGE);
         assert_eq!(
             beat.rows[6].passage().unwrap().source.text,
@@ -277,7 +283,11 @@ fn bilingual_page_and_frozen_checkout_cost_stay_bounded_as_the_beat_grows() {
             .unwrap()
             .details
             .clone();
-        writer.update_translation(&first, 0, "Typing only changes this draft.".into());
+        writer.update_translation(
+            &first,
+            PluralArm::FIRST,
+            "Typing only changes this draft.".into(),
+        );
         assert!(Arc::ptr_eq(
             &details,
             &writer.localisation.passage.as_ref().unwrap().rows[0]
@@ -344,7 +354,11 @@ fn catalogue_replacement_retires_bilingual_rows_before_numeric_ids_can_alias() {
     driver.finish(&mut writer);
     assert!(writer.localisation.passage.is_none());
     assert!(writer.localisation.slot.identity() != Some(&key.catalogue));
-    writer.update_translation(&key, 0, "Stale typing must be ignored.".into());
+    writer.update_translation(
+        &key,
+        PluralArm::FIRST,
+        "Stale typing must be ignored.".into(),
+    );
     assert_eq!(
         writer.localisation.slot.draft(key.id).unwrap().forms[0],
         "Replacement catalogue."

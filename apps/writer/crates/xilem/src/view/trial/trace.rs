@@ -3,9 +3,9 @@ use super::*;
 use crate::WriterLayout;
 use crate::presentation::space;
 use recite_runtime::preview::PreviewTrace;
+use recite_writer_session::PageIndex;
 use recite_writer_session::preview::trace::{
-    FIELDS, FieldPreview, ListPage, Place, Projection, RECORDS, RecordPage, Section, ValuePage,
-    ValuePosition,
+    FieldPreview, ListPage, Place, Projection, RecordPage, Section, ValuePage, ValuePosition,
 };
 use xilem::{masonry::properties::LineBreaking, view::button};
 mod record;
@@ -86,11 +86,14 @@ fn list(writer: &Writer, projection: ListPage, disabled: bool) -> impl WidgetVie
                 button(
                     label(
                         scale,
-                        format!("Open trace record {} · {}", index + 1, row.summary),
+                        format!("Open trace record {} · {}", index.number(), row.summary),
                     )
                     .prop(LineBreaking::WordWrap),
                     move |writer: &mut Writer| {
-                        writer.trial.trace.place = Place::Record { index, page: 0 }
+                        writer.trial.trace.place = Place::Record {
+                            index,
+                            page: PageIndex::FIRST,
+                        }
                     },
                 )
                 .disabled(disabled),
@@ -104,7 +107,7 @@ fn list(writer: &Writer, projection: ListPage, disabled: bool) -> impl WidgetVie
             format!(
                 "{} · {total} records · page {} of {pages}",
                 section.caption(),
-                page + 1
+                page.number()
             ),
         ),
         (total == 0).then(|| label(scale, "No records in this preview.")),
@@ -118,15 +121,15 @@ fn list(writer: &Writer, projection: ListPage, disabled: bool) -> impl WidgetVie
                     "Previous trace records",
                     move |writer: &mut Writer| {
                         writer.trial.trace.place = Place::List {
-                            page: page.saturating_sub(1),
+                            page: page.previous(),
                         }
                     },
                 )
-                .disabled(disabled || page == 0),
+                .disabled(disabled || page.is_first()),
                 text_button(scale, "More trace records", move |writer: &mut Writer| {
-                    writer.trial.trace.place = Place::List { page: page + 1 }
+                    writer.trial.trace.place = Place::List { page: page.next() }
                 })
-                .disabled(disabled || page + 1 >= pages),
+                .disabled(disabled || page.is_last_of(pages)),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px())

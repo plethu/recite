@@ -49,7 +49,11 @@ fn the_map_zooms_with_the_interface_and_pans_and_gestures_keep_their_meaning() {
             scale: factor,
         };
         writer.map_scene_mut().unwrap().camera = camera;
-        let initial = writer.map.scene(writer).unwrap().overview_bounds(0);
+        let initial = writer
+            .map
+            .scene(writer)
+            .unwrap()
+            .overview_bounds(NodeIndex::new(0));
         writer.map_input(Source::Viewport, Input::Pan(Vec2::new(30., 20.)));
         let panned = writer.map.scene(writer).unwrap().camera;
         assert_eq!((panned.x, panned.y), (70., 50.));
@@ -76,11 +80,11 @@ fn the_map_zooms_with_the_interface_and_pans_and_gestures_keep_their_meaning() {
         let id = writer.map.scene(writer).unwrap().projection.graph.blocks[0]
             .id
             .clone();
-        let before = writer.map.scene(writer).unwrap().node(0);
+        let before = writer.map.scene(writer).unwrap().node(NodeIndex::new(0));
         let origin = (before.x, before.y);
         writer.map_input(Source::Grip(id), Input::Begin(Point::new(100., 100.)));
         writer.map_input(Source::Viewport, Input::Move(Point::new(145., 127.)));
-        let moved = writer.map.scene(writer).unwrap().node(0);
+        let moved = writer.map.scene(writer).unwrap().node(NodeIndex::new(0));
         let movement = (moved.x - origin.0, moved.y - origin.1);
         assert!(approx::abs_diff_eq!(
             movement.0,

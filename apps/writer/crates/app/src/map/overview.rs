@@ -2,9 +2,10 @@
 use super::*;
 use kurbo::Rect;
 use recite_writer_session::map::layout::HEIGHT;
+use recite_writer_session::map::topology::NodeIndex;
 
 impl Scene {
-    pub fn overview_bounds(&self, index: usize) -> Rect {
+    pub fn overview_bounds(&self, index: NodeIndex) -> Rect {
         let node = self.node(index);
         let zoom = f64::from(self.camera.zoom);
         Rect::from_origin_size(
@@ -38,7 +39,7 @@ impl Writer {
                     .then(|| (index, (point - bounds.center()).hypot2()))
             })
             .min_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|(index, _)| scene.projection.graph.blocks[index].id.clone());
+            .map(|(index, _)| scene.projection.graph.block(index).id.clone());
         if let Some(beat) = selected {
             self.focus_map_beat(beat);
         }

@@ -10,7 +10,7 @@ use xilem::view::portal;
 pub(super) fn detail(writer: &Writer, width: f64, height: f64) -> impl WidgetView<Writer> + use<> {
     let panel = &writer.workspaces.declarations;
     let scale = writer.ui_scale();
-    let chosen = panel.selected.and_then(|index| panel.rows.get(index));
+    let chosen = panel.selected.map(|row| row.of(&panel.rows));
     flex_col((
         chosen.is_none().then(|| {
             print::caption(scale, "Choose a declaration to see its fields.")

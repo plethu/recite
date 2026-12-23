@@ -97,10 +97,10 @@ fn field_value(entry: &PoEntry, target: PoFieldTarget) -> Option<&str> {
             .translation
             .as_ref()
             .map(|translation| translation.text.as_str()),
-        PoFieldTarget::PluralTranslation(index) => entry
+        PoFieldTarget::PluralTranslation(arm) => entry
             .plural_translations
             .iter()
-            .find(|translation| translation.index == Some(index))
+            .find(|translation| translation.index == Some(arm.index()))
             .map(|translation| translation.text.as_str()),
         PoFieldTarget::Previous(
             field @ (PoPreviousField::SourceText

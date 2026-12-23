@@ -83,6 +83,39 @@ impl Configuration {
     }
 }
 
+/// A finding, by its place in its check's result.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FindingIndex(usize);
+
+impl FindingIndex {
+    #[must_use]
+    pub const fn new(index: usize) -> Self {
+        Self(index)
+    }
+
+    #[must_use]
+    pub const fn index(self) -> usize {
+        self.0
+    }
+}
+
+/// A replacement, by its place among the ones its finding offers.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct FixIndex(usize);
+
+impl FixIndex {
+    #[must_use]
+    pub const fn new(index: usize) -> Self {
+        Self(index)
+    }
+
+    /// The fix this names, among `fixes`.
+    #[must_use]
+    pub fn of<T>(self, fixes: &[T]) -> Option<&T> {
+        fixes.get(self.0)
+    }
+}
+
 /// One document's prose result: its findings, or the reason prose cannot be checked.
 #[derive(Clone, Debug)]
 pub enum Outcome {
@@ -109,9 +142,9 @@ impl Outcome {
         self.len() == 0
     }
     /// The finding behind the problem at `index`; setup problems have none.
-    pub fn finding(&self, index: usize) -> Option<&ProseFinding> {
+    pub fn finding(&self, index: FindingIndex) -> Option<&ProseFinding> {
         match self {
-            Self::Findings(findings) => findings.get(index),
+            Self::Findings(findings) => findings.get(index.index()),
             Self::Setup(_) => None,
         }
     }

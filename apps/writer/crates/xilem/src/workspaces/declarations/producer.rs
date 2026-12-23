@@ -29,29 +29,30 @@ pub(crate) fn controls(writer: &Writer) -> impl WidgetView<Writer> + use<> {
             scale,
             format!(
                 "Producer command · part {} of {}",
-                panel.page + 1,
+                panel.page.number(),
                 panel.pages.len()
             ),
         ),
         paragraph(
             scale,
-            panel.pages.get(panel.page).cloned().unwrap_or_default(),
+            panel
+                .pages
+                .get(panel.page.index())
+                .cloned()
+                .unwrap_or_default(),
             size::MEASURE,
         ),
         flex_row((
             text_button(scale, "Previous command detail", |writer: &mut Writer| {
-                writer.workspaces.declarations.producer.page = writer
-                    .workspaces
-                    .declarations
-                    .producer
-                    .page
-                    .saturating_sub(1)
+                writer.workspaces.declarations.producer.page =
+                    writer.workspaces.declarations.producer.page.previous()
             })
-            .disabled(panel.page == 0),
+            .disabled(panel.page.is_first()),
             text_button(scale, "More command detail", |writer: &mut Writer| {
-                writer.workspaces.declarations.producer.page += 1
+                writer.workspaces.declarations.producer.page =
+                    writer.workspaces.declarations.producer.page.next()
             })
-            .disabled(panel.page + 1 >= panel.pages.len()),
+            .disabled(panel.page.is_last_of(panel.pages.len())),
         )),
         flex_row((
             text_button(scale, "Regenerate schema", Writer::regenerate_schema).disabled(

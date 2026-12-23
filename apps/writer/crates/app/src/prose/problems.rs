@@ -3,7 +3,7 @@ use super::Checked;
 use crate::Writer;
 use recite_core::Diagnostic;
 use recite_writer_model::DiagnosticSnapshot;
-use recite_writer_session::prose::{ProseFinding, ProseFindingKind};
+use recite_writer_session::prose::{FindingIndex, ProseFinding, ProseFindingKind};
 
 /// An indexed view over the accepted diagnostics followed by the current prose result.
 pub struct Problems<'a> {
@@ -20,7 +20,7 @@ pub struct Problem<'a> {
 /// A prose finding, addressed by the check that produced it.
 pub struct ProseProblem<'a> {
     pub generation: super::CheckGeneration,
-    pub index: usize,
+    pub index: FindingIndex,
     pub finding: &'a ProseFinding,
     /// Whether the word can be added to the project dictionary.
     pub can_add_word: bool,
@@ -46,6 +46,7 @@ impl Problems<'_> {
         };
         let checked = self.prose?;
         let diagnostic = checked.outcome.diagnostic(index)?;
+        let index = FindingIndex::new(index);
         let prose = checked.outcome.finding(index).map(|finding| ProseProblem {
             generation: checked.generation,
             index,

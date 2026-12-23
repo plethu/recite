@@ -5,6 +5,7 @@ use crate::map::Workspace;
 use crate::navigation::Target as Navigation;
 pub use crate::{Phase, Writer, choices::Request, workspaces::Screen};
 use recite_writer_model::AnalysisStamp;
+use recite_writer_session::PageIndex;
 use recite_writer_session::choices::PickerOption;
 use recite_writer_session::location::{Location, Screen as LinkedScreen};
 
@@ -91,7 +92,7 @@ impl Writer {
             beat: Some(beat.clone()),
             passage: None,
             source: false,
-            page: 0,
+            page: PageIndex::FIRST,
             ..self.current_location()
         };
         self.navigate(Navigation::Selection(location));

@@ -1,7 +1,7 @@
 //! Mutable views operate on the project's current model and recovery owner.
 use super::{DocumentSessionMut, FileError};
 use recite_writer_model::{
-    ConditionValue, EffectAck, PreparedPreview, Preview, Workbench, WorkbenchError,
+    ConditionValue, EffectAck, OfferedChoice, PreparedPreview, Preview, Workbench, WorkbenchError,
 };
 
 impl DocumentSessionMut<'_> {
@@ -31,7 +31,7 @@ impl DocumentSessionMut<'_> {
     ) -> Result<Option<Preview>, Box<PreparedPreview>> {
         self.model.accept_preview(preview)
     }
-    pub fn advance_preview(&mut self, choice: Option<usize>) -> Result<(), WorkbenchError> {
+    pub fn advance_preview(&mut self, choice: Option<OfferedChoice>) -> Result<(), WorkbenchError> {
         self.model.advance_preview(choice)
     }
     pub fn resolve_preview(&mut self, value: ConditionValue) -> Result<(), WorkbenchError> {

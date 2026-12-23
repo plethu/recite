@@ -1,4 +1,5 @@
 use crate::error::{ReciteStatus, set_last_error};
+use crate::handle::AssetHandle;
 
 /// Restores a checkpoint against the exact asset it was saved against,
 /// without running traversal. Any change to the compiled asset returns
@@ -22,6 +23,7 @@ pub unsafe extern "C" fn recite_session_prepare_restore(
     session_handle_out: *mut u64,
 ) -> ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let asset_handle = AssetHandle::from_abi(asset_handle);
         if session_handle_out.is_null() {
             set_last_error("null session handle output");
             return ReciteStatus::Validation;
@@ -32,7 +34,7 @@ pub unsafe extern "C" fn recite_session_prepare_restore(
             Ok(handle) => handle,
             Err(status) => return status,
         };
-        unsafe { *session_handle_out = handle };
+        unsafe { *session_handle_out = handle.to_abi() };
         ReciteStatus::Ok
     })
 }

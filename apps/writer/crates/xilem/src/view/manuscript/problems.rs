@@ -4,7 +4,7 @@ use super::*;
 use crate::presentation::marks::{GLYPH, register_glyph};
 use recite_writer_app::prose::{Problem, ProseProblem};
 use recite_writer_session::messages::{MsgId, UiArg, format};
-use recite_writer_session::prose::ProseFindingKind;
+use recite_writer_session::prose::{FixIndex, ProseFindingKind};
 
 /// Problems listed in full; the status line counts the rest and reveals the first.
 const LISTED: usize = 3;
@@ -115,7 +115,9 @@ fn fixes(state: &Writer, prose: &ProseProblem<'_>) -> impl WidgetView<Writer> + 
                     MsgId::WriterProseReplace,
                     [("replacement", edit.replacement.as_str())],
                 ),
-                move |state: &mut Writer| state.apply_prose_fix(generation, index, fix),
+                move |state: &mut Writer| {
+                    state.apply_prose_fix(generation, index, FixIndex::new(fix))
+                },
             )
             .disabled(!editing)
         })

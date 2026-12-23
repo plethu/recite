@@ -2,6 +2,7 @@
 pub use super::slot::Owner;
 use super::*;
 use recite_writer_model::Passage;
+use recite_writer_session::PageIndex;
 use recite_writer_session::localisation::{
     context_data, navigation::Destination as SourceDestination,
 };
@@ -113,16 +114,16 @@ fn describe_entry(owner: &Owner, id: PoEntryId, passages: &[Passage]) -> Option<
                     })
             })
             .collect(),
-        source_page: 0,
-        context_page: 0,
-        form_page: 0,
+        source_page: PageIndex::FIRST,
+        context_page: PageIndex::FIRST,
+        form_page: PageIndex::FIRST,
         details,
-        wording_page: 0,
+        wording_page: PageIndex::FIRST,
         source_location: SourceDestination::resolve(entry, passages)
             .map(|destination| destination.caption().chars().take(160).collect()),
         rule: PluralRuleView {
             pages: rule,
-            page: 0,
+            page: PageIndex::FIRST,
             expanded: false,
         },
     })

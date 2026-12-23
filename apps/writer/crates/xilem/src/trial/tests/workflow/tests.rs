@@ -4,7 +4,8 @@ use crate::{
     tests::support::mounted::{Drive, mount},
     workspaces::tests::ToolDriver,
 };
-use recite_writer_session::preview::trace::{Projection, Section};
+use recite_writer_session::PageIndex;
+use recite_writer_session::preview::trace::{FieldIndex, Projection, RecordIndex, Section};
 use std::fs;
 use xilem::{WidgetView, masonry::widgets::Passthrough};
 
@@ -84,7 +85,7 @@ fn mounted_preview_inputs_and_trace_preserve_the_old_run_until_a_valid_restart()
         .unwrap();
     mounted.activate(format!(
         "Open trace record {} · {}",
-        condition.index + 1,
+        condition.index.number(),
         condition.summary
     ));
     mounted.activate("Read complete trace value · Argument 1 · String");
@@ -92,7 +93,7 @@ fn mounted_preview_inputs_and_trace_preserve_the_old_run_until_a_valid_restart()
     mounted.activate("More trace value");
     assert!(matches!(
         mounted.state().trial.trace.place,
-        Place::Value(ValuePosition { part: 1, .. })
+        Place::Value(ValuePosition { part, .. }) if part == PageIndex::new(1)
     ));
     mounted.activate("Previous trace value part");
     assert_eq!(cursor(mounted.state().trial.trace.place), original_cursor);
@@ -143,7 +144,9 @@ fn mounted_preview_inputs_and_trace_preserve_the_old_run_until_a_valid_restart()
     ));
     assert!(matches!(
         mounted.state().trial.trace.place,
-        Place::List { page: 0 }
+        Place::List {
+            page: PageIndex::FIRST
+        }
     ));
     mounted.settle();
     mounted.activate("Use true");
@@ -162,7 +165,7 @@ fn mounted_preview_inputs_and_trace_preserve_the_old_run_until_a_valid_restart()
     );
 }
 
-fn cursor(place: Place) -> (usize, usize, usize) {
+fn cursor(place: Place) -> (RecordIndex, FieldIndex, PageIndex) {
     let Place::Value(position) = place else {
         panic!("complete trace value")
     };

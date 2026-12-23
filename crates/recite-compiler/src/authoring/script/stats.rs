@@ -9,6 +9,8 @@ use unicode_segmentation::UnicodeSegmentation;
 
 mod loops;
 
+use loops::LoopId;
+
 use super::{Script, ScriptEntry, ScriptLine, ScriptSpeaker, ScriptTarget, Wording};
 
 /// Words a minute read aloud: the average for oral reading of English text in Brysbaert, "How
@@ -295,9 +297,9 @@ struct Walk<'a> {
 /// block in a loop counts the same way whichever block the walk starts from.
 struct Walker<'a> {
     blocks: BTreeMap<&'a str, &'a [ScriptEntry]>,
-    loops: BTreeMap<&'a str, usize>,
+    loops: BTreeMap<&'a str, LoopId>,
     /// The loop of the block being walked.
-    within: Option<usize>,
+    within: Option<LoopId>,
     memo: BTreeMap<&'a str, Option<Path<'a>>>,
 }
 

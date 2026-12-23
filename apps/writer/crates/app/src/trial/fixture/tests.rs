@@ -53,9 +53,13 @@ fn play(writer: &mut Writer) {
     session
         .resolve_preview(ConditionValue::Bool(false))
         .unwrap();
-    session.advance_preview(Some(1)).unwrap();
+    session
+        .advance_preview(Some(OfferedChoice::new(1)))
+        .unwrap();
     session.resolve_preview(ConditionValue::Bool(true)).unwrap();
-    session.advance_preview(Some(0)).unwrap();
+    session
+        .advance_preview(Some(OfferedChoice::new(0)))
+        .unwrap();
     session.acknowledge_preview(EffectAck::Completed).unwrap();
     session.advance_preview(None).unwrap();
     assert!(!writer.offers_run_fixture(), "the run is still going");

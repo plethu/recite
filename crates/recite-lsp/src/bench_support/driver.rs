@@ -101,6 +101,7 @@ impl LspBenchmarkDriver {
     }
 
     #[must_use]
+    // ast-grep-ignore: rust-numeric-identities — a count of diagnostics; benches call this name on older baselines too
     pub fn open_file(&mut self, probe: &LspDocumentProbe) -> usize {
         let Some(refresh) = self
             .workspace
@@ -114,6 +115,7 @@ impl LspBenchmarkDriver {
     }
 
     #[must_use]
+    // ast-grep-ignore: rust-numeric-identities — a count of diagnostics; benches call this name on older baselines too
     pub fn change_file(&mut self, probe: &LspDocumentProbe) -> usize {
         // Exercise a real local edit, rather than only advancing the version of
         // byte-identical input. Structural/prose variants live in the stdio suite.

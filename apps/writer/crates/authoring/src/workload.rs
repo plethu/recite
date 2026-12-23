@@ -3,11 +3,11 @@ use recite_compiler::authoring::SavedDocument;
 use recite_core::DocumentKey;
 use std::fmt::Write as _;
 
-pub fn source(passages: usize, first_index: usize, per_beat: usize) -> String {
+pub fn source(passages: usize, first_index: usize, beat_len: usize) -> String {
     let mut source = String::new();
     for passage in 0..passages {
-        let beat = first_index + passage / per_beat;
-        if passage.is_multiple_of(per_beat) {
+        let beat = first_index + passage / beat_len;
+        if passage.is_multiple_of(beat_len) {
             if passage > 0 {
                 let _ = write!(source, "-> beat_{beat}\n\n");
             }
@@ -33,14 +33,14 @@ pub fn source(passages: usize, first_index: usize, per_beat: usize) -> String {
 }
 pub fn project(
     passages: usize,
-    per_document: usize,
+    document_len: usize,
 ) -> Result<Vec<SavedDocument>, recite_core::DocumentKeyError> {
-    (0..passages.div_ceil(per_document))
+    (0..passages.div_ceil(document_len))
         .map(|index| {
-            let start = index * per_document;
+            let start = index * document_len;
             Ok(SavedDocument::new(
                 DocumentKey::new(format!("scene_{index:05}.recite"))?,
-                source((passages - start).min(per_document), start, 5),
+                source((passages - start).min(document_len), start, 5),
             ))
         })
         .collect()

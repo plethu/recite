@@ -3,6 +3,7 @@ use crate::{
     localisation::tests::{SOURCE, fixture, key},
     test_support as support,
 };
+use recite_core::po::PluralArm;
 use std::fs;
 
 #[test]
@@ -30,7 +31,7 @@ fn discard_and_close_removes_every_translation_draft_but_retains_source_recovery
         };
         writer.inspect_translation(&key);
         driver.finish(&mut writer);
-        writer.update_translation(&key, 0, "Discard this draft.".into());
+        writer.update_translation(&key, PluralArm::FIRST, "Discard this draft.".into());
     }
     assert_eq!(
         writer
@@ -68,7 +69,7 @@ fn discard_and_close_removes_every_translation_draft_but_retains_source_recovery
 fn failed_discard_recovery_preflight_keeps_window_and_drafts_open() {
     let (directory, mut writer, mut driver) = fixture();
     let key = key(&writer);
-    writer.update_translation(&key, 0, "Keep after failed fence.".into());
+    writer.update_translation(&key, PluralArm::FIRST, "Keep after failed fence.".into());
     writer
         .localisation
         .slot
@@ -79,7 +80,11 @@ fn failed_discard_recovery_preflight_keeps_window_and_drafts_open() {
     let recovery = directory.path().join("fr.po.recite-editor-recovery.json");
     fs::remove_file(&recovery).unwrap();
     fs::create_dir(&recovery).unwrap();
-    writer.update_translation(&key, 0, "Newer undurable translation.".into());
+    writer.update_translation(
+        &key,
+        PluralArm::FIRST,
+        "Newer undurable translation.".into(),
+    );
     writer.request_close();
     writer.discard_translations_and_close();
     driver.finish(&mut writer);

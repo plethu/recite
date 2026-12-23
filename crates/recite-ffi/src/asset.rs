@@ -2,21 +2,15 @@ use recite_adapter::host_output::TaggedValue;
 use recite_core::compiled::CompiledArgument;
 use recite_runtime::DialogueArgument;
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use recite_core::compiled::{CompiledDialogue, decode_compiled_dialogue_messagepack};
 
 use crate::buffer::checked_bytes;
 use crate::error::set_last_error;
+use crate::handle::AssetHandle;
 
-type AssetMap = Mutex<BTreeMap<u64, std::sync::Arc<CompiledDialogue>>>;
-
-static NEXT_HANDLE: AtomicU64 = AtomicU64::new(1);
-
-pub(crate) fn alloc_handle() -> u64 {
-    NEXT_HANDLE.fetch_add(1, Ordering::Relaxed)
-}
+type AssetMap = Mutex<BTreeMap<AssetHandle, std::sync::Arc<CompiledDialogue>>>;
 
 pub(crate) fn assets() -> &'static AssetMap {
     static ASSETS: OnceLock<AssetMap> = OnceLock::new();
@@ -28,7 +22,7 @@ pub(crate) fn assets() -> &'static AssetMap {
 /// Holders only insert or remove whole immutable assets, so a panic while the lock was held
 /// cannot leave the map half-updated.
 pub(crate) fn lock_assets()
--> std::sync::MutexGuard<'static, BTreeMap<u64, std::sync::Arc<CompiledDialogue>>> {
+-> std::sync::MutexGuard<'static, BTreeMap<AssetHandle, std::sync::Arc<CompiledDialogue>>> {
     assets().lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -65,9 +59,9 @@ pub unsafe extern "C" fn recite_asset_load(
         };
         match decode_compiled_dialogue_messagepack(bytes_slice) {
             Ok(dialogue) => {
-                let handle = alloc_handle();
+                let handle = AssetHandle::allocate();
                 lock_assets().insert(handle, std::sync::Arc::new(dialogue));
-                unsafe { *asset_handle_out = handle };
+                unsafe { *asset_handle_out = handle.to_abi() };
                 crate::ReciteStatus::Ok
             }
             Err(e) => {
@@ -86,6 +80,7 @@ pub unsafe extern "C" fn recite_asset_load(
 #[unsafe(no_mangle)]
 pub extern "C" fn recite_asset_free(asset_handle: u64) {
     crate::boundary::contain_panics(|| {
+        let asset_handle = AssetHandle::from_abi(asset_handle);
         lock_assets().remove(&asset_handle);
     })
 }
@@ -131,6 +126,7 @@ pub unsafe extern "C" fn recite_asset_info(
     info_out: *mut crate::buffer::ReciteBuffer,
 ) -> crate::ReciteStatus {
     crate::boundary::contain_panics(|| {
+        let asset_handle = AssetHandle::from_abi(asset_handle);
         if info_out.is_null() {
             set_last_error("null pointer argument");
             return crate::ReciteStatus::Validation;

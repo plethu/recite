@@ -132,8 +132,8 @@ fn pages(writer: &Writer, beat: &beat::Beat) -> Option<impl WidgetView<Writer> +
                 writer.ui_scale(),
                 format!(
                     "Beat records {}–{} of {}",
-                    page * beat::PAGE + 1,
-                    ((page + 1) * beat::PAGE).min(beat.total),
+                    page.first_item(beat::PAGE) + 1,
+                    page.next().first_item(beat::PAGE).min(beat.total),
                     beat.total
                 ),
             ),
@@ -141,15 +141,15 @@ fn pages(writer: &Writer, beat: &beat::Beat) -> Option<impl WidgetView<Writer> +
                 text_button(
                     writer.ui_scale(),
                     "Previous bilingual passages",
-                    move |writer: &mut Writer| writer.open_translation_beat(page.saturating_sub(1)),
+                    move |writer: &mut Writer| writer.open_translation_beat(page.previous()),
                 )
-                .disabled(blocked || page == 0),
+                .disabled(blocked || page.is_first()),
                 text_button(
                     writer.ui_scale(),
                     "More bilingual passages",
-                    move |writer: &mut Writer| writer.open_translation_beat(page + 1),
+                    move |writer: &mut Writer| writer.open_translation_beat(page.next()),
                 )
-                .disabled(blocked || (page + 1) * beat::PAGE >= beat.total),
+                .disabled(blocked || page.is_last_of(beat.total.div_ceil(beat::PAGE))),
             ))
             .gap(space::SIBLINGS.px()),
         ))

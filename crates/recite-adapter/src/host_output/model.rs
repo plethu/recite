@@ -1,3 +1,4 @@
+use recite_core::po::PluralArm;
 use recite_runtime::DialoguePluralResolutionOutcome;
 use serde::Serialize;
 
@@ -57,7 +58,8 @@ pub(super) struct HostPlural {
     pub(super) singular_source_text: String,
     pub(super) plural_source_text: String,
     pub(super) count: i64,
-    pub(super) selected_arm: usize,
+    #[cfg_attr(feature = "typescript", ts(as = "usize"))]
+    pub(super) selected_arm: PluralArm,
     pub(super) resolution: HostPluralResolution,
 }
 
@@ -74,8 +76,10 @@ pub(super) struct HostPluralResolution {
     matched_locale: Option<String>,
     matched_context: Option<String>,
     matched_key: Option<String>,
-    matched_arm: Option<usize>,
-    source_fallback_arm: Option<usize>,
+    #[cfg_attr(feature = "typescript", ts(as = "Option<usize>"))]
+    matched_arm: Option<PluralArm>,
+    #[cfg_attr(feature = "typescript", ts(as = "Option<usize>"))]
+    source_fallback_arm: Option<PluralArm>,
     outcome: &'static str,
 }
 
@@ -83,7 +87,7 @@ impl HostPluralResolution {
     pub(super) fn new(
         attempts: Vec<HostPluralAttempt>,
         outcome: &DialoguePluralResolutionOutcome,
-        selected_arm: usize,
+        selected_arm: PluralArm,
     ) -> Self {
         let matched = outcome.matched();
         Self {
@@ -91,8 +95,12 @@ impl HostPluralResolution {
             matched_locale: matched.map(|matched| matched.locale.to_string()),
             matched_context: matched.map(|matched| matched.context.clone()),
             matched_key: matched.map(|matched| matched.key.clone()),
-            matched_arm: outcome.matched_arm(selected_arm),
-            source_fallback_arm: outcome.source_fallback_arm(selected_arm),
+            matched_arm: outcome
+                .matched_arm(selected_arm.index())
+                .map(PluralArm::new),
+            source_fallback_arm: outcome
+                .source_fallback_arm(selected_arm.index())
+                .map(PluralArm::new),
             outcome: outcome.as_str(),
         }
     }
@@ -108,7 +116,8 @@ pub(super) struct HostPluralAttempt {
     pub(super) locale: String,
     pub(super) context: String,
     pub(super) key: String,
-    pub(super) selected_arm: Option<usize>,
+    #[cfg_attr(feature = "typescript", ts(as = "Option<usize>"))]
+    pub(super) selected_arm: Option<PluralArm>,
     pub(super) outcome: &'static str,
 }
 

@@ -10,7 +10,7 @@ pub mod navigation;
 mod rows;
 pub mod surface;
 pub(crate) use rows::flatten;
-pub use rows::{Content, PassageNumber, Row};
+pub use rows::{Content, PassageNumber, ReplyNumber, Row, RowIndex};
 pub(crate) mod window;
 pub use window::CAPACITY as PAGE;
 pub use window::{Direction, ReadingWindow};
@@ -37,7 +37,7 @@ pub struct Reading {
     view: Option<View>,
     pub selected: Option<String>,
     pub rows: Arc<[Row]>,
-    pub selected_row: Option<usize>,
+    pub selected_row: Option<RowIndex>,
     pub replies: usize,
     pub is_default: bool,
     pub position: Option<BeatPosition>,
@@ -47,7 +47,7 @@ pub struct Reading {
 
 impl Reading {
     pub fn selected_passage(&self) -> Option<&Passage> {
-        match &self.rows.get(self.selected_row?)?.content {
+        match &self.rows.get(self.selected_row?.index())?.content {
             Content::Passage { passage, .. } => Some(passage),
             _ => None,
         }
@@ -172,17 +172,21 @@ impl Reading {
             self.window.normalize(self.rows.len());
         }
         self.selected_row = match model.view() {
-            View::Passage(id) => self.rows.iter().position(
-                |row| matches!(&row.content, Content::Passage { passage, .. } if &passage.id == id),
-            ),
+            View::Passage(id) => self
+                .rows
+                .iter()
+                .position(
+                    |row| matches!(&row.content, Content::Passage { passage, .. } if &passage.id == id),
+                )
+                .map(RowIndex::new),
             View::Block(_) | View::Source => None,
         };
         self.reveal_selected();
     }
 
     pub(crate) fn reveal_selected(&mut self) {
-        if let Some(index) = self.selected_row {
-            self.window.reveal(index);
+        if let Some(row) = self.selected_row {
+            self.window.reveal(row.index());
         }
     }
 
