@@ -2,8 +2,8 @@ use crate::support;
 
 use recite_core::compiled::{ContentFingerprint, SchemaFingerprint};
 use recite_ffi::{
-    ReciteBuffer, ReciteStatus, recite_asset_free, recite_asset_info, recite_asset_load,
-    recite_buffer_free,
+    ReciteBuffer, ReciteStatus, recite_asset_calls, recite_asset_free, recite_asset_info,
+    recite_asset_load, recite_buffer_free,
 };
 use serde::Deserialize;
 use support::{compile_to_bytes, compile_to_bytes_with_schema};
@@ -133,4 +133,59 @@ fn asset_info_reports_present_schema_fingerprint() {
     assert_eq!(schema.digest, vec![7; 32]);
     unsafe { recite_buffer_free(&raw mut output) };
     recite_asset_free(asset);
+}
+
+#[derive(Debug, Deserialize, Eq, PartialEq)]
+struct Call {
+    function: String,
+    args: Vec<Argument>,
+}
+
+#[derive(Debug, Deserialize, Eq, PartialEq)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+enum Argument {
+    Identifier(String),
+    String(String),
+    Integer(i64),
+}
+
+#[derive(Debug, Deserialize)]
+struct Calls {
+    effects: Vec<Call>,
+    conditions: Vec<Call>,
+}
+
+#[test]
+fn asset_calls_lists_each_effect_and_condition_with_its_arguments() {
+    let bytes = compile_to_bytes(
+        ":: start default\n! immediate give(lamp, 2)\n:if not owns(\"key\")\n  -> END\n-> END\n",
+    );
+    let mut asset = 0;
+    assert_eq!(
+        unsafe { recite_asset_load(bytes.as_ptr(), bytes.len(), &raw mut asset) },
+        ReciteStatus::Ok
+    );
+    let mut output = ReciteBuffer::null();
+    assert_eq!(
+        unsafe { recite_asset_calls(asset, &raw mut output) },
+        ReciteStatus::Ok
+    );
+    let calls = rmp_serde::from_slice::<Calls>(unsafe {
+        std::slice::from_raw_parts(output.data, output.len)
+    })
+    .expect("asset calls decode");
+    unsafe { recite_buffer_free(&raw mut output) };
+    recite_asset_free(asset);
+    let call = |function: &str, args| Call {
+        function: function.to_owned(),
+        args,
+    };
+    let lamp = Argument::Identifier("lamp".to_owned());
+    assert_eq!(calls.effects, [call("give", vec![lamp, Argument::Integer(2)])]);
+    let key = Argument::String("key".to_owned());
+    assert_eq!(calls.conditions, [call("owns", vec![key])]);
+    assert_eq!(
+        unsafe { recite_asset_calls(asset, &raw mut output) },
+        ReciteStatus::InvalidHandle
+    );
 }

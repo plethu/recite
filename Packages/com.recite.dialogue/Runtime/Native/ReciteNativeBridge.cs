@@ -9,7 +9,7 @@ namespace Recite.Unity.Native
     internal static class ReciteNativeBridge
     {
         internal const uint AbiMajor = 0;
-        internal const uint AbiMinor = 10;
+        internal const uint AbiMinor = 11;
         internal const uint AbiPatch = 0;
         private const string LibraryName = "recite_ffi";
 
@@ -197,6 +197,9 @@ namespace Recite.Unity.Native
 
         [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "recite_asset_info")]
         internal static extern ReciteStatus AssetInfo(ulong assetHandle, out ReciteBuffer info);
+
+        [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "recite_asset_calls")]
+        internal static extern ReciteStatus AssetCalls(ulong assetHandle, out ReciteBuffer calls);
 
         [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "recite_asset_free")]
         internal static extern void AssetFree(ulong assetHandle);

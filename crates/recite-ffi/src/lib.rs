@@ -13,7 +13,7 @@ mod locale;
 mod output;
 mod session;
 
-pub use asset::{recite_asset_free, recite_asset_info, recite_asset_load};
+pub use asset::{recite_asset_calls, recite_asset_free, recite_asset_info, recite_asset_load};
 pub use buffer::{ReciteBuffer, recite_buffer_free};
 pub use catalog::{
     recite_catalog_add_po, recite_catalog_create, recite_catalog_free, recite_session_set_catalog,
@@ -48,6 +48,6 @@ pub use session::{
 /// unreleased 0.x family versions interface changes through its minor revision.
 pub const RECITE_FFI_VERSION_MAJOR: u32 = 0;
 /// Pre-release ABI revision; hosts must ship matching headers and libraries.
-pub const RECITE_FFI_VERSION_MINOR: u32 = 10;
+pub const RECITE_FFI_VERSION_MINOR: u32 = 11;
 /// ABI patch version for documentation-only or implementation-only releases.
 pub const RECITE_FFI_VERSION_PATCH: u32 = 0;

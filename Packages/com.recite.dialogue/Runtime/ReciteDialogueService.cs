@@ -92,6 +92,41 @@ namespace Recite.Unity
             conditions.RegisterTypedConditionValue(name, handler);
         }
 
+
+        /// <summary>
+        /// Answers a condition with <paramref name="handler"/>. Name the condition by its generated
+        /// type: <c>AddCondition((HasItemCondition has) => items.Contains(has.Item))</c>.
+        /// </summary>
+        public void AddCondition<TCondition, TAnswer>(Func<TCondition, TAnswer> handler)
+            where TCondition : struct, IReciteCondition<TAnswer>
+        {
+            ThrowIfDisposed();
+            conditions.Add(handler);
+        }
+
+        internal int Conversation => native.Conversation;
+
+        /// <summary>The calls <paramref name="asset"/> makes that have no handler or don't fit it.</summary>
+        internal IReadOnlyList<string> UnhandledCalls(ReciteDialogueAsset asset, EffectHandlers effects)
+        {
+            ThrowIfDisposed();
+            if (asset == null) throw new ArgumentNullException(nameof(asset));
+            ReciteNativeBridge.ThrowIfError(ReciteNativeBridge.AssetLoad(
+                asset.BytesForNative, new UIntPtr((ulong)asset.BytesForNative.Length), out var handle));
+            ReciteNativeBridge.ReciteBuffer buffer;
+            try { ReciteNativeBridge.ThrowIfError(ReciteNativeBridge.AssetCalls(handle, out buffer)); }
+            finally { ReciteNativeBridge.AssetFree(handle); }
+            var calls = OutputDecoder.DecodeAssetCalls(ref buffer);
+            var problems = new List<string>();
+            void Add(string problem)
+            {
+                if (problem != null && !problems.Contains(problem)) problems.Add(problem);
+            }
+            foreach (var call in calls.Effects) Add(effects.Problem(call.Function, call.Arguments));
+            foreach (var call in calls.Conditions) Add(conditions.Problem(call.Function, call.Arguments));
+            return problems;
+        }
+
         public ReciteOutputBatch Start(ReciteDialogueAsset asset, string startBlock = null, string locale = null, string variant = null)
         {
             ThrowIfDisposed();

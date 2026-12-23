@@ -31,9 +31,16 @@ namespace Recite.Unity
             catch { End(); throw; }
         }
 
+        /// <summary>
+        /// Changes whenever a conversation starts or ends. Effect IDs repeat when dialogue is played
+        /// again, so an acknowledgement also needs this to find the right one.
+        /// </summary>
+        internal int Conversation { get; private set; }
+
         internal void Attach(ulong handle)
         {
             CheckThread();
+            Conversation++;
             sessionHandle = handle;
             activeInfo = handle == 0 ? null : loadedInfo;
         }
@@ -95,6 +102,7 @@ namespace Recite.Unity
             CheckThread();
             if (sessionHandle != 0) ReciteNativeBridge.SessionFree(sessionHandle);
             sessionHandle = 0;
+            Conversation++;
             activeInfo = null;
             loadedInfo = null;
             if (assetHandle != 0) ReciteNativeBridge.AssetFree(assetHandle);
