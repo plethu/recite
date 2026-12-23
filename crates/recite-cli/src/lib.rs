@@ -37,6 +37,7 @@ mod migration;
 mod play;
 mod runtime_fixture;
 mod runtime_format;
+mod schema_bindings;
 mod schema_export;
 mod schema_freshness;
 mod schema_inspection;
