@@ -213,7 +213,18 @@ class ConfigInputTests(unittest.TestCase):
                 self.assertIn("package-config", lanes)
                 self.assertFalse(scope.DISTRIBUTION & lanes)
         for event in ("schedule", "workflow_dispatch"):
-            self.assertTrue(all(scope.event_scope(event, {})[lane] for lane in scope.DISTRIBUTION))
+            self.assertTrue(all(scope.event_scope(event, {})[lane] for lane in scope.COMPLETE_ONLY))
+
+    def test_installed_editors_are_reserved_for_complete_events(self):
+        for path in (
+            "scripts/editors/check-neovim-host.sh",
+            "scripts/editors/check-vscode-host.sh",
+            "scripts/editors/check-zed-host.sh",
+            "scripts/editors/run-editor-host-check.sh",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(selected(path), {"editor-native", "maintainability"})
+        self.assertNotIn("installed-editors", selected("new-build-system/config.json"))
 
     def test_quality_plan_is_independent_of_build_dependency_and_performance_work(self):
         def plan(recipe):

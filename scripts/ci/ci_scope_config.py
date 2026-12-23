@@ -28,10 +28,13 @@ LANES = frozenset(
         "nix-packages",
         "flatpak-packages",
         "lsp-sessions",
+        "installed-editors",
     }
 )
 WRITER_DISTRIBUTION = frozenset({"packages", "nix-packages", "flatpak-packages"})
 DISTRIBUTION = WRITER_DISTRIBUTION | {"cli-packages"}
+# Lanes that only weekly, manual and release runs select.
+COMPLETE_ONLY = DISTRIBUTION | {"installed-editors"}
 RUST = frozenset(
     {
         "rust",
@@ -53,7 +56,7 @@ JS = frozenset({"docs", "site", "editor", "lsp-sessions"})
 COMPARISONS = frozenset({"benchmark-smoke"})
 RUST_BUILD = RUST | {"lsp-sessions", "docs", "site", "workflow-performance"}
 JUST = frozenset({"maintainability"})
-JUST_QUALITY = LANES - DISTRIBUTION - {"windows-publisher"}
+JUST_QUALITY = LANES - COMPLETE_ONLY - {"windows-publisher"}
 ENGINE = frozenset({"rust", "hosts", "maintainability"})
 PACKAGING_PREFIXES = (
     "apps/writer/packaging/",
@@ -299,6 +302,7 @@ def shared_config_lanes(path, base, head):
             "editor-native": {"editor-native"},
             "release-plan": {"release-plan"},
             "lsp-sessions": {"lsp-sessions"},
+            "installed-editors": {"installed-editors"},
         }
         if changed - job_lanes.keys():
             return LANES

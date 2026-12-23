@@ -241,7 +241,7 @@ class ScopeTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(selected(path), {"package-config", "maintainability", "docs"})
         for path in (".config/mise/config.toml", ".github/workflows/ci.yml"):
-            self.assertEqual(selected(path), scope.LANES - scope.DISTRIBUTION)
+            self.assertEqual(selected(path), scope.LANES - scope.COMPLETE_ONLY)
 
     def test_release_owners_validate_plans_and_shared_rust_workflow_validates_callers(self):
         for path, builds_archives in {
@@ -296,7 +296,7 @@ class ScopeTests(unittest.TestCase):
                 )
 
     def test_unknown_inputs_are_conservative_and_changes_union(self):
-        self.assertEqual(selected("new-build-system/config.json"), scope.LANES - scope.DISTRIBUTION)
+        self.assertEqual(selected("new-build-system/config.json"), scope.LANES - scope.COMPLETE_ONLY)
         self.assertEqual(
             selected("docs/serialization-compatibility.md", "crates/recite-cli/src/lib.rs"),
             {"docs"} | scope.RUST,

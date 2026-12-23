@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ci_scope_config import (
     COMPARISONS,
+    COMPLETE_ONLY,
     DISTRIBUTION,
     ENGINE,
     ENGINE_COMPANION_PREFIXES,
@@ -116,7 +117,13 @@ def lanes_for_path(path, *, base=None, head=None):
         return frozenset({"editor-native", "maintainability"})
     if path in {"scripts/check-project-gates.sh", "scripts/engines/check-ffi-header.sh"}:
         return RUST
-    if path == "scripts/editors/check-zed.sh":
+    if path in {
+        "scripts/editors/check-zed.sh",
+        "scripts/editors/check-neovim-host.sh",
+        "scripts/editors/check-vscode-host.sh",
+        "scripts/editors/check-zed-host.sh",
+        "scripts/editors/run-editor-host-check.sh",
+    }:
         return frozenset({"editor-native", "maintainability"})
     if path == "scripts/quality/maintainability/exceptions.toml":
         return frozenset({"docs", "maintainability"})
@@ -214,7 +221,7 @@ def lanes_for_path(path, *, base=None, head=None):
     if path.startswith("editors/"):
         return frozenset({"editor-native", "editor", "maintainability"})
     if path.startswith(("fixtures/", "schemas/", "tests/editor-parity/")):
-        return LANES - DISTRIBUTION
+        return LANES - COMPLETE_ONLY
     if path.startswith(("examples/", "include/", "Packages/")):
         return RUST
     if path in {
@@ -262,7 +269,7 @@ def select_lanes(changes, *, base=None, head=None, reasons=None):
         # Ordinary contributions validate plans; complete events prove installability.
         if lanes & DISTRIBUTION:
             lanes.add("package-config")
-        lanes.difference_update(DISTRIBUTION)
+        lanes.difference_update(COMPLETE_ONLY)
         selected.update(lanes)
         if reasons is not None:
             label = (
