@@ -57,6 +57,9 @@ fn migrated_parser_contracts_keep_code_and_presentation_pairs_explicit() {
             ("RECITE_PARSE020", "diagnostic-parse-020"),
             ("RECITE_PARSE021", "diagnostic-parse-021-with-bind"),
             ("RECITE_PARSE021", "diagnostic-parse-021-on-choice"),
+            ("RECITE_PARSE022", "diagnostic-parse-022"),
+            ("RECITE_PARSE022", "diagnostic-parse-022-full-width"),
+            ("RECITE_PARSE022", "diagnostic-parse-022-not-normalized"),
             ("RECITE_PARSE034", "diagnostic-parse-034-expected-directive",),
             (
                 "RECITE_PARSE034",

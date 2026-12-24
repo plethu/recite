@@ -13,6 +13,7 @@ use lsp_types::{
     TextDocumentEdit, TextEdit, Uri, WorkspaceEdit,
 };
 use recite_compiler::authoring::{AuthoringQuery, SourceRange};
+use recite_core::lexical::is_name_continue;
 use recite_core::schema::{SchemaSource, SchemaSourceEditPlan};
 use recite_core::{Indent, SourcePosition};
 use recite_ui::{MsgId, UiCatalog};
@@ -166,16 +167,15 @@ fn identifier_at(text: &str, position: SourcePosition) -> Option<String> {
         .char_indices()
         .nth(column)
         .map_or(line.len(), |(index, _)| index);
-    let is_part = |character: char| character.is_alphanumeric() || "_-.".contains(character);
     let start = line[..cursor]
         .char_indices()
         .rev()
-        .take_while(|(_, character)| is_part(*character))
+        .take_while(|(_, character)| is_name_continue(*character))
         .last()
         .map_or(cursor, |(index, _)| index);
     let end = line[cursor..]
         .char_indices()
-        .find(|(_, character)| !is_part(*character))
+        .find(|(_, character)| !is_name_continue(*character))
         .map_or(line.len(), |(index, _)| cursor + index);
     (start < end).then(|| line[start..end].to_owned())
 }

@@ -1,8 +1,8 @@
 use super::super::arguments::{
-    Actual, ConditionReturnType, EffectMode, Field, FunctionTypeRef, InputTypeRef, KindName,
-    MetadataTarget, MetadataTypeRef, Name, Owner, OwnerDomain, OwnerKey, OwnerKindId, OwnerName,
-    OwnerParameter, OwnerParameterTypeRef, OwnerValue, ParameterTypeRef, ProjectorInputTypeRef,
-    ProjectorOutputBindingTypeRef, TypeKind, Version,
+    Actual, ConditionReturnType, EffectMode, Field, FieldCharacter, FieldName, FunctionTypeRef,
+    InputTypeRef, KindName, MetadataTarget, MetadataTypeRef, Name, Owner, OwnerDomain, OwnerKey,
+    OwnerKindId, OwnerName, OwnerParameter, OwnerParameterTypeRef, OwnerValue, ParameterTypeRef,
+    ProjectorInputTypeRef, ProjectorOutputBindingTypeRef, Suggestion, TypeKind, Version,
 };
 
 diagnostic_contracts! {
@@ -78,8 +78,18 @@ diagnostic_contracts! {
             ("RECITE_SCHEMA003", "diagnostic-schema-003-duplicate-definition");
         EMPTY_VALUE: Field = ("RECITE_SCHEMA001", "diagnostic-schema-001-empty-value");
         INVALID_NAME: Field = ("RECITE_SCHEMA001", "diagnostic-schema-001-invalid-name");
+        NAME_CHARACTER: FieldCharacter =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-name-character");
+        NAME_FULL_WIDTH: FieldCharacter =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-name-full-width");
+        NAME_NOT_NORMALIZED: FieldName =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-name-not-normalized");
         INVALID_INPUT_NAME: Name = ("RECITE_SCHEMA001", "diagnostic-schema-001-input-name");
         INVALID_INPUT_TYPE: InputTypeRef =
             ("RECITE_SCHEMA004", "diagnostic-schema-004-invalid-input-type");
+    }
+    auxiliary {
+        NAME_SUGGESTION: Suggestion = "diagnostic-schema-001-name-help-suggestion";
+        NAME_NORMALIZED: Suggestion = "diagnostic-schema-001-name-not-normalized-help-suggestion";
     }
 }

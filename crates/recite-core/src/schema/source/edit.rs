@@ -3,7 +3,7 @@ use super::toml::{
     SchemaDeclarationKind, SchemaSource, SchemaSourceEdit, SchemaSourceEditError,
     load_schema_source_str,
 };
-use crate::lexical::is_symbol;
+use crate::lexical::is_name;
 use toml_edit::DocumentMut;
 
 pub(super) fn apply_edit(
@@ -31,7 +31,7 @@ pub(super) fn apply_edit(
             apply_declaration_edit(&mut document, edit)?;
         }
         SchemaSourceEdit::SetSpeakerDisplayName { name, display_name } => {
-            if !is_symbol(&name) {
+            if !is_name(&name) {
                 return Err(SchemaSourceEditError::InvalidArgument(
                     "speaker name must be an identifier-like schema name".to_owned(),
                 ));
@@ -52,7 +52,7 @@ pub(super) fn apply_edit(
             }
         }
         SchemaSourceEdit::RemoveDeclaration { kind, name } => {
-            if !is_symbol(&name) {
+            if !is_name(&name) {
                 return Err(SchemaSourceEditError::InvalidArgument(
                     "declaration name must be an identifier-like schema name".to_owned(),
                 ));
@@ -91,7 +91,7 @@ pub(super) fn new_declaration<'a>(
     section: &str,
     name: &str,
 ) -> Result<&'a mut toml_edit::Table, SchemaSourceEditError> {
-    if !is_symbol(name) {
+    if !is_name(name) {
         return Err(SchemaSourceEditError::InvalidArgument(
             "declaration name must be an identifier-like schema name".to_owned(),
         ));

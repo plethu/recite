@@ -1,4 +1,4 @@
-use super::arguments::{Character, Limit, Reason};
+use super::arguments::{Character, Limit, Name, Reason, Suggestion};
 
 diagnostic_contracts! {
     primary(explained) {
@@ -26,5 +26,13 @@ diagnostic_contracts! {
         PARSE020: () = ("RECITE_PARSE020", "diagnostic-parse-020");
         PARSE021_WITH_BIND: () = ("RECITE_PARSE021", "diagnostic-parse-021-with-bind");
         PARSE021_ON_CHOICE: () = ("RECITE_PARSE021", "diagnostic-parse-021-on-choice");
+        PARSE022: Character = ("RECITE_PARSE022", "diagnostic-parse-022");
+        PARSE022_FULL_WIDTH: Character = ("RECITE_PARSE022", "diagnostic-parse-022-full-width");
+        PARSE022_NOT_NORMALIZED: Name =
+            ("RECITE_PARSE022", "diagnostic-parse-022-not-normalized");
+    }
+    auxiliary {
+        PARSE022_SUGGESTION: Suggestion = "diagnostic-parse-022-help-suggestion";
+        PARSE022_NORMALIZED: Suggestion = "diagnostic-parse-022-not-normalized-help-suggestion";
     }
 }

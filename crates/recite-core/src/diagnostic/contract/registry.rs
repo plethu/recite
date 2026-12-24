@@ -43,4 +43,6 @@ pub fn migrated_diagnostic_auxiliary_presentation_contracts()
     compiler::auxiliary_contracts()
         .chain(project::auxiliary_contracts())
         .chain(translation::auxiliary_contracts())
+        .chain(parser::auxiliary_contracts())
+        .chain(schema::auxiliary_contracts())
 }

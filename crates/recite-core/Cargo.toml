@@ -27,6 +27,7 @@ thiserror.workspace = true
 toml.workspace = true
 toml_edit.workspace = true
 unicode-ident.workspace = true
+unicode-normalization.workspace = true
 
 [target.'cfg(not(all(target_family = "wasm", target_os = "unknown")))'.dependencies]
 atomic-write-file.workspace = true

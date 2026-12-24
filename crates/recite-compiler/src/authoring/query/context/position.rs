@@ -1,3 +1,4 @@
+use recite_core::lexical::is_name_continue;
 use recite_core::{DocumentKey, SourceLineIndex, SourcePosition, SourceSpan};
 
 #[derive(Clone, Copy)]
@@ -53,7 +54,7 @@ pub(super) fn token_span(
             .char_indices()
             .next_back()
             .unwrap_or((start, ' '));
-        if !(character.is_alphanumeric() || matches!(character, '_' | '.' | '-')) {
+        if !is_name_continue(character) {
             break;
         }
         token_start = index;

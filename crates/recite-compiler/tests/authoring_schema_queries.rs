@@ -24,6 +24,41 @@ fn position(line: u32, column: u32) -> SourcePosition {
     SourcePosition::new(line, column).expect("valid source position")
 }
 
+/// Hindi writes some consonants together with a sign that isn't a letter or a digit.
+#[test]
+fn completing_a_half_typed_name_replaces_all_of_it() {
+    let schema = recite_core::schema::load_schema_manifest_str(
+        "schema.json",
+        r#"{"schema_version": 1, "conditions": {"हिन्दी_है": {}}}"#,
+    )
+    .schema
+    .expect("valid schema");
+    let mut kernel = AuthoringKernel::with_schema(schema).expect("valid schema");
+    let typed = "हिन्द";
+    kernel
+        .apply(AuthoringRequest::new(
+            SnapshotGeneration::initial(),
+            [SavedDocument::new(
+                key("main.recite"),
+                format!(":: start default\n:if {typed}\n  -> END\n-> END\n"),
+            )],
+            [],
+        ))
+        .expect("source accepted");
+    let end = 5 + u32::try_from(typed.chars().count()).expect("a short name");
+    let QueryResult::Ready(candidates) = kernel
+        .snapshot()
+        .complete(&key("main.recite"), position(2, end))
+    else {
+        panic!("completion is ready");
+    };
+    let candidate = candidates
+        .iter()
+        .find(|candidate| candidate.name() == "हिन्दी_है")
+        .expect("the condition is offered");
+    assert_eq!(candidate.replace_span().start, position(2, 5));
+}
+
 #[test]
 fn projection_enumeration_is_explicit_and_typed() {
     let mut schema = ProjectSchema::empty_v1();

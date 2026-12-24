@@ -1,7 +1,13 @@
 use recite_core::ast::{SourceMetadataScalar, SourceMetadataValue};
-use recite_core::lexical::is_symbol;
+use recite_core::lexical::{NameProblem, check_name};
 
-pub(crate) fn parse_value(value: &str) -> Result<SourceMetadataValue, ()> {
+#[derive(Debug, Eq, PartialEq)]
+pub(crate) enum ValueError<'a> {
+    Malformed,
+    Name { name: &'a str, problem: NameProblem },
+}
+
+pub(crate) fn parse_value(value: &str) -> Result<SourceMetadataValue, ValueError<'_>> {
     if value.starts_with('[') {
         return parse_array(value).map(SourceMetadataValue::Array);
     }
@@ -9,11 +15,11 @@ pub(crate) fn parse_value(value: &str) -> Result<SourceMetadataValue, ()> {
     parse_scalar(value).map(SourceMetadataValue::Scalar)
 }
 
-fn parse_array(value: &str) -> Result<Vec<SourceMetadataScalar>, ()> {
+fn parse_array(value: &str) -> Result<Vec<SourceMetadataScalar>, ValueError<'_>> {
     let inner = value
         .strip_prefix('[')
         .and_then(|value| value.strip_suffix(']'))
-        .ok_or(())?;
+        .ok_or(ValueError::Malformed)?;
     let trimmed = inner.trim();
 
     if trimmed.is_empty() {
@@ -26,7 +32,7 @@ fn parse_array(value: &str) -> Result<Vec<SourceMetadataScalar>, ()> {
         .collect()
 }
 
-fn split_array_items(value: &str) -> Result<Vec<&str>, ()> {
+fn split_array_items(value: &str) -> Result<Vec<&str>, ValueError<'_>> {
     let mut items = Vec::new();
     let mut quote = None;
     let mut start = 0;
@@ -51,7 +57,7 @@ fn split_array_items(value: &str) -> Result<Vec<&str>, ()> {
             ',' if quote.is_none() => {
                 let item = value[start..cursor].trim();
                 if item.is_empty() {
-                    return Err(());
+                    return Err(ValueError::Malformed);
                 }
                 items.push(item);
                 cursor += character.len_utf8();
@@ -62,18 +68,18 @@ fn split_array_items(value: &str) -> Result<Vec<&str>, ()> {
     }
 
     if quote.is_some() {
-        return Err(());
+        return Err(ValueError::Malformed);
     }
 
     let item = value[start..].trim();
     if item.is_empty() {
-        return Err(());
+        return Err(ValueError::Malformed);
     }
     items.push(item);
     Ok(items)
 }
 
-fn parse_scalar(value: &str) -> Result<SourceMetadataScalar, ()> {
+fn parse_scalar(value: &str) -> Result<SourceMetadataScalar, ValueError<'_>> {
     if value == "true" {
         return Ok(SourceMetadataScalar::Bool(true));
     }
@@ -87,7 +93,7 @@ fn parse_scalar(value: &str) -> Result<SourceMetadataScalar, ()> {
     }
 
     if value.starts_with('[') || value.ends_with(']') || value.contains('"') {
-        return Err(());
+        return Err(ValueError::Malformed);
     }
 
     if let Ok(integer) = value.parse::<i64>() {
@@ -98,18 +104,23 @@ fn parse_scalar(value: &str) -> Result<SourceMetadataScalar, ()> {
         return Ok(SourceMetadataScalar::Float(float));
     }
 
-    if !is_symbol(value) {
-        return Err(());
+    match check_name(value) {
+        Ok(()) => Ok(SourceMetadataScalar::Symbol(value.to_owned())),
+        Err(NameProblem::Character { character, .. }) if character.is_ascii() => {
+            Err(ValueError::Malformed)
+        }
+        Err(problem) => Err(ValueError::Name {
+            name: value,
+            problem,
+        }),
     }
-
-    Ok(SourceMetadataScalar::Symbol(value.to_owned()))
 }
 
-fn unquote(value: &str) -> Result<String, ()> {
+fn unquote(value: &str) -> Result<String, ValueError<'_>> {
     let inner = value
         .strip_prefix('"')
         .and_then(|value| value.strip_suffix('"'))
-        .ok_or(())?;
+        .ok_or(ValueError::Malformed)?;
     let mut output = String::new();
     let mut chars = inner.chars();
 
@@ -120,7 +131,7 @@ fn unquote(value: &str) -> Result<String, ()> {
         }
 
         let Some(escaped) = chars.next() else {
-            return Err(());
+            return Err(ValueError::Malformed);
         };
         match escaped {
             '"' => output.push('"'),

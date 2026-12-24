@@ -6,6 +6,7 @@ use super::super::raw::{Named, RawMarkupDefinition, RawMetadataDefinition};
 use super::super::spans::ManifestSpans;
 use super::super::validate::{
     PendingDomainReference, PendingTypeReference, duplicate_definition, validate_manifest_name,
+    validate_markup_name,
 };
 use super::LoweringContext;
 use super::types::{TypeReferenceContext, lower_type_reference_at_with_context};
@@ -155,7 +156,7 @@ pub(super) fn lower_markup(
     for entry in entries {
         let entry_path = vec!["markup".to_owned(), entry.name.clone()];
         let name_span = spans.key_span_at(file, source, &entry_path, &entry.name);
-        if !validate_manifest_name(diagnostics, "markup name", &entry.name, name_span.clone()) {
+        if !validate_markup_name(diagnostics, &entry.name, name_span.clone()) {
             continue;
         }
         if !seen.insert(entry.name.clone()) {

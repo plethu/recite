@@ -1,8 +1,9 @@
-use recite_core::{SourceSpan, ast::SourceMetadataValue};
+use recite_core::{Diagnostic, SourceSpan, ast::SourceMetadataValue};
 
+use crate::diagnostics::{invalid_name, malformed_header};
 use crate::source::span_for_text;
 
-use super::value::parse_value;
+use super::value::{ValueError, parse_value};
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct HeaderField<'a> {
@@ -41,7 +42,23 @@ pub(crate) struct HeaderKeyValue<'a> {
 }
 
 impl HeaderKeyValue<'_> {
-    pub(crate) fn parse_value(&self) -> Result<SourceMetadataValue, SourceSpan> {
-        parse_value(self.value).map_err(|_| self.value_span.clone())
+    pub(crate) fn parse_value(&self) -> Result<SourceMetadataValue, Box<Diagnostic>> {
+        parse_value(self.value).map_err(|error| {
+            Box::new(match error {
+                ValueError::Malformed => malformed_header(self.value_span.clone()),
+                ValueError::Name { name, problem } => {
+                    let start = self.value.substr_range(name).map_or(0, |found| found.start);
+                    let range = problem.range(name);
+                    let before = &self.value[..start + range.start];
+                    let span = span_for_text(
+                        &self.value_span.file,
+                        self.value_span.start.line(),
+                        self.value_span.start.column() as usize + before.chars().count(),
+                        &name[range],
+                    );
+                    invalid_name(span, name, problem)
+                }
+            })
+        })
     }
 }

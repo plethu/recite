@@ -6,6 +6,10 @@
 
 use std::fmt;
 
+mod name;
+
+pub use name::{NameProblem, check_name, is_name, is_name_continue, is_name_start};
+
 /// The header field that names a block's default speaker or a line's speaker.
 pub const SPEAKER_FIELD: &str = "speaker";
 
@@ -15,24 +19,21 @@ pub const BIND_FIELD: &str = "bind";
 /// The header field that names the input whose value picks a plural line's form.
 pub const PLURAL_FIELD: &str = "plural";
 
-/// Returns whether `character` may begin a symbol.
+/// Returns whether `character` may begin an ASCII symbol. [`is_name_start`] covers every script.
 #[must_use]
 pub const fn is_symbol_start(character: char) -> bool {
     character.is_ascii_alphabetic() || character == '_'
 }
 
-/// Returns whether `character` may continue a symbol after its first character.
+/// Returns whether `character` may continue an ASCII symbol after its first character.
+/// [`is_name_continue`] covers every script.
 #[must_use]
 pub const fn is_symbol_continue(character: char) -> bool {
     character.is_ascii_alphanumeric() || matches!(character, '_' | '.' | '-')
 }
 
-/// Returns whether `value` is a symbol: an ASCII letter or `_`, followed by
-/// ASCII letters, digits, `_`, `.` or `-`.
-///
-/// Symbols name schema definitions (enums, registries, functions, metadata
-/// keys) and appear as bare identifier values in source headers and
-/// condition or effect arguments.
+/// Returns whether `value` is an ASCII symbol: a letter or `_`, followed by letters, digits, `_`,
+/// `.` or `-`. Names people choose follow [`check_name`] instead.
 #[must_use]
 pub fn is_symbol(value: &str) -> bool {
     let mut chars = value.chars();

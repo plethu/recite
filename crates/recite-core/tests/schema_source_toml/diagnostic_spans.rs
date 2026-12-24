@@ -117,8 +117,8 @@ values = ["known"]
     let report = load_schema_source_str("spans.toml", source);
     let diagnostic = assert_presentation_by_id(
         &report,
-        "diagnostic-schema-001-invalid-name",
-        [("field", string("type name"))],
+        "diagnostic-schema-001-name-character",
+        [("character", string(" ")), ("field", string("type name"))],
     );
     assert_eq!(diagnostic.span.start.line(), 7);
     assert!(diagnostic.span.end.is_some());

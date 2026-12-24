@@ -140,7 +140,7 @@ fn validation_diagnostics_have_exact_structured_contracts_and_records() {
     );
     assert_structured_diagnostic(
         &invalid_name,
-        "diagnostic-schema-001-invalid-name",
-        &[("field", string("type name"))],
+        "diagnostic-schema-001-name-character",
+        &[("character", string(" ")), ("field", string("type name"))],
     );
 }

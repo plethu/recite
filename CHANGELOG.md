@@ -24,6 +24,10 @@ versions before 1.0.
   two arguments of the same type without names now warns, because reordering the schema would swap
   them without an error. The dialogue still compiles, and `recite project upgrade` adds the names.
   Editors complete them as you type.
+- Speakers, conditions, effects and other names in a schema can now be in any script. Dialogue could
+  already be in any language, but writers had to switch to unaccented Latin letters to name things
+  in their own game. The same name can be typed in ways that look alike but don't match, so errors
+  in these names say what to type instead.
 - In Bevy debug builds and the Godot and Unity editors, dialogue edits now show up in a running
   conversation without restarting it.
 - `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and

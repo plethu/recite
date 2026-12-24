@@ -12,7 +12,7 @@ fn manifest_contract_family_is_registered() {
     let schema = migrated_diagnostic_presentation_contracts()
         .filter(|contract| contract.code().as_str().starts_with("RECITE_SCHEMA"))
         .collect::<Vec<_>>();
-    assert_eq!(schema.len(), 122);
+    assert_eq!(schema.len(), 125);
     assert_eq!(
         schema
             .iter()

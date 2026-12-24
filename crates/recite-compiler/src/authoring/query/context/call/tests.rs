@@ -19,6 +19,7 @@ fn finds_the_innermost_open_call() {
             name("has", 1, &["count"], false),
         ),
         (r#"say("a, \"b\" (c=", t"#, name("say", 1, &[], false)),
+        ("चाबी_है(वस्तु=a, हिन्दी", name("चाबी_है", 0, &["वस्तु"], false)),
     ] {
         assert_eq!(open_argument(before, ""), Some(expected), "{before}");
     }

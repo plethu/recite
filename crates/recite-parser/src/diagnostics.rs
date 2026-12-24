@@ -1,4 +1,5 @@
 use recite_core::diagnostic_contracts::{arguments, parser as parser_contracts};
+use recite_core::lexical::NameProblem;
 use recite_core::{Diagnostic, SourceSpan};
 
 use crate::condition::{MAX_CONDITION_SYNTAX_NESTING, ParseError, ParseErrorKind};
@@ -31,6 +32,49 @@ pub(crate) fn malformed_header(span: SourceSpan) -> Diagnostic {
     parser_contracts::PARSE008.error("malformed statement header field", span, ())
 }
 
+/// `span` covers the part of `name` that [`NameProblem::range`] points at.
+pub(crate) fn invalid_name(span: SourceSpan, name: &str, problem: NameProblem) -> Diagnostic {
+    match problem {
+        NameProblem::Character { character, .. } => {
+            let character = escaped_character(character);
+            parser_contracts::PARSE022.error(
+                format!("a name can't have '{character}' here"),
+                span,
+                arguments::Character { character },
+            )
+        }
+        NameProblem::FullWidth {
+            character, ascii, ..
+        } => parser_contracts::PARSE022_FULL_WIDTH
+            .error(
+                format!("'{character}' is a full-width character"),
+                span,
+                arguments::Character {
+                    character: character.to_string(),
+                },
+            )
+            .with_help_presentation(parser_contracts::PARSE022_SUGGESTION.presentation(
+                arguments::Suggestion {
+                    suggestion: ascii.to_string(),
+                },
+            )),
+        NameProblem::NotNormalized { normalized } => parser_contracts::PARSE022_NOT_NORMALIZED
+            .error(
+                format!("`{name}` is stored in an unusual form, so it may not match the same name elsewhere"),
+                span,
+                arguments::Name {
+                    name: name.to_owned(),
+                },
+            )
+            .with_help_presentation(parser_contracts::PARSE022_NORMALIZED.presentation(
+                arguments::Suggestion {
+                    suggestion: normalized,
+                },
+            )),
+        _ => malformed_header(span),
+    }
+}
+
 pub(crate) fn missing_divert_target(span: SourceSpan) -> Diagnostic {
     parser_contracts::PARSE010.error("divert header must include a target", span, ())
 }
@@ -60,6 +104,9 @@ pub(crate) fn malformed_effect_invalid_mode(span: SourceSpan) -> Diagnostic {
 }
 
 pub(crate) fn malformed_effect(error: ParseError) -> Diagnostic {
+    if let ParseErrorKind::InvalidName { name, problem } = error.kind {
+        return invalid_name(error.span, &name, problem);
+    }
     let message = format!(
         "malformed effect statement: {}",
         error.compatibility_message()
@@ -78,13 +125,16 @@ pub(crate) fn malformed_effect(error: ParseError) -> Diagnostic {
             message,
             error.span,
             arguments::Reason {
-                reason: parse_reason(kind).to_owned(),
+                reason: parse_reason(&kind).to_owned(),
             },
         ),
     }
 }
 
 pub(crate) fn malformed_condition(error: ParseError) -> Diagnostic {
+    if let ParseErrorKind::InvalidName { name, problem } = error.kind {
+        return invalid_name(error.span, &name, problem);
+    }
     let message = format!(
         "malformed condition expression: {}",
         error.compatibility_message()
@@ -110,7 +160,7 @@ pub(crate) fn malformed_condition(error: ParseError) -> Diagnostic {
             message,
             error.span,
             arguments::Reason {
-                reason: parse_reason(kind).to_owned(),
+                reason: parse_reason(&kind).to_owned(),
             },
         ),
     }
@@ -179,12 +229,13 @@ pub(crate) fn misplaced_plural_form(span: SourceSpan) -> Diagnostic {
 /// The `reason` selector for syntax errors without a dedicated presentation.
 ///
 /// Both callers route unexpected characters to their own presentation, and
-/// conditions route the nesting limit to theirs. Effect arguments do not nest,
+/// conditions route the nesting limit to theirs. Both route invalid names to [`invalid_name`]. Effect arguments do not nest,
 /// so effects never report the nesting limit. Those arms keep the match total
 /// rather than panicking, and resolve to the generic `*[other]` text.
-fn parse_reason(kind: ParseErrorKind) -> &'static str {
+fn parse_reason(kind: &ParseErrorKind) -> &'static str {
     match kind {
         ParseErrorKind::UnexpectedCharacter(_) => "unexpected_character",
+        ParseErrorKind::InvalidName { .. } => "invalid_name",
         ParseErrorKind::UnterminatedString => "unterminated_string",
         ParseErrorKind::InvalidFloat => "invalid_float",
         ParseErrorKind::InvalidInteger => "invalid_integer",
