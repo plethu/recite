@@ -10,7 +10,8 @@ fn a_name_finds_the_one_it_looks_like() {
         ("\u{30ed}", "\u{53e3}"),
         ("عل\u{64a}", "عل\u{6cc}"),
     ] {
-        assert_eq!(Lookalikes::new([known, "other"]).find(written), Some(known));
+        let names = [known, "other"];
+        assert_eq!(Lookalikes::new(names).find(written, names), Some(known));
     }
 }
 
@@ -22,6 +23,10 @@ fn names_a_reader_can_tell_apart_are_not_lookalikes() {
         ("barn", "bam"),
         ("key", "key"),
     ] {
-        assert_eq!(Lookalikes::new([known]).find(written), None, "{written}");
+        assert_eq!(
+            Lookalikes::new([known]).find(written, [known]),
+            None,
+            "{written}"
+        );
     }
 }
