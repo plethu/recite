@@ -3,6 +3,7 @@ pub mod call_arguments;
 pub mod conditions;
 pub mod effects;
 pub mod ids;
+pub mod lookalikes;
 pub mod markup;
 pub mod match_arms;
 pub mod metadata;
@@ -16,6 +17,7 @@ pub(super) fn contracts() -> impl Iterator<Item = &'static DiagnosticPresentatio
         .chain(conditions::contracts())
         .chain(effects::contracts())
         .chain(ids::contracts())
+        .chain(lookalikes::contracts())
         .chain(markup::contracts())
         .chain(match_arms::contracts())
         .chain(metadata::contracts())
@@ -29,6 +31,7 @@ pub(super) fn auxiliary_contracts()
         .chain(conditions::auxiliary_contracts())
         .chain(effects::auxiliary_contracts())
         .chain(ids::auxiliary_contracts())
+        .chain(lookalikes::auxiliary_contracts())
         .chain(markup::auxiliary_contracts())
         .chain(match_arms::auxiliary_contracts())
         .chain(metadata::auxiliary_contracts())

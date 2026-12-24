@@ -51,7 +51,7 @@ fn placeholders_read_the_inputs_the_schema_declares() {
 }
 
 #[test]
-fn a_placeholder_the_schema_does_not_declare_is_reported_on_its_text() {
+fn a_placeholder_the_schema_does_not_declare_is_reported_on_its_name() {
     let schema = schema(r#""name": {"type": "string"}"#);
     let report = validate(
         Some(&schema),
@@ -60,8 +60,8 @@ fn a_placeholder_the_schema_does_not_declare_is_reported_on_its_text() {
     assert_eq!(
         presentations(&report),
         [
-            ("diagnostic-validate-045-undeclared-input", 3, 3, None),
-            ("diagnostic-validate-045-undeclared-input", 5, 3, None),
+            ("diagnostic-validate-045-undeclared-input", 3, 18, Some(21)),
+            ("diagnostic-validate-045-undeclared-input", 5, 8, Some(12)),
         ]
     );
 }

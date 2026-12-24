@@ -41,7 +41,7 @@ impl Validator<'_> {
                     covered.insert(variant.as_str());
                 }
                 MatchPattern::Variant(variant) => {
-                    let suggestion = super::super::suggest::closest(
+                    let suggestion = super::super::suggest::suggest(
                         variant,
                         definition.values.iter().map(String::as_str),
                     );

@@ -5,9 +5,12 @@ use recite_core::{
     ast::{
         SourceFile, SourceMetadata, SourceMetadataEntry, SourceMetadataScalar, SourceMetadataValue,
     },
-    schema::{MetadataDefinition, MetadataTarget, SchemaTypeDefinition, SchemaTypeRef},
+    schema::{
+        MetadataDefinition, MetadataTarget, ProjectSchema, SchemaTypeDefinition, SchemaTypeRef,
+    },
 };
 
+use super::arguments::known_values;
 use super::project;
 use super::state::Validator;
 use crate::diagnostics;
@@ -36,8 +39,11 @@ impl<'a> Validator<'a> {
             let value_span = metadata_value_span(source_file, entry);
 
             let Some(definition) = schema.metadata.get(entry.key.as_str()) else {
-                self.diagnostics
-                    .push(diagnostics::unknown_metadata_key(&entry.key, key_span));
+                self.diagnostics.push(diagnostics::or_lookalike(
+                    diagnostics::unknown_metadata_key(&entry.key, key_span),
+                    &entry.key,
+                    schema.metadata.keys().map(String::as_str),
+                ));
                 continue;
             };
 
@@ -109,6 +115,7 @@ impl<'a> Validator<'a> {
                 for value in values {
                     if !schema.speakers.contains_key(value) {
                         self.invalid_metadata_value(
+                            schema,
                             entry,
                             &definition.type_ref,
                             value,
@@ -131,6 +138,7 @@ impl<'a> Validator<'a> {
                 for value in values {
                     if !enum_definition.values.contains(value) {
                         self.invalid_metadata_value(
+                            schema,
                             entry,
                             &definition.type_ref,
                             value,
@@ -152,6 +160,7 @@ impl<'a> Validator<'a> {
                 for value in values {
                     if !registry.values.contains(value) {
                         self.invalid_metadata_value(
+                            schema,
                             entry,
                             &definition.type_ref,
                             value,
@@ -196,14 +205,20 @@ impl<'a> Validator<'a> {
 
     fn invalid_metadata_value(
         &mut self,
+        schema: &ProjectSchema,
         entry: &SourceMetadataEntry,
         expected: &SchemaTypeRef,
         value: &str,
         span: SourceSpan,
     ) {
-        self.diagnostics.push(diagnostics::invalid_metadata_value(
-            &entry.key, expected, value, span,
-        ));
+        let diagnostic = diagnostics::invalid_metadata_value(&entry.key, expected, value, span);
+        // A list's span covers every value in it, so there's no one name to replace.
+        self.diagnostics.push(match entry.value {
+            SourceMetadataValue::Scalar(_) => {
+                diagnostics::or_lookalike(diagnostic, value, known_values(schema, expected))
+            }
+            _ => diagnostic,
+        });
     }
 }
 

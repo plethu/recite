@@ -9,9 +9,21 @@
 //! its rows, and a subtree is skipped once its row exceeds the bound, because no extension of that
 //! prefix can come closer. A name far from every candidate is rejected after a few nodes.
 
+use super::lookalike::Lookalikes;
+
+/// A known name to offer in place of an unknown one.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum NameSuggestion<'c> {
+    /// Spelled almost the same.
+    Similar(&'c str),
+    /// Reads the same on screen.
+    LooksTheSame(&'c str),
+}
+
 /// Candidate names indexed for repeated "did you mean" lookups.
 pub(crate) struct Names<'c> {
     nodes: Vec<Node<'c>>,
+    lookalikes: Lookalikes<'c>,
 }
 
 #[derive(Default)]
@@ -23,8 +35,9 @@ struct Node<'c> {
 
 impl<'c> Names<'c> {
     pub(crate) fn new(names: impl IntoIterator<Item = &'c str>) -> Self {
+        let names = names.into_iter().collect::<Vec<_>>();
         let mut nodes = vec![Node::default()];
-        for name in names {
+        for &name in &names {
             let mut node = 0;
             for edge in name.chars() {
                 node = match nodes[node]
@@ -47,12 +60,18 @@ impl<'c> Names<'c> {
             }
             nodes[node].name = Some(name);
         }
-        Self { nodes }
+        Self {
+            nodes,
+            lookalikes: Lookalikes::new(names),
+        }
     }
 
-    /// The name closest to `name`, when one is plausibly a typo of it.
-    pub(crate) fn closest(&self, name: &str) -> Option<&'c str> {
-        self.search(name).0
+    /// The name most likely meant by `name`, when one is close enough.
+    pub(crate) fn suggest(&self, name: &str) -> Option<NameSuggestion<'c>> {
+        let lookalike = self.lookalikes.find(name);
+        lookalike
+            .map(NameSuggestion::LooksTheSame)
+            .or_else(|| self.search(name).0.map(NameSuggestion::Similar))
     }
 
     /// The closest name and how many trie nodes the search computed a row for.
@@ -100,12 +119,12 @@ impl<'c> Names<'c> {
     }
 }
 
-/// The candidate closest to `name`, for a one-off lookup.
-pub(crate) fn closest<'c>(
+/// The candidate most likely meant by `name`, for a one-off lookup.
+pub(crate) fn suggest<'c>(
     name: &str,
     candidates: impl IntoIterator<Item = &'c str>,
-) -> Option<&'c str> {
-    Names::new(candidates).closest(name)
+) -> Option<NameSuggestion<'c>> {
+    Names::new(candidates).suggest(name)
 }
 
 #[cfg(test)]

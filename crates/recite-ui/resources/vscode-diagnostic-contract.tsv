@@ -548,6 +548,14 @@ diagnostic-id-004-related
 diagnostic-id-004-help
 diagnostic-id-007-help
 diagnostic-id-008-help
+diagnostic-lookalike-character-help-suggestion	character	string
+diagnostic-lookalike-character-help-suggestion	expected	string
+diagnostic-lookalike-character-help-suggestion	suggestion	string
+diagnostic-lookalike-extra-help-suggestion	character	string
+diagnostic-lookalike-extra-help-suggestion	suggestion	string
+diagnostic-lookalike-missing-help-suggestion	character	string
+diagnostic-lookalike-missing-help-suggestion	suggestion	string
+diagnostic-lookalike-stored-help-suggestion	suggestion	string
 diagnostic-validate-022-help
 diagnostic-validate-023-help
 diagnostic-validate-023-related

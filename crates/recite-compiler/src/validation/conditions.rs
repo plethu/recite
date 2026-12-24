@@ -81,10 +81,12 @@ impl Validator<'_> {
         };
 
         let Some(definition) = schema.conditions.get(call.function.as_str()) else {
-            self.diagnostics.push(
+            self.diagnostics.push(diagnostics::or_lookalike(
                 diagnostics::CONDITION_CALLS
                     .unknown_function(&call.function, condition_function_span(call)),
-            );
+                &call.function,
+                schema.conditions.keys().map(String::as_str),
+            ));
             return;
         };
 

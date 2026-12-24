@@ -58,7 +58,7 @@ impl<'a> Validator<'a> {
             return;
         }
         let suggestion =
-            super::suggest::closest(speaker, schema.speakers.keys().map(String::as_str));
+            super::suggest::suggest(speaker, schema.speakers.keys().map(String::as_str));
         self.diagnostics.push(diagnostics::unknown_speaker(
             speaker,
             value.map_or_else(

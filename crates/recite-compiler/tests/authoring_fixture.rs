@@ -7,7 +7,7 @@ use recite_compiler::authoring::{
     SnapshotGeneration,
 };
 use recite_core::project::{ProjectManifest, ProjectScene};
-use recite_core::{Diagnostic, DocumentKey};
+use recite_core::{Diagnostic, DiagnosticArgumentValue, DocumentKey};
 
 const HARBOUR: &str = "\
 :: harbour default speaker=mate
@@ -261,4 +261,33 @@ fn a_scene_the_project_does_not_declare_is_reported() {
     let broken = kernel(&[("harbour.recite", ":: harbour\n? requires=(late( @mill\n")]);
     let diagnostics = check(&broken, "[dialogue]\nscene = \"cellar\"\n");
     assert_eq!(found(&diagnostics), []);
+}
+
+#[test]
+fn a_scene_or_choice_that_only_looks_right_says_which_character_differs() {
+    // Each has the Cyrillic `а` or `і` in place of the Latin one.
+    let diagnostics = check(
+        &harbour(),
+        "[dialogue]\nscene = \"\u{430}rrival\"\nchoices = [\"m\u{456}ll\"]\n",
+    );
+    let helps = diagnostics
+        .iter()
+        .map(|diagnostic| {
+            let help = diagnostic.help_presentation.as_ref().expect("help");
+            (
+                diagnostic.code.as_str(),
+                help.id().as_str(),
+                help.arguments().get("suggestion").cloned(),
+            )
+        })
+        .collect::<Vec<_>>();
+    let lookalike = "diagnostic-lookalike-character-help-suggestion";
+    let suggestion = |name: &str| Some(DiagnosticArgumentValue::String(name.to_owned()));
+    assert_eq!(
+        helps,
+        [
+            ("RECITE_PROJECT012", lookalike, suggestion("arrival")),
+            ("RECITE_PROJECT009", lookalike, suggestion("mill")),
+        ]
+    );
 }

@@ -1,3 +1,5 @@
+use super::suggestion_help;
+use crate::validation::NameSuggestion;
 use recite_core::diagnostic_contracts::arguments;
 use recite_core::diagnostic_contracts::compiler::project as project_contracts;
 use recite_core::{
@@ -29,7 +31,7 @@ pub(crate) fn ambiguous_default_block(block: &Block, first: &Block) -> recite_co
 pub(crate) fn unknown_block_reference(
     reference: &BlockReference,
     span: SourceSpan,
-    suggestion: Option<&str>,
+    suggestion: Option<NameSuggestion<'_>>,
 ) -> recite_core::Diagnostic {
     let diagnostic = project_contracts::UNKNOWN_REFERENCE.error(
         format!("unknown block reference `{}`", display_reference(reference)),
@@ -39,19 +41,15 @@ pub(crate) fn unknown_block_reference(
         },
     );
     match suggestion {
-        Some(block) => {
-            let suggested = match &reference.file {
+        Some(suggestion) => diagnostic.with_help_presentation(suggestion_help(
+            reference.block_id.as_str(),
+            suggestion,
+            &project_contracts::UNKNOWN_REFERENCE_SUGGESTION,
+            |block| match &reference.file {
                 Some(file) => format!("{file}::{block}"),
                 None => block.to_owned(),
-            };
-            diagnostic.with_help_presentation(
-                project_contracts::UNKNOWN_REFERENCE_SUGGESTION.presentation(
-                    arguments::Suggestion {
-                        suggestion: suggested,
-                    },
-                ),
-            )
-        }
+            },
+        )),
         None => diagnostic,
     }
 }
@@ -60,7 +58,7 @@ pub(crate) fn unknown_block_reference(
 pub(crate) fn unknown_speaker(
     speaker: &str,
     span: SourceSpan,
-    suggestion: Option<&str>,
+    suggestion: Option<NameSuggestion<'_>>,
 ) -> recite_core::Diagnostic {
     let diagnostic = project_contracts::UNKNOWN_SPEAKER.error(
         format!("unknown speaker `{speaker}`"),
@@ -70,11 +68,12 @@ pub(crate) fn unknown_speaker(
         },
     );
     diagnostic.with_help_presentation(match suggestion {
-        Some(suggestion) => {
-            project_contracts::UNKNOWN_SPEAKER_SUGGESTION.presentation(arguments::Suggestion {
-                suggestion: suggestion.to_owned(),
-            })
-        }
+        Some(suggestion) => suggestion_help(
+            speaker,
+            suggestion,
+            &project_contracts::UNKNOWN_SPEAKER_SUGGESTION,
+            str::to_owned,
+        ),
         None => project_contracts::UNKNOWN_SPEAKER_HELP.presentation(()),
     })
 }

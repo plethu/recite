@@ -103,7 +103,7 @@ impl<'a> Validator<'a> {
                 self.block_suggestions
                     .entry(file)
                     .or_insert_with(|| Names::new(blocks.iter().copied()))
-                    .closest(reference.block_id.as_str())
+                    .suggest(reference.block_id.as_str())
             });
             self.diagnostics.push(diagnostics::unknown_block_reference(
                 reference,

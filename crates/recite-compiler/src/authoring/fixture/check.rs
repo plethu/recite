@@ -9,7 +9,8 @@ use recite_core::{BlockId, Diagnostic, SourcePosition, SourceSpan};
 
 use super::super::{AuthoringQuery, SourceRange, StableIdKind, StableIdSummary};
 use super::{FixtureSource, WrittenId};
-use crate::validation::Names;
+use crate::diagnostics::suggestion_help;
+use crate::validation::{NameSuggestion, Names};
 
 /// Checks fixtures against one state of the dialogue, reading that dialogue once however many
 /// fixtures there are.
@@ -84,7 +85,7 @@ impl FixtureChecker<'_> {
             let span = span(file, choice.range);
             let Some(header) = self.choices.get(choice.id.as_str()) else {
                 let names = names.get_or_insert_with(|| Names::new(self.choices.keys().copied()));
-                diagnostics.push(unknown_choice(&choice.id, span, names.closest(&choice.id)));
+                diagnostics.push(unknown_choice(&choice.id, span, names.suggest(&choice.id)));
                 continue;
             };
             if let Some((scene, reached)) = reached
@@ -155,17 +156,22 @@ fn unknown_scene(file: &str, named: &WrittenId, scenes: &[ProjectScene]) -> Diag
         },
     );
     let names = Names::new(scenes.iter().map(|scene| scene.id.as_str()));
-    match names.closest(&named.id) {
-        Some(closest) => diagnostic.with_help_presentation(
-            project::UNKNOWN_FIXTURE_SCENE_SUGGESTION.presentation(arguments::Suggestion {
-                suggestion: closest.to_owned(),
-            }),
-        ),
+    match names.suggest(&named.id) {
+        Some(suggestion) => diagnostic.with_help_presentation(suggestion_help(
+            &named.id,
+            suggestion,
+            &project::UNKNOWN_FIXTURE_SCENE_SUGGESTION,
+            str::to_owned,
+        )),
         None => diagnostic,
     }
 }
 
-fn unknown_choice(id: &str, span: SourceSpan, closest: Option<&str>) -> Diagnostic {
+fn unknown_choice(
+    id: &str,
+    span: SourceSpan,
+    suggestion: Option<NameSuggestion<'_>>,
+) -> Diagnostic {
     let diagnostic = project::UNKNOWN_FIXTURE_CHOICE.error(
         format!("the dialogue has no choice `{id}`"),
         span,
@@ -173,12 +179,13 @@ fn unknown_choice(id: &str, span: SourceSpan, closest: Option<&str>) -> Diagnost
             choice_id: id.to_owned(),
         },
     );
-    match closest {
-        Some(closest) => diagnostic.with_help_presentation(
-            project::UNKNOWN_FIXTURE_CHOICE_SUGGESTION.presentation(arguments::Suggestion {
-                suggestion: closest.to_owned(),
-            }),
-        ),
+    match suggestion {
+        Some(suggestion) => diagnostic.with_help_presentation(suggestion_help(
+            id,
+            suggestion,
+            &project::UNKNOWN_FIXTURE_CHOICE_SUGGESTION,
+            str::to_owned,
+        )),
         None => diagnostic,
     }
 }

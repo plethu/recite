@@ -6,7 +6,7 @@ use recite_core::{
         Choice, ChoiceInterpolation, InterpolationBinding, InterpolationType, Line,
         LineInterpolation, PLURAL_COUNT_BINDING, PluralInput, SourceFile, SourceText,
     },
-    extract_placeholder_names,
+    extract_placeholder_names, placeholder_name_range,
 };
 
 use super::super::participation::ValidationCompleteness;
@@ -101,9 +101,17 @@ impl<'a> Validator<'a> {
         };
         for name in placeholders {
             if !schema.inputs.contains_key(name) && !reported.contains(&name.as_str()) {
-                self.diagnostics.push(diagnostics::invalid_interpolation(
-                    source_text.span.clone(),
-                    InterpolationError::UndeclaredInput(name.clone()),
+                let span = placeholder_name_range(&source_text.text, name).map_or_else(
+                    || source_text.span.clone(),
+                    |range| source_text.span_of(range),
+                );
+                self.diagnostics.push(diagnostics::or_lookalike(
+                    diagnostics::invalid_interpolation(
+                        span,
+                        InterpolationError::UndeclaredInput(name.clone()),
+                    ),
+                    name,
+                    schema.inputs.keys().map(String::as_str),
                 ));
             }
         }
@@ -161,9 +169,13 @@ impl<'a> Validator<'a> {
             return;
         };
         let error = match schema.inputs.get(&input.name) {
-            None => diagnostics::invalid_interpolation(
-                span,
-                InterpolationError::UndeclaredInput(input.name.clone()),
+            None => diagnostics::or_lookalike(
+                diagnostics::invalid_interpolation(
+                    span,
+                    InterpolationError::UndeclaredInput(input.name.clone()),
+                ),
+                &input.name,
+                schema.inputs.keys().map(String::as_str),
             ),
             Some(definition) if definition.value_type != InterpolationType::Integer => {
                 diagnostics::invalid_plural_line(
