@@ -18,27 +18,32 @@ namespace Recite.Unity.Editor
             {
                 Table(text, "types", item.name);
                 text.Append("kind = \"enum\"\nvalues = ").Append(StringArray(item.values)).Append("\n");
+                CodeNames(text, item);
             }
             foreach (var item in Ordered(source.registries, item => item.name))
             {
                 Table(text, "registries", item.name);
                 text.Append("values = ").Append(StringArray(item.values)).Append("\n");
+                CodeNames(text, item); // The CLI reports these, because registries have none.
             }
             foreach (var item in Ordered(source.speakers, item => item.name))
             {
                 Table(text, "speakers", item.name);
                 if (!string.IsNullOrEmpty(item.displayName))
                     text.Append("display_name = ").Append(Quote(item.displayName)).Append("\n");
+                CodeName(text, item.codeName);
             }
             foreach (var item in Ordered(source.conditions, item => item.name))
             {
                 Table(text, "conditions", item.name);
+                CodeName(text, item.codeName);
                 text.Append("returns = ").Append(Quote(item.returns)).Append("\nparams = ")
                     .Append(Parameters(item.parameters)).Append("\n");
             }
             foreach (var item in Ordered(source.effects, item => item.name))
             {
                 Table(text, "effects", item.name);
+                CodeName(text, item.codeName);
                 var modes = new List<string>();
                 if (item.immediate) modes.Add("immediate");
                 if (item.blocking) modes.Add("blocking");
@@ -59,10 +64,27 @@ namespace Recite.Unity.Editor
             text.Append("\n[").Append(group).Append('.').Append(Quote(name)).Append("]\n");
         }
 
+        private static void CodeName(StringBuilder text, string codeName)
+        {
+            if (!string.IsNullOrEmpty(codeName))
+                text.Append("code_name = ").Append(Quote(codeName)).Append("\n");
+        }
+
+        private static void CodeNames(StringBuilder text, ReciteSchemaSymbols item)
+        {
+            CodeName(text, item.codeName);
+            var values = item.valueCodeNames ?? Array.Empty<ReciteSchemaValueCodeName>();
+            if (values.Length == 0) return;
+            text.Append("value_code_names = { ").Append(string.Join(", ",
+                values.Select(value => Quote(value.value) + " = " + Quote(value.codeName)))).Append(" }\n");
+        }
+
         private static string Parameters(ReciteSchemaParameter[] parameters)
         {
             return "[" + string.Join(", ", (parameters ?? Array.Empty<ReciteSchemaParameter>())
-                .Select(parameter => "{ name = " + Quote(parameter.name) + ", type = " + Quote(parameter.type) + " }")) + "]";
+                .Select(parameter => "{ name = " + Quote(parameter.name) + ", type = " + Quote(parameter.type)
+                    + (string.IsNullOrEmpty(parameter.codeName) ? "" : ", code_name = " + Quote(parameter.codeName))
+                    + " }")) + "]";
         }
 
         private static string StringArray(IEnumerable<string> values)

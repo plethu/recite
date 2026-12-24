@@ -112,12 +112,20 @@ pub enum SchemaTypeDefinition {
 #[non_exhaustive]
 pub struct EnumTypeDefinition {
     pub values: BTreeSet<String>,
+    /// What generated code calls it, instead of a name made from the schema's.
+    pub code_name: Option<String>,
+    /// What generated code calls some of the values, by value.
+    pub value_code_names: BTreeMap<String, String>,
 }
 
 impl EnumTypeDefinition {
     #[must_use]
     pub fn new(values: BTreeSet<String>) -> Self {
-        Self { values }
+        Self {
+            values,
+            code_name: None,
+            value_code_names: BTreeMap::new(),
+        }
     }
 }
 
@@ -174,6 +182,8 @@ impl InputDefinition {
 #[non_exhaustive]
 pub struct SpeakerDefinition {
     pub display_name: Option<String>,
+    /// What generated code calls it, instead of a name made from the schema's.
+    pub code_name: Option<String>,
 }
 
 impl SpeakerDefinition {
@@ -182,6 +192,7 @@ impl SpeakerDefinition {
     pub fn named(display_name: impl Into<String>) -> Self {
         Self {
             display_name: Some(display_name.into()),
+            code_name: None,
         }
     }
 }
@@ -192,6 +203,8 @@ impl SpeakerDefinition {
 pub struct ParameterDefinition {
     pub name: String,
     pub type_ref: SchemaTypeRef,
+    /// What generated code calls it, instead of a name made from the schema's.
+    pub code_name: Option<String>,
 }
 
 impl ParameterDefinition {
@@ -200,6 +213,7 @@ impl ParameterDefinition {
         Self {
             name: name.into(),
             type_ref,
+            code_name: None,
         }
     }
 }

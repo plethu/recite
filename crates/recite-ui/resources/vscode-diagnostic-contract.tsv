@@ -313,6 +313,8 @@ diagnostic-schema-001-name-full-width	character	string
 diagnostic-schema-001-name-full-width	field	string
 diagnostic-schema-001-name-not-normalized	field	string
 diagnostic-schema-001-name-not-normalized	name	string
+diagnostic-schema-001-code-name-unknown-value	type	string
+diagnostic-schema-001-code-name-unknown-value	value	string
 diagnostic-schema-001-input-name	name	string
 diagnostic-schema-004-invalid-input-type	input	string
 diagnostic-schema-004-invalid-input-type	type_ref	string
@@ -592,6 +594,7 @@ diagnostic-parse-022-help-suggestion	suggestion	string
 diagnostic-parse-022-not-normalized-help-suggestion	suggestion	string
 diagnostic-schema-001-name-help-suggestion	suggestion	string
 diagnostic-schema-001-name-not-normalized-help-suggestion	suggestion	string
+diagnostic-schema-001-toml-parse-quotes-help
 diagnostic-fresh-001-meaning
 diagnostic-fresh-001-cause-001
 diagnostic-fresh-001-remediation-001

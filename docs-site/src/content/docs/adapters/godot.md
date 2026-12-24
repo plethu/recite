@@ -93,6 +93,27 @@ strings. If a call takes two arguments of the same type,
 [name them](/reference/source-format/#naming-arguments) in dialogue so reordering the schema can't
 swap them.
 
+An effect called `give_item` in your schema is `GiveItemEffect` in GDScript. You can choose a
+different name with `code_name`:
+
+```toml
+[effects."渡す"]
+code_name = "give"
+modes = ["immediate"]
+```
+
+Writers use `渡す` in dialogue. Programmers use `GiveEffect` in GDScript.
+
+`code_name` also works on enums, speakers, conditions and parameters. For the values of an enum, use
+`value_code_names`:
+
+```toml
+[types."鍵"]
+kind = "enum"
+values = ["金", "銀"]
+value_code_names = { "金" = "gold", "銀" = "silver" }
+```
+
 You can still match effects by name in `output` and use `register_condition`. Its callable returns a
 `bool`, a `String` (for schema enums) or a `ReciteConditionFailure` with `message` set. Once you add
 a typed effect, call `recite.leave_effect("name")` for each effect you still handle in `output`.

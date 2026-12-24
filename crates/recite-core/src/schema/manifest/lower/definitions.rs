@@ -1,6 +1,6 @@
 use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::raw::{
     Named, RawInputDefinition, RawRegistryDefinition, RawSpeakerDefinition, RawTypeDefinition,
@@ -67,11 +67,63 @@ pub(super) fn lower_types(
             &entry.value.values,
             &entry_path,
         );
+        let mut context = LoweringContext::new(file, source, spans, diagnostics);
+        let code_name = context.code_name_at(&entry_path, entry.value.code_name);
+        let value_code_names = lower_value_code_names(
+            &mut context,
+            &entry.name,
+            &values,
+            entry.value.value_code_names,
+            &entry_path,
+        );
         schema.types.insert(
             entry.name,
-            SchemaTypeDefinition::Enum(EnumTypeDefinition { values }),
+            SchemaTypeDefinition::Enum(EnumTypeDefinition {
+                values,
+                code_name,
+                value_code_names,
+            }),
         );
     }
+}
+
+fn lower_value_code_names(
+    context: &mut LoweringContext<'_>,
+    type_name: &str,
+    values: &BTreeSet<String>,
+    entries: Vec<Named<String>>,
+    type_path: &[String],
+) -> BTreeMap<String, String> {
+    let mut code_names = BTreeMap::new();
+    for Named {
+        name: value,
+        value: code_name,
+    } in entries
+    {
+        let mut path = type_path.to_vec();
+        path.extend(["value_code_names".to_owned(), value.clone()]);
+        if !values.contains(&value) {
+            let span = context.key_span_at(&path, &value);
+            context
+                .diagnostics
+                .push(manifest_contracts::CODE_NAME_UNKNOWN_VALUE.error(
+                    format!(
+                        "`value_code_names` includes `{value}`, which isn't a value of type `{type_name}`"
+                    ),
+                    span,
+                    arguments::TypeValue {
+                        r#type: type_name.to_owned(),
+                        value,
+                    },
+                ));
+            continue;
+        }
+        let span = context.value_span_at(&path, &code_name);
+        if validate_manifest_name(context.diagnostics, "code name", &code_name, span) {
+            code_names.insert(value, code_name);
+        }
+    }
+    code_names
 }
 
 pub(super) fn lower_registries(
@@ -185,10 +237,13 @@ pub(super) fn lower_speakers(
                 display_name_span,
             );
         }
+        let code_name = LoweringContext::new(file, source, spans, diagnostics)
+            .code_name_at(&entry_path, entry.value.code_name);
         schema.speakers.insert(
             entry.name,
             SpeakerDefinition {
                 display_name: entry.value.display_name,
+                code_name,
             },
         );
     }

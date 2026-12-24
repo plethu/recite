@@ -84,7 +84,10 @@ fn from_summary(
                 declaration(
                     "speaker",
                     name,
-                    serde_json::json!({ "display_name": definition.display_name }),
+                    serde_json::json!({
+                        "display_name": definition.display_name,
+                        "code_name": definition.code_name,
+                    }),
                     item.provenance(),
                     item.capability(),
                 )

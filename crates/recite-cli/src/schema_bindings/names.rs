@@ -3,6 +3,9 @@
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+use recite_core::lexical::{is_name_continue, is_name_start};
+use unicode_normalization::UnicodeNormalization;
+
 use super::BindingsError;
 
 /// `give_item`, `give-item` and `giveItem` as `GiveItem`.
@@ -10,19 +13,17 @@ pub(super) fn pascal_case(name: &str) -> String {
     let mut cased = String::with_capacity(name.len());
     let mut starts_word = true;
     for letter in name.chars() {
-        if !letter.is_alphabetic() && !letter.is_ascii_digit() {
+        if !is_in_word(letter) {
             starts_word = true;
-        } else if starts_word {
+        } else if starts_word && !has_unused_capitals(letter) {
             cased.extend(letter.to_uppercase());
             starts_word = false;
         } else {
             cased.push(letter);
+            starts_word = false;
         }
     }
-    if cased.starts_with(|first: char| first.is_ascii_digit()) {
-        cased.insert(0, '_');
-    }
-    cased
+    as_identifier(&cased)
 }
 
 /// `giveItem`, `give-item` and `GiveItem` as `give_item`.
@@ -30,21 +31,63 @@ pub(super) fn snake_case(name: &str) -> String {
     let mut cased = String::with_capacity(name.len());
     let mut after_lowercase = false;
     for letter in name.chars() {
-        let separates = !letter.is_alphabetic() && !letter.is_ascii_digit();
-        let starts_word = separates || (letter.is_uppercase() && after_lowercase);
+        let separates = !is_in_word(letter);
+        let is_capital = letter.is_uppercase() && !has_unused_capitals(letter);
+        let starts_word = separates || (is_capital && after_lowercase);
         if starts_word && !cased.is_empty() && !cased.ends_with('_') {
             cased.push('_');
         }
-        if !separates {
+        if is_capital {
             cased.extend(letter.to_lowercase());
+        } else if !separates {
+            cased.push(letter);
         }
-        after_lowercase = !separates && !letter.is_uppercase();
+        after_lowercase = !separates && !is_capital;
     }
     cased.truncate(cased.trim_end_matches('_').len());
-    if cased.starts_with(|first: char| first.is_ascii_digit()) {
-        cased.insert(0, '_');
+    as_identifier(&cased)
+}
+
+/// `giveItem`, `give-item` and `GiveItem` as `GIVE_ITEM`.
+pub(super) fn constant_case(name: &str) -> String {
+    let mut cased = String::with_capacity(name.len());
+    for letter in snake_case(name).chars() {
+        if has_unused_capitals(letter) {
+            cased.push(letter);
+        } else {
+            cased.extend(letter.to_uppercase());
+        }
     }
     cased
+}
+
+fn as_identifier(cased: &str) -> String {
+    let start = if cased.starts_with(|first| !is_name_start(first)) {
+        "_"
+    } else {
+        ""
+    };
+    start.chars().chain(cased.nfc()).collect()
+}
+
+/// Whether both languages take `letter` as part of a word. `_`, `.` and `-` separate words, and C#
+/// refuses the other characters listed here although Unicode allows them in identifiers.
+fn is_in_word(letter: char) -> bool {
+    is_name_continue(letter)
+        && !matches!(
+            letter,
+            '_' | '.' | '-' | '·' | '\u{387}' | '・' | '\u{ff65}' | '℘' | '℮' | '\u{1369}'
+                ..='\u{1371}' | '\u{19da}'
+        )
+}
+
+/// Georgian and Cherokee have a second set of letters in Unicode that ordinary writing doesn't use
+/// to begin a word.
+fn has_unused_capitals(letter: char) -> bool {
+    matches!(
+        letter,
+        '\u{10d0}'..='\u{10ff}' | '\u{13a0}'..='\u{13fd}' | '\u{ab70}'..='\u{abbf}'
+    )
 }
 
 /// Unity and Godot save an enum field as its number, so a value's number can't depend on the other
@@ -76,21 +119,50 @@ pub(super) fn quoted(text: &str) -> String {
     quoted + "\""
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Language {
+    CSharp,
+    GdScript,
+}
+
+impl Language {
+    /// The C# compiler reads a file as UTF-16 and refuses letters that take two units.
+    fn refuses(self, letter: char) -> bool {
+        self == Self::CSharp && letter.len_utf16() > 1
+    }
+
+    pub(super) fn is_identifier(self, name: &str) -> bool {
+        name.starts_with(is_name_start)
+            && name
+                .chars()
+                .all(|letter| (letter == '_' || is_in_word(letter)) && !self.refuses(letter))
+    }
+}
+
 /// The names taken in one scope of the generated file, with what each stands for.
-#[derive(Default)]
-pub(super) struct Scope(BTreeMap<String, String>);
+pub(super) struct Scope {
+    language: Language,
+    taken: BTreeMap<String, String>,
+}
 
 impl Scope {
+    pub(super) fn new(language: Language) -> Self {
+        Self {
+            language,
+            taken: BTreeMap::new(),
+        }
+    }
+
     pub(super) fn reserving<'name>(
+        language: Language,
         names: impl IntoIterator<Item = &'name str>,
         owner: &str,
     ) -> Self {
-        let taken = names.into_iter();
-        Self(
-            taken
-                .map(|name| (name.to_owned(), owner.to_owned()))
-                .collect(),
-        )
+        let taken = names
+            .into_iter()
+            .map(|name| (name.to_owned(), owner.to_owned()))
+            .collect();
+        Self { language, taken }
     }
 
     /// Takes `name` for `source`, such as "effect `give_item`".
@@ -98,14 +170,22 @@ impl Scope {
         if name.is_empty() {
             return Err(BindingsError::NoName { item: source });
         }
-        if let Some(taken) = self.0.get(&name) {
+        if let Some(letter) = name.chars().find(|letter| self.language.refuses(*letter)) {
+            return Err(BindingsError::Letter {
+                item: source,
+                letter,
+            });
+        }
+        // C# compares names without their joiners.
+        let compared = name.replace(['\u{200c}', '\u{200d}'], "");
+        if let Some(taken) = self.taken.get(&compared) {
             return Err(BindingsError::Clash {
                 name,
                 first: taken.clone(),
                 second: source,
             });
         }
-        self.0.insert(name.clone(), source);
+        self.taken.insert(compared, source);
         Ok(name)
     }
 }

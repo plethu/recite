@@ -22,6 +22,17 @@ namespace Recite.Unity.Editor
     {
         public string name;
         public string[] values = Array.Empty<string>();
+        [Tooltip("The name to use in code, for enums only. If blank, Recite uses Name.")]
+        public string codeName;
+        [Tooltip("The names to use in code for an enum's values.")]
+        public ReciteSchemaValueCodeName[] valueCodeNames = Array.Empty<ReciteSchemaValueCodeName>();
+    }
+
+    [Serializable]
+    public sealed class ReciteSchemaValueCodeName
+    {
+        public string value;
+        public string codeName;
     }
 
     [Serializable]
@@ -29,6 +40,8 @@ namespace Recite.Unity.Editor
     {
         public string name;
         public string displayName;
+        [Tooltip("The name to use in code. If blank, Recite uses Name.")]
+        public string codeName;
     }
 
     [Serializable]
@@ -37,6 +50,8 @@ namespace Recite.Unity.Editor
         public string name;
         [Tooltip("Recite type, such as speaker, int, enum:mood, or registry:item")]
         public string type;
+        [Tooltip("The name to use in code. If blank, Recite uses Name.")]
+        public string codeName;
     }
 
     [Serializable]
@@ -45,6 +60,8 @@ namespace Recite.Unity.Editor
         public string name;
         public string returns = "bool";
         public ReciteSchemaParameter[] parameters = Array.Empty<ReciteSchemaParameter>();
+        [Tooltip("The name to use in code. If blank, Recite uses Name.")]
+        public string codeName;
     }
 
     [Serializable]
@@ -55,5 +72,7 @@ namespace Recite.Unity.Editor
         public bool blocking;
         public bool deferred;
         public ReciteSchemaParameter[] parameters = Array.Empty<ReciteSchemaParameter>();
+        [Tooltip("The name to use in code. If blank, Recite uses Name.")]
+        public string codeName;
     }
 }

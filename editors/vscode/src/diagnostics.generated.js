@@ -228,6 +228,7 @@ export default Object.freeze({
   "diagnostic-schema-001-name-not-normalized": {"template":"{$field} `{$name}` is stored in an unusual form, so it may not match the same name elsewhere","arguments":[{"name":"field","type":"string"},{"name":"name","type":"string"}]},
   "diagnostic-schema-001-name-help-suggestion": {"template":"use `{$suggestion}`","arguments":[{"name":"suggestion","type":"string"}]},
   "diagnostic-schema-001-name-not-normalized-help-suggestion": {"template":"type it again as `{$suggestion}`, which looks the same","arguments":[{"name":"suggestion","type":"string"}]},
+  "diagnostic-schema-001-code-name-unknown-value": {"template":"`value_code_names` includes `{$value}`, which isn't a value of type `{$type}`","arguments":[{"name":"type","type":"string"},{"name":"value","type":"string"}]},
   "diagnostic-schema-001-input-name": {"template":"input `{$name}` must start with a letter, then have letters, digits or `_`, with no capitals","arguments":[{"name":"name","type":"string"}]},
   "diagnostic-schema-001-availability-non-bool-mapping": {"template":"condition '{$condition}' availability_reason mapping is only allowed on bool-returning conditions","arguments":[{"name":"condition","type":"string"}]},
   "diagnostic-schema-004-unknown-availability-reason": {"template":"condition '{$condition}' availability_reason references unknown reason '{$reason}'","arguments":[{"name":"condition","type":"string"},{"name":"reason","type":"string"}]},

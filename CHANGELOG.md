@@ -19,7 +19,8 @@ versions before 1.0.
 - In Unity and Godot, `recite schema bindings` writes a type for each effect and condition in your
   schema, and `ReciteDialogueRunner` and `ReciteDialogueNode` take a handler for each. Exporting the
   schema and `recite watch` update the file, and `recite project validate` fails when it is out of
-  date.
+  date. If your writers and programmers work in different languages, use `code_name` to give a
+  schema entry a second name for code.
 - You can name condition and effect arguments, as in `transfer(from=bay_two, to=bay_four)`. Passing
   two arguments of the same type without names now warns, because reordering the schema would swap
   them without an error. The dialogue still compiles, and `recite project upgrade` adds the names.

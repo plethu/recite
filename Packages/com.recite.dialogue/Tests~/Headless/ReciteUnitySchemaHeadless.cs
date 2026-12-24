@@ -20,19 +20,20 @@ internal static class ReciteUnitySchemaHeadless
         ReciteSchemaExporterTests.Run(Path.GetDirectoryName(Path.GetFullPath(args[0])));
         var registration = new ReciteSchemaRegistration
         {
-            enums = new[] { new ReciteSchemaSymbols { name = "mood", values = new[] { "calm", "tense" } } },
+            enums = new[] { new ReciteSchemaSymbols { name = "mood", values = new[] { "calm", "tense" }, codeName = "temper",
+                valueCodeNames = new[] { new ReciteSchemaValueCodeName { value = "calm", codeName = "at_ease" } } } },
             registries = new[] { new ReciteSchemaSymbols { name = "item", values = new[] { "relay_key" } } },
-            speakers = new[] { new ReciteSchemaSpeaker { name = "ada", displayName = "Ada \\\"Élan\\\"" } },
+            speakers = new[] { new ReciteSchemaSpeaker { name = "ada", displayName = "Ada \\\"Élan\\\"", codeName = "captain" } },
             conditions = new[] { new ReciteSchemaCondition
             {
-                name = "has_key",
+                name = "has_key", codeName = "carries",
                 returns = "bool",
                 parameters = new[] { new ReciteSchemaParameter { name = "key", type = "registry:item" } }
             } },
             effects = new[] { new ReciteSchemaEffect
             {
-                name = "grant_item", immediate = false, blocking = true,
-                parameters = new[] { new ReciteSchemaParameter { name = "item", type = "registry:item" } }
+                name = "grant_item", codeName = "grant", immediate = false, blocking = true,
+                parameters = new[] { new ReciteSchemaParameter { name = "item", type = "registry:item", codeName = "gift" } }
             } }
         };
         var first = ReciteSchemaToml.Generate(registration, "unity:Assets/Dialogue/Schema.asset");

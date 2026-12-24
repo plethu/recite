@@ -14,5 +14,5 @@ pub(super) fn contracts() -> impl Iterator<Item = &'static DiagnosticPresentatio
 
 pub(super) fn auxiliary_contracts()
 -> impl Iterator<Item = &'static DiagnosticAuxiliaryPresentationContract> {
-    manifest::auxiliary_contracts()
+    manifest::auxiliary_contracts().chain(source::auxiliary_contracts())
 }

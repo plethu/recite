@@ -178,6 +178,7 @@ pub struct TemplateId { template_id: String }
 /// Findings name the flagged text, the checker rule and its English detail.
 pub struct TextRuleDetail { text: String, rule: String, detail: String }
 pub struct TypeKind { r#type: String, kind: String }
+pub struct TypeValue { r#type: String, value: String }
 pub struct Value { value: String }
 pub struct Version { version: String }
 }

@@ -7,8 +7,10 @@ use super::{
     lower::lower_source,
     spans,
 };
+use crate::Diagnostic;
 use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::source as source_contracts;
+use crate::lexical::is_name_continue;
 use crate::schema::manifest;
 
 /// Load the standalone producer's versioned TOML source.
@@ -20,13 +22,7 @@ pub fn load_schema_source_str(file: impl Into<String>, source: &str) -> SchemaSo
         Err(error) => {
             return SchemaSourceLoadReport {
                 source: None,
-                diagnostics: vec![source_contracts::TOML_PARSE.error(
-                    format!("malformed schema source: {}", error.message()),
-                    spans::error_span(&file, source, error.span()),
-                    arguments::Detail {
-                        detail: error.message().to_owned(),
-                    },
-                )],
+                diagnostics: vec![parse_error(&file, source, &error)],
             };
         }
     };
@@ -73,4 +69,24 @@ pub(super) fn apply_source_layout_policy(rendered: &str, original: &str) -> Stri
         rendered = rendered.replace('\n', "\r\n");
     }
     rendered
+}
+
+fn parse_error(file: &str, source: &str, error: &toml_edit::TomlError) -> Diagnostic {
+    let diagnostic = source_contracts::TOML_PARSE.error(
+        format!("malformed schema source: {}", error.message()),
+        spans::error_span(file, source, error.span()),
+        arguments::Detail {
+            detail: error.message().to_owned(),
+        },
+    );
+    // TOML takes only ASCII letters in a key without quotes.
+    let needs_quotes = error
+        .span()
+        .and_then(|span| source.get(span.start..)?.chars().next())
+        .is_some_and(|character| !character.is_ascii() && is_name_continue(character));
+    if needs_quotes {
+        diagnostic.with_help_presentation(source_contracts::TOML_KEY_NEEDS_QUOTES.presentation(()))
+    } else {
+        diagnostic
+    }
 }

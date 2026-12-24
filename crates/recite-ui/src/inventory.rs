@@ -70,6 +70,8 @@ macro_rules! message_ids {
     };
 }
 
+#[path = "inventory/message_ids/bindings.rs"]
+mod bindings_message_ids;
 #[path = "inventory/message_ids/cli.rs"]
 mod cli_message_ids;
 #[path = "inventory/message_ids/edits.rs"]

@@ -390,6 +390,10 @@ second = "string"
 [arguments."cli-error-schema-bindings-no-name"]
 item = "string"
 
+[arguments."cli-error-schema-bindings-letter"]
+item = "string"
+letter = "string"
+
 [arguments."cli-error-schema-bindings-array"]
 item = "string"
 
