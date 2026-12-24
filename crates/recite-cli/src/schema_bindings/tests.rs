@@ -99,7 +99,7 @@ fn a_field_cannot_hide_what_every_type_has() {
     assert_eq!(
         unity(&schema, None).expect_err("refused").to_string(),
         "a member of every C# type and parameter `to_string` of effect `log` would both be called \
-         `ToString`; rename one in the schema"
+         `ToString`; rename one in the schema, or give one a `code_name`"
     );
 }
 
@@ -194,7 +194,7 @@ fn a_godot_script_cannot_reuse_the_engines_names() {
             "calls.gd"
         ),
         "one of Godot's own types and type `color` would both be called `Color`; rename one in the \
-         schema"
+         schema, or give one a `code_name`"
     );
     assert_eq!(
         refused(
@@ -202,7 +202,88 @@ fn a_godot_script_cannot_reuse_the_engines_names() {
             "calls.gd"
         ),
         "a word GDScript reserves and parameter `class` of effect `log` would both be called \
-         `class`; rename one in the schema"
+         `class`; rename one in the schema, or give one a `code_name`"
     );
     assert!(refused("", "scripts/node.gd").contains("the file `scripts/node.gd`"));
+}
+
+/// The last line declaring something in `generated`, for a schema with one string parameter.
+fn field(generate: fn(&ProjectSchema) -> String, parameter: &str) -> String {
+    let generated = generate(&schema(&format!(
+        "[effects.log]\nmodes = [\"immediate\"]\nparams = [{{ name = \"{parameter}\", type = \"string\" }}]\n"
+    )));
+    let line = generated
+        .lines()
+        .find(|line| line.contains("public string ") || line.contains("var "));
+    line.expect("declares the field").trim().to_owned()
+}
+
+#[test]
+fn a_field_keeps_every_letter_mark_and_digit_of_its_name() {
+    for (parameter, csharp, gdscript) in [
+        ("prénom", "Prénom", "prénom"),
+        ("Имя.Героя", "ИмяГероя", "имя_героя"),
+        ("हिन्दी_नाम", "हिन्दीनाम", "हिन्दी_नाम"),
+        ("सामान१", "सामान१", "सामान१"),
+        ("می\u{200c}خواهم", "می\u{200c}خواهم", "می\u{200c}خواهم"),
+        ("鍵の数", "鍵の数", "鍵の数"),
+        ("キー・箱", "キー箱", "キー_箱"),
+        ("ქართული", "ქართული", "ქართული"),
+        ("ᏣᎳᎩ", "ᏣᎳᎩ", "ᏣᎳᎩ"),
+    ] {
+        assert_eq!(
+            field(|schema| unity(schema, None).expect("generates"), parameter),
+            format!("public string {csharp};")
+        );
+        assert_eq!(
+            field(
+                |schema| godot(schema, "calls.gd").expect("generates"),
+                parameter
+            ),
+            format!("var {gdscript}: String")
+        );
+    }
+}
+
+#[test]
+fn a_godot_enum_is_told_apart_from_a_variable_without_capitals() {
+    let schema = schema(
+        "[types.\"鍵\"]\nkind = \"enum\"\nvalues = [\"金\"]\n[effects.\"渡す\"]\nmodes = [\"immediate\"]\n\
+         params = [{ name = \"鍵\", type = \"enum:鍵\" }]\n",
+    );
+    let generated = godot(&schema, "calls.gd").expect("generates");
+    assert!(generated.contains("enum 鍵Type {"));
+    assert!(generated.contains("var 鍵: 鍵Type"));
+}
+
+#[test]
+fn names_that_look_the_same_stop_generation() {
+    for values in [r#""clé", "cle\u0301""#, r#""میدهد", "می\u200Cدهد""#] {
+        let schema = schema(&format!(
+            "[types.key]\nkind = \"enum\"\nvalues = [{values}]\n"
+        ));
+        for generated in [unity(&schema, None), godot(&schema, "calls.gd")] {
+            assert!(
+                matches!(generated, Err(BindingsError::Clash { .. })),
+                "{generated:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_letter_csharp_refuses_asks_for_a_code_name() {
+    let schema = schema("[speakers.\"𠮷野\"]\n");
+    assert_eq!(
+        unity(&schema, None).expect_err("refused").to_string(),
+        "C# can't have `𠮷` in a name, so speaker `𠮷野` needs a `code_name` in the schema"
+    );
+    godot(&schema, "calls.gd").expect("Godot takes it");
+}
+
+#[test]
+fn a_namespace_can_be_in_any_script() {
+    for namespace in ["खेल.संवाद", "Игра.Диалог"] {
+        unity(&ProjectSchema::empty_v1(), Some(namespace)).expect("generates");
+    }
 }

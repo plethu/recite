@@ -88,6 +88,7 @@ macro_rules! cli_message_ids {
         | MsgId::CliSchemaBindingsCurrent
         | MsgId::CliErrorSchemaBindingsClash
         | MsgId::CliErrorSchemaBindingsNoName
+        | MsgId::CliErrorSchemaBindingsLetter
         | MsgId::CliErrorSchemaBindingsArray
         | MsgId::CliErrorSchemaBindingsNamespace
         | MsgId::CliErrorSchemaBindingsPath

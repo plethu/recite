@@ -9,7 +9,9 @@ use recite_core::schema::{
 };
 
 use super::BindingsError;
-use super::names::{Scope, pascal_case, quoted, snake_case, stable_number};
+use super::names::{
+    Language, Scope, constant_case, pascal_case, quoted, snake_case, stable_number,
+};
 
 const HEADER: &str = "# Written by `recite schema bindings`. Change the schema, not this file.\n";
 
@@ -31,7 +33,11 @@ const SPEAKERS_CLASS: &str = "Speakers";
 
 /// The script at `path`, whose file name gives its class name.
 pub(crate) fn godot(schema: &ProjectSchema, path: &str) -> Result<String, BindingsError> {
-    let mut types = Scope::reserving(GODOT_TYPES.lines(), "one of Godot's own types");
+    let mut types = Scope::reserving(
+        Language::GdScript,
+        GODOT_TYPES.lines(),
+        "one of Godot's own types",
+    );
     let stem = Path::new(path).file_stem().unwrap_or_default();
     let file = format!("the file `{path}`");
     let class_name = types.claim(pascal_case(&stem.to_string_lossy()), file)?;
@@ -42,9 +48,9 @@ pub(crate) fn godot(schema: &ProjectSchema, path: &str) -> Result<String, Bindin
     let mut names = String::new();
     for (name, SchemaTypeDefinition::Enum(definition)) in &schema.types {
         let source = format!("type `{name}`");
-        let type_name = types.claim(pascal_case(name), source.clone())?;
+        let type_name = types.claim(enum_name(name), source.clone())?;
         let names_constant = types.claim(constant_case(name) + "_NAMES", source)?;
-        let mut scope = Scope::default();
+        let mut scope = Scope::new(Language::GdScript);
         let _ = write!(text, "\nenum {type_name} {{\n");
         let _ = write!(names, "\nconst {names_constant} := {{\n");
         for value in &definition.values {
@@ -109,6 +115,7 @@ fn fields<'a>(
     enums: &'a BTreeMap<&str, Enum>,
 ) -> Result<Vec<Field<'a>>, BindingsError> {
     let mut scope = Scope::reserving(
+        Language::GdScript,
         RESERVED_FIELDS.split_whitespace(),
         "a word GDScript reserves",
     );
@@ -159,7 +166,7 @@ fn call(type_name: &str, constants: &str, fields: &[Field<'_>]) -> String {
 }
 
 fn speakers(schema: &ProjectSchema) -> Result<String, BindingsError> {
-    let mut scope = Scope::default();
+    let mut scope = Scope::new(Language::GdScript);
     let mut text = format!("\n\nclass {SPEAKERS_CLASS}:\n\textends RefCounted\n");
     for speaker in schema.speakers.keys() {
         let name = scope.claim(constant_case(speaker), format!("speaker `{speaker}`"))?;
@@ -168,6 +175,11 @@ fn speakers(schema: &ProjectSchema) -> Result<String, BindingsError> {
     Ok(text)
 }
 
-fn constant_case(name: &str) -> String {
-    snake_case(name).to_uppercase()
+/// A variable can't have the name of an enum, and only a capital tells most of them apart.
+fn enum_name(name: &str) -> String {
+    let mut cased = pascal_case(name);
+    if cased == snake_case(name) {
+        cased.push_str("Type");
+    }
+    cased
 }

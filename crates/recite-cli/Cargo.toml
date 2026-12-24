@@ -65,6 +65,7 @@ time = { version = "0.3.55", default-features = false, features = ["std", "local
 toml.workspace = true
 toml_edit.workspace = true
 unic-langid.workspace = true
+unicode-normalization.workspace = true
 unicode-width.workspace = true
 
 [dev-dependencies]

@@ -556,6 +556,7 @@ resource_ids = [
     "cli-schema-bindings-current",
     "cli-error-schema-bindings-clash",
     "cli-error-schema-bindings-no-name",
+    "cli-error-schema-bindings-letter",
     "cli-error-schema-bindings-array",
     "cli-error-schema-bindings-namespace",
     "cli-error-schema-bindings-path",

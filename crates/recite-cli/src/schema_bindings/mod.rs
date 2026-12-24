@@ -35,6 +35,11 @@ pub(crate) enum BindingsError {
     NoName {
         item: String,
     },
+    /// The language can't have `letter` in a name.
+    Letter {
+        item: String,
+        letter: char,
+    },
     Array {
         item: String,
     },
@@ -136,6 +141,10 @@ impl BindingsError {
                 MsgId::CliErrorSchemaBindingsNoName,
                 [("item", item.clone())],
             ),
+            Self::Letter { item, letter } => messages.format(
+                MsgId::CliErrorSchemaBindingsLetter,
+                [("item", item.clone()), ("letter", letter.to_string())],
+            ),
             Self::Array { item } => {
                 messages.format(MsgId::CliErrorSchemaBindingsArray, [("item", item.clone())])
             }
@@ -165,11 +174,16 @@ impl fmt::Display for BindingsError {
                 second,
             } => write!(
                 formatter,
-                "{first} and {second} would both be called `{name}`; rename one in the schema"
+                "{first} and {second} would both be called `{name}`; rename one in the schema, or give one a \
+                 `code_name`"
             ),
             Self::NoName { item } => {
                 write!(formatter, "{item} has no letters or digits to name it by")
             }
+            Self::Letter { item, letter } => write!(
+                formatter,
+                "C# can't have `{letter}` in a name, so {item} needs a `code_name` in the schema"
+            ),
             Self::Array { item } => {
                 write!(formatter, "{item} is an array, which dialogue can't pass")
             }

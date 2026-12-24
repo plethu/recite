@@ -106,6 +106,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliSchemaBindingsCurrent => Some("cli-schema-bindings-current"),
         super::MsgId::CliErrorSchemaBindingsClash => Some("cli-error-schema-bindings-clash"),
         super::MsgId::CliErrorSchemaBindingsNoName => Some("cli-error-schema-bindings-no-name"),
+        super::MsgId::CliErrorSchemaBindingsLetter => Some("cli-error-schema-bindings-letter"),
         super::MsgId::CliErrorSchemaBindingsArray => Some("cli-error-schema-bindings-array"),
         super::MsgId::CliErrorSchemaBindingsNamespace => {
             Some("cli-error-schema-bindings-namespace")
