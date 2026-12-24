@@ -5,6 +5,7 @@
 
 use std::{ops::Range, sync::Arc};
 
+use crate::markup::DeclaredTags;
 use crate::text_file::bytes_without_mark;
 
 mod context_rename;
@@ -150,6 +151,7 @@ pub struct PoDocument {
     pub(super) entries: Vec<PoEntry>,
     pub(super) headers: Vec<PoHeader>,
     pub(super) line_ending: &'static str,
+    pub(super) tags: DeclaredTags,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

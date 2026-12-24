@@ -371,3 +371,26 @@ fn a_loop_of_jumps_counts_alike_whichever_block_comes_first() {
     );
     assert_eq!(stretches(format!("{hub}{b}{a}")), forward);
 }
+
+#[test]
+fn a_translated_line_with_escapes_shows_its_translation_without_them() {
+    let source = ":: dock default\n> @note\n  He wrote \\[sic\\] and \\{x\\}.\n-> END\n";
+    let catalog = PoDocument::parse(concat!(
+        "msgid \"\"\n",
+        "msgstr \"\"\n",
+        "\"Language: fr\\n\"\n",
+        "\n",
+        "msgctxt \"note\"\n",
+        "msgid \"He wrote \\\\[sic\\\\] and \\\\{x\\\\}.\"\n",
+        "msgstr \"Il a écrit \\\\[sic\\\\] et \\\\{x\\\\}.\"\n",
+    ))
+    .expect("catalogue");
+    let mut sources = ScriptSources::default();
+    sources.catalog = Some(&catalog);
+    let script = script(&compile(source), sources);
+    let ScriptEntry::Line(line) = &script.blocks[0].entries[0] else {
+        panic!("expected a line");
+    };
+    assert_eq!(line.wording.language, WordingLanguage::Translated);
+    assert_eq!(line.wording.forms, ["Il a écrit [sic] et {x}."]);
+}

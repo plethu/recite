@@ -82,7 +82,7 @@ impl ProseChecker {
             if !self.checks_region(&region) {
                 continue;
             }
-            let text = region.text(source);
+            let text = region.text_with_tags(source, self.settings.tags());
             for finding in self.engine.check(&text) {
                 if self.settings.ignores_rule(&finding.rule)
                     || text.overlaps_placeholder(finding.range.clone())

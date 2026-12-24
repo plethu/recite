@@ -1,4 +1,5 @@
 use super::{PoDocument, PoEdit, PoEntry, PoEntryField};
+use crate::markup::DeclaredTags;
 use crate::po::parser;
 
 impl PoDocument {
@@ -9,7 +10,20 @@ impl PoDocument {
         source_name: impl Into<String>,
         source: impl Into<String>,
     ) -> Result<Self, parser::PoParseError> {
-        parser::parse_document(source_name.into(), source.into())
+        Self::parse_with_tags(source_name, source, DeclaredTags::default())
+    }
+    /// Parses a catalogue whose translations have to keep `tags` as well as every ASCII tag. Edits
+    /// to it are held to the same tags.
+    pub fn parse_with_tags(
+        source_name: impl Into<String>,
+        source: impl Into<String>,
+        tags: DeclaredTags,
+    ) -> Result<Self, parser::PoParseError> {
+        parser::parse_document(source_name.into(), source.into(), tags)
+    }
+    /// Parses `source` as a new version of this catalogue.
+    pub(super) fn reparse(&self, source: String) -> Result<Self, parser::PoParseError> {
+        Self::parse_with_tags(self.source_name.clone(), source, self.tags.clone())
     }
     pub fn from_str_with_path(
         source_name: impl Into<String>,

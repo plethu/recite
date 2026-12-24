@@ -216,3 +216,54 @@ fn a_translation_keeps_a_placeholder_in_any_script() {
         }
     }
 }
+
+#[test]
+fn a_declared_tag_in_any_script_reaches_the_game_and_its_translations() {
+    let temp = TempDir::new().expect("tempdir");
+    for folder in ["scenes", "locales"] {
+        std::fs::create_dir(temp.path().join(folder)).expect("project folder");
+    }
+    write_file(
+        temp.path(),
+        "recite.project.toml",
+        "format_version = 1\n\n[project]\ncontent_set = \"tags\"\nschema = \"schema.json\"\n\n\
+         [discovery]\nsource_roots = [\"scenes\"]\ncatalogs = [\"locales/*.po\"]\n",
+    );
+    let schema = write_file(
+        temp.path(),
+        "schema.json",
+        r#"{"schema_version": 1, "markup": {"強調": {"requires_closing": true, "translatable": true}}}"#,
+    );
+    let source = write_recite(
+        temp.path(),
+        "scenes/start.recite",
+        ":: start default\n> @wait\n  [強調]待って[/強調][注]\\[笑\\]\n-> END\n",
+    );
+    let asset = compile_project_asset(temp.path(), &source, "start.recitec", Some(&schema));
+    let fixture = write_file(temp.path(), "fixture.toml", "[conditions]\n");
+    let played = run(recite()
+        .args(["run", "--block", "start"])
+        .arg(&asset)
+        .arg("--fixture")
+        .arg(&fixture));
+    played.assert_success().assert_stderr("");
+    played.assert_stdout_contains("[強調]待って[/強調][注][笑]");
+
+    for (translation, accepted) in [("[強調]Wait[/強調]", true), ("Wait", false)] {
+        write_file(
+            temp.path(),
+            "locales/en.po",
+            &format!(
+                "msgid \"\"\nmsgstr \"\"\n\"Language: en\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\n\
+                 msgctxt \"wait\"\nmsgid \"[強調]待って[/強調][注]\\\\[笑\\\\]\"\nmsgstr \"{translation}\"\n"
+            ),
+        );
+        let status = run(recite().args(["catalog", "status"]).arg(temp.path()));
+        if accepted {
+            status.assert_success().assert_stderr("");
+        } else {
+            status.assert_failure();
+            status.assert_stderr_contains("強調");
+        }
+    }
+}

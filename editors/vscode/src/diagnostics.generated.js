@@ -71,6 +71,7 @@ export default Object.freeze({
   "diagnostic-validate-060": {"template":"`{$function}` takes more than one {$type_ref}, and this call relies on their order","arguments":[{"name":"function","type":"string"},{"name":"type_ref","type":"string"}]},
   "diagnostic-validate-061": {"template":"Recite 0.4.0 won't accept the name `{$name}`, because of the '{$character}'","arguments":[{"name":"character","type":"string"},{"name":"name","type":"string"}]},
   "diagnostic-validate-061-not-normalized": {"template":"Recite 0.4.0 won't accept the name `{$name}`, because it is stored in an unusual form","arguments":[{"name":"name","type":"string"}]},
+  "diagnostic-validate-062": {"template":"`[{$tag}]` is plain text because the schema doesn't declare that tag","arguments":[{"name":"tag","type":"string"}]},
   "diagnostic-id-001": {"template":"line header must include a stable line id","arguments":[]},
   "diagnostic-id-002": {"template":"choice header must include a stable choice id","arguments":[]},
   "diagnostic-id-003": {"template":"duplicate localisable id `{$id}` on line","arguments":[{"name":"id","type":"string"}]},

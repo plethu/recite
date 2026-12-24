@@ -4,9 +4,11 @@
 //! do not depend on the bundled checker's rules.
 
 use std::ops::Range;
+use std::path::Path;
 
 use recite_core::project::ProjectProse;
-use recite_parser::ProseText;
+use recite_core::schema::{MarkupDefinition, ProjectSchema};
+use recite_parser::{ProseText, prose_regions};
 use recite_prose::{
     EngineFinding, ProseChecker, ProseEngine, ProseFindingKind, ProseLanguage, ProseSettings,
     ProseSetupError, dictionary_addition,
@@ -167,4 +169,29 @@ fn dictionary_additions_append_one_line() {
     assert!(dictionary_addition(Some("Rhea\n"), "Rhea").is_none());
     assert!(dictionary_addition(Some(""), "two\nlines").is_none());
     assert!(dictionary_addition(Some(""), "# comment").is_none());
+}
+
+#[test]
+fn tags_and_escaped_brackets_are_not_checked_as_words() {
+    let mut schema = ProjectSchema::empty_v1();
+    schema
+        .markup
+        .insert("強調".to_owned(), MarkupDefinition::new(true, true));
+    let settings =
+        ProseSettings::from_project(Path::new("."), &ProjectProse::default(), Some(&schema))
+            .expect("settings");
+    let source = ":: s default\n> @a1\n  [強調]Wait[/強調], \\[注] here.\n";
+    let region = &prose_regions(source)[0];
+    assert_eq!(
+        region.text_with_tags(source, settings.tags()).as_str(),
+        "Wait, [注] here."
+    );
+    assert_eq!(
+        region.text(source).as_str(),
+        "[強調]Wait[/強調], [注] here."
+    );
+
+    let source = ":: s default\n> @a1\n  [link to=a\\]b]Here[/link]\n";
+    let region = &prose_regions(source)[0];
+    assert_eq!(region.text(source).as_str(), "Here");
 }

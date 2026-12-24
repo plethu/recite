@@ -1,19 +1,42 @@
 use recite_core::diagnostic_contracts::arguments;
 use recite_core::diagnostic_contracts::compiler::markup as markup_contracts;
-use recite_core::{Diagnostic, SourceSpan};
+use recite_core::{Diagnostic, DiagnosticSeverity, SourceSpan};
+
+use super::or_lookalike;
 
 pub(crate) use recite_core::markup::MarkupUnbalancedKind as UnbalancedMarkupKind;
 
-pub(crate) fn unknown_markup_tag(tag: &str, span: SourceSpan) -> Diagnostic {
-    markup_contracts::UNKNOWN_TAG
-        .error(
+pub(crate) fn unknown_markup_tag<'c>(
+    tag: &str,
+    severity: DiagnosticSeverity,
+    span: SourceSpan,
+    known: impl IntoIterator<Item = &'c str> + Clone,
+) -> Diagnostic {
+    let diagnostic = markup_contracts::UNKNOWN_TAG
+        .diagnostic(
+            severity,
             format!("unknown inline markup tag `{tag}`"),
             span,
             arguments::Tag {
                 tag: tag.to_owned(),
             },
         )
-        .with_help_presentation(markup_contracts::UNKNOWN_TAG_HELP.presentation(()))
+        .with_help_presentation(markup_contracts::UNKNOWN_TAG_HELP.presentation(()));
+    or_lookalike(diagnostic, tag, known)
+}
+
+pub(crate) fn undeclared_markup_pair(tag: &str, span: SourceSpan) -> Diagnostic {
+    let arguments = || arguments::Tag {
+        tag: tag.to_owned(),
+    };
+    markup_contracts::UNDECLARED_PAIR
+        .diagnostic(
+            DiagnosticSeverity::Hint,
+            format!("`[{tag}]` is plain text because the schema doesn't declare that tag"),
+            span,
+            arguments(),
+        )
+        .with_help_presentation(markup_contracts::UNDECLARED_PAIR_HELP.presentation(arguments()))
 }
 
 pub(crate) fn unbalanced_markup_tag(

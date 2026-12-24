@@ -8,10 +8,12 @@ mod import;
 
 use std::collections::BTreeSet;
 
-use recite_core::compiled::{CompiledDialogue, CompiledStatementKind, LineIndex, StatementRange};
+use recite_core::compiled::{
+    CompiledDialogue, CompiledLine, CompiledStatementKind, LineIndex, StatementRange,
+};
 use recite_core::po::{PoDocument, PoReviewState};
 use recite_core::recording::{HandoffRow, RecordingRevision, RecordingSidecar, StoredStatus};
-use recite_core::{ScalarValue, Value};
+use recite_core::{ScalarValue, Value, decode_interpolation_text};
 
 pub use carry::carry_recording_revisions;
 pub use import::{ImportPlan, ImportRefusal, RowRefusal, plan_import};
@@ -71,7 +73,7 @@ pub fn recording_items(
                 .collect::<Vec<_>>();
             let forms = match catalog {
                 None => Some(source_forms.clone()),
-                Some(catalog) => reviewed_forms(catalog, line.id.as_str(), &source_forms),
+                Some(catalog) => reviewed_forms(catalog, line),
             };
             let revision = forms.as_ref().map(|forms| {
                 let forms = forms.iter().map(String::as_str).collect::<Vec<_>>();
@@ -136,13 +138,14 @@ pub(super) fn metadata_text(value: &Value) -> String {
     }
 }
 
-fn reviewed_forms(catalog: &PoDocument, id: &str, source: &[String]) -> Option<Vec<String>> {
+fn reviewed_forms(catalog: &PoDocument, line: &CompiledLine) -> Option<Vec<String>> {
+    let id = line.id.as_str();
     let entry = catalog
         .entries()
         .iter()
         .find(|entry| !entry.is_header() && !entry.is_obsolete() && entry.context() == Some(id))?;
-    if entry.source_text() != source[0]
-        || entry.plural_source_text() != source.get(1).map(String::as_str)
+    if entry.source_text() != line.authored_source_text
+        || entry.plural_source_text() != line.authored_plural_source_text.as_deref()
         || entry.review_state() != PoReviewState::Reviewed
     {
         return None;
@@ -151,10 +154,10 @@ fn reviewed_forms(catalog: &PoDocument, id: &str, source: &[String]) -> Option<V
         entry
             .plural_translations()
             .iter()
-            .map(|form| form.text().to_owned())
+            .map(|form| decode_interpolation_text(form.text()))
             .collect()
     } else {
-        vec![entry.translation()?.to_owned()]
+        vec![decode_interpolation_text(entry.translation()?)]
     })
 }
 

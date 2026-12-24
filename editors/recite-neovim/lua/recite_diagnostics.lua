@@ -798,4 +798,9 @@ return {
   ["diagnostic-validate-061-not-normalized"] = { arguments = { { name = "name", type = "string" } }, template = "Recite 0.4.0 won't accept the name `{$name}`, because it is stored in an unusual form" },
   ["diagnostic-validate-061-not-normalized-help"] = { arguments = {  } },
   ["diagnostic-validate-061-remediation-001"] = { arguments = {  } },
+  ["diagnostic-validate-062"] = { arguments = { { name = "tag", type = "string" } }, template = "`[{$tag}]` is plain text because the schema doesn't declare that tag" },
+  ["diagnostic-validate-062-cause-001"] = { arguments = {  } },
+  ["diagnostic-validate-062-help"] = { arguments = { { name = "tag", type = "string" } } },
+  ["diagnostic-validate-062-meaning"] = { arguments = {  } },
+  ["diagnostic-validate-062-remediation-001"] = { arguments = {  } },
 }

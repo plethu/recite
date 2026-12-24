@@ -143,4 +143,18 @@ fn validation_diagnostics_have_exact_structured_contracts_and_records() {
         "diagnostic-schema-001-name-character",
         &[("character", string(" ")), ("field", string("type name"))],
     );
+
+    // A `.` ends a tag's name in text, so this tag could never be used.
+    let unusable_tag = load_schema_manifest_str(
+        "validation-structured-tag.json",
+        r#"{
+  "schema_version": 1,
+  "markup": { "間.短": { "requires_closing": false, "translatable": false } }
+}"#,
+    );
+    assert_structured_diagnostic(
+        &unusable_tag,
+        "diagnostic-schema-001-name-character",
+        &[("character", string(".")), ("field", string("markup name"))],
+    );
 }

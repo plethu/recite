@@ -156,6 +156,8 @@ diagnostic-validate-061 = Recite 0.4.0 won't accept the name `{$name}`, because 
 diagnostic-validate-061-help = start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, in any script
 diagnostic-validate-061-not-normalized = Recite 0.4.0 won't accept the name `{$name}`, because it is stored in an unusual form
 diagnostic-validate-061-not-normalized-help = type the name again everywhere it's used; it will look the same
+diagnostic-validate-062 = `[{$tag}]` is plain text because the schema doesn't declare that tag
+diagnostic-validate-062-help = declare `{$tag}` in the schema, or write `\[` if the brackets are part of the text
 
 # Compiler diagnostic primary presentations. These resources are deliberately
 # kept beside the parser presentations; their exact arguments come from the
@@ -305,7 +307,7 @@ diagnostic-validate-020-help = use a mode declared for this effect in the projec
 diagnostic-validate-021 = argument `{$argument}` for effect `{$function}` uses unknown {$expected} value `{$value}`
 diagnostic-validate-021-help = use a value exported in the project schema manifest
 diagnostic-validate-022 = unknown inline markup tag `{$tag}`
-diagnostic-validate-022-help = declare the tag in the project schema manifest or remove the markup
+diagnostic-validate-022-help = declare the tag in the schema, or write `\[` if the brackets are part of the text
 diagnostic-validate-023-bracket = unbalanced inline markup tag `[`: missing closing bracket
 diagnostic-validate-023-standalone = unbalanced inline markup tag `{$tag}`: standalone tag does not use a closing tag
 diagnostic-validate-023-no-opening = unbalanced inline markup tag `{$tag}`: closing tag has no matching opening tag
@@ -1230,6 +1232,11 @@ diagnostic-validate-061-meaning = This name works now, and Recite 0.4.0 won't ac
 diagnostic-validate-061-cause-001 = The name starts with a digit, or has an emoji, a character that can't be seen, or punctuation other than `_`, `.` and `-`.
 diagnostic-validate-061-cause-002 = An accent is stored apart from its letter, so the name can look the same as another and not match it.
 diagnostic-validate-061-remediation-001 = Rename it to start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, in any script.
+
+# RECITE_VALIDATE062
+diagnostic-validate-062-meaning = Brackets that look like a tag are plain text.
+diagnostic-validate-062-cause-001 = The schema doesn't declare the tag. Accented and non-Latin names are tags only when they're declared.
+diagnostic-validate-062-remediation-001 = Declare the tag in the schema, or write `\[` if the brackets are part of the text.
 
 diagnostic-import-001 = Invalid import input: {$detail}
 diagnostic-import-002 = Not imported: {$detail}

@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::{PoDocument, PoEntry, PoEntryId, PoTranslation};
+use crate::markup::DeclaredTags;
 use crate::text_file::without_byte_order_mark;
 
 mod plural;
@@ -25,7 +26,11 @@ pub use types::{
 };
 pub(crate) use types::{PoFieldRange, PoFieldTarget};
 
-pub(super) fn parse_document(name: String, source: String) -> Result<PoDocument, PoParseError> {
+pub(super) fn parse_document(
+    name: String,
+    source: String,
+    tags: DeclaredTags,
+) -> Result<PoDocument, PoParseError> {
     let source = without_byte_order_mark(source);
     let lines = source_lines(&source);
     let line_ending = lines
@@ -39,7 +44,7 @@ pub(super) fn parse_document(name: String, source: String) -> Result<PoDocument,
     for (index, line) in lines.iter().enumerate() {
         if line.text.trim().is_empty() {
             if let Some(start) = start.take() {
-                entries.push(parse_entry(&name, &source, &lines[start..index])?);
+                entries.push(parse_entry(&name, &source, &lines[start..index], &tags)?);
             }
             has_translation = false;
         } else if start.is_none() {
@@ -50,14 +55,19 @@ pub(super) fn parse_document(name: String, source: String) -> Result<PoDocument,
                 || starts_comment_for_next_record(line.text.trim_start()))
         {
             let start_index = start.replace(index).unwrap_or(index);
-            entries.push(parse_entry(&name, &source, &lines[start_index..index])?);
+            entries.push(parse_entry(
+                &name,
+                &source,
+                &lines[start_index..index],
+                &tags,
+            )?);
             has_translation = false;
         } else {
             has_translation |= starts_translation(line.text.trim_start());
         }
     }
     if let Some(start) = start {
-        entries.push(parse_entry(&name, &source, &lines[start..])?);
+        entries.push(parse_entry(&name, &source, &lines[start..], &tags)?);
     }
     for (index, entry) in entries.iter_mut().enumerate() {
         entry.id = PoEntryId::new(index);
@@ -143,12 +153,18 @@ pub(super) fn parse_document(name: String, source: String) -> Result<PoDocument,
         entries,
         headers,
         line_ending,
+        tags,
     })
 }
 
 pub(crate) use syntax::format_field;
 
-fn parse_entry(name: &str, source: &str, lines: &[SourceLine]) -> Result<PoEntry, PoParseError> {
+fn parse_entry(
+    name: &str,
+    source: &str,
+    lines: &[SourceLine],
+    tags: &DeclaredTags,
+) -> Result<PoEntry, PoParseError> {
     let mut builder = EntryBuilder {
         start: lines[0].start,
         end: lines
@@ -214,7 +230,7 @@ fn parse_entry(name: &str, source: &str, lines: &[SourceLine]) -> Result<PoEntry
         }
     }
     finish(&mut active, &mut builder, name, source)?;
-    validate::validate(name, source, lines[0].line_number, &builder)?;
+    validate::validate(name, source, lines[0].line_number, &builder, tags)?;
     let source_text = builder.source_text.clone().unwrap_or_default();
     let header =
         source_text.is_empty() && builder.context.is_none() && builder.plural_source_text.is_none();

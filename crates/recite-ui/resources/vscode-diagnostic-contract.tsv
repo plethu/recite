@@ -139,6 +139,7 @@ diagnostic-validate-023-mismatch	tag	string
 diagnostic-validate-024	tag	string
 diagnostic-validate-025	child	string
 diagnostic-validate-025	parent	string
+diagnostic-validate-062	tag	string
 diagnostic-validate-052	pattern	string
 diagnostic-validate-053	pattern	string
 diagnostic-validate-054	enum	string
@@ -566,6 +567,7 @@ diagnostic-validate-024-help	tag	string
 diagnostic-validate-025-related
 diagnostic-validate-025-help	child	string
 diagnostic-validate-025-help	parent	string
+diagnostic-validate-062-help	tag	string
 diagnostic-validate-052-related
 diagnostic-validate-052-help
 diagnostic-validate-053-related
@@ -1010,4 +1012,7 @@ diagnostic-validate-061-meaning
 diagnostic-validate-061-cause-001
 diagnostic-validate-061-cause-002
 diagnostic-validate-061-remediation-001
+diagnostic-validate-062-meaning
+diagnostic-validate-062-cause-001
+diagnostic-validate-062-remediation-001
 diagnostic-legacy-message	message	string

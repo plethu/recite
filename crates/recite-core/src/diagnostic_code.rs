@@ -197,7 +197,7 @@ const fn validation_category(value: &[u8]) -> DiagnosticCategory {
         return DiagnosticCategory::Validation;
     };
 
-    if number >= 22 && number <= 25 {
+    if number >= 22 && number <= 25 || number == 62 {
         DiagnosticCategory::Markup
     } else if number >= 26 && number <= 33 {
         DiagnosticCategory::Metadata

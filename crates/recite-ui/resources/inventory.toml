@@ -1379,6 +1379,7 @@ diagnostic_presentation_ids = [
     "diagnostic-validate-059",
     "diagnostic-validate-060",
     "diagnostic-validate-061",
+    "diagnostic-validate-062",
 ]
 
 [clients.cli]

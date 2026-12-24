@@ -11,6 +11,7 @@ use std::ops::Range;
 
 use recite_core::SourceSpan;
 use recite_core::ast::Statement;
+use recite_core::markup::DeclaredTags;
 
 use crate::source::{LogicalLine, LogicalLines};
 
@@ -119,7 +120,13 @@ impl ProseRegion {
     /// `source` must be the text this region was extracted from.
     #[must_use]
     pub fn text(&self, source: &str) -> ProseText {
-        text::build(self, source)
+        self.text_with_tags(source, &DeclaredTags::default())
+    }
+
+    /// [`Self::text`], given the tags the project's schema declares.
+    #[must_use]
+    pub fn text_with_tags(&self, source: &str, tags: &DeclaredTags) -> ProseText {
+        text::build(self, source, tags)
     }
 }
 

@@ -7,7 +7,7 @@ use crate::ast::{InterpolationType, PLURAL_COUNT_BINDING};
 use crate::compiled::CompiledInterpolationBinding;
 use crate::compiled::{CompiledChoice, CompiledLine};
 use crate::lexical::has_placeholder_shape;
-use crate::text::decode_interpolation_text_borrowed;
+use crate::text::is_decoded_from;
 use crate::text::placeholder_names_where;
 
 #[derive(Deserialize)]
@@ -73,7 +73,7 @@ pub(crate) fn validate_line_interpolation_rows(
     ) {
         (None, None) => Ok(()),
         (Some(source_text), Some(authored_source_text)) => {
-            if decode_interpolation_text_borrowed(authored_source_text).as_ref() != source_text {
+            if !is_decoded_from(source_text, authored_source_text) {
                 return Err(CompiledAssetDecodeError::MalformedAsset(
                     "compiled plural interpolation source text does not match authored source text"
                         .to_owned(),
@@ -167,7 +167,7 @@ fn validate_interpolation_row_inner(
     bindings: &[CompiledInterpolationBinding],
     ignored_unused: &[&str],
 ) -> Result<(), CompiledAssetDecodeError> {
-    if decode_interpolation_text_borrowed(authored_source_text).as_ref() != source_text {
+    if !is_decoded_from(source_text, authored_source_text) {
         return Err(CompiledAssetDecodeError::MalformedAsset(
             "compiled interpolation source text does not match authored source text".to_owned(),
         ));

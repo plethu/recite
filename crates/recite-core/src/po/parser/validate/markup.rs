@@ -1,11 +1,11 @@
 use super::super::diagnostics::{MarkupDiagnostic, PoDiagnostic, error_span};
 use super::super::types::{EntryBuilder, PoFieldTarget};
-use crate::markup::MarkupTranslationError;
+use crate::markup::{DeclaredTags, MarkupTranslationError, validate_declared_markup_translation};
 
 pub(super) fn validate_translation_markup(
     name: &str,
     source: &str,
-    _line: usize,
+    tags: &DeclaredTags,
     b: &EntryBuilder,
     target: PoFieldTarget,
     source_text: &str,
@@ -14,7 +14,9 @@ pub(super) fn validate_translation_markup(
     if translation.is_empty() {
         return Ok(());
     }
-    let cause = match crate::markup::validate_markup_translation(source_text, translation) {
+    let checked =
+        validate_declared_markup_translation(source_text, translation, |name| tags.contains(name));
+    let cause = match checked {
         Ok(()) => return Ok(()),
         Err(MarkupTranslationError::NewTag { tag, .. }) => {
             PoDiagnostic::Markup(MarkupDiagnostic::UnknownTag(tag))
