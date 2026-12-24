@@ -1,3 +1,5 @@
+use super::suggestion_help;
+use crate::validation::NameSuggestion;
 use recite_core::diagnostic_contracts::arguments;
 use recite_core::diagnostic_contracts::compiler::match_arms as match_arms_contracts;
 use recite_core::{Diagnostic, SourceSpan};
@@ -47,7 +49,7 @@ pub(crate) fn unknown_match_variant(
     variant: &str,
     enum_name: &str,
     span: SourceSpan,
-    suggestion: Option<&str>,
+    suggestion: Option<NameSuggestion<'_>>,
 ) -> Diagnostic {
     match_arms_contracts::UNKNOWN_VARIANT
         .error(
@@ -59,10 +61,11 @@ pub(crate) fn unknown_match_variant(
             },
         )
         .with_help_presentation(match suggestion {
-            Some(suggestion) => match_arms_contracts::UNKNOWN_VARIANT_SUGGESTION.presentation(
-                arguments::Suggestion {
-                    suggestion: suggestion.to_owned(),
-                },
+            Some(suggestion) => suggestion_help(
+                variant,
+                suggestion,
+                &match_arms_contracts::UNKNOWN_VARIANT_SUGGESTION,
+                str::to_owned,
             ),
             None => match_arms_contracts::UNKNOWN_VARIANT_HELP.presentation(()),
         })

@@ -1,4 +1,10 @@
-use super::{Names, closest};
+use super::{NameSuggestion, Names, suggest};
+
+fn closest<'c>(name: &str, names: impl IntoIterator<Item = &'c str>) -> Option<&'c str> {
+    suggest(name, names).map(|suggestion| match suggestion {
+        NameSuggestion::Similar(name) | NameSuggestion::LooksTheSame(name) => name,
+    })
+}
 
 #[test]
 fn typos_find_their_name_and_distant_names_find_nothing() {
@@ -56,7 +62,7 @@ fn search_matches_a_scan_of_every_candidate() {
         .chain(["", "x", "y", "e", "xz", "xyw", "bloc"].map(String::from));
     for query in queries {
         let scanned = scan(&query, names.iter().map(String::as_str));
-        assert_eq!(index.closest(&query), scanned, "{query}");
+        assert_eq!(index.search(&query).0, scanned, "{query}");
     }
 }
 

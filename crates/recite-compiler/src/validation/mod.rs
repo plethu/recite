@@ -6,6 +6,7 @@ mod conditions;
 mod effects;
 mod ids;
 mod localisable_ids;
+mod lookalike;
 mod markup;
 mod metadata;
 mod metadata_domains;
@@ -20,10 +21,11 @@ use std::borrow::Borrow;
 
 use recite_core::{Diagnostic, ast::SourceFile, has_errors, schema::ProjectSchema};
 
+pub(crate) use self::lookalike::Lookalikes;
 pub use self::participation::{ValidationCompleteness, ValidationInput, ValidationParticipation};
 use self::project::sort_diagnostics_by_source;
 use self::state::Validator;
-pub(crate) use self::suggest::Names;
+pub(crate) use self::suggest::{NameSuggestion, Names};
 
 /// Result of semantic validation over one or more Recite source files.
 #[derive(Clone, Debug, Default, PartialEq)]

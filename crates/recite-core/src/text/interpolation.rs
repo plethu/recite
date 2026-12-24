@@ -65,6 +65,19 @@ pub fn extract_placeholder_occurrences(
     placeholder_occurrences_where(source, is_placeholder_name)
 }
 
+/// The bytes of the first placeholder called `name`, inside its braces.
+#[must_use]
+pub fn placeholder_name_range(source: &str, name: &str) -> Option<Range<usize>> {
+    let mut first = None;
+    scan_placeholders(source, is_placeholder_name, |range, found| {
+        if found == name {
+            first.get_or_insert(range);
+        }
+    })
+    .ok()?;
+    first
+}
+
 /// The placeholders of a line and its translations, which only have to match each other. The game's
 /// runtime checks them too, so this leaves out the Unicode tables the full rule needs.
 pub(crate) fn translated_placeholder_occurrences(

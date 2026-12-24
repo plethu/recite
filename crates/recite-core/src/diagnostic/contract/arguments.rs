@@ -170,6 +170,8 @@ pub struct SceneIdParticipant { scene_id: String, participant: String }
 pub struct SceneIdParticipantAsset { scene_id: String, participant: String, asset: String }
 pub struct Speaker { speaker: String }
 pub struct Suggestion { suggestion: String }
+pub struct SuggestionCharacter { suggestion: String, character: String }
+pub struct SuggestionCharacterExpected { suggestion: String, character: String, expected: String }
 pub struct Tag { tag: String }
 pub struct TagExpectedActual { tag: String, expected: String, actual: String }
 pub struct TagExpectedTag { tag: String, expected_tag: String }

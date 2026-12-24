@@ -83,7 +83,16 @@ impl Validator<'_> {
                     messages.wrong_argument_type(call.function, name, type_ref, actual, span)
                 }
                 ArgumentMismatch::UnknownValue(value) => {
-                    messages.invalid_argument_value(call.function, name, type_ref, value, span)
+                    let diagnostic =
+                        messages.invalid_argument_value(call.function, name, type_ref, value, span);
+                    match &call.args[index].value {
+                        Argument::Identifier(_) => diagnostics::or_lookalike(
+                            diagnostic,
+                            value,
+                            known_values(schema, type_ref),
+                        ),
+                        Argument::Value(_) => diagnostic,
+                    }
                 }
             });
         }
@@ -127,9 +136,11 @@ impl Validator<'_> {
                 continue;
             };
             self.diagnostics.push(match (misplaced, &argument.name) {
-                (MisplacedArgument::UnknownName, Some(name)) => {
-                    diagnostics::unknown_argument_name(call.function, name, params)
-                }
+                (MisplacedArgument::UnknownName, Some(name)) => diagnostics::or_lookalike(
+                    diagnostics::unknown_argument_name(call.function, name, params),
+                    &name.text,
+                    params.iter().map(|parameter| parameter.name.as_str()),
+                ),
                 (MisplacedArgument::Repeated, Some(name)) => {
                     diagnostics::repeated_argument(call.function, name)
                 }
@@ -210,6 +221,23 @@ fn check_argument<'a>(
     } else {
         Err(wrong_type())
     }
+}
+
+/// The values a schema type lists, when it lists any.
+pub(super) fn known_values<'s>(
+    schema: &'s ProjectSchema,
+    type_ref: &SchemaTypeRef,
+) -> Vec<&'s str> {
+    let values = match type_ref {
+        SchemaTypeRef::Speaker => return schema.speakers.keys().map(String::as_str).collect(),
+        SchemaTypeRef::Enum(name) => schema.types.get(name).map(|definition| {
+            let SchemaTypeDefinition::Enum(definition) = definition;
+            &definition.values
+        }),
+        SchemaTypeRef::Registry(name) => schema.registries.get(name).map(|found| &found.values),
+        _ => None,
+    };
+    values.into_iter().flatten().map(String::as_str).collect()
 }
 
 fn argument_reference_value(argument: &Argument) -> Option<&str> {

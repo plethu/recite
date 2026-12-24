@@ -400,6 +400,8 @@ fn edit_plans_refuse_stale_generation_collisions_and_partial_recovery() {
 
 #[path = "authoring_edits/invalid_names.rs"]
 mod invalid_names;
+#[path = "authoring_edits/lookalikes.rs"]
+mod lookalikes;
 #[path = "authoring_edits/match_variants.rs"]
 mod match_variants;
 #[path = "authoring_edits/noop.rs"]

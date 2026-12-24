@@ -18,10 +18,12 @@ impl Validator<'_> {
         };
 
         let Some(definition) = schema.effects.get(effect.function.as_str()) else {
-            self.diagnostics.push(
+            self.diagnostics.push(diagnostics::or_lookalike(
                 diagnostics::EFFECT_CALLS
                     .unknown_function(&effect.function, self.effect_function_span(effect)),
-            );
+                &effect.function,
+                schema.effects.keys().map(String::as_str),
+            ));
             return;
         };
 
