@@ -3,10 +3,13 @@ use crate::tests::support::{
     self,
     worker::{Replies as _, mount_worker},
 };
-use std::fs;
+use std::{fs, time::Duration};
 
 const SOURCE: &str = ":: start default\n> speaker=rhea @intro\n  The lantern flickerd.\n-> END\n";
 const ADD: &str = "Add “flickerd” to the project dictionary";
+/// The first check builds Harper's dictionary, which takes several seconds in a debug build on a
+/// busy runner.
+const FIRST_CHECK: Duration = Duration::from_secs(120);
 
 #[test]
 fn prose_findings_are_counted_listed_and_offer_their_fixes()
@@ -25,7 +28,7 @@ fn prose_findings_are_counted_listed_and_offer_their_fixes()
         .any(|label| label == "1 spelling or grammar note")
     {
         assert!(
-            mounted.wait_for_message(std::time::Duration::from_secs(10)),
+            mounted.wait_for_message(FIRST_CHECK),
             "the prose worker answers: {labels:?}"
         );
         labels = mounted.texts();
@@ -64,9 +67,7 @@ fn the_worker_checks_the_open_document_and_delivers_its_findings()
     fs::write(&manifest, text)?;
     // Mounting the worker stores its sender, which sends the first check at once.
     let mut worker = mount_worker(support::open(&directory)?, super::worker);
-    // The first check builds Harper's dictionary, which takes several seconds in a debug build
-    // on a busy runner.
-    worker.reply_within(std::time::Duration::from_secs(120));
+    worker.reply_within(FIRST_CHECK);
     let problems = worker.state_mut().problems();
     assert_eq!(problems.len(), 1);
     let finding = problems

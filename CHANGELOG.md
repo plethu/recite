@@ -29,8 +29,8 @@ versions before 1.0.
   already be in any language, but writers had to switch to unaccented Latin letters to name things
   in their own game. The same name can be typed in ways that look alike but don't match, so errors
   say which character is different, and editors can fix it.
-- Markup tags can now use any script, such as `[強調]`, once the schema declares them. Other brackets
-  around accented or non-Latin text stay plain text.
+- Markup tags can now use any script, such as `[強調]`, once the schema declares them. Other
+  brackets around accented or non-Latin text stay plain text.
 - You can now write `\[` and `\]` for brackets that are part of the text, as in `\[sic\]`. If your
   text already has `\[`, your game now receives `[` without the backslash.
 - Blocks, speakers, metadata keys and enum values with names such as `l'été` or `1st` now get a

@@ -108,9 +108,9 @@ pub fn closing_bracket(text: &str) -> Option<usize> {
     find_unescaped(text, ']', 1)
 }
 
-fn find_unescaped(source: &str, bracket: char, from: usize) -> Option<usize> {
-    source[from..]
+fn find_unescaped(source: &str, bracket: char, start: usize) -> Option<usize> {
+    source[start..]
         .match_indices(bracket)
-        .map(|(index, _)| from + index)
+        .map(|(index, _)| start + index)
         .find(|index| !source[..*index].ends_with('\\'))
 }
