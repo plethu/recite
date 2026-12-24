@@ -118,16 +118,14 @@ impl<'a> Builder<'a> {
                 .and_then(|definition| definition.display_name.clone());
             ScriptSpeaker { id, name }
         });
-        let source = std::iter::once(line.source_text.as_str())
-            .chain(line.plural_source_text.as_deref())
-            .collect::<Vec<_>>();
+        let source =
+            std::iter::once(line.source_text.as_str()).chain(line.plural_source_text.as_deref());
         let written = std::iter::once(line.authored_source_text.as_str())
-            .chain(line.authored_plural_source_text.as_deref())
-            .collect::<Vec<_>>();
+            .chain(line.authored_plural_source_text.as_deref());
         ScriptLine {
             id: line.id.to_string(),
             speaker,
-            wording: self.wording(line.id.as_str(), &source, &written),
+            wording: self.wording(line.id.as_str(), source, written),
             direction: self.direction(line.metadata),
             location: self.location(line.source_map),
         }
@@ -139,8 +137,8 @@ impl<'a> Builder<'a> {
             id: choice.id.to_string(),
             wording: self.wording(
                 choice.id.as_str(),
-                &[choice.source_text.as_str()],
-                &[choice.authored_source_text.as_str()],
+                [choice.source_text.as_str()],
+                [choice.authored_source_text.as_str()],
             ),
             requires: choice
                 .availability_requirement
@@ -161,8 +159,13 @@ impl<'a> Builder<'a> {
     }
 
     /// `written` is `source` with its escapes, as catalogues hold it.
-    fn wording(&self, id: &str, source: &[&str], written: &[&str]) -> Wording {
-        let owned = || source.iter().map(|form| (*form).to_owned()).collect();
+    fn wording<'t>(
+        &self,
+        id: &str,
+        source: impl IntoIterator<Item = &'t str>,
+        written: impl IntoIterator<Item = &'t str>,
+    ) -> Wording {
+        let owned = || source.into_iter().map(str::to_owned).collect();
         if self.sources.catalog.is_none() {
             return Wording {
                 forms: owned(),
@@ -172,7 +175,7 @@ impl<'a> Builder<'a> {
         match self
             .translations
             .get(id)
-            .filter(|translation| translation.source == written)
+            .filter(|translation| translation.source.iter().copied().eq(written))
         {
             Some(translation) => Wording {
                 forms: translation
