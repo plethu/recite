@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::super::raw::{Named, RawMetadataDomainDefinition};
 use super::super::super::validate::{PendingDomainReference, validate_manifest_name};
-use super::super::definitions::canonical_string_values_at;
+use super::super::definitions::{ValueRule, canonical_string_values_at};
 use super::super::domains_context::lower_missing_context;
 use super::super::domains_provenance::{
     ContextualDomainProvenanceInput, lower_contextual_domain_provenance,
@@ -164,6 +164,7 @@ fn lower_context_values(
                 &format!("metadata domain '{}'", site.name),
                 &context_entry.value,
                 &context_path,
+                ValueRule::AnyText,
             ),
         );
     }

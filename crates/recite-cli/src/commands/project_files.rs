@@ -82,12 +82,13 @@ impl ProjectFiles {
         {
             Some(loaded) => {
                 let path = loaded.path().to_owned();
-                let loaded = loaded.into_report();
-                if !loaded.diagnostics.is_empty() {
-                    report_diagnostics(stderr, messages, loaded.diagnostics.iter())?;
-                    return Err(CliError::Diagnostics);
+                match loaded.into_report().into_result() {
+                    Ok((schema, _warnings)) => (Some(schema), Some(path)),
+                    Err(problems) => {
+                        report_diagnostics(stderr, messages, problems.iter())?;
+                        return Err(CliError::Diagnostics);
+                    }
                 }
-                (loaded.schema, Some(path))
             }
             None => (None, None),
         };

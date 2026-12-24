@@ -1,5 +1,5 @@
 use super::super::super::raw::RawMetadataDomainDefinition;
-use super::super::definitions::canonical_string_values_at;
+use super::super::definitions::{ValueRule, canonical_string_values_at};
 use super::super::domains_provenance::{FlatDomainProvenanceInput, lower_flat_domain_provenance};
 use super::super::producer::{ProvenanceLocation, validate_origin_keys};
 use super::{DomainSite, LoweringContext};
@@ -30,6 +30,7 @@ pub(super) fn lower(
         &format!("metadata domain '{}'", site.name),
         values,
         &site.path,
+        ValueRule::AnyText,
     );
     let provenance = lower_flat_domain_provenance(
         context,

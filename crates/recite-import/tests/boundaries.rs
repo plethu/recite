@@ -93,7 +93,20 @@ fn speaker_ids_survive_yarn_and_record_imports_as_structured_data() {
                     .source
                     .contains(&format!("{speaker}: Bonjour."))
             );
-            assert_eq!(report.native_diagnostics, []);
+            let warned = report
+                .native_diagnostics
+                .iter()
+                .map(|diagnostic| diagnostic.code.as_str())
+                .collect::<Vec<_>>();
+            let accent_apart = speaker.contains('\u{301}');
+            assert_eq!(
+                warned,
+                if accent_apart {
+                    &["RECITE_VALIDATE061"][..]
+                } else {
+                    &[]
+                }
+            );
         }
     }
 }

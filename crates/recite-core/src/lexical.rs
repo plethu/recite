@@ -7,12 +7,14 @@
 use std::fmt;
 
 mod name;
+mod refused_later;
 
 pub use name::{
     NameProblem, PlaceholderSuggestion, check_name, is_name, is_name_continue, is_name_start,
     is_placeholder_continue, is_placeholder_name, is_placeholder_start, suggest_placeholder_name,
 };
-pub(crate) use name::{has_name_shape, has_placeholder_shape};
+pub(crate) use name::{has_name_shape, has_placeholder_shape, visible_character};
+pub use refused_later::name_refused_later;
 
 /// The header field that names a block's default speaker or a line's speaker.
 pub const SPEAKER_FIELD: &str = "speaker";

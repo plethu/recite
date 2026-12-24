@@ -1,6 +1,6 @@
 use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
-use crate::lexical::{NameProblem, check_name, is_symbol};
+use crate::lexical::{NameProblem, check_name, is_symbol, visible_character};
 use crate::{Diagnostic, SourceSpan};
 
 use crate::schema::{MetadataDomainDefinition, ProjectSchema, SchemaTypeRef};
@@ -185,7 +185,7 @@ fn invalid_name(field: &str, name: &str, span: SourceSpan, problem: NameProblem)
     match problem {
         NameProblem::Empty => not_a_name(field, span),
         NameProblem::Character { character, .. } => {
-            let character = character.escape_debug().to_string();
+            let character = visible_character(character);
             manifest_contracts::NAME_CHARACTER.error(
                 format!("{field} can't have '{character}' there"),
                 span,

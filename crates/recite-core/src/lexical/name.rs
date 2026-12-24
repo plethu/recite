@@ -180,6 +180,14 @@ pub(crate) fn has_placeholder_shape(value: &str) -> bool {
         })
 }
 
+/// `character` as a message can show it: one that can't be seen becomes its code point.
+pub(crate) fn visible_character(character: char) -> String {
+    match character {
+        '\'' | '"' => character.to_string(),
+        _ => character.escape_debug().to_string(),
+    }
+}
+
 fn is_visible_beyond_ascii(character: char) -> bool {
     !character.is_ascii() && !character.is_whitespace() && !character.is_control()
 }

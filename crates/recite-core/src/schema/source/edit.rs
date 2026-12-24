@@ -73,15 +73,9 @@ pub(super) fn apply_edit(
     }
 
     let text = super::toml::apply_source_layout_policy(&document.to_string(), &source.source_text);
-    let report = load_schema_source_str(source.file.clone(), &text);
-    if !report.diagnostics.is_empty() {
-        return Err(SchemaSourceEditError::Diagnostics(report.diagnostics));
-    }
-    let Some(updated) = report.source else {
-        return Err(SchemaSourceEditError::InvalidArgument(
-            "typed edit produced no schema".to_owned(),
-        ));
-    };
+    let (updated, _warnings) = load_schema_source_str(source.file.clone(), &text)
+        .into_result()
+        .map_err(SchemaSourceEditError::Diagnostics)?;
     *source = updated;
     Ok(())
 }

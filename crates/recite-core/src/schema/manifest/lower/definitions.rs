@@ -17,7 +17,9 @@ use super::producer::{
 use crate::Diagnostic;
 use crate::SourceSpan;
 use crate::ast::InterpolationType;
-use crate::lexical::{PlaceholderSuggestion, is_placeholder_name, suggest_placeholder_name};
+use crate::lexical::{
+    PlaceholderSuggestion, is_placeholder_name, name_refused_later, suggest_placeholder_name,
+};
 use crate::schema::{
     EnumTypeDefinition, InputDefinition, ProjectSchema, RegistryDefinition, SchemaTypeDefinition,
     SpeakerDefinition,
@@ -66,6 +68,7 @@ pub(super) fn lower_types(
             &format!("enum '{}'", entry.name),
             &entry.value.values,
             &entry_path,
+            ValueRule::Name,
         );
         let mut context = LoweringContext::new(file, source, spans, diagnostics);
         let code_name = context.code_name_at(&entry_path, entry.value.code_name);
@@ -152,6 +155,7 @@ pub(super) fn lower_registries(
             &format!("registry '{}'", entry.name),
             &entry.value.values,
             &entry_path,
+            ValueRule::AnyText,
         );
         let origin_path = {
             let mut path = entry_path.clone();
@@ -293,11 +297,20 @@ pub(super) fn lower_inputs(
     }
 }
 
+/// What a list's values may be.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum ValueRule {
+    AnyText,
+    /// A value that isn't a name still loads, with a warning.
+    Name,
+}
+
 pub(super) fn canonical_string_values_at(
     context: &mut LoweringContext<'_>,
     owner: &str,
     values: &[String],
     parent_path: &[String],
+    rule: ValueRule,
 ) -> BTreeSet<String> {
     let mut canonical = BTreeSet::new();
     for (index, value) in values.iter().enumerate() {
@@ -311,6 +324,11 @@ pub(super) fn canonical_string_values_at(
             value_span.clone(),
         ) {
             continue;
+        }
+        if rule == ValueRule::Name {
+            context
+                .diagnostics
+                .extend(name_refused_later(value, || value_span.clone()));
         }
         if !canonical.insert(value.clone()) {
             context.diagnostics.push(manifest_contracts::VALUE.error(

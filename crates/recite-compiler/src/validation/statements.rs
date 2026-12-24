@@ -1,7 +1,9 @@
 use recite_core::{
+    SourceExtent, SourceSpan,
     ast::{
         Block, Choice, Divert, Effect, IfBranch, Line, MatchArm, MatchBranch, SourceFile, Statement,
     },
+    lexical::name_refused_later,
     schema::MetadataTarget,
 };
 
@@ -34,6 +36,9 @@ impl<'a> Validator<'a> {
             );
         }
         if self.participation.block_definitions() == ValidationCompleteness::Complete {
+            self.warn_if_refused_later(block.id.as_str(), || {
+                block.id_span.as_ref().unwrap_or(&block.span).clone()
+            });
             self.validate_block_id(source_file, block);
             self.validate_default_block(block);
         }
@@ -48,26 +53,37 @@ impl<'a> Validator<'a> {
     fn validate_speaker(
         &mut self,
         speaker: &str,
-        value: Option<recite_core::SourceExtent>,
-        fallback: &recite_core::SourceSpan,
+        value: Option<SourceExtent>,
+        fallback: &SourceSpan,
     ) {
-        let Some(schema) = self.schema.loaded() else {
+        let span = || {
+            value.map_or_else(
+                || fallback.clone(),
+                |value| value.in_file(fallback.file.clone()),
+            )
+        };
+        let Some(schema) = self
+            .schema
+            .loaded()
+            .filter(|schema| !schema.speakers.is_empty())
+        else {
+            self.warn_if_refused_later(speaker, span);
             return;
         };
-        if schema.speakers.is_empty() || schema.speakers.contains_key(speaker) {
+        if schema.speakers.contains_key(speaker) {
             return;
         }
         let suggestion =
             super::suggest::suggest(speaker, schema.speakers.keys().map(String::as_str));
-        self.diagnostics.push(diagnostics::unknown_speaker(
-            speaker,
-            value.map_or_else(
-                || fallback.clone(),
-                |value| value.in_file(fallback.file.clone()),
-            ),
-            suggestion,
-        ));
+        self.diagnostics
+            .push(diagnostics::unknown_speaker(speaker, span(), suggestion));
     }
+
+    /// For the names dialogue makes up. The schema checks the names it declares.
+    pub(super) fn warn_if_refused_later(&mut self, name: &str, span: impl FnOnce() -> SourceSpan) {
+        self.diagnostics.extend(name_refused_later(name, span));
+    }
+
     pub(super) fn validate_statement_with_block(
         &mut self,
         source_file: &'a SourceFile,

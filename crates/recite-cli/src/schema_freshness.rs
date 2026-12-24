@@ -6,11 +6,12 @@ use crate::error::{CliError, ProjectDefaultError};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
-use crate::fs::{LoadedSchema, load_schema_for_freshness};
+use crate::fs::load_schema_for_freshness;
 use crate::i18n::Messages;
 use recite_core::schema::{
     ContentFingerprintFreshness, ProducerFingerprint, ProducerFingerprintMismatch,
-    ProducerFreshness, SchemaProducerFreshness, compare_schema_producer_freshness_detailed,
+    ProducerFreshness, SchemaLoadReport, SchemaProducerFreshness,
+    compare_schema_producer_freshness_detailed,
 };
 
 pub(crate) fn check(
@@ -27,18 +28,12 @@ pub(crate) fn check(
         (None, None) => project_exports(args.project_root.as_deref().unwrap_or(Path::new(".")))?,
         _ => return Err(ProjectDefaultError::SchemaFreshPair.into()),
     };
-    if !expected.diagnostics.is_empty() || !actual.diagnostics.is_empty() {
+    let (Some(expected), Some(actual)) = (&expected.schema, &actual.schema) else {
         report_diagnostics(
             stderr,
             messages,
-            expected.diagnostics.iter().chain(actual.diagnostics.iter()),
+            expected.diagnostics.iter().chain(&actual.diagnostics),
         )?;
-        return Err(CliError::Diagnostics);
-    }
-    let Some(expected) = expected.schema.as_ref() else {
-        return Err(CliError::Diagnostics);
-    };
-    let Some(actual) = actual.schema.as_ref() else {
         return Err(CliError::Diagnostics);
     };
     let evidence = compare_schema_producer_freshness_detailed(expected, actual);
@@ -58,7 +53,7 @@ pub(crate) fn check(
 /// The project's declared schema, and a fresh export from its registered producer. Running the
 /// producer is this command's explicit purpose; the export stays in a staged directory and the
 /// live schema is never written.
-fn project_exports(root: &Path) -> Result<(LoadedSchema, LoadedSchema), CliError> {
+fn project_exports(root: &Path) -> Result<(SchemaLoadReport, SchemaLoadReport), CliError> {
     let project = recite_config::discover_project(root)
         .map_err(|source| CliError::ProjectDiscovery { source })?;
     let manifest = project.manifest();
@@ -93,13 +88,7 @@ fn project_exports(root: &Path) -> Result<(LoadedSchema, LoadedSchema), CliError
         "producer output",
         &generated.text,
     );
-    Ok((
-        expected,
-        LoadedSchema {
-            schema: actual.schema,
-            diagnostics: actual.diagnostics,
-        },
-    ))
+    Ok((expected, actual))
 }
 
 fn freshness_json(evidence: &SchemaProducerFreshness) -> (&'static str, serde_json::Value) {

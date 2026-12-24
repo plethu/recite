@@ -17,7 +17,10 @@ use crate::i18n::Messages;
 use crate::schema_inspection::error::SchemaInspectionError;
 
 pub(crate) enum PreparedExport {
-    Ready(String),
+    Ready {
+        json: String,
+        warnings: Vec<Diagnostic>,
+    },
     Diagnostics(Vec<Diagnostic>),
 }
 
@@ -28,22 +31,15 @@ pub(crate) fn prepare(args: &ExportSchemaArgs) -> Result<PreparedExport, CliErro
         source,
     })?;
     let file = display_path(&args.schema);
-    let report = match args
+    let loaded = match args
         .schema
         .extension()
         .and_then(|extension| extension.to_str())
     {
-        Some("toml") => {
-            let report = SchemaSource::load_str(file, &source);
-            (
-                report.source.map(|source| source.schema().clone()),
-                report.diagnostics,
-            )
-        }
-        Some("json") => {
-            let report = load_schema_manifest_str(file, &source);
-            (report.schema, report.diagnostics)
-        }
+        Some("toml") => SchemaSource::load_str(file, &source)
+            .into_result()
+            .map(|(source, warnings)| (source.schema().clone(), warnings)),
+        Some("json") => load_schema_manifest_str(file, &source).into_result(),
         _ => {
             return Err(CliError::SchemaInspection(
                 SchemaInspectionError::UnsupportedFormat {
@@ -58,11 +54,9 @@ pub(crate) fn prepare(args: &ExportSchemaArgs) -> Result<PreparedExport, CliErro
             ));
         }
     };
-    if !report.1.is_empty() {
-        return Ok(PreparedExport::Diagnostics(report.1));
-    }
-    let Some(schema) = report.0 else {
-        return Ok(PreparedExport::Diagnostics(report.1));
+    let (schema, warnings) = match loaded {
+        Ok(loaded) => loaded,
+        Err(problems) => return Ok(PreparedExport::Diagnostics(problems)),
     };
     let exported = match (&args.producer_kind, &args.producer_id) {
         (Some(kind), Some(id)) => {
@@ -77,7 +71,7 @@ pub(crate) fn prepare(args: &ExportSchemaArgs) -> Result<PreparedExport, CliErro
         _ => unreachable!("clap requires paired producer identity arguments"),
     };
     match exported {
-        Ok(json) => Ok(PreparedExport::Ready(json)),
+        Ok(json) => Ok(PreparedExport::Ready { json, warnings }),
         Err(diagnostics) => Ok(PreparedExport::Diagnostics(diagnostics)),
     }
 }
@@ -93,7 +87,10 @@ pub(crate) fn run(
     messages: &Messages,
 ) -> Result<(), CliError> {
     match prepare(args)? {
-        PreparedExport::Ready(json) => write(&args.output, &json),
+        PreparedExport::Ready { json, warnings } => {
+            report_diagnostics(stderr, messages, warnings.iter())?;
+            write(&args.output, &json)
+        }
         PreparedExport::Diagnostics(diagnostics) => {
             report_diagnostics(stderr, messages, diagnostics.iter())?;
             Err(CliError::Diagnostics)

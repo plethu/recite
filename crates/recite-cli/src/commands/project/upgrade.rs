@@ -109,10 +109,12 @@ fn schema_source(
         path: path.to_owned(),
         source,
     })?;
-    let loaded = SchemaSource::load_str(display_path(path), &text);
-    let Some(source) = loaded.source.filter(|_| loaded.diagnostics.is_empty()) else {
-        report_diagnostics(stderr, messages, loaded.diagnostics.iter())?;
-        return Err(CliError::Diagnostics);
+    let source = match SchemaSource::load_str(display_path(path), &text).into_result() {
+        Ok((source, _warnings)) => source,
+        Err(problems) => {
+            report_diagnostics(stderr, messages, problems.iter())?;
+            return Err(CliError::Diagnostics);
+        }
     };
     let Some(project_schema) = project_schema else {
         return Err(CliError::SchemaSource {

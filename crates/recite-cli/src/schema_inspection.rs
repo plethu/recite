@@ -60,50 +60,34 @@ pub(crate) fn run(
     })?;
     let file = display_path(&args.schema);
     let machine_path = machine_path(&args.schema);
-    let loaded = match format {
-        InputFormat::StandaloneToml => {
-            let report = recite_core::schema::SchemaSource::load_str(file, &source);
-            if !report.diagnostics.is_empty() {
-                report_diagnostics(stderr, messages, report.diagnostics.iter())?;
-                return Err(CliError::SchemaInspection(
-                    SchemaInspectionError::Malformed {
-                        path: args.schema,
-                        format: format.name(),
-                    },
-                ));
-            }
-            let Some(source) = report.source else {
-                return Err(CliError::SchemaInspection(
-                    SchemaInspectionError::Malformed {
-                        path: args.schema,
-                        format: format.name(),
-                    },
-                ));
-            };
-            SchemaInspectionProjection::from_source(&source, machine_path)
+    let projected = match format {
+        InputFormat::StandaloneToml => recite_core::schema::SchemaSource::load_str(file, &source)
+            .into_result()
+            .map(|(source, warnings)| {
+                let projection = SchemaInspectionProjection::from_source(&source, machine_path);
+                (projection, warnings)
+            }),
+        InputFormat::GeneratedJson => recite_core::schema::load_schema_manifest_str(file, &source)
+            .into_result()
+            .map(|(schema, warnings)| {
+                let projection = SchemaInspectionProjection::from_generated(&schema, machine_path);
+                (projection, warnings)
+            }),
+    };
+    let (projection, warnings) = match projected {
+        Ok(projected) => projected,
+        Err(problems) => {
+            report_diagnostics(stderr, messages, problems.iter())?;
+            return Err(CliError::SchemaInspection(
+                SchemaInspectionError::Malformed {
+                    path: args.schema,
+                    format: format.name(),
+                },
+            ));
         }
-        InputFormat::GeneratedJson => {
-            let report = recite_core::schema::load_schema_manifest_str(file, &source);
-            if !report.diagnostics.is_empty() {
-                report_diagnostics(stderr, messages, report.diagnostics.iter())?;
-                return Err(CliError::SchemaInspection(
-                    SchemaInspectionError::Malformed {
-                        path: args.schema,
-                        format: format.name(),
-                    },
-                ));
-            }
-            let Some(schema) = report.schema else {
-                return Err(CliError::SchemaInspection(
-                    SchemaInspectionError::Malformed {
-                        path: args.schema,
-                        format: format.name(),
-                    },
-                ));
-            };
-            SchemaInspectionProjection::from_generated(&schema, machine_path)
-        }
-    }?;
+    };
+    let loaded = projection?;
+    report_diagnostics(stderr, messages, warnings.iter())?;
 
     serde_json::to_writer_pretty(&mut *stdout, &loaded)
         .map_err(SchemaInspectionError::Json)

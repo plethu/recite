@@ -3,8 +3,11 @@
 
 use std::collections::BTreeSet;
 
-use recite_core::ast::{MatchBranch, MatchPattern};
-use recite_core::schema::{ConditionReturnType, SchemaTypeDefinition};
+use recite_core::SourceSpan;
+use recite_core::ast::{MatchArm, MatchBranch, MatchPattern};
+use recite_core::schema::{
+    ConditionReturnType, EnumTypeDefinition, ProjectSchema, SchemaTypeDefinition,
+};
 
 use super::super::participation::ValidationCompleteness;
 use super::super::state::Validator;
@@ -17,19 +20,18 @@ impl Validator<'_> {
         {
             return;
         }
-        let Some(schema) = self.schema.loaded() else {
-            return;
-        };
         // An unknown scrutinee or a non-enum return is reported by the
         // scrutinee's own checks; there is no enum to compare arms with.
-        let Some(ConditionReturnType::Enum(enum_name)) = schema
-            .conditions
-            .get(branch.scrutinee.function.as_str())
-            .map(|definition| &definition.returns)
+        let Some((enum_name, definition)) = self
+            .schema
+            .loaded()
+            .and_then(|schema| scrutinee_enum(schema, branch))
         else {
-            return;
-        };
-        let Some(SchemaTypeDefinition::Enum(definition)) = schema.types.get(enum_name) else {
+            for arm in &branch.arms {
+                if let MatchPattern::Variant(variant) = &arm.pattern {
+                    self.warn_if_refused_later(variant, || pattern_span(arm).clone());
+                }
+            }
             return;
         };
         let mut covered = BTreeSet::new();
@@ -38,6 +40,7 @@ impl Validator<'_> {
             match &arm.pattern {
                 MatchPattern::Wildcard => wildcard = true,
                 MatchPattern::Variant(variant) if definition.values.contains(variant) => {
+                    self.warn_if_refused_later(variant, || pattern_span(arm).clone());
                     covered.insert(variant.as_str());
                 }
                 MatchPattern::Variant(variant) => {
@@ -50,7 +53,7 @@ impl Validator<'_> {
                     self.diagnostics.push(diagnostics::unknown_match_variant(
                         variant,
                         enum_name,
-                        arm.pattern_span.clone().unwrap_or_else(|| arm.span.clone()),
+                        pattern_span(arm).clone(),
                         suggestion,
                     ));
                 }
@@ -73,4 +76,20 @@ impl Validator<'_> {
             ));
         }
     }
+}
+
+fn scrutinee_enum<'a>(
+    schema: &'a ProjectSchema,
+    branch: &MatchBranch,
+) -> Option<(&'a str, &'a EnumTypeDefinition)> {
+    let condition = schema.conditions.get(branch.scrutinee.function.as_str())?;
+    let ConditionReturnType::Enum(name) = &condition.returns else {
+        return None;
+    };
+    let SchemaTypeDefinition::Enum(definition) = schema.types.get(name)?;
+    Some((name, definition))
+}
+
+fn pattern_span(arm: &MatchArm) -> &SourceSpan {
+    arm.pattern_span.as_ref().unwrap_or(&arm.span)
 }

@@ -26,7 +26,7 @@ pub(crate) use project_freshness::validate_project_asset_freshness;
 pub(crate) use project_runs::{Scene, project_fixtures, project_scenes, scenes_of};
 pub(crate) use scene_block::start_block;
 pub(crate) use schema::{
-    LoadedSchema, load_optional_schema, load_schema, load_schema_for_freshness, warn_schema_choice,
+    load_optional_schema, load_schema, load_schema_for_freshness, warn_schema_choice,
 };
 pub(crate) use sources::{LooseKeys, SchemaChoice, SourceSet};
 pub(crate) use write::{write_new, write_staged, write_staged_asset, write_staged_together};

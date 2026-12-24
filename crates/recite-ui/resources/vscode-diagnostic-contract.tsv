@@ -163,6 +163,9 @@ diagnostic-validate-032	key	string
 diagnostic-validate-032	selector	string
 diagnostic-validate-033	key	string
 diagnostic-validate-033	selector	string
+diagnostic-validate-061	character	string
+diagnostic-validate-061	name	string
+diagnostic-validate-061-not-normalized	name	string
 diagnostic-validate-005
 diagnostic-validate-006	block_id	string
 diagnostic-validate-007	reference	string
@@ -578,6 +581,8 @@ diagnostic-validate-030-help
 diagnostic-validate-031-help
 diagnostic-validate-032-help
 diagnostic-validate-033-help
+diagnostic-validate-061-help
+diagnostic-validate-061-not-normalized-help
 diagnostic-validate-005-help
 diagnostic-validate-007-help-suggestion	suggestion	string
 diagnostic-validate-051-help
@@ -1001,4 +1006,8 @@ diagnostic-validate-059-remediation-001
 diagnostic-validate-060-meaning
 diagnostic-validate-060-cause-001
 diagnostic-validate-060-remediation-001
+diagnostic-validate-061-meaning
+diagnostic-validate-061-cause-001
+diagnostic-validate-061-cause-002
+diagnostic-validate-061-remediation-001
 diagnostic-legacy-message	message	string

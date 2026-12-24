@@ -103,11 +103,11 @@ fn validate(
     let report = super::manifest::discover_source(root.to_owned(), path.to_owned(), text)?;
     report.files()?;
     let schema = if let Some(loaded) = report.manifest().load_schema()? {
-        let loaded = loaded.into_report();
-        if !loaded.diagnostics.is_empty() {
-            return Err(ProjectSettingsError::Validation(loaded.diagnostics));
-        }
-        loaded.schema
+        let (schema, _warnings) = loaded
+            .into_report()
+            .into_result()
+            .map_err(ProjectSettingsError::Validation)?;
+        Some(schema)
     } else {
         None
     };

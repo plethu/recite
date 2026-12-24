@@ -1,17 +1,17 @@
 use std::path::Path;
 
-use recite_compiler::{compile::CompileRequest, pot::PotExtractionReport};
+use recite_compiler::compile::CompileRequest;
 use recite_core::schema::ProjectSchema;
 
 use crate::args::{
-    BlockCommand, Command, CompileArgs, ExportSchemaArgs, ExtractArgs, IdCommand, ProjectCommand,
-    ProseCommand, RenameBlockArgs, RuntimeArgs, SchemaCommand, ValidateArgs,
+    BlockCommand, Command, CompileArgs, ExportSchemaArgs, IdCommand, ProjectCommand, ProseCommand,
+    RenameBlockArgs, RuntimeArgs, SchemaCommand, ValidateArgs,
 };
 use crate::commands::block::{RenameOutcome, rename as rename_block};
 use crate::error::{CliError, ProjectDefaultError};
 use crate::fs::{
     LooseKeys, SourceSet, compile_options, load_schema, reject_output_input_alias,
-    validate_sources, write_staged, write_staged_asset,
+    validate_sources, write_staged_asset,
 };
 use crate::runtime_fixture::{
     RuntimeFixtureOptions, RuntimeInputs, dialogue_preview_from_fixture, execute_runtime_fixture,
@@ -22,11 +22,11 @@ use super::command::StructuredCommand;
 use super::errors::ErrorOperation;
 
 use super::data::{
-    CatalogEntry, ContentDiagnosticData, StructuredOutcome, SuccessData, artifact_metadata,
-    diagnostic_records,
+    ContentDiagnosticData, StructuredOutcome, SuccessData, artifact_metadata, diagnostic_records,
 };
 use crate::schema_inspection::machine_path;
 
+mod extract;
 mod fmt;
 mod import;
 mod incomplete;
@@ -101,7 +101,7 @@ fn dispatch(command: Command) -> Result<StructuredOutcome, CommandFailure> {
         }
         Command::Extract(args) => {
             let path = args.output.clone().or_else(|| args.paths.first().cloned());
-            extract(&args).map_err(|error| {
+            extract::run(&args).map_err(|error| {
                 CommandFailure::new(error, StructuredCommand::Extract.operation(), path)
             })
         }
@@ -159,11 +159,11 @@ fn dispatch(command: Command) -> Result<StructuredOutcome, CommandFailure> {
 
 fn export_schema(args: &ExportSchemaArgs) -> Result<StructuredOutcome, CliError> {
     match crate::schema_export::prepare(args)? {
-        crate::schema_export::PreparedExport::Ready(json) => {
+        crate::schema_export::PreparedExport::Ready { json, warnings } => {
             crate::schema_export::write(&args.output, &json)?;
             let artifact = artifact_metadata(&args.output)?;
             Ok(StructuredOutcome::success(SuccessData::ExportSchema {
-                diagnostics: Vec::new(),
+                diagnostics: diagnostic_records(&warnings)?,
                 artifact,
             }))
         }
@@ -193,8 +193,8 @@ fn validate(args: &ValidateArgs) -> Result<StructuredOutcome, CliError> {
     if choice.path.is_none() && matches!(args.only, Some(crate::args::ValidateOnly::Metadata)) {
         return Err(ProjectDefaultError::SchemaRequired.into());
     }
-    let schema = match schema_or_diagnostics(choice.path.as_deref())? {
-        SchemaLoad::Loaded(schema) => schema,
+    let (schema, mut records) = match schema_or_diagnostics(choice.path.as_deref())? {
+        SchemaLoad::Loaded { schema, warnings } => (schema, warnings),
         SchemaLoad::Diagnostics(diagnostics) => {
             return Ok(StructuredOutcome::content_diagnostics(
                 ContentDiagnosticData::Validate { diagnostics },
@@ -206,7 +206,7 @@ fn validate(args: &ValidateArgs) -> Result<StructuredOutcome, CliError> {
         Some(only) => inputs.into_category(only.category()),
         None => inputs.into_all(),
     };
-    let records = diagnostic_records(&diagnostics)?;
+    records.extend(diagnostic_records(&diagnostics)?);
     Ok(if !recite_core::has_errors(&diagnostics) {
         StructuredOutcome::success(SuccessData::Validate {
             diagnostics: records,
@@ -226,8 +226,8 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
     reject_output_input_alias(output, &sources.named_paths())?;
     let inputs = sources.named_inputs();
     let choice = sources.effective_schema(args.schema.as_deref());
-    let schema = match schema_or_diagnostics(choice.path.as_deref())? {
-        SchemaLoad::Loaded(schema) => schema,
+    let (schema, mut records) = match schema_or_diagnostics(choice.path.as_deref())? {
+        SchemaLoad::Loaded { schema, warnings } => (schema, warnings),
         SchemaLoad::Diagnostics(diagnostics) => {
             return Ok(StructuredOutcome::content_diagnostics(
                 ContentDiagnosticData::Compile { diagnostics },
@@ -237,17 +237,19 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
     let options = compile_options(sources.asset_id(output), schema.as_deref())?;
     let mut report = CompileRequest::new(inputs, options, schema.as_deref()).messagepack()?;
     sources.relocate(&mut report.diagnostics);
-    let diagnostics = diagnostic_records(&report.diagnostics)?;
+    records.extend(diagnostic_records(&report.diagnostics)?);
     let Some(messagepack) = report.messagepack else {
         return Ok(StructuredOutcome::content_diagnostics(
-            ContentDiagnosticData::Compile { diagnostics },
+            ContentDiagnosticData::Compile {
+                diagnostics: records,
+            },
         ));
     };
 
     naming_output(output, write_staged_asset(output, &messagepack))?;
     let artifact = artifact_metadata(output)?;
     Ok(StructuredOutcome::success(SuccessData::Compile {
-        diagnostics,
+        diagnostics: records,
         artifact,
     }))
 }
@@ -273,76 +275,28 @@ fn block_rename(args: &RenameBlockArgs) -> Result<StructuredOutcome, CliError> {
     }
 }
 
-fn extract(args: &ExtractArgs) -> Result<StructuredOutcome, CliError> {
-    let sources = SourceSet::read(&args.paths, LooseKeys::AsTyped)?;
-    if let Some(output) = &args.output {
-        reject_output_input_alias(output, &sources.named_paths())?;
-    }
-    let inputs = sources.named_inputs();
-    let choice = sources.effective_schema(args.schema.as_deref());
-    let schema = match schema_or_diagnostics(choice.path.as_deref())? {
-        SchemaLoad::Loaded(schema) => schema,
-        SchemaLoad::Diagnostics(diagnostics) => {
-            return Ok(StructuredOutcome::content_diagnostics(
-                ContentDiagnosticData::Extract { diagnostics },
-            ));
-        }
-    };
-    let mut report = match schema.as_deref() {
-        Some(schema) => recite_compiler::pot::extract_pot_with_schema(inputs, schema),
-        None => recite_compiler::pot::extract_pot(inputs),
-    };
-    sources.relocate(&mut report.diagnostics);
-    extract_report(report, args.output.as_deref())
-}
-
 enum SchemaLoad {
-    Loaded(Option<Box<ProjectSchema>>),
+    Loaded {
+        schema: Option<Box<ProjectSchema>>,
+        warnings: Vec<recite_core::DiagnosticRecord>,
+    },
     Diagnostics(Vec<recite_core::DiagnosticRecord>),
 }
 
 fn schema_or_diagnostics(schema_path: Option<&Path>) -> Result<SchemaLoad, CliError> {
     let Some(schema_path) = schema_path else {
-        return Ok(SchemaLoad::Loaded(None));
+        return Ok(SchemaLoad::Loaded {
+            schema: None,
+            warnings: Vec::new(),
+        });
     };
-    let loaded = load_schema(schema_path)?;
-    if loaded.diagnostics.is_empty() {
-        return Ok(SchemaLoad::Loaded(loaded.schema.map(Box::new)));
-    }
-    Ok(SchemaLoad::Diagnostics(diagnostic_records(
-        &loaded.diagnostics,
-    )?))
-}
-
-fn extract_report(
-    report: PotExtractionReport,
-    output: Option<&Path>,
-) -> Result<StructuredOutcome, CliError> {
-    let diagnostics = diagnostic_records(&report.diagnostics)?;
-    let Some(catalog) = report.catalog else {
-        return Ok(StructuredOutcome::content_diagnostics(
-            ContentDiagnosticData::Extract { diagnostics },
-        ));
-    };
-
-    if let Some(output) = output {
-        naming_output(output, write_staged(output, &catalog.to_pot_string()))?;
-        let artifact = artifact_metadata(output)?;
-        return Ok(StructuredOutcome::success(SuccessData::ExtractArtifact {
-            diagnostics,
-            artifact,
-        }));
-    }
-
-    let entries = catalog
-        .entries
-        .iter()
-        .map(CatalogEntry::from)
-        .collect::<Vec<_>>();
-    Ok(StructuredOutcome::success(SuccessData::ExtractEntries {
-        diagnostics,
-        entries,
-    }))
+    Ok(match load_schema(schema_path)?.into_result() {
+        Ok((schema, warnings)) => SchemaLoad::Loaded {
+            schema: Some(Box::new(schema)),
+            warnings: diagnostic_records(&warnings)?,
+        },
+        Err(problems) => SchemaLoad::Diagnostics(diagnostic_records(&problems)?),
+    })
 }
 
 /// Runs the given or project-default inputs; a failure to find them names the asset passed.
