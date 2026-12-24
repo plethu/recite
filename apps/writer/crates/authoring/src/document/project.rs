@@ -1,8 +1,9 @@
 //! A document's saved project inputs, and the speaker names its schema gives, held together so
 //! the names change only with the schema.
-use crate::SpeakerNames;
+use crate::{Document, SpeakerNames};
 use recite_compiler::authoring::SavedDocument;
 use recite_core::Indent;
+use recite_core::markup::DeclaredTags;
 use recite_core::schema::ProjectSchema;
 
 /// Immutable saved inputs used beneath the current document's unsaved overlay.
@@ -55,5 +56,12 @@ impl Project {
             schema: self.schema.clone(),
             indent: self.indent,
         }
+    }
+}
+
+impl Document {
+    /// The schema's markup tags that catalogues can't recognise without it.
+    pub fn declared_tags(&self) -> DeclaredTags {
+        self.schema().map(DeclaredTags::from).unwrap_or_default()
     }
 }

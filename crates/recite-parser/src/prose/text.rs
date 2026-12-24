@@ -263,6 +263,32 @@ fn scan_line(
     flush(text, prose_start, line.len());
 }
 
+/// A markup tag being typed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct OpenTag {
+    /// Where its name starts.
+    pub name_start: usize,
+    /// Whether it closes a span, as `[/slow` does.
+    pub closes: bool,
+}
+
+/// The tag being typed at `cursor` on a body line: an unclosed `[`, with only a tag's name after
+/// it. An escaped bracket opens nothing.
+#[must_use]
+pub fn open_tag(line: &str, cursor: usize) -> Option<OpenTag> {
+    if StatementMarker::parse(line.trim_start()).is_some() {
+        return None;
+    }
+    let prefix = line.get(..cursor)?;
+    let name = prefix.trim_end_matches(is_tag_name_char);
+    let before = name.trim_suffix('/');
+    let opens = before.ends_with('[') && !before.ends_with(r"\[");
+    opens.then_some(OpenTag {
+        name_start: name.len(),
+        closes: before.len() < name.len(),
+    })
+}
+
 /// The byte length of an inline markup tag at the start of `rest`: `[name]`,
 /// `[/name]`, `[name=value]` or `[name key=value ...]` on one line.
 fn markup_tag_len(rest: &str, tags: &DeclaredTags) -> Option<usize> {

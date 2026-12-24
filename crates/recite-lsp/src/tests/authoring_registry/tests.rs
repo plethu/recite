@@ -400,6 +400,11 @@ fn inputs_complete_and_hover_in_placeholders_and_plural_counts() {
 }
 
 #[test]
+fn tags_complete_in_every_script() {
+    super::completion_triggers::tags_complete_in_every_script();
+}
+
+#[test]
 fn argument_names_complete_inside_a_call() {
     super::completion_triggers::argument_names_complete_inside_a_call();
 }

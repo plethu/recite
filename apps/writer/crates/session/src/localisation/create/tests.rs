@@ -47,10 +47,10 @@ fn creation_never_overwrites_existing_files_or_symlinks() -> Result<(), String> 
     let path = dir.path().join("locale/fr.po");
     let document = PoDocument::parse("msgctxt \"ffee6p8\"\nmsgid \"Hello\"\nmsgstr \"\"\n")
         .map_err(|e| e.to_string())?;
-    let created = persist(&document, &path)?;
+    let created = persist(&document, &path, &DeclaredTags::default())?;
     assert_eq!(created.path, path);
     assert_eq!(created.document.source(), document.source());
-    assert!(persist(&document, &path).is_err());
+    assert!(persist(&document, &path, &DeclaredTags::default()).is_err());
     assert_eq!(
         fs::read_to_string(&path).map_err(|e| e.to_string())?,
         document.source()
@@ -59,7 +59,7 @@ fn creation_never_overwrites_existing_files_or_symlinks() -> Result<(), String> 
     {
         let link = dir.path().join("link.po");
         unix_fs::symlink(&path, &link).map_err(|e| e.to_string())?;
-        assert!(persist(&document, &link).is_err());
+        assert!(persist(&document, &link, &DeclaredTags::default()).is_err());
         assert!(
             fs::symlink_metadata(link)
                 .map_err(|e| e.to_string())?
@@ -78,12 +78,12 @@ fn post_creation_recovery_failure_reports_the_created_file_and_preserves_it()
     let path = directory.path().join("fr.po");
     let lock = RecoveryStore::open(&path)?;
     let document = PoDocument::parse("msgctxt \"ffee6p8\"\nmsgid \"Hello\"\nmsgstr \"\"\n")?;
-    let error = persist(&document, &path)
+    let error = persist(&document, &path, &DeclaredTags::default())
         .err()
         .ok_or("expected recovery lock failure")?;
     assert!(error.starts_with("Created ") && error.contains(path.to_str().ok_or("path")?));
     assert_eq!(fs::read_to_string(&path)?, document.source());
-    assert!(persist(&document, &path).is_err());
+    assert!(persist(&document, &path, &DeclaredTags::default()).is_err());
     drop(lock);
     let catalogue = Catalogue::open_recoverable(&path)?;
     assert_eq!(catalogue.document.source(), document.source());
@@ -174,7 +174,7 @@ fn cofi_catalogue_keeps_its_identity_and_uses_welsh_as_its_base() -> Result<(), 
         path.file_name().and_then(|p| p.to_str()),
         Some("cy-x-cofi.po")
     );
-    let opened = persist(&cofi, &path)?;
+    let opened = persist(&cofi, &path, &DeclaredTags::default())?;
     assert_eq!(opened.document.source(), cofi.source());
     for unsupported in ["burger", "en-x-pirate", "cy-x-other"] {
         assert!(language(unsupported).is_err(), "{unsupported}");

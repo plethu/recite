@@ -73,7 +73,8 @@ impl Writer {
     pub fn open_catalogue_path(&mut self) {
         let path = PathBuf::from(self.localisation.path.trim());
         if !path.as_os_str().is_empty() {
-            self.catalogue_action(work::Action::Open(path));
+            let tags = self.session.model().document().declared_tags();
+            self.catalogue_action(work::Action::Open { path, tags });
         }
     }
     pub(crate) fn flush_catalogue_before_close(&mut self) {

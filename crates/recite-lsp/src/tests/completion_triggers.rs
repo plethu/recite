@@ -254,3 +254,52 @@ pub(super) fn a_broken_schema_does_not_report_named_arguments() {
     );
     harness.finish();
 }
+
+pub(super) fn tags_complete_in_every_script() {
+    #[derive(serde::Deserialize)]
+    struct Shared {
+        tags: Vec<String>,
+    }
+    let shared = include_str!("../../../../fixtures/editor-parity/names.json");
+    let Shared { mut tags } =
+        serde_json::from_str(shared).unwrap_or_else(|error| panic!("shared names: {error}"));
+    tags.sort();
+    let mut markup = tags
+        .iter()
+        .map(|tag| {
+            let definition = serde_json::json!({"requires_closing": true, "translatable": true});
+            (tag.clone(), definition)
+        })
+        .collect::<serde_json::Map<_, _>>();
+    let pause = serde_json::json!({"requires_closing": false, "translatable": false});
+    markup.insert("pause".to_owned(), pause);
+    let mut every_tag = tags.clone();
+    every_tag.push("pause".to_owned());
+    every_tag.sort();
+
+    let temp = TempDir::new().unwrap_or_else(|error| panic!("tempdir: {error}"));
+    write_file(
+        temp.path(),
+        "recite.project.toml",
+        "format_version = 1\n[project]\nschema = \"schema.json\"\n",
+    );
+    let schema = serde_json::json!({"schema_version": 1, "markup": markup});
+    write_file(temp.path(), "schema.json", &schema.to_string());
+    let source = ":: start default\n> @a\n  Wait [\n  Wait [/\n  Wait \\[\n  and/\n";
+    write_file(temp.path(), "tags.recite", source);
+    let mut harness = harness_for_root(temp.path());
+    let uri = file_uri(&temp.path().join("tags.recite"));
+    harness.did_open(uri.clone(), 1, source);
+    while harness
+        .recv_publish_diagnostics_within(Duration::from_secs(120))
+        .uri
+        != uri
+    {}
+
+    assert_eq!(typed(&mut harness, &uri, 2, 8, "["), every_tag);
+    // Only a tag that needs closing has a closing form.
+    assert_eq!(typed(&mut harness, &uri, 3, 9, "/"), tags);
+    let nothing = Vec::<String>::new();
+    assert_eq!(typed(&mut harness, &uri, 4, 9, "["), nothing);
+    assert_eq!(typed(&mut harness, &uri, 5, 6, "/"), nothing);
+}

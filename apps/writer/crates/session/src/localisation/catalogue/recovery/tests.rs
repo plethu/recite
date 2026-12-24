@@ -84,3 +84,35 @@ fn partial_save_installs_new_recovery_baseline_for_remaining_drafts()
     assert!(std::fs::read_to_string(path)?.contains("Updated 1 {name}"));
     Ok(())
 }
+
+#[test]
+fn a_reviewed_translation_keeps_a_tag_in_any_script_that_the_schema_declares()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut schema = recite_core::schema::ProjectSchema::empty_v1();
+    schema.markup.insert(
+        "強調".to_owned(),
+        recite_core::schema::MarkupDefinition::new(true, true),
+    );
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join("en.po");
+    std::fs::write(
+        &path,
+        "msgctxt \"a1\"\nmsgid \"[強調]待って[/強調]\"\nmsgstr \"[強調]Wait[/強調]\"\n",
+    )?;
+    let id = PoEntryId::new(0);
+    let without_the_tag = Draft {
+        forms: vec!["Wait".into()],
+        reviewed: true,
+    };
+    let tags = DeclaredTags::from(&schema);
+    let mut catalogue = Catalogue::open_recoverable_with_tags(&path, &tags)?;
+    catalogue.reload()?;
+    catalogue.update(id, without_the_tag.clone());
+    catalogue.flush_recovery()?;
+    assert!(catalogue.save(id).is_err());
+    drop(catalogue);
+    let mut recovered = Catalogue::open_recoverable_with_tags(&path, &tags)?;
+    assert_eq!(recovered.draft(id), Some(without_the_tag));
+    assert!(recovered.save(id).is_err());
+    Ok(())
+}

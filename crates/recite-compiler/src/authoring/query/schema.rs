@@ -4,6 +4,8 @@ mod arguments;
 mod dialogue;
 #[path = "schema/inputs.rs"]
 mod inputs;
+#[path = "schema/markup.rs"]
+mod markup;
 #[path = "schema/metadata.rs"]
 mod metadata;
 #[path = "schema/metadata_context.rs"]
@@ -93,6 +95,9 @@ pub(super) fn complete_site(
         (Site::Inputs { slot, .. }, Some(schema)) => {
             inputs::candidates(schema, slot, &span, &mut candidates);
         }
+        (Site::Markup { closes, .. }, Some(schema)) => {
+            markup::candidates(schema, closes, &span, &mut candidates);
+        }
     }
     sort_candidates(&mut candidates);
     result(candidates, unavailable)
@@ -153,6 +158,7 @@ fn candidate_kind_rank(kind: CompletionCandidateKind) -> u8 {
         CompletionCandidateKind::ProjectionLabel => 12,
         CompletionCandidateKind::Input => 13,
         CompletionCandidateKind::ArgumentName => 14,
+        CompletionCandidateKind::Markup => 15,
     }
 }
 
@@ -188,5 +194,6 @@ fn site_span_kind(site: &Site) -> (SourceSpan, CompletionCandidateKind) {
             (token.clone(), CompletionCandidateKind::AvailabilityReason)
         }
         Site::Inputs { token, .. } => (token.clone(), CompletionCandidateKind::Input),
+        Site::Markup { token, .. } => (token.clone(), CompletionCandidateKind::Markup),
     }
 }

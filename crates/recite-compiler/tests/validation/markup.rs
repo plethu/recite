@@ -313,9 +313,68 @@ fn a_tag_in_any_script_counts_when_the_schema_declares_it() {
 }
 
 #[test]
+fn a_tag_problem_covers_only_the_name() {
+    let source = ":: start default\n> @c1qdb71\n  [ज़ोरदार]रुको[/ज़ोरदार] [x]\n";
+    let files = [lower("dialogue/start.recite", source)];
+    let report = validate_inputs(
+        files
+            .iter()
+            .map(recite_compiler::validation::ValidationInput::all_complete),
+        Some(&markup_schema()),
+        recite_compiler::validation::ProjectCompleteness::Complete,
+    );
+    let line = source.lines().nth(2).expect("the text");
+    let covered = report.diagnostics.iter().map(|diagnostic| {
+        let start = diagnostic.span.start.column() as usize;
+        let end = diagnostic.span.end.expect("an end").column() as usize;
+        line.chars()
+            .skip(start - 1)
+            .take(end + 1 - start)
+            .collect::<String>()
+    });
+    let mut covered = covered.collect::<Vec<_>>();
+    covered.sort();
+    assert_eq!(covered, ["x", "ज़ोरदार"]);
+}
+
+#[test]
 fn escaped_brackets_are_text() {
     let schema = markup_schema();
     assert_eq!(line_reports(r"He wrote \[sic] and \[slow\].", &schema), []);
     assert_eq!(line_reports(r"[slow]One \[ two[/slow]", &schema), []);
     assert_eq!(line_reports("He wrote [sic].", &schema).len(), 1);
+}
+
+#[test]
+fn the_names_editors_highlight_are_names_the_compiler_accepts() {
+    #[derive(serde::Deserialize)]
+    struct Shared {
+        names: Vec<String>,
+        tags: Vec<String>,
+        text: Vec<String>,
+    }
+    let shared = include_str!("../../../../fixtures/editor-parity/names.json");
+    let shared = serde_json::from_str::<Shared>(shared).expect("shared names");
+    let mut schema = ProjectSchema::empty_v1();
+    for tag in &shared.tags {
+        schema
+            .markup
+            .insert(tag.clone(), MarkupDefinition::new(true, true));
+    }
+    for name in &shared.names {
+        assert!(recite_core::lexical::is_name(name), "{name}");
+        assert!(recite_core::lexical::is_placeholder_name(name), "{name}");
+    }
+    for tag in &shared.tags {
+        assert!(recite_core::lexical::is_name(tag), "{tag}");
+        assert_eq!(line_reports(&format!("[{tag}]Wait[/{tag}]"), &schema), []);
+        assert_eq!(
+            line_reports(&format!("[{tag}]Wait"), &schema).len(),
+            1,
+            "{tag}"
+        );
+    }
+    for text in &shared.text {
+        assert_eq!(line_reports(text, &schema), [], "{text}");
+    }
 }

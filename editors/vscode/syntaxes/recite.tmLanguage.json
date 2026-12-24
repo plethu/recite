@@ -360,7 +360,7 @@
       "match": "[^\\s=(),\\[\\]{}#:]+"
     },
     "markup-tag": {
-      "begin": "(\\[)[ \\t]*(/?)[ \\t]*([A-Za-z][A-Za-z0-9_-]*)(?=[^\\]\\r\\n]*\\])",
+      "begin": "(\\[)[ \\t]*(/?)[ \\t]*([\\p{XID_Continue}\\x{200C}\\x{200D}-]+)(?=[^\\]\\r\\n]*\\])",
       "beginCaptures": {
         "1": {
           "name": "punctuation.definition.tag.recite"
@@ -393,12 +393,12 @@
         },
         {
           "name": "constant.other.symbol.recite",
-          "match": "[A-Za-z][A-Za-z0-9_-]*"
+          "match": "[\\p{XID_Continue}\\x{200C}\\x{200D}-]+"
         }
       ]
     },
     "markup-attribute": {
-      "match": "([A-Za-z][A-Za-z0-9_-]*)(?=[ \\t]*=)",
+      "match": "([\\p{XID_Continue}\\x{200C}\\x{200D}-]+)(?=[ \\t]*=)",
       "captures": {
         "1": {
           "name": "variable.parameter.recite"
@@ -427,7 +427,7 @@
     },
     "escaped-brace": {
       "name": "string.unquoted.prose.recite",
-      "match": "\\\\[{}]"
+      "match": "\\\\[{}\\[\\]]"
     },
     "prose-content": {
       "name": "string.unquoted.prose.recite",

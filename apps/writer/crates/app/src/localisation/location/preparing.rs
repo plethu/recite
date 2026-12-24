@@ -16,7 +16,10 @@ impl Plan {
             Installation::Keep => Install::Keep,
             Installation::Close => Install::Replace(Slot::Closed),
             Installation::Open(path) => Install::Replace(Slot::Open(Box::new(Owner::new(
-                Catalogue::open_recoverable(path)?,
+                Catalogue::open_recoverable_with_tags(
+                    path,
+                    &project.current().model().document().declared_tags(),
+                )?,
             )))),
         };
         let owner = match &installation {

@@ -192,7 +192,8 @@ translatable = false
 ```
 
 Recite then reports misspelled and unclosed tags. `recite catalog status` and the other catalogue
-commands refuse a translation that is missing a tag.
+commands refuse a translation that is missing a tag. Editors with Recite's language server suggest
+your tags when you type `[`.
 
 Tag names can use any script, such as `[強調]`. An accented or non-Latin name is a tag only when the
 schema declares it. Otherwise it's plain text, so a note such as `[注]` needs no change.

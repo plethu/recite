@@ -138,7 +138,11 @@ pub fn perform(
                 return Err(wording(MsgId::WriterCreationChanged));
             }
             control.checkpoint().map_err(|e| e.to_string())?;
-            checkout.owner = Some(Box::new(Owner::new(create::persist(&document, &path)?)));
+            checkout.owner = Some(Box::new(Owner::new(create::persist(
+                &document,
+                &path,
+                &project.current().model().document().declared_tags(),
+            )?)));
             "Catalogue created. Translations start blank; source files stay unchanged.".into()
         }
         Action::Review => {

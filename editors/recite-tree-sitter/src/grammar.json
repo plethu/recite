@@ -2983,7 +2983,7 @@
         "value": 1,
         "content": {
           "type": "PATTERN",
-          "value": "\\\\[{}]"
+          "value": "\\\\[{}\\[\\]]"
         }
       }
     },
@@ -3094,7 +3094,7 @@
     },
     "markup_name": {
       "type": "PATTERN",
-      "value": "[A-Za-z][A-Za-z0-9_-]*"
+      "value": "[\\p{XID_Continue}\\u200C-\\u200D-]+"
     },
     "placeholder": {
       "type": "SYMBOL",

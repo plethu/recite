@@ -22,6 +22,9 @@ type = "enum:tone"
 returns = "enum:tone"
 [conditions.open]
 params = [{ name = "tone", type = "enum:tone" }]
+[markup.slow]
+requires_closing = true
+translatable = true
 [effects.play]
 modes = ["immediate"]
 params = [{ name = "tone", type = "enum:tone" }]
@@ -129,6 +132,11 @@ fn every_kind_of_name_says_which_character_differs() {
             scene("", "plural=c\u{43e}ins ", "One.\n  | Many.", "END"),
             "c\u{43e}ins",
             "coins",
+        ),
+        (
+            scene("", "", "Oh, [sl\u{43e}w] wait.", "END"),
+            "sl\u{43e}w",
+            "slow",
         ),
     ] {
         let (id, characters, fixed) = help(schema(), &source);

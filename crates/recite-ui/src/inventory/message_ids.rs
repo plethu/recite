@@ -355,7 +355,7 @@ message_ids! {
     LspCompletionSpeaker, LspCompletionMetadataKey, LspCompletionMetadataKeyWithDomain, LspCompletionMetadataDomain, LspCompletionCondition,
     LspCompletionConditionDocumentation, LspCompletionEffect, LspCompletionEffectDocumentation, LspCompletionProjectionQuery, LspCompletionProjectionQueryDocumentation,
     LspCompletionProjectionQueryFunction, LspCompletionProjectionQueryCall, LspCompletionProjectionInput, LspCompletionProjector, LspCompletionOutput,
-    LspCompletionLabel, LspCompletionInput, LspCompletionInputDocumentation, LspCodeActionInsertMissingId, LspCodeActionInsertAllMissingIds, LspCodeActionCreateBlockStub, LspCodeActionMoveHeaderProse, LspCodeActionApplySuggestion, LspCodeActionAddCondition,
+    LspCompletionLabel, LspCompletionInput, LspCompletionInputDocumentation, LspCompletionMarkup, LspCodeActionInsertMissingId, LspCodeActionInsertAllMissingIds, LspCodeActionCreateBlockStub, LspCodeActionMoveHeaderProse, LspCodeActionApplySuggestion, LspCodeActionAddCondition,
     LspCodeActionAddEffect, LspCodeActionSchemaAction, LspCodeActionSchemaDisabled, LspCodeActionProseReplace, LspCodeActionProseAddWord, LspWarningUiConfig,
     LspClientStartFailed, LspClientError, LspClientExited, LspClientRestartScheduled,
     LspClientRestartExhausted,

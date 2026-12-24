@@ -251,12 +251,12 @@ module.exports = grammar({
     interpolation: ($) => seq("{", field("name", $.placeholder), "}"),
 
     // The production text scanner consumes a backslash with an immediately
-    // following brace as one escaped literal. Keeping this token ahead of
+    // following brace or bracket as one escaped literal. Keeping this token ahead of
     // `interpolation` prevents `\{name\}` from becoming a placeholder;
     // leaving ordinary backslashes in their own prose token also preserves
     // the production's left-to-right `\\{name}` edge (the second slash
     // escapes the opening brace, while the closing brace remains unescaped).
-    escaped_brace: (_$) => token(prec(1, /\\[{}]/)),
+    escaped_brace: (_$) => token(prec(1, new RegExp(String.raw`\\[{}\[\]]`))),
 
     // A line or choice header ends with its stable ID, `@id`. The ID is
     // deliberately syntax-only: any non-space spelling stays one token so
@@ -273,7 +273,8 @@ module.exports = grammar({
     argument_name: ($) => $.identifier,
     metadata_key: ($) => $.identifier,
     type_name: ($) => $.identifier,
-    markup_name: (_$) => /[A-Za-z][A-Za-z0-9_-]*/,
+    // The compiler decides which of these are tags, from the names the schema declares.
+    markup_name: (_$) => /[\p{XID_Continue}\u200C-\u200D-]+/,
     placeholder: ($) => $.identifier,
     symbol: ($) => prec(0, $.identifier),
 

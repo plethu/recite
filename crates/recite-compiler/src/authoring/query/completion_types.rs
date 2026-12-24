@@ -55,6 +55,7 @@ pub enum CompletionCandidateKind {
     ProjectionOutput,
     ProjectionLabel,
     Input,
+    Markup,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]

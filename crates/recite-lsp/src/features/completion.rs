@@ -24,13 +24,17 @@ pub(crate) fn completion(
     if !trigger_starts_a_target(index, source_position, trigger) {
         return None;
     }
-    // `{` opens a placeholder; on an effect, condition or divert line it is only punctuation.
-    let opens_a_placeholder = || {
-        snapshot
-            .completion_site(key, source_position)
-            .is_some_and(|site| site.kind() == CompletionSiteKind::Input)
+    // Elsewhere, such as an effect line or a path, these characters are only punctuation.
+    let opened = match trigger {
+        Some("{") => Some(CompletionSiteKind::Input),
+        Some("[" | "/") => Some(CompletionSiteKind::Markup),
+        _ => None,
     };
-    if trigger == Some("{") && !opens_a_placeholder() {
+    if let Some(opened) = opened
+        && snapshot
+            .completion_site(key, source_position)
+            .is_none_or(|site| site.kind() != opened)
+    {
         return None;
     }
     let result = snapshot.complete(key, source_position);
@@ -208,6 +212,9 @@ fn completion_item(
             item.documentation = Some(Documentation::String(
                 catalog.text(MsgId::LspCompletionInputDocumentation),
             ));
+        }
+        CompletionCandidateKind::Markup => {
+            item.detail = Some(catalog.text(MsgId::LspCompletionMarkup));
         }
         CompletionCandidateKind::ProjectionQuery
         | CompletionCandidateKind::ProjectionProjector

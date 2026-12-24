@@ -31,6 +31,7 @@ versions before 1.0.
   say which character is different, and editors can fix it.
 - Markup tags can now use any script, such as `[強調]`, once the schema declares them. Other
   brackets around accented or non-Latin text stay plain text.
+- Editors now suggest your schema's markup tags when you type `[`.
 - You can now write `\[` and `\]` for brackets that are part of the text, as in `\[sic\]`. If your
   text already has `\[`, your game now receives `[` without the backslash.
 - Blocks, speakers, metadata keys and enum values with names such as `l'été` or `1st` now get a

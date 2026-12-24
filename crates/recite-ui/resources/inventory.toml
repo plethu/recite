@@ -1138,6 +1138,7 @@ resource_ids = [
     "lsp-completion-label",
     "lsp-completion-input",
     "lsp-completion-input-documentation",
+    "lsp-completion-markup",
     "lsp-code-action-insert-missing-id",
     "lsp-code-action-insert-all-missing-ids",
     "lsp-code-action-create-block-stub",

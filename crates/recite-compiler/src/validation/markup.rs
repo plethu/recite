@@ -87,12 +87,9 @@ impl<'a> Validator<'a> {
 }
 
 fn span_for_range(source_text: &SourceText, range: &std::ops::Range<usize>) -> SourceSpan {
-    span_for_offset(source_text, range.start, range.end - range.start)
-}
-
-fn span_for_offset(source_text: &SourceText, offset: usize, len: usize) -> SourceSpan {
-    let start = position_for_offset(source_text, offset);
-    let end = (len > 0).then(|| position_for_offset(source_text, offset + len));
+    let start = position_for_offset(source_text, range.start);
+    let last = source_text.text[range.clone()].char_indices().next_back();
+    let end = last.map(|(offset, _)| position_for_offset(source_text, range.start + offset));
     SourceSpan::new(source_text.span.file.clone(), start, end)
 }
 

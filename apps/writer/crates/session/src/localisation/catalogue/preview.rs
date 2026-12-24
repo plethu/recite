@@ -9,6 +9,7 @@ impl Catalogue {
     pub fn preview_input(&self, include_drafts: bool) -> PreviewInput {
         PreviewInput {
             path: self.path.clone(),
+            tags: self.document.tags().clone(),
             baseline: self.baseline.clone(),
             drafts: include_drafts.then(|| self.drafts.clone()),
         }
@@ -17,14 +18,16 @@ impl Catalogue {
 
 pub struct PreviewInput {
     path: PathBuf,
+    tags: DeclaredTags,
     baseline: PoDocumentFingerprint,
     drafts: Option<BTreeMap<PoEntryId, Arc<Draft>>>,
 }
 impl PreviewInput {
     pub fn prepare(&self) -> Result<PoDocument, String> {
         let text = crate::project::read_regular(&self.path).map_err(|e| e.to_string())?;
-        let mut document = PoDocument::parse_with_path(self.path.to_string_lossy(), text)
-            .map_err(|e| e.to_string())?;
+        let mut document =
+            PoDocument::parse_with_tags(self.path.to_string_lossy(), text, self.tags.clone())
+                .map_err(|e| e.to_string())?;
         let Some(drafts) = &self.drafts else {
             return Ok(document);
         };

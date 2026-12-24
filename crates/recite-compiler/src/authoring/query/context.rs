@@ -52,6 +52,11 @@ pub(super) enum Site {
         token: SourceSpan,
         slot: InputSlot,
     },
+    /// After a `[` in prose, where a tag's name goes.
+    Markup {
+        token: SourceSpan,
+        closes: bool,
+    },
 }
 
 /// Where an input's name is written.
@@ -93,6 +98,12 @@ pub(super) fn at(
         return Some(Site::Inputs {
             token: span(key, source, start, cursor),
             slot: InputSlot::Placeholder,
+        });
+    }
+    if let Some(tag) = recite_parser::open_tag(line, cursor) {
+        return Some(Site::Markup {
+            token: span(key, source, tag.name_start, cursor),
+            closes: tag.closes,
         });
     }
     if trimmed.starts_with("->") {
