@@ -40,6 +40,7 @@ enum SelectedScope {
     Writer,
     BoundText,
     Authoring,
+    Prose,
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -69,6 +70,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 SelectedScope::Writer => Scope::Writer,
                 SelectedScope::BoundText => Scope::BoundText,
                 SelectedScope::Authoring => Scope::Authoring,
+                SelectedScope::Prose => Scope::Prose,
             };
             check_summaries(BufReader::new(File::open(&summaries)?), scope, &new_cases)?;
             let profiles = summaries

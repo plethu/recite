@@ -55,6 +55,7 @@ thiserror.workspace = true
 toml.workspace = true
 
 [dev-dependencies]
+allocation-counter = "0.8.1"
 recite-adapter.workspace = true
 rmp-serde.workspace = true
 criterion.workspace = true

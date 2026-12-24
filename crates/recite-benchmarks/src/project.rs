@@ -1,7 +1,7 @@
-use std::fs;
+use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 
-use recite_fixturegen::{FixtureConfigSet, FixtureSummary, write_project};
+use recite_fixturegen::{FixtureConfigSet, FixtureProfile, FixtureSummary, write_project};
 use serde::Deserialize;
 
 use crate::{BenchmarkFixture, BenchmarkResult, BenchmarkScale, error};
@@ -39,22 +39,10 @@ impl BenchmarkProject {
         let profile = profiles.profile(scale.as_str())?;
         let expected = read_summary(&workspace, scale)?;
 
-        let root = if scale == BenchmarkScale::Tiny {
-            synthetic_root(&workspace, scale)
-        } else {
-            let output = synthetic_root(&workspace, scale);
-            if output.exists() {
-                fs::remove_dir_all(&output)?;
-            }
-            let generated = write_project(profile, &output)?;
-            if generated != expected {
-                return Err(error(format!(
-                    "generated `{scale}` fixture summary does not match fixtures/synthetic/summaries/{}.json",
-                    scale.as_str()
-                )));
-            }
-            output
-        };
+        let root = synthetic_root(&workspace, scale);
+        if scale != BenchmarkScale::Tiny {
+            ensure_generated(profile, &expected, &root)?;
+        }
 
         verify_summary_files(&root, &expected)?;
         Ok(Self {
@@ -226,6 +214,38 @@ fn synthetic_root(workspace: &Path, scale: BenchmarkScale) -> PathBuf {
     }
 }
 
+/// Several benchmark processes share `root`, so a complete project is never touched again.
+fn ensure_generated(
+    profile: &FixtureProfile,
+    expected: &FixtureSummary,
+    root: &Path,
+) -> BenchmarkResult<()> {
+    fs::create_dir_all(root)?;
+    let lock = File::create(root.with_extension("lock"))?;
+    lock.lock()?;
+    if is_complete(root, expected) {
+        return Ok(());
+    }
+    fs::remove_dir_all(root)?;
+    if write_project(profile, root)? != *expected {
+        let name = &expected.profile.name;
+        return Err(error(format!(
+            "generated `{name}` fixture summary does not match fixtures/synthetic/summaries/{name}.json"
+        )));
+    }
+    Ok(())
+}
+
+fn is_complete(root: &Path, summary: &FixtureSummary) -> bool {
+    let expected_sources = summary
+        .files
+        .iter()
+        .filter(|file| file.path.starts_with("src/"))
+        .count();
+    verify_summary_files(root, summary).is_ok()
+        && fs::read_dir(root.join("src")).is_ok_and(|sources| sources.count() == expected_sources)
+}
+
 fn read_summary(workspace: &Path, scale: BenchmarkScale) -> BenchmarkResult<FixtureSummary> {
     let source = fs::read_to_string(
         workspace
@@ -308,3 +328,6 @@ fn read_project_file(root: &Path, path: &Path) -> BenchmarkResult<ProjectFile> {
         source,
     })
 }
+
+#[cfg(test)]
+mod tests;

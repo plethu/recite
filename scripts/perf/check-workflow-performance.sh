@@ -2,20 +2,28 @@
 # The current Rust harness drives both revisions; Gungraun owns measurement and budgets.
 set -euo pipefail
 if [[ $# -lt 1 || $# -gt 3 ]]; then
-  echo 'Usage: check-workflow-performance.sh BASE_COMMIT [pr|full|writer|authoring|harness] [OUTPUT_DIRECTORY]' >&2
+  echo 'Usage: check-workflow-performance.sh BASE_COMMIT [pr|full|workflows|writer|authoring] [OUTPUT_DIRECTORY]' >&2
   exit 2
 fi
 scope="${2:-pr}"
+# CI runs these as two jobs, so between them they must name every bench target.
+workflows=(workflows writer bound_text prose)
+authoring=(authoring)
 case "$scope" in
   pr)
     fixtures=small,realistic:v1-pack
     parameters=(small realistic)
-    benches=(workflows writer bound_text authoring)
+    benches=("${workflows[@]}" "${authoring[@]}")
+    ;;
+  workflows)
+    fixtures=small,realistic:v1-pack
+    parameters=(small realistic)
+    benches=("${workflows[@]}")
     ;;
   full)
     fixtures=small,medium,realistic:v1-pack
     parameters=(small realistic medium)
-    benches=(workflows writer bound_text authoring)
+    benches=("${workflows[@]}" "${authoring[@]}")
     ;;
   writer)
     fixtures=small,realistic:v1-pack
@@ -25,17 +33,10 @@ case "$scope" in
   authoring)
     fixtures=small
     parameters=()
-    benches=(authoring)
-    ;;
-  # Pull requests prove the current harness still builds against their base; measurement waits
-  # for the merge.
-  harness)
-    fixtures=
-    parameters=()
-    benches=(workflows writer bound_text authoring)
+    benches=("${authoring[@]}")
     ;;
   *)
-    echo 'Expected pr, full, writer, authoring, or harness scope' >&2
+    echo 'Expected pr, full, workflows, writer, or authoring scope' >&2
     exit 2
     ;;
 esac
@@ -50,11 +51,12 @@ output="${3:-$repo_root/target/workflow-performance-$scope}"
 mkdir -p "$output/evidence"
 output="$(cd "$output" && pwd)"
 evidence="$output/evidence"
-if [[ "$scope" == pr || "$scope" == full || "$scope" == harness ]]; then
+selected() { [[ " ${benches[*]} " == *" $1 "* ]]; }
+if [[ "$scope" != writer ]]; then
   cargo metadata --locked --no-deps --format-version 1 >"$evidence/candidate-workspace.json"
   jq -S '[.packages[] | select(.name == "recite-perf") | .targets[] | select(.kind | index("bench")) | .name] | sort' "$evidence/candidate-workspace.json" >"$evidence/declared-benches.json"
-  printf '%s\n' "${benches[@]}" | jq -Rs 'split("\n")[:-1] | sort' >"$evidence/selected-benches.json"
-  diff -u "$evidence/declared-benches.json" "$evidence/selected-benches.json"
+  printf '%s\n' "${workflows[@]}" "${authoring[@]}" | jq -Rs 'split("\n")[:-1] | sort' >"$evidence/listed-benches.json"
+  diff -u "$evidence/declared-benches.json" "$evidence/listed-benches.json"
 fi
 build_root="${RECITE_PERF_BUILD_DIR:-$output}"
 mkdir -p "$build_root"
@@ -113,15 +115,6 @@ cp "$control/tools/recite-perf/benches/support/completion.rs" "$evidence/control
 CARGO_TARGET_DIR="$build_root/control-target" cargo metadata --offline --manifest-path "$control/Cargo.toml" --format-version 1 >"$evidence/control-metadata.json"
 cp "$control/Cargo.lock" "$evidence/control-Cargo.lock"
 cp "$repo_root/Cargo.lock" "$evidence/candidate-Cargo.lock"
-if [[ "$scope" == harness ]]; then
-  bench_targets=()
-  for bench in "${benches[@]}"; do bench_targets+=(--bench "$bench"); done
-  CARGO_TARGET_DIR="$build_root/control-target" cargo check --locked --manifest-path "$control/Cargo.toml" \
-    -p recite-perf "${bench_targets[@]}" --features writer
-  CARGO_TARGET_DIR="$build_root/control-target" cargo check --locked --manifest-path "$control/Cargo.toml" \
-    -p recite-benchmarks --example compiler_allocations --example workflow_evidence
-  exit 0
-fi
 {
   printf 'control=%s\ncandidate=%s\nscope=%s\n' "$base" "$(git -C "$repo_root" rev-parse HEAD)" "$scope"
   printf 'valgrind_command=%s\n' "${GUNGRAUN_VALGRIND_BIN:-valgrind}"
@@ -138,19 +131,23 @@ git ls-files --others --exclude-standard -z -- '*.rs' '*.toml' '*.sh' '*.just' >
 tar --null -czf "$evidence/untracked-sources.tar.gz" --files-from "$evidence/untracked-source-files"
 tar -czf "$evidence/harness.tar.gz" "${harness[@]}"
 cp .config/mise/config.perf.toml scripts/perf/check-workflow-performance.sh "$evidence/"
+binaries=("${benches[@]}")
+targets=(-p recite-perf --features recite-perf/writer)
+for bench in "${benches[@]}"; do targets+=(--bench "$bench"); done
+if selected workflows; then
+  binaries+=(compiler_allocations workflow_evidence)
+  targets+=(-p recite-benchmarks --example compiler_allocations --example workflow_evidence)
+fi
 for side in control candidate; do
   root="$repo_root"
   [[ "$side" != control ]] || root="$control"
-  targets=()
-  for bench in "${benches[@]}"; do targets+=(--bench "$bench"); done
-  CARGO_TARGET_DIR="$build_root/$side-target" cargo bench --locked --manifest-path "$root/Cargo.toml" -p recite-perf "${targets[@]}" --features writer --no-run --message-format=json >"$evidence/$side-build.jsonl"
-  for bench in "${benches[@]}"; do
-    binary="$(jq -er --arg target "$bench" 'select(.reason == "compiler-artifact" and .target.name == $target and .executable != null) | .executable' "$evidence/$side-build.jsonl")"
-    cp "$binary" "$output/$side-$bench"
+  # Each revision needs its own target: in a shared one, Cargo takes the control's crates for the
+  # candidate's and the comparison passes whatever changed.
+  CARGO_TARGET_DIR="$build_root/$side-target" cargo build --locked --profile bench --manifest-path "$root/Cargo.toml" "${targets[@]}" --message-format=json >"$evidence/$side-build.jsonl"
+  for name in "${binaries[@]}"; do
+    binary="$(jq -er --arg target "$name" 'select(.reason == "compiler-artifact" and .target.name == $target and .executable != null) | .executable' "$evidence/$side-build.jsonl")"
+    cp "$binary" "$output/$side-$name"
   done
-  if [[ "$scope" == pr || "$scope" == full ]]; then
-    CARGO_TARGET_DIR="$build_root/$side-target" cargo build --locked --release --manifest-path "$root/Cargo.toml" -p recite-benchmarks --example compiler_allocations --example workflow_evidence
-  fi
 done
 : >"$evidence/binaries.sha256"
 for bench in "${benches[@]}"; do
@@ -161,38 +158,35 @@ export RECITE_BENCH_SCALES="$fixtures"
 failure=0
 for side in control candidate; do
   for bench in "${benches[@]}"; do
-    selected=("${parameters[@]}")
-    [[ "$bench" != workflows ]] || selected+=(sources_400)
-    # Run whole authoring targets: a newly declared case must reach the
-    # fail-closed coverage checker even when its expected-case list was not updated.
-    [[ "$bench" != writer && "$bench" != authoring ]] || selected=('')
-    [[ "$bench" != bound_text ]] || selected=(authored_64 plural_64)
+    # Whole targets run at once: a newly declared case must reach the fail-closed coverage checker
+    # even when its expected-case list was not updated.
+    filters=('*')
+    if [[ "$bench" == workflows ]]; then
+      filters=("${parameters[@]/#/*::}" '*::sources_400')
+    fi
     : >"$evidence/$side-$bench.jsonl"
-    for parameter in "${selected[@]}"; do
-      baseline=(--save-baseline=control)
-      [[ "$side" != candidate ]] || baseline=(--baseline=control)
-      filter="*::$parameter"
-      [[ "$bench" != writer && "$bench" != authoring ]] || filter='*'
-      "$output/$side-$bench" --test=false --home "$evidence/profiles" "${baseline[@]}" --output-format=json --save-summary=json "$filter" >>"$evidence/$side-$bench.jsonl" || failure=$?
+    baseline=(--save-baseline=control)
+    [[ "$side" != candidate ]] || baseline=(--baseline=control)
+    for filter in "${filters[@]}"; do
+      "$output/$side-$bench" --test=false --parallel=auto --home "$evidence/profiles" "${baseline[@]}" --output-format=json --save-summary=json "$filter" >>"$evidence/$side-$bench.jsonl" || failure=$?
     done
   done
-  if [[ "$scope" == pr || "$scope" == full ]]; then
-    "$build_root/$side-target/release/examples/compiler_allocations" >"$evidence/$side-compiler-allocations.json"
-    "$build_root/$side-target/release/examples/workflow_evidence" >"$evidence/$side-preview.json"
+  if selected workflows; then
+    "$output/$side-compiler_allocations" >"$evidence/$side-compiler-allocations.json"
+    "$output/$side-workflow_evidence" >"$evidence/$side-preview.json"
     jq -S '[.[] | {fixture, asset_hash, inspection_json_hash}] | sort_by(.fixture)' "$evidence/$side-compiler-allocations.json" >"$evidence/$side-assets.json"
     jq -S 'sort_by(.fixture)' "$evidence/$side-preview.json" >"$evidence/$side-events.json"
   fi
 done
-if [[ "$scope" == pr || "$scope" == full ]]; then
+if selected workflows; then
   diff -u "$evidence/control-assets.json" "$evidence/candidate-assets.json"
   diff -u "$evidence/control-events.json" "$evidence/candidate-events.json"
-  "$checker" check "$scope" "$evidence/candidate-workflows.jsonl" --new-cases "$evidence/new-cases"
-  "$checker" check bound-text "$evidence/candidate-bound_text.jsonl" --new-cases "$evidence/new-cases"
+  corpus="pr"
+  [[ "$scope" != full ]] || corpus="full"
+  "$checker" check "$corpus" "$evidence/candidate-workflows.jsonl" --new-cases "$evidence/new-cases"
 fi
-if [[ "$scope" != writer ]]; then
-  "$checker" check authoring "$evidence/candidate-authoring.jsonl" --new-cases "$evidence/new-cases"
-fi
-if [[ "$scope" != authoring ]]; then
-  "$checker" check writer "$evidence/candidate-writer.jsonl" --new-cases "$evidence/new-cases"
-fi
+for bench in "${benches[@]}"; do
+  [[ "$bench" != workflows ]] || continue
+  "$checker" check "${bench/_/-}" "$evidence/candidate-$bench.jsonl" --new-cases "$evidence/new-cases"
+done
 exit "$failure"

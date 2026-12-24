@@ -55,6 +55,10 @@ name = "bound_text"
 harness = false
 
 [[bench]]
+name = "prose"
+harness = false
+
+[[bench]]
 name = "authoring"
 harness = false
 required-features = ["writer"]

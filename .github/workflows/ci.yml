@@ -47,8 +47,9 @@ permissions:
 env:
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
+# Every push to main keeps its run, because the performance comparison measures that push alone.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ inputs.ref || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ inputs.ref || github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ inputs.ref == '' }}
 
 jobs:
@@ -397,8 +398,12 @@ jobs:
   workflow-performance:
     needs: changes
     if: needs.changes.outputs.workflow-performance == 'true'
-    name: Workflow instruction and heap regression
+    name: Instruction and heap regression (${{ matrix.scope }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.ref != '') && '["full"]' || '["workflows", "authoring"]') }}
     # Leaves room for a cold build cache. A job that times out saves no cache, so the next one would
     # start cold and time out too.
     timeout-minutes: 45
@@ -411,8 +416,7 @@ jobs:
       options: --user 1001 --shm-size=2g --security-opt seccomp=unconfined
     env:
       MISE_EXEC_AUTO_INSTALL: "false"
-      RECITE_PERF_SCOPE: >-
-        ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.ref != '') && 'full' || needs.changes.outputs.depth == 'fast' && 'harness' || 'pr' }}
+      RECITE_PERF_SCOPE: ${{ matrix.scope }}
     # Container steps otherwise run under sh: `[[` is missing and `| tee` hides failures.
     defaults:
       run:
@@ -432,9 +436,9 @@ jobs:
           install_args: rust just aqua:jqlang/jq cargo:cargo-nextest
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
+          key: ${{ matrix.scope }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: just perf setup --regression
-        if: env.RECITE_PERF_SCOPE != 'harness'
       - name: Compare bounded workflows
         env:
           EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -454,7 +458,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: workflow-performance
+          name: workflow-performance-${{ matrix.scope }}
           path: ${{ env.RECITE_PERF_EVIDENCE }}/evidence/
           if-no-files-found: warn
           retention-days: 30

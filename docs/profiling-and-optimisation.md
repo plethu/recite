@@ -53,7 +53,8 @@ instead.
 Install Valgrind and run `just perf setup --regression`, then `just perf regression BASE pr OUTPUT`
 with a fresh output directory (`full`, `writer` or `authoring` select other case sets). The base and
 candidate are measured with the same current harness; limits live in
-[`budget.rs`](../tools/recite-perf/benches/support/budget.rs). Missing paired measurements fail.
+[`budget.rs`](../tools/recite-perf/benches/support/budget.rs). Missing paired measurements fail. A
+change that costs more on purpose raises its limit in the same pull request.
 
 ## Investigation and acceptance
 
