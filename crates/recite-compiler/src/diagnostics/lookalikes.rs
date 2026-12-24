@@ -10,9 +10,9 @@ use crate::validation::{Lookalikes, NameSuggestion};
 pub(crate) fn or_lookalike<'c>(
     diagnostic: Diagnostic,
     written: &str,
-    known: impl IntoIterator<Item = &'c str>,
+    known: impl IntoIterator<Item = &'c str> + Clone,
 ) -> Diagnostic {
-    match Lookalikes::new(known).find(written) {
+    match Lookalikes::new(known.clone()).find(written, known) {
         Some(meant) => {
             diagnostic.with_help_presentation(lookalike_help(written, meant, meant.to_owned()))
         }

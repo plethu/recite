@@ -35,9 +35,8 @@ struct Node<'c> {
 
 impl<'c> Names<'c> {
     pub(crate) fn new(names: impl IntoIterator<Item = &'c str>) -> Self {
-        let names = names.into_iter().collect::<Vec<_>>();
         let mut nodes = vec![Node::default()];
-        for &name in &names {
+        for name in names {
             let mut node = 0;
             for edge in name.chars() {
                 node = match nodes[node]
@@ -60,15 +59,13 @@ impl<'c> Names<'c> {
             }
             nodes[node].name = Some(name);
         }
-        Self {
-            nodes,
-            lookalikes: Lookalikes::new(names),
-        }
+        let lookalikes = Lookalikes::new(names_in(&nodes));
+        Self { nodes, lookalikes }
     }
 
     /// The name most likely meant by `name`, when one is close enough.
     pub(crate) fn suggest(&self, name: &str) -> Option<NameSuggestion<'c>> {
-        let lookalike = self.lookalikes.find(name);
+        let lookalike = self.lookalikes.find(name, names_in(&self.nodes));
         lookalike
             .map(NameSuggestion::LooksTheSame)
             .or_else(|| self.search(name).0.map(NameSuggestion::Similar))
@@ -117,6 +114,10 @@ impl<'c> Names<'c> {
         }
         (best.map(|(_, name)| name), visited)
     }
+}
+
+fn names_in<'n, 'c>(nodes: &'n [Node<'c>]) -> impl Iterator<Item = &'c str> + 'n {
+    nodes.iter().filter_map(|node| node.name)
 }
 
 /// The candidate most likely meant by `name`, for a one-off lookup.
