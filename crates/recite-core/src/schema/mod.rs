@@ -47,9 +47,7 @@ pub fn export_schema_manifest_json(
     source::validate_native_export(schema).map_err(|error| vec![error.diagnostic()])?;
     let json = source::export_json(schema);
     let report = load_schema_manifest_str("<generated schema>", &json);
-    let Some(loaded) = report.schema.filter(|_| report.diagnostics.is_empty()) else {
-        return Err(report.diagnostics);
-    };
+    let (loaded, _warnings) = report.into_result()?;
     // JSON numbers carry no Int/Float model tag. Validation must reject a
     // transport round trip that changes the native typed meaning.
     if schema.canonical_content_fingerprint() != loaded.canonical_content_fingerprint() {

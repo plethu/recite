@@ -102,6 +102,8 @@ mod messagepack_compile;
 mod model_compile;
 #[path = "named_arguments.rs"]
 mod named_arguments;
+#[path = "names_refused_later.rs"]
+mod names_refused_later;
 #[path = "pot_extraction.rs"]
 mod pot_extraction;
 #[path = "schema_ingress.rs"]

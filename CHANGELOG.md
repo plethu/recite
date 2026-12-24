@@ -29,6 +29,8 @@ versions before 1.0.
   already be in any language, but writers had to switch to unaccented Latin letters to name things
   in their own game. The same name can be typed in ways that look alike but don't match, so errors
   say which character is different, and editors can fix it.
+- Blocks, speakers, metadata keys and enum values with names such as `l'été` or `1st` now get a
+  warning. They still work, but 0.4.0 won't accept them, because it uses one rule for every name.
 - In Bevy debug builds and the Godot and Unity editors, dialogue edits now show up in a running
   conversation without restarting it.
 - `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and

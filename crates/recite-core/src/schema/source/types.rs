@@ -9,8 +9,22 @@ use toml_edit::DocumentMut;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SchemaSourceLoadReport {
+    /// Present unless `diagnostics` has an error.
     pub source: Option<SchemaSource>,
     pub diagnostics: Vec<Diagnostic>,
+}
+
+impl SchemaSourceLoadReport {
+    /// The source and any warnings about it, or what stopped it loading.
+    ///
+    /// # Errors
+    /// Every diagnostic, when at least one is an error.
+    pub fn into_result(self) -> Result<(SchemaSource, Vec<Diagnostic>), Vec<Diagnostic>> {
+        match self.source {
+            Some(source) => Ok((source, self.diagnostics)),
+            None => Err(self.diagnostics),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]

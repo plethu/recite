@@ -96,6 +96,9 @@ pub(super) fn filters_enum_metadata_completion_to_source_symbols() {
         "? mixed_kind= @szcdxz6\n",
     );
     harness.did_open(source_uri.clone(), 1, source);
+    let schema_warnings = harness.recv_publish_diagnostics();
+    assert_eq!(schema_warnings.uri, file_uri(&schema_path));
+    assert_eq!(schema_warnings.diagnostics.len(), 4);
     let _ = harness.recv_publish_diagnostics();
 
     let labels = completion_labels(

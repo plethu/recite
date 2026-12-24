@@ -30,6 +30,9 @@ impl<'a> Validator<'a> {
         context: MetadataValidationContext<'a>,
     ) {
         let Some(schema) = self.schema.loaded() else {
+            for entry in context.metadata {
+                self.warn_if_refused_later(&entry.key, || metadata_key_span(source_file, entry));
+            }
             return;
         };
 

@@ -3,12 +3,13 @@ use recite_core::schema::{ProjectSchema, SchemaSource};
 use super::{BindingsError, godot, unity};
 
 fn schema(source: &str) -> ProjectSchema {
-    let report = SchemaSource::load_str(
+    let (source, _warnings) = SchemaSource::load_str(
         "schema.toml",
         &format!("schema_version = 1\n[producer]\nid = \"tests\"\n{source}"),
-    );
-    assert_eq!(report.diagnostics, []);
-    report.source.expect("loads").schema().clone()
+    )
+    .into_result()
+    .expect("loads");
+    source.schema().clone()
 }
 
 #[test]

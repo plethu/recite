@@ -332,11 +332,7 @@ fn compiler_generated_messagepack_decodes_punctuation_metadata_keys() {
     )
     .expect("compile does not hard-fail");
 
-    assert!(
-        report.diagnostics.is_empty(),
-        "punctuation metadata key should compile without schema diagnostics: {:?}",
-        report.diagnostics
-    );
+    assert!(report.is_ok(), "{:?}", report.diagnostics);
     let asset = report.asset.expect("asset emitted");
     let decoded = decode_compiled_dialogue_messagepack(&asset.messagepack)
         .expect("compiler-generated MessagePack decodes");

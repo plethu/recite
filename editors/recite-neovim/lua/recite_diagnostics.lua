@@ -790,4 +790,12 @@ return {
   ["diagnostic-validate-060-help"] = { arguments = { { name = "name", type = "string" } } },
   ["diagnostic-validate-060-meaning"] = { arguments = {  } },
   ["diagnostic-validate-060-remediation-001"] = { arguments = {  } },
+  ["diagnostic-validate-061"] = { arguments = { { name = "character", type = "string" }, { name = "name", type = "string" } }, template = "Recite 0.4.0 won't accept the name `{$name}`, because of the '{$character}'" },
+  ["diagnostic-validate-061-cause-001"] = { arguments = {  } },
+  ["diagnostic-validate-061-cause-002"] = { arguments = {  } },
+  ["diagnostic-validate-061-help"] = { arguments = {  } },
+  ["diagnostic-validate-061-meaning"] = { arguments = {  } },
+  ["diagnostic-validate-061-not-normalized"] = { arguments = { { name = "name", type = "string" } }, template = "Recite 0.4.0 won't accept the name `{$name}`, because it is stored in an unusual form" },
+  ["diagnostic-validate-061-not-normalized-help"] = { arguments = {  } },
+  ["diagnostic-validate-061-remediation-001"] = { arguments = {  } },
 }

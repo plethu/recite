@@ -119,6 +119,7 @@ pub struct LineIdStatementKind { line_id: String, statement_kind: String }
 pub struct MetadataTarget { metadata: String, target: String }
 pub struct MetadataTypeRef { metadata: String, type_ref: String }
 pub struct Name { name: String }
+pub struct NameCharacter { name: String, character: String }
 pub struct Owner { owner: String }
 pub struct OwnerDomain { owner: String, domain: String }
 pub struct OwnerExpectedActual { owner: String, expected: String, actual: String }

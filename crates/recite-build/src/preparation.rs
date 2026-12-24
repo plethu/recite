@@ -90,17 +90,17 @@ pub(crate) fn prepare_discovered_with_previous(
     let (schema, schema_key) = match discovered.load_schema().map_err(schema_failure)? {
         Some(loaded) => {
             let key = loaded.key().clone();
-            let path = loaded.path().to_owned();
-            let loaded = loaded.into_report();
-            if !loaded.diagnostics.is_empty() {
-                diagnostics.extend(loaded.diagnostics);
-                sort_diagnostics(&mut diagnostics);
-                return Ok(ProjectBuildPreparation::Rejected { diagnostics });
+            match loaded.into_report().into_result() {
+                Ok((schema, warnings)) => {
+                    diagnostics.extend(warnings);
+                    (Some(schema), Some(key))
+                }
+                Err(problems) => {
+                    diagnostics.extend(problems);
+                    sort_diagnostics(&mut diagnostics);
+                    return Ok(ProjectBuildPreparation::Rejected { diagnostics });
+                }
             }
-            let schema = loaded
-                .schema
-                .ok_or(ProjectBuildPreparationError::SchemaWithoutModel { path })?;
-            (Some(schema), Some(key))
         }
         None => (None, None),
     };

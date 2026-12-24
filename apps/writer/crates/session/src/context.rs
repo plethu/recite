@@ -24,11 +24,11 @@ pub fn share_saved_source(
 pub fn load(report: &recite_config::ProjectDiscoveryReport) -> Result<ProjectContext, FileError> {
     let manifest = report.manifest();
     let schema = if let Some(loaded) = manifest.load_schema()? {
-        let loaded = loaded.into_report();
-        if !loaded.diagnostics.is_empty() {
-            return Err(FileError::Validation(loaded.diagnostics));
-        }
-        loaded.schema
+        let (schema, _warnings) = loaded
+            .into_report()
+            .into_result()
+            .map_err(FileError::Validation)?;
+        Some(schema)
     } else {
         None
     };

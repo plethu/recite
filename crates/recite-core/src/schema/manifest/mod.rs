@@ -25,8 +25,22 @@ use spans::json_error_span;
 /// Result of loading a generated schema manifest.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SchemaLoadReport {
+    /// Present unless `diagnostics` has an error.
     pub schema: Option<ProjectSchema>,
     pub diagnostics: Vec<Diagnostic>,
+}
+
+impl SchemaLoadReport {
+    /// The schema and any warnings about it, or what stopped it loading.
+    ///
+    /// # Errors
+    /// Every diagnostic, when at least one is an error.
+    pub fn into_result(self) -> Result<(ProjectSchema, Vec<Diagnostic>), Vec<Diagnostic>> {
+        match self.schema {
+            Some(schema) => Ok((schema, self.diagnostics)),
+            None => Err(self.diagnostics),
+        }
+    }
 }
 
 /// Load a generated JSON schema manifest into the canonical schema model.

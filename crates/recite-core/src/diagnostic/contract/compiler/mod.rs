@@ -7,6 +7,7 @@ pub mod lookalikes;
 pub mod markup;
 pub mod match_arms;
 pub mod metadata;
+pub mod names;
 pub mod project;
 
 use super::{DiagnosticAuxiliaryPresentationContract, DiagnosticPresentationContract};
@@ -21,6 +22,7 @@ pub(super) fn contracts() -> impl Iterator<Item = &'static DiagnosticPresentatio
         .chain(markup::contracts())
         .chain(match_arms::contracts())
         .chain(metadata::contracts())
+        .chain(names::contracts())
         .chain(project::contracts())
 }
 
@@ -35,5 +37,6 @@ pub(super) fn auxiliary_contracts()
         .chain(markup::auxiliary_contracts())
         .chain(match_arms::auxiliary_contracts())
         .chain(metadata::auxiliary_contracts())
+        .chain(names::auxiliary_contracts())
         .chain(project::auxiliary_contracts())
 }

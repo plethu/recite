@@ -152,6 +152,10 @@ diagnostic-validate-059 = `{$function}` can't use named arguments without a sche
 diagnostic-validate-059-help = set `schema` in recite.project.toml, pass `--schema`, or write the arguments in order without names
 diagnostic-validate-060 = `{$function}` takes more than one {$type_ref}, and this call relies on their order
 diagnostic-validate-060-help = name the arguments, starting with `{$name}=`; `recite project upgrade` adds the names
+diagnostic-validate-061 = Recite 0.4.0 won't accept the name `{$name}`, because of the '{$character}'
+diagnostic-validate-061-help = start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, in any script
+diagnostic-validate-061-not-normalized = Recite 0.4.0 won't accept the name `{$name}`, because it is stored in an unusual form
+diagnostic-validate-061-not-normalized-help = type the name again everywhere it's used; it will look the same
 
 # Compiler diagnostic primary presentations. These resources are deliberately
 # kept beside the parser presentations; their exact arguments come from the
@@ -1220,6 +1224,12 @@ diagnostic-validate-059-remediation-001 = Set `schema` in recite.project.toml, p
 diagnostic-validate-060-meaning = Two arguments of the same type are given without names.
 diagnostic-validate-060-cause-001 = Reordering the schema's parameters would swap them, and the dialogue would still compile.
 diagnostic-validate-060-remediation-001 = Name the arguments, or run `recite project upgrade` to add the names.
+
+# RECITE_VALIDATE061
+diagnostic-validate-061-meaning = This name works now, and Recite 0.4.0 won't accept it.
+diagnostic-validate-061-cause-001 = The name starts with a digit, or has an emoji, a character that can't be seen, or punctuation other than `_`, `.` and `-`.
+diagnostic-validate-061-cause-002 = An accent is stored apart from its letter, so the name can look the same as another and not match it.
+diagnostic-validate-061-remediation-001 = Rename it to start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, in any script.
 
 diagnostic-import-001 = Invalid import input: {$detail}
 diagnostic-import-002 = Not imported: {$detail}

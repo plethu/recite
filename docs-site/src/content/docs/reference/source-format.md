@@ -113,6 +113,14 @@ are literal strings (`caption="Mainspring clicks into place"`). Block metadata d
 itself; attach presentation cues, tags, or translator context directly to the line or choice they
 belong to.
 
+## Names
+
+The names you choose start with a letter or `_`, then have letters, digits, `_`, `.` or `-`, in any
+script: `開始`, `Élodie`, `hub.market`.
+
+A block, speaker, metadata key or enum value with any other name, such as `l'été` or `1st`, still
+works and gets a warning. Recite 0.4.0 won't accept it.
+
 ## Placeholders and plural lines
 
 A placeholder shows a value the game supplies when the line plays. Write the input's name in braces:

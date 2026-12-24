@@ -51,7 +51,7 @@ impl Document {
 pub fn rename_manifest_source(source: &str, block: &str, name: &str) -> Result<String, EditError> {
     if name == recite_core::ast::END_DIVERT_TARGET
         || name.contains("::")
-        || !recite_core::is_valid_source_name(name)
+        || !recite_core::lexical::is_name(name)
     {
         return Err(EditError::Destination);
     }

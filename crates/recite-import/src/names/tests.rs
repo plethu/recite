@@ -29,6 +29,14 @@ fn valid_names_are_kept_and_others_take_the_nearest_free_name() {
 }
 
 #[test]
+fn a_new_name_is_one_recite_accepts() {
+    assert_eq!(
+        names(&[&["Ｃａｆｅ\u{301} (2)", "🦊", "\u{301}a", "-x"]]),
+        [["Café__2_", "_", "_\u{301}a", "_-x"]]
+    );
+}
+
+#[test]
 fn a_jump_reaches_a_block_in_one_other_file_by_its_path() {
     let files = [
         ImportFile::new("north.twee", "src/north.recite", ""),

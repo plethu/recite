@@ -358,4 +358,16 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
         ],
         &["Name the arguments, or run `recite project upgrade` to add the names."],
     ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE061",
+        DiagnosticCategory::Validation,
+        "This name works now, and Recite 0.4.0 won't accept it.",
+        &[
+            "The name starts with a digit, or has an emoji, a character that can't be seen, or punctuation other than `_`, `.` and `-`.",
+            "An accent is stored apart from its letter, so the name can look the same as another and not match it.",
+        ],
+        &[
+            "Rename it to start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, in any script.",
+        ],
+    ),
 ];

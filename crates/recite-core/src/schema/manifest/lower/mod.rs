@@ -21,6 +21,7 @@ use super::spans::{ManifestSpans, TomlSpanIndex};
 use super::validate::{validate_domain_references, validate_type_references};
 use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
+use crate::has_errors;
 use crate::schema::ProjectSchema;
 
 use availability::{lower_availability_reasons, validate_condition_availability_reason_mappings};
@@ -237,7 +238,7 @@ pub(crate) fn lower_manifest_with_format(
     validate_type_references(&schema, &pending_type_refs, &mut diagnostics);
     validate_domain_references(&schema, &pending_domain_refs, &mut diagnostics);
 
-    let schema = diagnostics.is_empty().then_some(schema);
+    let schema = (!has_errors(&diagnostics)).then_some(schema);
     SchemaLoadReport {
         schema,
         diagnostics,

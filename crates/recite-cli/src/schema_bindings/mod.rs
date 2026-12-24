@@ -73,11 +73,16 @@ pub(crate) fn run(
         .map_err(|source| CliError::ProjectSchema { source })?
         .ok_or(BindingsError::NoSchema)?
         .into_report();
-    if !loaded.diagnostics.is_empty() {
-        report_diagnostics(stderr, messages, loaded.diagnostics.iter())?;
-        return Err(CliError::Diagnostics);
-    }
-    let schema = loaded.schema.ok_or(BindingsError::NoSchema)?;
+    let schema = match loaded.into_result() {
+        Ok((schema, warnings)) => {
+            report_diagnostics(stderr, messages, warnings.iter())?;
+            schema
+        }
+        Err(problems) => {
+            report_diagnostics(stderr, messages, problems.iter())?;
+            return Err(CliError::Diagnostics);
+        }
+    };
     for file in files(manifest, &schema)? {
         let message = if file.update()? {
             MsgId::CliSchemaBindingsWritten
@@ -103,8 +108,7 @@ pub(crate) fn refresh(
     let Ok(Some(loaded)) = manifest.load_schema() else {
         return Ok(());
     };
-    let loaded = loaded.into_report();
-    let (Some(schema), true) = (loaded.schema, loaded.diagnostics.is_empty()) else {
+    let Ok((schema, _warnings)) = loaded.into_report().into_result() else {
         return Ok(());
     };
     let updated = files(manifest, &schema)

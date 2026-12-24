@@ -9,14 +9,17 @@ use crate::structured::data::{
 
 pub(super) fn run(args: &ImportArgs) -> Result<StructuredOutcome, CliError> {
     let schema = match args.schema.as_deref().map(load_schema).transpose()? {
-        Some(loaded) if !loaded.diagnostics.is_empty() => {
-            return Ok(StructuredOutcome::content_diagnostics(
-                ContentDiagnosticData::ImportSchema {
-                    diagnostics: diagnostic_records(&loaded.diagnostics)?,
-                },
-            ));
-        }
-        loaded => loaded.and_then(|loaded| loaded.schema),
+        Some(loaded) => match loaded.into_result() {
+            Ok((schema, _warnings)) => Some(schema),
+            Err(problems) => {
+                return Ok(StructuredOutcome::content_diagnostics(
+                    ContentDiagnosticData::ImportSchema {
+                        diagnostics: diagnostic_records(&problems)?,
+                    },
+                ));
+            }
+        },
+        None => None,
     };
     let imported = crate::migration::import(args, schema.as_ref())?;
     let project = match &imported.outcome {

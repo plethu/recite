@@ -55,6 +55,8 @@ mod migration;
 mod named_arguments;
 #[path = "names_in_any_script.rs"]
 mod names_in_any_script;
+#[path = "names_refused_later.rs"]
+mod names_refused_later;
 #[path = "new_project.rs"]
 mod new_project;
 #[path = "play_project.rs"]

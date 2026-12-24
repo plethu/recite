@@ -6,7 +6,8 @@
 //! names a block in another file by that file's path.
 use std::collections::{BTreeMap, BTreeSet};
 
-use recite_core::{ast::END_DIVERT_TARGET, is_valid_source_name};
+use recite_core::ast::END_DIVERT_TARGET;
+use recite_core::lexical::{NameProblem, check_name, is_name, is_name_continue};
 
 use crate::ImportFile;
 
@@ -107,7 +108,7 @@ fn name_files(defined: &[Vec<String>]) -> Vec<BTreeMap<String, String>> {
     let mut files = vec![BTreeMap::new(); defined.len()];
     for (names, originals) in files.iter_mut().zip(defined) {
         for original in originals {
-            if is_valid_source_name(original) && taken.insert(original.clone()) {
+            if is_name(original) && taken.insert(original.clone()) {
                 names.insert(original.clone(), original.clone());
             }
         }
@@ -130,22 +131,20 @@ fn name_files(defined: &[Vec<String>]) -> Vec<BTreeMap<String, String>> {
 }
 
 fn source_name(original: &str) -> String {
-    let mut name = original
-        .chars()
-        .map(|character| {
-            if unicode_ident::is_xid_continue(character) || matches!(character, '-' | '.') {
-                character
-            } else {
-                '_'
+    let mut name = original.to_owned();
+    while let Err(problem) = check_name(&name) {
+        let range = problem.range(&name);
+        match problem {
+            NameProblem::Character {
+                offset: 0,
+                character,
+            } if is_name_continue(character) => name.insert(0, '_'),
+            NameProblem::FullWidth { ascii, .. } => {
+                name.replace_range(range, ascii.encode_utf8(&mut [0; 4]))
             }
-        })
-        .collect::<String>();
-    if !name
-        .chars()
-        .next()
-        .is_some_and(|first| unicode_ident::is_xid_start(first) || first == '_')
-    {
-        name.insert(0, '_');
+            NameProblem::NotNormalized { normalized } => name = normalized,
+            _ => name.replace_range(range, "_"),
+        }
     }
     name
 }
