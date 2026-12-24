@@ -525,6 +525,8 @@ diagnostic-validate-014-related
 diagnostic-validate-014-help
 diagnostic-validate-015-help
 diagnostic-validate-016-help
+diagnostic-validate-045-invalid-name-help-suggestion	suggestion	string
+diagnostic-validate-045-invalid-name-looks-the-same-help-suggestion	suggestion	string
 diagnostic-validate-059-help
 diagnostic-validate-060-help	name	string
 diagnostic-validate-034-help

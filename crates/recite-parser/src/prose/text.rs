@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use recite_core::lexical::is_placeholder_name;
+use recite_core::lexical::{is_placeholder_continue, is_placeholder_start};
 
 use super::{ProseRegion, ProseRegionKind};
 use crate::markers::StatementMarker;
@@ -180,7 +180,8 @@ pub fn open_placeholder(line: &str, cursor: usize) -> Option<usize> {
         name = &prefix[brace.source.clone()];
         brace = pieces.next()?;
     }
-    let typing_a_name = name.is_empty() || is_placeholder_name(name);
+    let typing_a_name = name.chars().next().is_none_or(is_placeholder_start)
+        && name.chars().all(is_placeholder_continue);
     (brace.kind == ProsePieceKind::Placeholder
         && &prefix[brace.source.clone()] == "{"
         && typing_a_name)

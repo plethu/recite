@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::interpolation::{PlaceholderSyntaxKind, extract_placeholder_occurrences};
+use super::interpolation::{PlaceholderSyntaxKind, translated_placeholder_occurrences};
 
 /// Placeholder mismatch between source text and a non-empty translation.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -81,8 +81,8 @@ pub fn validate_translation_placeholders(
     source: &str,
     translation: &str,
 ) -> Result<(), PlaceholderValidationError> {
-    let source_occurrences = extract_placeholder_occurrences(source);
-    let translation_occurrences = extract_placeholder_occurrences(translation);
+    let source_occurrences = translated_placeholder_occurrences(source);
+    let translation_occurrences = translated_placeholder_occurrences(translation);
     let source_names = source_occurrences
         .clone()
         .unwrap_or_default()

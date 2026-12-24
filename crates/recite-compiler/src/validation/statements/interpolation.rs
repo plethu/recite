@@ -73,6 +73,7 @@ impl<'a> Validator<'a> {
             Ok(names) => return Some(names),
             Err(error) => error,
         };
+        let span = source_text.span_of(error.range());
         let error = match error.kind() {
             PlaceholderSyntaxKind::Unterminated => InterpolationError::Unterminated,
             PlaceholderSyntaxKind::UnescapedClosingBrace => {
@@ -82,10 +83,8 @@ impl<'a> Validator<'a> {
                 InterpolationError::InvalidName(name.clone())
             }
         };
-        self.diagnostics.push(diagnostics::invalid_interpolation(
-            source_text.span.clone(),
-            error,
-        ));
+        self.diagnostics
+            .push(diagnostics::invalid_interpolation(span, error));
         None
     }
 

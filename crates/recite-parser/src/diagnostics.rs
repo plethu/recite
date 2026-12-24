@@ -228,10 +228,10 @@ pub(crate) fn misplaced_plural_form(span: SourceSpan) -> Diagnostic {
 
 /// The `reason` selector for syntax errors without a dedicated presentation.
 ///
-/// Both callers route unexpected characters to their own presentation, and
-/// conditions route the nesting limit to theirs. Both route invalid names to [`invalid_name`]. Effect arguments do not nest,
-/// so effects never report the nesting limit. Those arms keep the match total
-/// rather than panicking, and resolve to the generic `*[other]` text.
+/// Both callers route unexpected characters and invalid names to their own presentations, and
+/// conditions route the nesting limit to theirs. Effect arguments do not nest, so effects never
+/// report the nesting limit. Those arms keep the match total rather than panicking, and resolve to
+/// the generic `*[other]` text.
 fn parse_reason(kind: &ParseErrorKind) -> &'static str {
     match kind {
         ParseErrorKind::UnexpectedCharacter(_) => "unexpected_character",

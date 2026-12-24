@@ -32,7 +32,10 @@
     },
     "inputs": {
       "type": "object",
-      "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[^\\u0000-`\\u007B-\\u007F][^\\u0000-/:-\\u005E`\\u007B-\\u007F]*$"
+      },
       "additionalProperties": { "$ref": "#/$defs/inputDefinition" }
     },
     "conditions": {
