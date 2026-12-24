@@ -8,6 +8,7 @@ use super::super::raw::{
 use super::super::spans::ManifestSpans;
 use super::super::validate::{PendingTypeReference, duplicate_definition, validate_manifest_name};
 use super::LoweringContext;
+use super::parameters::lower_call_params_at;
 pub(super) use super::parameters::lower_params_at;
 use crate::Diagnostic;
 use crate::ast::EffectMode;
@@ -52,10 +53,12 @@ pub(super) fn lower_conditions(
             continue;
         }
 
-        let params = lower_params_at(
-            &mut LoweringContext::new(file, source, spans, diagnostics),
+        let mut context = LoweringContext::new(file, source, spans, diagnostics);
+        let code_name = context.code_name_at(&entry_path, entry.value.code_name);
+        let params = lower_call_params_at(
+            &mut context,
             &format!("condition '{}'", entry.name),
-            &entry.value.params,
+            entry.value.params,
             pending_refs.type_refs,
             &entry_path,
         );
@@ -109,6 +112,7 @@ pub(super) fn lower_conditions(
                 params,
                 returns,
                 availability_reason: None,
+                code_name,
             },
         );
     }
@@ -164,15 +168,22 @@ pub(super) fn lower_effects(
             }
         }
 
-        let params = lower_params_at(
-            &mut LoweringContext::new(file, source, spans, diagnostics),
+        let mut context = LoweringContext::new(file, source, spans, diagnostics);
+        let code_name = context.code_name_at(&entry_path, entry.value.code_name);
+        let params = lower_call_params_at(
+            &mut context,
             &format!("effect '{}'", entry.name),
-            &entry.value.params,
+            entry.value.params,
             pending_type_refs,
             &entry_path,
         );
-        schema
-            .effects
-            .insert(entry.name, EffectDefinition { modes, params });
+        schema.effects.insert(
+            entry.name,
+            EffectDefinition {
+                modes,
+                params,
+                code_name,
+            },
+        );
     }
 }

@@ -805,6 +805,7 @@ diagnostic-schema-004-remediation-001 = Define the type or update the reference 
 diagnostic-schema-001-native-invalid = invalid native project schema: {$detail}
 diagnostic-schema-001-json-parse = malformed schema manifest: {$detail}
 diagnostic-schema-001-toml-parse = malformed schema source: {$detail}
+diagnostic-schema-001-toml-parse-quotes-help = put quotes around the name, as in `[speakers."Élodie"]`
 diagnostic-schema-001-toml-decode = malformed schema source: {$detail}
 diagnostic-schema-001-source-non-finite = non-finite TOML numbers are not supported
 diagnostic-schema-001-source-legacy-binding = TOML availability reason bindings must use {"{"} kind = "binding", name = "..." {"}"}
@@ -857,6 +858,7 @@ diagnostic-schema-001-name-full-width = {$field} has a full-width '{$character}'
 diagnostic-schema-001-name-not-normalized = {$field} `{$name}` is stored in an unusual form, so it may not match the same name elsewhere
 diagnostic-schema-001-name-help-suggestion = use `{$suggestion}`
 diagnostic-schema-001-name-not-normalized-help-suggestion = type it again as `{$suggestion}`, which looks the same
+diagnostic-schema-001-code-name-unknown-value = `value_code_names` includes `{$value}`, which isn't a value of type `{$type}`
 diagnostic-schema-001-input-name = input `{$name}` must start with a letter, then have letters, digits or `_`, with no capitals
 diagnostic-schema-001-availability-non-bool-mapping = condition '{$condition}' availability_reason mapping is only allowed on bool-returning conditions
 diagnostic-schema-004-unknown-availability-reason = condition '{$condition}' availability_reason references unknown reason '{$reason}'

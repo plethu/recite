@@ -98,8 +98,8 @@ fn a_field_cannot_hide_what_every_type_has() {
     );
     assert_eq!(
         unity(&schema, None).expect_err("refused").to_string(),
-        "a member of every C# type and parameter `to_string` of effect `log` would both be called \
-         `ToString`; rename one in the schema, or give one a `code_name`"
+        "a member of every C# type and parameter `to_string` of effect `log` are both called \
+         `ToString` in code; rename one or give it a `code_name`"
     );
 }
 
@@ -193,16 +193,16 @@ fn a_godot_script_cannot_reuse_the_engines_names() {
             "[types.color]\nkind = \"enum\"\nvalues = [\"red\"]\n",
             "calls.gd"
         ),
-        "one of Godot's own types and type `color` would both be called `Color`; rename one in the \
-         schema, or give one a `code_name`"
+        "one of Godot's own types and type `color` are both called `Color` in code; rename one or \
+         give it a `code_name`"
     );
     assert_eq!(
         refused(
             "[effects.log]\nmodes = [\"immediate\"]\nparams = [{ name = \"class\", type = \"bool\" }]\n",
             "calls.gd"
         ),
-        "a word GDScript reserves and parameter `class` of effect `log` would both be called \
-         `class`; rename one in the schema, or give one a `code_name`"
+        "a word GDScript reserves and parameter `class` of effect `log` are both called \
+         `class` in code; rename one or give it a `code_name`"
     );
     assert!(refused("", "scripts/node.gd").contains("the file `scripts/node.gd`"));
 }
@@ -276,7 +276,7 @@ fn a_letter_csharp_refuses_asks_for_a_code_name() {
     let schema = schema("[speakers.\"𠮷野\"]\n");
     assert_eq!(
         unity(&schema, None).expect_err("refused").to_string(),
-        "C# can't have `𠮷` in a name, so speaker `𠮷野` needs a `code_name` in the schema"
+        "speaker `𠮷野` needs a `code_name`, because C# names can't contain `𠮷`"
     );
     godot(&schema, "calls.gd").expect("Godot takes it");
 }
@@ -285,5 +285,43 @@ fn a_letter_csharp_refuses_asks_for_a_code_name() {
 fn a_namespace_can_be_in_any_script() {
     for namespace in ["खेल.संवाद", "Игра.Диалог"] {
         unity(&ProjectSchema::empty_v1(), Some(namespace)).expect("generates");
+    }
+}
+
+#[test]
+fn a_code_name_replaces_the_schema_name_in_code_only() {
+    let schema = schema(
+        "[types.\"鍵\"]\nkind = \"enum\"\nvalues = [\"金\", \"銀\"]\ncode_name = \"key_kind\"\n\
+         value_code_names = { \"金\" = \"gold\" }\n\
+         [speakers.\"𠮷野\"]\ncode_name = \"yoshino\"\n\
+         [conditions.\"鍵がある\"]\ncode_name = \"has_key\"\n\
+         params = [{ name = \"種類\", type = \"enum:鍵\", code_name = \"kind\" }]\n\
+         [effects.\"渡す\"]\nmodes = [\"immediate\"]\ncode_name = \"give\"\n",
+    );
+    let csharp = unity(&schema, None).expect("generates");
+    for expected in [
+        "public enum KeyKind",
+        "Gold = ",
+        "銀 = ",
+        "public const string Yoshino = \"𠮷野\";",
+        "public struct HasKeyCondition",
+        "\"鍵がある\"",
+        "public KeyKind Kind;",
+        "public struct GiveEffect",
+        "\"渡す\"",
+    ] {
+        assert!(csharp.contains(expected), "{expected}\n{csharp}");
+    }
+    let gdscript = godot(&schema, "calls.gd").expect("generates");
+    for expected in [
+        "enum KeyKind {",
+        "GOLD = ",
+        "const YOSHINO := \"𠮷野\"",
+        "class HasKeyCondition:",
+        "var kind: KeyKind",
+        "class GiveEffect:",
+        "\"渡す\"",
+    ] {
+        assert!(gdscript.contains(expected), "{expected}\n{gdscript}");
     }
 }

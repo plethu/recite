@@ -2,7 +2,7 @@ use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
 use std::collections::BTreeSet;
 
-use super::super::raw::RawParameterDefinition;
+use super::super::raw::{RawCallParameterDefinition, RawParameterDefinition};
 use super::super::validate::{
     PendingTypeReference, validate_manifest_name, validate_non_empty_string,
 };
@@ -88,9 +88,38 @@ pub(super) fn lower_params_at(
             ParameterDefinition {
                 name: param.name.clone(),
                 type_ref,
+                code_name: None,
             }
         })
         .collect()
+}
+
+/// [`lower_params_at`] for a condition or effect.
+pub(super) fn lower_call_params_at(
+    context: &mut LoweringContext<'_>,
+    owner: &str,
+    params: Vec<RawCallParameterDefinition>,
+    pending_type_refs: &mut Vec<PendingTypeReference>,
+    parent_path: &[String],
+) -> Vec<ParameterDefinition> {
+    let (params, code_names): (Vec<_>, Vec<_>) = params
+        .into_iter()
+        .map(|param| {
+            let RawCallParameterDefinition {
+                name,
+                type_ref,
+                code_name,
+            } = param;
+            (RawParameterDefinition { name, type_ref }, code_name)
+        })
+        .unzip();
+    let mut lowered = lower_params_at(context, owner, &params, pending_type_refs, parent_path);
+    for (index, (param, code_name)) in lowered.iter_mut().zip(code_names).enumerate() {
+        let mut path = parent_path.to_vec();
+        path.extend(["params".to_owned(), format!("[{index}]")]);
+        param.code_name = context.code_name_at(&path, code_name);
+    }
+    lowered
 }
 
 fn validate_parameter_type_ref(

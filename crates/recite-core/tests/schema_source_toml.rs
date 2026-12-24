@@ -1,3 +1,5 @@
+#[path = "schema_source_toml/code_names.rs"]
+mod schema_source_code_names;
 #[path = "schema_source_toml/contract.rs"]
 mod schema_source_contract;
 #[path = "schema_source_toml/diagnostic_spans.rs"]

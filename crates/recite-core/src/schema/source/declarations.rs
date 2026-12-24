@@ -35,6 +35,7 @@ fn add_condition(
     definition: &ConditionDefinition,
 ) -> Result<(), SchemaSourceEditError> {
     let table = new_declaration(document, "conditions", name)?;
+    insert_code_name(table, definition.code_name.as_deref());
     insert_params(table, &definition.params);
     table.insert("returns", toml_edit::value(definition.returns.to_string()));
     if let Some(mapping) = &definition.availability_reason {
@@ -67,6 +68,7 @@ fn add_effect(
     definition: &EffectDefinition,
 ) -> Result<(), SchemaSourceEditError> {
     let table = new_declaration(document, "effects", name)?;
+    insert_code_name(table, definition.code_name.as_deref());
     let mut modes = toml_edit::Array::new();
     for mode in &definition.modes {
         modes.push(mode.as_str());
@@ -114,12 +116,21 @@ fn validate_origin_extension_key(key: &str) -> Result<(), SchemaSourceEditError>
     Ok(())
 }
 
+fn insert_code_name(table: &mut toml_edit::Table, code_name: Option<&str>) {
+    if let Some(code_name) = code_name {
+        table.insert("code_name", toml_edit::value(code_name));
+    }
+}
+
 fn insert_params(table: &mut toml_edit::Table, params: &[ParameterDefinition]) {
     let mut values = toml_edit::Array::new();
     for param in params {
         let mut value = toml_edit::InlineTable::new();
         value.insert("name", toml_edit::Value::from(param.name.as_str()));
         value.insert("type", toml_edit::Value::from(param.type_ref.to_string()));
+        if let Some(code_name) = &param.code_name {
+            value.insert("code_name", toml_edit::Value::from(code_name));
+        }
         values.push(value);
     }
     table.insert("params", toml_edit::Item::Value(values.into()));

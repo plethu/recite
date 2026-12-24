@@ -3,6 +3,7 @@ pub(crate) mod lower;
 mod producer;
 pub(crate) mod raw;
 mod raw_json;
+mod raw_named;
 pub(crate) mod raw_toml;
 mod raw_value;
 mod spans;

@@ -174,7 +174,7 @@ impl fmt::Display for BindingsError {
                 second,
             } => write!(
                 formatter,
-                "{first} and {second} would both be called `{name}`; rename one in the schema, or give one a \
+                "{first} and {second} are both called `{name}` in code; rename one or give it a \
                  `code_name`"
             ),
             Self::NoName { item } => {
@@ -182,7 +182,7 @@ impl fmt::Display for BindingsError {
             }
             Self::Letter { item, letter } => write!(
                 formatter,
-                "C# can't have `{letter}` in a name, so {item} needs a `code_name` in the schema"
+                "{item} needs a `code_name`, because C# names can't contain `{letter}`"
             ),
             Self::Array { item } => {
                 write!(formatter, "{item} is an array, which dialogue can't pass")

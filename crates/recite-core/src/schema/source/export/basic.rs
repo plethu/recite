@@ -15,13 +15,18 @@ pub(super) fn insert_sections(
     for (name, definition) in &schema.types {
         match definition {
             SchemaTypeDefinition::Enum(definition) => {
-                types.insert(
-                    name.clone(),
-                    json!({
-                        "kind": "enum",
-                        "values": definition.values.iter().collect::<Vec<_>>()
-                    }),
+                let mut value = Map::new();
+                value.insert("kind".to_owned(), json!("enum"));
+                value.insert(
+                    "values".to_owned(),
+                    json!(definition.values.iter().collect::<Vec<_>>()),
                 );
+                insert_code_name(&mut value, definition.code_name.as_deref());
+                if !definition.value_code_names.is_empty() {
+                    let code_names = json!(definition.value_code_names);
+                    value.insert("value_code_names".to_owned(), code_names);
+                }
+                types.insert(name.clone(), Value::Object(value));
             }
         }
     }
@@ -40,6 +45,7 @@ pub(super) fn insert_sections(
         if let Some(display_name) = &definition.display_name {
             value.insert("display_name".to_owned(), json!(display_name));
         }
+        insert_code_name(&mut value, definition.code_name.as_deref());
         speakers.insert(name.clone(), Value::Object(value));
     }
     insert_object(root, "speakers", speakers);
@@ -73,13 +79,12 @@ pub(super) fn insert_sections(
 
     let mut effects = Map::new();
     for (name, definition) in &schema.effects {
-        effects.insert(
-            name.clone(),
-            json!({
-                "modes": definition.modes.iter().map(|mode| mode.as_str()).collect::<Vec<_>>(),
-                "params": json_params(&definition.params)
-            }),
-        );
+        let modes = definition.modes.iter().map(|mode| mode.as_str());
+        let mut value = Map::new();
+        value.insert("modes".to_owned(), json!(modes.collect::<Vec<_>>()));
+        value.insert("params".to_owned(), json_params(&definition.params));
+        insert_code_name(&mut value, definition.code_name.as_deref());
+        effects.insert(name.clone(), Value::Object(value));
     }
     insert_object(root, "effects", effects);
 
@@ -110,6 +115,12 @@ pub(super) fn insert_sections(
     insert_object(root, "markup", markup);
 }
 
+fn insert_code_name(value: &mut Map<String, Value>, code_name: Option<&str>) {
+    if let Some(code_name) = code_name {
+        value.insert("code_name".to_owned(), json!(code_name));
+    }
+}
+
 fn json_registry(definition: &RegistryDefinition) -> Value {
     let mut value = Map::new();
     value.insert(
@@ -136,6 +147,7 @@ fn json_condition(definition: &ConditionDefinition) -> Value {
     let mut value = Map::new();
     value.insert("params".to_owned(), json_params(&definition.params));
     value.insert("returns".to_owned(), json!(definition.returns.to_string()));
+    insert_code_name(&mut value, definition.code_name.as_deref());
     if let Some(mapping) = &definition.availability_reason {
         let args = mapping
             .args
@@ -175,10 +187,11 @@ fn json_params(params: &[ParameterDefinition]) -> serde_json::Value {
         params
             .iter()
             .map(|param| {
-                serde_json::json!({
-                    "name": param.name,
-                    "type": param.type_ref.to_string()
-                })
+                let mut value = Map::new();
+                value.insert("name".to_owned(), json!(param.name));
+                value.insert("type".to_owned(), json!(param.type_ref.to_string()));
+                insert_code_name(&mut value, param.code_name.as_deref());
+                Value::Object(value)
             })
             .collect(),
     )

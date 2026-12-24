@@ -56,12 +56,16 @@ pub(crate) fn unity(
 
     let mut enums = BTreeMap::new();
     for (name, SchemaTypeDefinition::Enum(definition)) in &schema.types {
-        let type_name = types.claim(pascal_case(name), format!("type `{name}`"))?;
+        let type_name = types.claim(
+            pascal_case(definition.code_name.as_deref().unwrap_or(name)),
+            format!("type `{name}`"),
+        )?;
         let mut scope = Scope::new(Language::CSharp);
         let mut members = Vec::new();
         for value in &definition.values {
             let source = format!("`{value}` in type `{name}`");
-            members.push((scope.claim(pascal_case(value), source)?, value.as_str()));
+            let code_name = definition.value_code_names.get(value).unwrap_or(value);
+            members.push((scope.claim(pascal_case(code_name), source)?, value.as_str()));
         }
         enums.insert(name.as_str(), Enum { type_name, members });
     }
@@ -73,13 +77,19 @@ pub(crate) fn unity(
     }
     for (name, effect) in &schema.effects {
         let source = format!("effect `{name}`");
-        let type_name = types.claim(pascal_case(name) + "Effect", source.clone())?;
+        let type_name = types.claim(
+            pascal_case(effect.code_name.as_deref().unwrap_or(name)) + "Effect",
+            source.clone(),
+        )?;
         let fields = fields(&type_name, &source, &effect.params, &enums)?;
         items.push(call(&type_name, name, &fields, "IReciteEffect", ""));
     }
     for (name, condition) in &schema.conditions {
         let source = format!("condition `{name}`");
-        let type_name = types.claim(pascal_case(name) + "Condition", source.clone())?;
+        let type_name = types.claim(
+            pascal_case(condition.code_name.as_deref().unwrap_or(name)) + "Condition",
+            source.clone(),
+        )?;
         let fields = fields(&type_name, &source, &condition.params, &enums)?;
         let (answer, value) = match &condition.returns {
             ConditionReturnType::Bool => (CSHARP_BOOL, "Bool(answer)".to_owned()),
@@ -163,7 +173,10 @@ fn fields(
             SchemaTypeRef::Array(_) => return Err(BindingsError::Array { item: source }),
         };
         fields.push(Field {
-            name: scope.claim(pascal_case(&parameter.name), source)?,
+            name: scope.claim(
+                pascal_case(parameter.code_name.as_deref().unwrap_or(&parameter.name)),
+                source,
+            )?,
             type_name: field_type.to_owned(),
             read,
         });
@@ -201,8 +214,11 @@ fn speakers(schema: &ProjectSchema) -> Result<String, BindingsError> {
     );
     scope.claim(SPEAKERS_CLASS.to_owned(), "the list of speakers".to_owned())?;
     let mut text = format!("public static class {SPEAKERS_CLASS}\n{{\n");
-    for speaker in schema.speakers.keys() {
-        let name = scope.claim(pascal_case(speaker), format!("speaker `{speaker}`"))?;
+    for (speaker, definition) in &schema.speakers {
+        let name = scope.claim(
+            pascal_case(definition.code_name.as_deref().unwrap_or(speaker)),
+            format!("speaker `{speaker}`"),
+        )?;
         let _ = writeln!(
             text,
             "    public const string {name} = {};",

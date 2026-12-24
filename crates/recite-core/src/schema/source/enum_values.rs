@@ -4,6 +4,26 @@ use super::toml::SchemaSourceEditError;
 use crate::lexical::is_name;
 use toml_edit::DocumentMut;
 
+fn keep_code_names_of(type_table: &mut toml_edit::Table, values: &[String]) {
+    let Some(code_names) = type_table
+        .get_mut("value_code_names")
+        .and_then(toml_edit::Item::as_table_like_mut)
+    else {
+        return;
+    };
+    let removed: Vec<_> = code_names
+        .iter()
+        .map(|(value, _)| value.to_owned())
+        .filter(|value| !values.contains(value))
+        .collect();
+    for value in removed {
+        code_names.remove(&value);
+    }
+    if code_names.is_empty() {
+        type_table.remove("value_code_names");
+    }
+}
+
 pub(super) fn set_enum_values(
     document: &mut DocumentMut,
     name: &str,
@@ -33,6 +53,7 @@ pub(super) fn set_enum_values(
         SchemaSourceEditError::InvalidArgument(format!("'types.{name}' is not a TOML table"))
     })?;
     super::edit::set_value_preserving_decor(type_table, "kind", "enum".to_owned());
+    keep_code_names_of(type_table, &values);
     let item =
         type_table
             .entry("values")

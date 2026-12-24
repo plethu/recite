@@ -12,6 +12,8 @@ pub struct ConditionDefinition {
     pub params: Vec<ParameterDefinition>,
     pub returns: ConditionReturnType,
     pub availability_reason: Option<ConditionAvailabilityReasonMapping>,
+    /// What generated code calls it, instead of a name made from the schema's.
+    pub code_name: Option<String>,
 }
 
 impl Default for ConditionDefinition {
@@ -21,6 +23,7 @@ impl Default for ConditionDefinition {
             params: Vec::new(),
             returns: ConditionReturnType::Bool,
             availability_reason: None,
+            code_name: None,
         }
     }
 }
@@ -92,6 +95,8 @@ pub enum SchemaLiteralValue {
 pub struct EffectDefinition {
     pub modes: BTreeSet<EffectMode>,
     pub params: Vec<ParameterDefinition>,
+    /// What generated code calls it, instead of a name made from the schema's.
+    pub code_name: Option<String>,
 }
 
 impl EffectDefinition {
@@ -100,6 +105,7 @@ impl EffectDefinition {
         Self {
             modes,
             params: Vec::new(),
+            code_name: None,
         }
     }
 }

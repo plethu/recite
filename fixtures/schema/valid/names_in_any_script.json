@@ -1,13 +1,18 @@
 {
   "schema_version": 1,
   "types": {
-    "鍵の種類": { "kind": "enum", "values": ["金の鍵", "銀の鍵"] }
+    "鍵の種類": {
+      "kind": "enum",
+      "values": ["金の鍵", "銀の鍵"],
+      "code_name": "key_kind",
+      "value_code_names": { "金の鍵": "gold" }
+    }
   },
   "registries": {
     "место": { "values": ["гавань"] }
   },
   "speakers": {
-    "हिन्दी": {}
+    "हिन्दी": { "code_name": "hindi" }
   },
   "inputs": {
     "имя": { "type": "string" },
@@ -16,13 +21,14 @@
   "conditions": {
     "鍵がある": {
       "params": [{ "name": "品物", "type": "enum:鍵の種類" }],
-      "returns": "bool"
+      "returns": "bool",
+      "code_name": "has_key"
     }
   },
   "effects": {
     "отдать_ключ": {
       "modes": ["immediate"],
-      "params": [{ "name": "куда", "type": "registry:место" }]
+      "params": [{ "name": "куда", "code_name": "destination", "type": "registry:место" }]
     }
   },
   "metadata": {

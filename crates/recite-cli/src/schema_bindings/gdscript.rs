@@ -48,14 +48,16 @@ pub(crate) fn godot(schema: &ProjectSchema, path: &str) -> Result<String, Bindin
     let mut names = String::new();
     for (name, SchemaTypeDefinition::Enum(definition)) in &schema.types {
         let source = format!("type `{name}`");
-        let type_name = types.claim(enum_name(name), source.clone())?;
-        let names_constant = types.claim(constant_case(name) + "_NAMES", source)?;
+        let code_name = definition.code_name.as_deref().unwrap_or(name);
+        let type_name = types.claim(enum_name(code_name), source.clone())?;
+        let names_constant = types.claim(constant_case(code_name) + "_NAMES", source)?;
         let mut scope = Scope::new(Language::GdScript);
         let _ = write!(text, "\nenum {type_name} {{\n");
         let _ = write!(names, "\nconst {names_constant} := {{\n");
         for value in &definition.values {
             let source = format!("`{value}` in type `{name}`");
-            let member = scope.claim(constant_case(value), source)?;
+            let code_name = definition.value_code_names.get(value).unwrap_or(value);
+            let member = scope.claim(constant_case(code_name), source)?;
             let _ = writeln!(text, "\t{member} = {},", stable_number(value));
             let _ = writeln!(names, "\t{type_name}.{member}: {},", quoted(value));
         }
@@ -74,14 +76,20 @@ pub(crate) fn godot(schema: &ProjectSchema, path: &str) -> Result<String, Bindin
     }
     for (name, effect) in &schema.effects {
         let source = format!("effect `{name}`");
-        let type_name = types.claim(pascal_case(name) + "Effect", source.clone())?;
+        let type_name = types.claim(
+            pascal_case(effect.code_name.as_deref().unwrap_or(name)) + "Effect",
+            source.clone(),
+        )?;
         let fields = fields(&source, &effect.params, &enums)?;
         let constants = format!("\tconst EFFECT := {}\n", quoted(name));
         text += &call(&type_name, &constants, &fields);
     }
     for (name, condition) in &schema.conditions {
         let source = format!("condition `{name}`");
-        let type_name = types.claim(pascal_case(name) + "Condition", source.clone())?;
+        let type_name = types.claim(
+            pascal_case(condition.code_name.as_deref().unwrap_or(name)) + "Condition",
+            source.clone(),
+        )?;
         let fields = fields(&source, &condition.params, &enums)?;
         let returns = match &condition.returns {
             ConditionReturnType::Bool => "TYPE_BOOL",
@@ -140,7 +148,10 @@ fn fields<'a>(
             SchemaTypeRef::Array(_) => return Err(BindingsError::Array { item: source }),
         };
         fields.push(Field {
-            name: scope.claim(snake_case(&parameter.name), source)?,
+            name: scope.claim(
+                snake_case(parameter.code_name.as_deref().unwrap_or(&parameter.name)),
+                source,
+            )?,
             type_name,
             accepts,
         });
@@ -168,8 +179,11 @@ fn call(type_name: &str, constants: &str, fields: &[Field<'_>]) -> String {
 fn speakers(schema: &ProjectSchema) -> Result<String, BindingsError> {
     let mut scope = Scope::new(Language::GdScript);
     let mut text = format!("\n\nclass {SPEAKERS_CLASS}:\n\textends RefCounted\n");
-    for speaker in schema.speakers.keys() {
-        let name = scope.claim(constant_case(speaker), format!("speaker `{speaker}`"))?;
+    for (speaker, definition) in &schema.speakers {
+        let name = scope.claim(
+            constant_case(definition.code_name.as_deref().unwrap_or(speaker)),
+            format!("speaker `{speaker}`"),
+        )?;
         let _ = writeln!(text, "\tconst {name} := {}", quoted(speaker));
     }
     Ok(text)

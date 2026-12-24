@@ -153,6 +153,16 @@
         "type": { "$ref": "#/$defs/typeReference" }
       }
     },
+    "callParameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type"],
+      "properties": {
+        "name": { "$ref": "#/$defs/definitionName" },
+        "type": { "$ref": "#/$defs/typeReference" },
+        "code_name": { "$ref": "#/$defs/definitionName" }
+      }
+    },
     "typeDefinition": {
       "type": "object",
       "additionalProperties": false,
@@ -162,6 +172,11 @@
         "values": {
           "type": "array",
           "items": { "type": "string", "minLength": 1 }
+        },
+        "code_name": { "$ref": "#/$defs/definitionName" },
+        "value_code_names": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/definitionName" }
         }
       }
     },
@@ -198,7 +213,8 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "display_name": { "type": "string", "minLength": 1 }
+        "display_name": { "type": "string", "minLength": 1 },
+        "code_name": { "$ref": "#/$defs/definitionName" }
       }
     },
     "conditionAvailabilityReason": {
@@ -218,9 +234,10 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "code_name": { "$ref": "#/$defs/definitionName" },
         "params": {
           "type": "array",
-          "items": { "$ref": "#/$defs/parameter" },
+          "items": { "$ref": "#/$defs/callParameter" },
           "default": []
         },
         "returns": {
@@ -250,13 +267,14 @@
       "additionalProperties": false,
       "required": ["modes"],
       "properties": {
+        "code_name": { "$ref": "#/$defs/definitionName" },
         "modes": {
           "type": "array",
           "items": { "enum": ["deferred", "immediate", "blocking"] }
         },
         "params": {
           "type": "array",
-          "items": { "$ref": "#/$defs/parameter" },
+          "items": { "$ref": "#/$defs/callParameter" },
           "default": []
         }
       }

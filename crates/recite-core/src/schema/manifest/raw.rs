@@ -1,13 +1,11 @@
-use std::fmt;
-use std::marker::PhantomData;
-
 use serde::Deserialize;
-use serde::de::{Deserializer, MapAccess, Visitor};
 use serde_json::Value;
 
 use super::producer::{
     RawContentFingerprint, RawProducerFingerprint, RawProducerIdentity, RawProducerOrigin,
 };
+pub(crate) use super::raw_named::{Named, deserialize_optional_non_null};
+use super::raw_named::{deserialize_named_entries, deserialize_optional_named_entries};
 pub(crate) use super::raw_value::RawValue;
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -49,17 +47,15 @@ pub(crate) struct RawManifest {
     pub(crate) markup: Vec<Named<RawMarkupDefinition>>,
 }
 
-#[derive(Debug)]
-pub(crate) struct Named<T> {
-    pub(crate) name: String,
-    pub(crate) value: T,
-}
-
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct RawTypeDefinition {
     pub(crate) kind: String,
     pub(crate) values: Vec<String>,
+    #[serde(default, deserialize_with = "deserialize_optional_non_null")]
+    pub(crate) code_name: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_named_entries")]
+    pub(crate) value_code_names: Vec<Named<String>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -86,6 +82,8 @@ pub(crate) struct RawInputDefinition {
 pub(crate) struct RawSpeakerDefinition {
     #[serde(default, deserialize_with = "deserialize_optional_non_null")]
     pub(crate) display_name: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_optional_non_null")]
+    pub(crate) code_name: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -96,11 +94,24 @@ pub(crate) struct RawParameterDefinition {
     pub(crate) type_ref: String,
 }
 
+/// A parameter of a condition or effect, which generated code declares.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RawCallParameterDefinition {
+    pub(crate) name: String,
+    #[serde(rename = "type")]
+    pub(crate) type_ref: String,
+    #[serde(default, deserialize_with = "deserialize_optional_non_null")]
+    pub(crate) code_name: Option<String>,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct RawConditionDefinition {
+    #[serde(default, deserialize_with = "deserialize_optional_non_null")]
+    pub(crate) code_name: Option<String>,
     #[serde(default)]
-    pub(crate) params: Vec<RawParameterDefinition>,
+    pub(crate) params: Vec<RawCallParameterDefinition>,
     #[serde(default, deserialize_with = "deserialize_optional_non_null")]
     pub(crate) returns: Option<String>,
     #[serde(default, deserialize_with = "deserialize_optional_non_null")]
@@ -129,8 +140,10 @@ pub(crate) struct RawAvailabilityReasonDefinition {
 #[serde(deny_unknown_fields)]
 pub(crate) struct RawEffectDefinition {
     pub(crate) modes: Vec<String>,
+    #[serde(default, deserialize_with = "deserialize_optional_non_null")]
+    pub(crate) code_name: Option<String>,
     #[serde(default)]
-    pub(crate) params: Vec<RawParameterDefinition>,
+    pub(crate) params: Vec<RawCallParameterDefinition>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -341,60 +354,4 @@ pub(crate) struct RawMarkupDefinition {
     pub(crate) translatable: bool,
     #[serde(default, deserialize_with = "deserialize_optional_non_null")]
     pub(crate) allows_nesting: Option<bool>,
-}
-
-pub(crate) fn deserialize_optional_non_null<'de, D, T>(
-    deserializer: D,
-) -> Result<Option<T>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    T::deserialize(deserializer).map(Some)
-}
-
-fn deserialize_named_entries<'de, D, T>(deserializer: D) -> Result<Vec<Named<T>>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    struct NamedEntriesVisitor<T> {
-        marker: PhantomData<T>,
-    }
-
-    impl<'de, T> Visitor<'de> for NamedEntriesVisitor<T>
-    where
-        T: Deserialize<'de>,
-    {
-        type Value = Vec<Named<T>>;
-
-        fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-            formatter.write_str("a JSON object")
-        }
-
-        fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-        where
-            A: MapAccess<'de>,
-        {
-            let mut entries = Vec::new();
-            while let Some((name, value)) = map.next_entry::<String, T>()? {
-                entries.push(Named { name, value });
-            }
-            Ok(entries)
-        }
-    }
-
-    deserializer.deserialize_map(NamedEntriesVisitor {
-        marker: PhantomData,
-    })
-}
-
-fn deserialize_optional_named_entries<'de, D, T>(
-    deserializer: D,
-) -> Result<Option<Vec<Named<T>>>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    deserialize_named_entries(deserializer).map(Some)
 }

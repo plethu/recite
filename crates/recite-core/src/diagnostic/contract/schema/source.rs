@@ -19,4 +19,7 @@ diagnostic_contracts! {
         PRODUCER_KIND: () = ("RECITE_SCHEMA001", "diagnostic-schema-001-source-producer-kind");
         READ: Detail = ("RECITE_SCHEMA001", "diagnostic-schema-001-read");
     }
+    auxiliary {
+        TOML_KEY_NEEDS_QUOTES: () = "diagnostic-schema-001-toml-parse-quotes-help";
+    }
 }

@@ -13,6 +13,8 @@ pub(crate) fn json_type_definition(definition: &SchemaTypeDefinition) -> serde_j
         SchemaTypeDefinition::Enum(definition) => serde_json::json!({
             "kind": "enum",
             "values": definition.values.iter().collect::<Vec<_>>(),
+            "code_name": definition.code_name,
+            "value_code_names": definition.value_code_names,
         }),
     }
 }
@@ -32,7 +34,8 @@ pub(crate) fn json_condition_definition(
     definition: &recite_core::schema::ConditionDefinition,
 ) -> serde_json::Value {
     serde_json::json!({
-        "params": definition.params.iter().map(json_parameter).collect::<Vec<_>>(),
+        "code_name": definition.code_name,
+        "params": definition.params.iter().map(json_call_parameter).collect::<Vec<_>>(),
         "returns": definition.returns.to_string(),
         "availability_reason": definition.availability_reason.as_ref().map(|mapping| serde_json::json!({
             "reason": mapping.reason.as_str(),
@@ -56,7 +59,8 @@ pub(crate) fn json_effect_definition(
 ) -> serde_json::Value {
     serde_json::json!({
         "modes": definition.modes.iter().map(|mode| mode.as_str()).collect::<Vec<_>>(),
-        "params": definition.params.iter().map(json_parameter).collect::<Vec<_>>(),
+        "code_name": definition.code_name,
+        "params": definition.params.iter().map(json_call_parameter).collect::<Vec<_>>(),
     })
 }
 
@@ -109,6 +113,14 @@ pub(crate) fn json_parameter(
     value: &recite_core::schema::ParameterDefinition,
 ) -> serde_json::Value {
     serde_json::json!({ "name": value.name, "type": value.type_ref.to_string() })
+}
+
+fn json_call_parameter(value: &recite_core::schema::ParameterDefinition) -> serde_json::Value {
+    serde_json::json!({
+        "name": value.name,
+        "type": value.type_ref.to_string(),
+        "code_name": value.code_name,
+    })
 }
 
 pub(crate) fn json_reason_binding(value: &AvailabilityReasonArgBinding) -> serde_json::Value {

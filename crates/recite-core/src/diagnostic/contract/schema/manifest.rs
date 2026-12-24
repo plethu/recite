@@ -2,7 +2,7 @@ use super::super::arguments::{
     Actual, ConditionReturnType, EffectMode, Field, FieldCharacter, FieldName, FunctionTypeRef,
     InputTypeRef, KindName, MetadataTarget, MetadataTypeRef, Name, Owner, OwnerDomain, OwnerKey,
     OwnerKindId, OwnerName, OwnerParameter, OwnerParameterTypeRef, OwnerValue, ParameterTypeRef,
-    ProjectorInputTypeRef, ProjectorOutputBindingTypeRef, Suggestion, TypeKind, Version,
+    ProjectorInputTypeRef, ProjectorOutputBindingTypeRef, Suggestion, TypeKind, TypeValue, Version,
 };
 
 diagnostic_contracts! {
@@ -84,6 +84,8 @@ diagnostic_contracts! {
             ("RECITE_SCHEMA001", "diagnostic-schema-001-name-full-width");
         NAME_NOT_NORMALIZED: FieldName =
             ("RECITE_SCHEMA001", "diagnostic-schema-001-name-not-normalized");
+        CODE_NAME_UNKNOWN_VALUE: TypeValue =
+            ("RECITE_SCHEMA001", "diagnostic-schema-001-code-name-unknown-value");
         INVALID_INPUT_NAME: Name = ("RECITE_SCHEMA001", "diagnostic-schema-001-input-name");
         INVALID_INPUT_TYPE: InputTypeRef =
             ("RECITE_SCHEMA004", "diagnostic-schema-004-invalid-input-type");

@@ -87,6 +87,29 @@ If a call takes two arguments of the same type,
 [name them](/reference/source-format/#naming-arguments) in dialogue so reordering the schema can't
 swap them.
 
+An effect called `give_item` in your schema is `GiveItemEffect` in C#. You can choose a different
+name with `code_name`:
+
+```toml
+[effects."渡す"]
+code_name = "give"
+modes = ["immediate"]
+```
+
+Writers use `渡す` in dialogue. Programmers use `GiveEffect` in C#.
+
+`code_name` also works on enums, speakers, conditions and parameters. For the values of an enum, use
+`value_code_names`:
+
+```toml
+[types."鍵"]
+kind = "enum"
+values = ["金", "銀"]
+value_code_names = { "金" = "gold", "銀" = "silver" }
+```
+
+If you use schema registrations, fill in **Code Name** instead.
+
 You can still match effects by name in `Output` and register conditions by name on `runner.Service`.
 Once you add a typed effect, call `runner.LeaveEffect("name")` for each effect you still handle in
 `Output`.

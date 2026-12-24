@@ -31,6 +31,12 @@ jq -se --arg name 'Ada \"Élan\"' --arg producer "$producer_id" '
   .conditions.has_key.params[0].type == "registry:item" and
   .effects.grant_item.modes == ["blocking"] and
   .speakers.ada.display_name == $name and
+  .speakers.ada.code_name == "captain" and
+  .types.mood.code_name == "temper" and
+  .types.mood.value_code_names == {"calm": "at_ease"} and
+  .conditions.has_key.code_name == "carries" and
+  .effects.grant_item.code_name == "grant" and
+  .effects.grant_item.params[0].code_name == "gift" and
   .producer.kind == "unity" and .producer.id == $producer)
 ' "$check_dir/manifest.json" >/dev/null
 jq -se 'last.status == "success"' "$check_dir/result.ndjson" >/dev/null
