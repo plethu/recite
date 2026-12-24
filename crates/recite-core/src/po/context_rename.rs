@@ -123,7 +123,7 @@ impl PoDocument {
             offset = replacement.range.end;
         }
         candidate.push_str(&self.source[offset..]);
-        Self::parse_with_path(self.source_name.clone(), candidate)
+        self.reparse(candidate)
             .map(drop)
             .map_err(PoEditError::InvalidDocument)
     }

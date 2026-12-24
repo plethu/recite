@@ -370,4 +370,13 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
             "Rename it to start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, in any script.",
         ],
     ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE062",
+        DiagnosticCategory::Markup,
+        "Brackets that look like a tag are plain text.",
+        &[
+            "The schema doesn't declare the tag. Accented and non-Latin names are tags only when they're declared.",
+        ],
+        &[r"Declare the tag in the schema, or write `\[` if the brackets are part of the text."],
+    ),
 ];

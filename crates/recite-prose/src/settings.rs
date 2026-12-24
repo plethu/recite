@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
+use recite_core::markup::DeclaredTags;
 use recite_core::project::ProjectProse;
 use recite_core::schema::ProjectSchema;
 
@@ -64,6 +65,7 @@ pub struct ProseSettings {
     ignore_ids: Vec<String>,
     metadata_keys: BTreeSet<String>,
     speaker_words: BTreeSet<String>,
+    tags: DeclaredTags,
 }
 
 impl ProseSettings {
@@ -98,6 +100,7 @@ impl ProseSettings {
                 .filter(|_| prose.speaker_names)
                 .map(speaker_words)
                 .unwrap_or_default(),
+            tags: schema.map(DeclaredTags::from).unwrap_or_default(),
         })
     }
 
@@ -116,6 +119,12 @@ impl ProseSettings {
     #[must_use]
     pub fn dictionaries(&self) -> &[PathBuf] {
         &self.dictionaries
+    }
+
+    /// The schema's markup tags, which aren't checked as words.
+    #[must_use]
+    pub const fn tags(&self) -> &DeclaredTags {
+        &self.tags
     }
 
     /// Words from the schema's speaker names and display names, sorted.

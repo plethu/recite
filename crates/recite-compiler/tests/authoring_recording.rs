@@ -258,3 +258,20 @@ fn import_refuses_every_bad_row_and_applies_valid_rows_once() {
     assert_eq!(again.already_present, 1);
     assert_eq!(again.sidecar, plan.sidecar);
 }
+
+#[test]
+fn a_translated_line_with_escapes_is_ready_and_reads_without_them() {
+    let source = ":: dock default\n> @note\n  He wrote \\[sic\\] and \\{x\\}.\n-> END\n";
+    let catalog = PoDocument::parse(concat!(
+        "msgid \"\"\n",
+        "msgstr \"\"\n",
+        "\"Language: fr\\n\"\n",
+        "\n",
+        "msgctxt \"note\"\n",
+        "msgid \"He wrote \\\\[sic\\\\] and \\\\{x\\\\}.\"\n",
+        "msgstr \"Il a écrit \\\\[sic\\\\] et \\\\{x\\\\}.\"\n",
+    ))
+    .expect("catalogue");
+    let forms = items(source, Some(&catalog))[0].forms.clone();
+    assert_eq!(forms, Some(vec!["Il a écrit [sic] et {x}.".to_owned()]));
+}

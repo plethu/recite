@@ -5,6 +5,7 @@ use recite_core::{
     LocaleId, ScalarValue,
     compiled::{
         CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint, SourceMapId,
+        decode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack,
     },
 };
 use recite_runtime::{
@@ -16,13 +17,16 @@ use recite_runtime::{
 };
 
 fn asset() -> CompiledDialogue {
-    let source = concat!(
+    compiled(concat!(
         ":: start default\n",
         "> bind=(word:string=$display) bind=(number:int=$integer) ",
         "bind=(decimal:float=$fraction) bind=(flag:bool=$enabled) @ycxgk0k\n",
         "  Départ \\字 \\{brace\\} {word} / {number} / {decimal} / {flag} / {word} \\\n",
         "-> END\n",
-    );
+    ))
+}
+
+fn compiled(source: &str) -> CompiledDialogue {
     compile_inputs(
         [CompileInput::new("dialogue/rendering.recite", source)],
         CompileOptions::new(
@@ -178,5 +182,41 @@ fn provider_failure_stops_in_binding_order_before_rendering() {
     assert_eq!(
         values.calls.borrow().as_slice(),
         ["display", "integer", "fraction"]
+    );
+}
+
+fn first_line(asset: &CompiledDialogue) -> (String, String) {
+    let mut session = start_scene(asset, None).unwrap();
+    let next = next_with(
+        asset,
+        &mut session,
+        &EmptyDialogueContext,
+        LocaleResolution::new(),
+    );
+    let DialogueEvent::Line(line) = next.unwrap() else {
+        panic!("expected a line");
+    };
+    (line.source_text, line.text)
+}
+
+#[test]
+fn escaped_brackets_reach_the_game_as_brackets() {
+    let asset = compiled(":: start default\n> @a1\n  [slow]Il a écrit \\[sic\\].[/slow]\n-> END\n");
+    let shown = "[slow]Il a écrit [sic].[/slow]".to_owned();
+    assert_eq!(first_line(&asset), (shown.clone(), shown));
+}
+
+#[test]
+fn an_asset_compiled_before_brackets_could_be_escaped_still_loads() {
+    let mut payload =
+        compiled(":: start default\n> @a1\n  \\{a\\} \\\\{ \\[sic]\n-> END\n").into_payload();
+    let as_compiled_then = r"{a} \\{ \[sic]";
+    payload.lines[0].source_text = as_compiled_then.to_owned();
+    let bytes =
+        encode_compiled_dialogue_messagepack(&CompiledDialogue::new(payload)).expect("encode");
+    let loaded = decode_compiled_dialogue_messagepack(&bytes).expect("an older asset loads");
+    assert_eq!(
+        first_line(&loaded),
+        (as_compiled_then.to_owned(), r"{a} \{ [sic]".to_owned())
     );
 }

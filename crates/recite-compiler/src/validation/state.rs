@@ -1,3 +1,4 @@
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use recite_core::{
@@ -7,6 +8,7 @@ use recite_core::{
 };
 
 use super::incremental::ValidationPhase;
+use super::lookalike::Lookalikes;
 use super::participation::{
     ValidationCompleteness, ValidationInput, ValidationParticipation, aggregate_participation,
 };
@@ -60,6 +62,7 @@ pub(crate) struct Validator<'a> {
     pub(super) localisable_ids: BTreeMap<&'a str, &'a SourceSpan>,
     pub(super) first_default: Option<&'a Block>,
     pub(super) default_count: usize,
+    pub(super) markup_lookalikes: OnceCell<Lookalikes<'a>>,
 }
 
 impl<'a> Validator<'a> {
@@ -110,6 +113,7 @@ impl<'a> Validator<'a> {
             localisable_ids: BTreeMap::new(),
             first_default: None,
             default_count: 0,
+            markup_lookalikes: OnceCell::new(),
         }
     }
     #[cfg(feature = "bench-support")]
@@ -175,6 +179,7 @@ impl<'a> Validator<'a> {
             localisable_ids: BTreeMap::new(),
             first_default: None,
             default_count: 0,
+            markup_lookalikes: OnceCell::new(),
         }
     }
     pub(super) fn validate(&mut self) {

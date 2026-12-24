@@ -155,8 +155,9 @@ pub use source_recovery::{SourceRecovery, SourceRecoveryClass};
 pub use statement_header::{STABLE_ID_FIELD_PREFIX, StableIdField, StatementHeader};
 pub use text::{
     PlaceholderSyntaxError, PlaceholderSyntaxKind, PlaceholderValidationError,
-    decode_interpolation_text, extract_placeholder_names, extract_placeholder_occurrences,
-    placeholder_name_range, rename_placeholders, validate_translation_placeholders,
+    decode_interpolation_text, escaped_literal, extract_placeholder_names,
+    extract_placeholder_occurrences, placeholder_name_range, rename_placeholders,
+    validate_translation_placeholders,
 };
 pub use text_file::{decode_text, keep_byte_order_mark, read_text};
 pub use value::{Metadata, MetadataEntry, ScalarValue, Value};

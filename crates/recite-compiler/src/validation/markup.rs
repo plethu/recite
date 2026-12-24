@@ -1,5 +1,7 @@
-use recite_core::{SourcePosition, SourceSpan, ast::SourceText, markup::MarkupValidationIssue};
+use recite_core::markup::{MarkupValidationIssue, undeclared_markup};
+use recite_core::{DiagnosticSeverity, SourcePosition, SourceSpan, ast::SourceText};
 
+use super::lookalike::Lookalikes;
 use super::state::Validator;
 use crate::diagnostics;
 
@@ -9,12 +11,19 @@ impl<'a> Validator<'a> {
             return;
         };
 
+        if !source_text.text.contains('[') {
+            return;
+        }
+        let declared = schema.markup.keys().map(String::as_str);
+
         for issue in recite_core::markup::validate_markup(&source_text.text, schema) {
             match issue {
                 MarkupValidationIssue::UnknownTag { tag, span } => {
                     self.diagnostics.push(diagnostics::unknown_markup_tag(
                         &tag,
+                        DiagnosticSeverity::Error,
                         span_for_range(source_text, &span),
+                        declared.clone(),
                     ));
                 }
                 MarkupValidationIssue::UnbalancedTag {
@@ -52,6 +61,26 @@ impl<'a> Validator<'a> {
                         span_for_range(source_text, &parent_span),
                     ));
                 }
+            }
+        }
+
+        for brackets in undeclared_markup(&source_text.text, schema) {
+            let span = span_for_range(source_text, &brackets.span);
+            let looks_declared = self
+                .markup_lookalikes
+                .get_or_init(|| Lookalikes::new(declared.clone()))
+                .find(&brackets.name, declared.clone())
+                .is_some();
+            if looks_declared {
+                self.diagnostics.push(diagnostics::unknown_markup_tag(
+                    &brackets.name,
+                    DiagnosticSeverity::Warning,
+                    span,
+                    declared.clone(),
+                ));
+            } else if brackets.opens_pair {
+                self.diagnostics
+                    .push(diagnostics::undeclared_markup_pair(&brackets.name, span));
             }
         }
     }

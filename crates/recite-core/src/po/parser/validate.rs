@@ -1,5 +1,6 @@
 use super::diagnostics::{PoDiagnostic, PoPluralDiagnostic, error, error_span};
 use super::types::EntryBuilder;
+use crate::markup::DeclaredTags;
 use crate::po::PluralArm;
 
 mod headers;
@@ -16,6 +17,7 @@ pub(super) fn validate(
     source: &str,
     line: usize,
     b: &EntryBuilder,
+    tags: &DeclaredTags,
 ) -> Result<(), super::PoParseError> {
     if b.source_text.is_none() {
         return Err(error(name, line, PoDiagnostic::MissingField("msgid")));
@@ -86,7 +88,7 @@ pub(super) fn validate(
         validate_translation_markup(
             name,
             source,
-            line,
+            tags,
             b,
             super::types::PoFieldTarget::Translation,
             b.source_text.as_deref().unwrap_or_default(),
@@ -129,7 +131,7 @@ pub(super) fn validate(
         validate_translation_markup(
             name,
             source,
-            line,
+            tags,
             b,
             super::types::PoFieldTarget::PluralTranslation(PluralArm::new(
                 translation.index.unwrap_or(0),

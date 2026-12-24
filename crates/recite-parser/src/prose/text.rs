@@ -2,7 +2,9 @@
 
 use std::ops::Range;
 
+use recite_core::escaped_literal;
 use recite_core::lexical::{is_placeholder_continue, is_placeholder_start};
+use recite_core::markup::{DeclaredTags, closing_bracket, is_tag, is_tag_name_char};
 
 use super::{ProseRegion, ProseRegionKind};
 use crate::markers::StatementMarker;
@@ -144,7 +146,7 @@ impl ProseText {
     }
 }
 
-pub(super) fn build(region: &ProseRegion, source: &str) -> ProseText {
+pub(super) fn build(region: &ProseRegion, source: &str, tags: &DeclaredTags) -> ProseText {
     let mut text = ProseText::default();
     let mut previous_end = None;
     let string_escapes = region.kind() == ProseRegionKind::Metadata;
@@ -155,7 +157,7 @@ pub(super) fn build(region: &ProseRegion, source: &str) -> ProseText {
             text.push(ProsePieceKind::Break, separator, previous_end..bytes.start);
         }
         if let Some(slice) = source.get(bytes.clone()) {
-            scan_line(&mut text, slice, bytes.start, string_escapes);
+            scan_line(&mut text, slice, bytes.start, string_escapes, tags);
         }
         previous_end = Some(bytes.end);
     }
@@ -172,7 +174,7 @@ pub fn open_placeholder(line: &str, cursor: usize) -> Option<usize> {
     }
     let prefix = line.get(..cursor)?;
     let mut text = ProseText::default();
-    scan_line(&mut text, prefix, 0, false);
+    scan_line(&mut text, prefix, 0, false, &DeclaredTags::default());
     let mut pieces = text.pieces.iter().rev();
     let mut brace = pieces.next()?;
     let mut name = "";
@@ -204,7 +206,13 @@ pub fn body_header<'a>(lines_above: impl IntoIterator<Item = &'a str>) -> Option
 
 /// Split one source line into prose and inline syntax. Only well-formed markup tags count as
 /// syntax, so bracketed prose such as `[The door opens.]` stays checkable.
-fn scan_line(text: &mut ProseText, line: &str, offset: usize, string_escapes: bool) {
+fn scan_line(
+    text: &mut ProseText,
+    line: &str,
+    offset: usize,
+    string_escapes: bool,
+    tags: &DeclaredTags,
+) {
     let mut prose_start = 0;
     let mut index = 0;
     let flush = |text: &mut ProseText, start: usize, end: usize| {
@@ -220,7 +228,7 @@ fn scan_line(text: &mut ProseText, line: &str, offset: usize, string_escapes: bo
         let width = character.len_utf8();
         let syntax = match character {
             '\\' => line[index + 1..].chars().next().and_then(|escaped| {
-                (string_escapes || matches!(escaped, '{' | '}')).then(|| {
+                (string_escapes || escaped_literal(&line[index..]).is_some()).then(|| {
                     let mut buffer = [0; 4];
                     (
                         ProsePieceKind::Escape,
@@ -238,7 +246,7 @@ fn scan_line(text: &mut ProseText, line: &str, offset: usize, string_escapes: bo
                 ))
             }
             '}' => Some((ProsePieceKind::Placeholder, 1, "}".to_owned())),
-            '[' => markup_tag_len(&line[index..])
+            '[' => markup_tag_len(&line[index..], tags)
                 .map(|len| (ProsePieceKind::Markup, len, String::new())),
             _ => None,
         };
@@ -257,8 +265,8 @@ fn scan_line(text: &mut ProseText, line: &str, offset: usize, string_escapes: bo
 
 /// The byte length of an inline markup tag at the start of `rest`: `[name]`,
 /// `[/name]`, `[name=value]` or `[name key=value ...]` on one line.
-fn markup_tag_len(rest: &str) -> Option<usize> {
-    let close = rest.find(']')?;
+fn markup_tag_len(rest: &str, tags: &DeclaredTags) -> Option<usize> {
+    let close = closing_bracket(rest)?;
     let inner = rest[1..close].trim();
     let mut tokens = inner.split_whitespace();
     let first = tokens.next()?;
@@ -273,9 +281,6 @@ fn markup_tag_len(rest: &str) -> Option<usize> {
     });
     let first_valid =
         name_len > 0 && (name_len == first.len() || first[name_len..].starts_with('='));
-    (first_valid && attributes_valid).then_some(close + 1)
-}
-
-fn is_tag_name_char(character: char) -> bool {
-    character.is_ascii_alphanumeric() || character == '_' || character == '-'
+    let declared = is_tag(&first[..name_len], |name| tags.contains(name));
+    (first_valid && attributes_valid && declared).then_some(close + 1)
 }

@@ -58,9 +58,9 @@ with the project so every writer and CI share the other names, places and invent
 The line body and the choice body are checked as sentences, with the wrapped line joined and blank
 lines treated as paragraph breaks. Markup tags such as `[slow]` are removed before checking, so the
 words around them keep their context, and placeholders such as `{name}` stay opaque: they are never
-flagged and never trigger an article or agreement rule. `\{` and `\}` are read as braces. Bracketed
-stage directions such as `[She checks the cinch.]` are checked as prose. The `caption` value is
-checked only when `metadata_keys` lists it.
+flagged and never trigger an article or agreement rule. Escapes such as `\{` and `\[` are read as
+the brace or bracket itself. Bracketed stage directions such as `[She checks the cinch.]` are
+checked as prose. The `caption` value is checked only when `metadata_keys` lists it.
 
 Running `recite prose check` flags `Dunhollow` until it is added to a project dictionary, leaving
 the Recite syntax, markup, and `{name}` placeholder alone:

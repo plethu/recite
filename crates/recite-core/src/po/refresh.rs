@@ -102,7 +102,7 @@ impl PoDocument {
             drop(source);
             return Ok(self.clone());
         }
-        Ok(Self::parse_with_path(self.source_name.clone(), source)?)
+        Ok(self.reparse(source)?)
     }
 }
 
@@ -132,7 +132,7 @@ impl PoDocument {
             }
             source.push_str(&self.source[entry.range.clone()]);
         }
-        Ok(Self::parse_with_path(self.source_name.clone(), source)?)
+        Ok(self.reparse(source)?)
     }
 }
 

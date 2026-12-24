@@ -8,9 +8,15 @@ use std::ops::Range;
 
 use crate::{schema::MarkupDefinition, schema::ProjectSchema};
 
+mod tags;
 mod translation;
 
-pub use translation::{MarkupTranslationError, validate_markup_translation};
+pub use tags::{DeclaredTags, closing_bracket, is_tag, is_tag_name_char};
+pub use translation::{
+    MarkupTranslationError, validate_declared_markup_translation, validate_markup_translation,
+};
+
+use tags::{ParsedTag, all_tags, parse_tags};
 
 /// Whether a parsed markup tag opens or closes a tagged span.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -55,7 +61,7 @@ pub enum MarkupValidationIssue {
 
 /// Validate source inline markup against the schema's declared tag policy.
 pub fn validate_markup(source: &str, schema: &ProjectSchema) -> Vec<MarkupValidationIssue> {
-    let parsed = parse_tags(source);
+    let parsed = parse_tags(source, |name| schema.markup.contains_key(name));
     let mut issues = parsed.issue.into_iter().collect::<Vec<_>>();
     let mut open_tags = Vec::<(&ParsedTag, &MarkupDefinition)>::new();
 
@@ -135,69 +141,33 @@ pub fn validate_markup(source: &str, schema: &ProjectSchema) -> Vec<MarkupValida
     issues
 }
 
-#[derive(Clone, Debug)]
-struct ParsedTag {
-    name: String,
-    kind: MarkupTagKind,
-    attributes: String,
-    span: Range<usize>,
+/// Brackets around a name that isn't ASCII and that the schema doesn't declare. They're plain text,
+/// though they may have been meant as a tag.
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct UndeclaredMarkup {
+    pub name: String,
+    pub span: Range<usize>,
+    /// Whether these brackets open a span that others with the same name close.
+    pub opens_pair: bool,
 }
 
-struct ParsedTags {
-    tags: Vec<ParsedTag>,
-    issue: Option<MarkupValidationIssue>,
-}
-
-fn parse_tags(source: &str) -> ParsedTags {
-    let mut tags = Vec::new();
-    let mut offset = 0;
-    let mut issue = None;
-    while let Some(relative_open) = source[offset..].find('[') {
-        let open = offset + relative_open;
-        let Some(relative_close) = source[open..].find(']') else {
-            issue = Some(MarkupValidationIssue::UnbalancedTag {
-                tag: "[".to_owned(),
-                span: open..open + 1,
-                kind: MarkupUnbalancedKind::MissingClosingBracket,
-                related_opening: None,
-            });
-            break;
-        };
-        let close = open + relative_close;
-        offset = close + 1;
-        let raw_inner = &source[open + 1..close];
-        let leading_ws = raw_inner.len() - raw_inner.trim_start().len();
-        let inner = raw_inner.trim();
-        let (kind, name_start, name_source) =
-            inner
-                .strip_prefix('/')
-                .map_or((MarkupTagKind::Open, 0, inner), |closing| {
-                    let trimmed = closing.trim_start();
-                    (
-                        MarkupTagKind::Close,
-                        1 + closing.len() - trimmed.len(),
-                        trimmed,
-                    )
-                });
-        let name_len = name_source
-            .char_indices()
-            .find_map(|(index, ch)| (!is_tag_name_char(ch)).then_some(index))
-            .unwrap_or(name_source.len());
-        if name_len == 0 {
-            continue;
-        }
-        let name_offset = open + 1 + leading_ws + name_start;
-        let attributes = name_source[name_len..].trim().to_owned();
-        tags.push(ParsedTag {
-            name: name_source[..name_len].to_owned(),
-            kind,
-            attributes,
-            span: name_offset..name_offset + name_len,
-        });
-    }
-    ParsedTags { tags, issue }
-}
-
-fn is_tag_name_char(ch: char) -> bool {
-    ch.is_ascii_alphanumeric() || ch == '_' || ch == '-'
+/// Finds the brackets in `source` that [`validate_markup`] reads as plain text because of their
+/// name.
+#[must_use]
+pub fn undeclared_markup(source: &str, schema: &ProjectSchema) -> Vec<UndeclaredMarkup> {
+    let declared = |name: &str| schema.markup.contains_key(name);
+    let tags = all_tags(source).tags;
+    tags.iter()
+        .enumerate()
+        .filter(|(_, tag)| !is_tag(&tag.name, declared))
+        .map(|(index, tag)| UndeclaredMarkup {
+            name: tag.name.clone(),
+            span: tag.span.clone(),
+            opens_pair: tag.kind == MarkupTagKind::Open
+                && tags[index + 1..]
+                    .iter()
+                    .any(|later| later.kind == MarkupTagKind::Close && later.name == tag.name),
+        })
+        .collect()
 }

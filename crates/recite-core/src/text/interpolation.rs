@@ -134,7 +134,7 @@ fn scan_placeholders(
     while let Some((index, character)) = chars.next() {
         match character {
             '\\' => {
-                if matches!(chars.peek(), Some((_, '{' | '}'))) {
+                if escaped_literal(&source[index..]).is_some() {
                     chars.next();
                 }
             }
@@ -170,34 +170,62 @@ fn scan_placeholders(
     Ok(())
 }
 
-/// Decode escaped literal braces for runtime use while preserving other text.
+/// The brace or bracket that an escape such as `\{` at the start of `text` stands for.
+#[must_use]
+pub fn escaped_literal(text: &str) -> Option<char> {
+    let literal = text.strip_prefix('\\')?.chars().next()?;
+    matches!(literal, '{' | '}' | '[' | ']').then_some(literal)
+}
+
+/// Decode escaped literal braces and brackets for runtime use while preserving other text.
 pub fn decode_interpolation_text(source: &str) -> String {
     decode_interpolation_text_borrowed(source).into_owned()
 }
 
 pub(crate) fn decode_interpolation_text_borrowed(source: &str) -> Cow<'_, str> {
-    if memchr(b'\\', source.as_bytes()).is_none() {
+    let mut output = String::new();
+    let mut copied = 0;
+    let mut from = 0;
+    while let Some(found) = memchr(b'\\', &source.as_bytes()[from..]) {
+        let backslash = from + found;
+        from = backslash + 1;
+        if escaped_literal(&source[backslash..]).is_some() {
+            output.push_str(&source[copied..backslash]);
+            copied = from;
+            from += 1;
+        }
+    }
+    if copied == 0 {
         return Cow::Borrowed(source);
     }
+    output.push_str(&source[copied..]);
+    Cow::Owned(output)
+}
+
+/// Whether `decoded` is `source` with its escapes decoded, by this release or by one from before
+/// brackets could be escaped.
+pub(crate) fn is_decoded_from(decoded: &str, source: &str) -> bool {
+    decode_interpolation_text_borrowed(source) == decoded || decode_braces_only(source) == decoded
+}
+
+/// How releases before escaped brackets decoded text, which assets they compiled still hold.
+fn decode_braces_only(source: &str) -> String {
     let mut output = String::with_capacity(source.len());
     let mut chars = source.chars();
     while let Some(character) = chars.next() {
-        if character == '\\' {
-            if let Some(next) = chars.next() {
-                if matches!(next, '{' | '}') {
-                    output.push(next);
-                } else {
-                    output.push(character);
-                    output.push(next);
-                }
-            } else {
-                output.push(character);
-            }
-        } else {
+        if character != '\\' {
             output.push(character);
+            continue;
+        }
+        match chars.next() {
+            Some(brace @ ('{' | '}')) => output.push(brace),
+            next => {
+                output.push(character);
+                output.extend(next);
+            }
         }
     }
-    Cow::Owned(output)
+    output
 }
 
 fn placeholder_error(

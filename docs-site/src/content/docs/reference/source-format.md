@@ -169,6 +169,37 @@ Write `\{` and `\}` for literal braces. Recite handles `plural` itself, like `sp
 passed to the game as metadata. Lines written with the older `bind=(name:type=$value)` still
 compile; [`recite project upgrade`](/reference/cli/#upgrading-recite) rewrites them to inputs.
 
+## Markup
+
+Tags in square brackets mark part of a line, such as its style or timing:
+
+```recite
+> @back_already
+  [slow]Back already?[/slow] [pause]Sit down.
+```
+
+Your game receives the tags in the line's text and decides what each one does. Declare every tag in
+the schema. `requires_closing` says whether it needs a closing tag:
+
+```toml
+[markup.slow]
+requires_closing = true
+translatable = true
+
+[markup.pause]
+requires_closing = false
+translatable = false
+```
+
+Recite then reports misspelled and unclosed tags. `recite catalog status` and the other catalogue
+commands refuse a translation that is missing a tag.
+
+Tag names can use any script, such as `[強調]`. An accented or non-Latin name is a tag only when the
+schema declares it. Otherwise it's plain text, so a note such as `[注]` needs no change.
+
+Write `\[` and `\]` for brackets that are part of the text, as in `\[sic\]`. Your game receives them
+without the backslash.
+
 ## Choices and targets
 
 Choices are localisable records with stable IDs, body text, metadata, and a target:

@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use recite_core::DiagnosticSeverity;
 use recite_core::schema::{MarkupDefinition, ProjectSchema};
 
 use super::*;
@@ -244,4 +245,77 @@ fn explicit_schema_without_markup_definitions_reports_unknown_tags() {
 
     assert_codes(&report, ["RECITE_VALIDATE022", "RECITE_VALIDATE022"]);
     assert_spans(&report, [(3, 4), (3, 17)]);
+}
+
+/// What validation says about one line of text, as severity, code and column.
+fn line_reports(text: &str, schema: &ProjectSchema) -> Vec<(DiagnosticSeverity, String, u32)> {
+    let source = format!(":: start default\n> @c1qdb71\n  {text}\n");
+    let files = [lower("dialogue/start.recite", &source)];
+    validate_inputs(
+        files
+            .iter()
+            .map(recite_compiler::validation::ValidationInput::all_complete),
+        Some(schema),
+        recite_compiler::validation::ProjectCompleteness::Complete,
+    )
+    .diagnostics
+    .iter()
+    .map(|diagnostic| {
+        (
+            diagnostic.severity,
+            diagnostic.code.as_str().to_owned(),
+            diagnostic.span.start.column(),
+        )
+    })
+    .collect()
+}
+
+#[test]
+fn a_tag_in_any_script_counts_when_the_schema_declares_it() {
+    use DiagnosticSeverity::{Error, Hint, Warning};
+    let mut schema = markup_schema();
+    for name in ["強調", "café", "ज़ोर"] {
+        schema
+            .markup
+            .insert(name.to_owned(), MarkupDefinition::new(true, true));
+    }
+    schema
+        .markup
+        .insert("間".to_owned(), MarkupDefinition::new(false, false));
+    let report = |severity, code: &str, column| (severity, code.to_owned(), column);
+    for (text, expected) in [
+        ("[強調]待って[/強調]、[間]ほら。", vec![]),
+        ("[ज़ोर]रुको![/ज़ोर]", vec![]),
+        ("[強調]待って", vec![report(Error, "RECITE_VALIDATE024", 4)]),
+        (
+            "待って[/強調]",
+            vec![report(Error, "RECITE_VALIDATE023", 8)],
+        ),
+        // Ordinary punctuation, which compiled before tags could have these names.
+        ("[注]今日は休み。", vec![]),
+        (
+            "[太字]待って[/太字]",
+            vec![report(Hint, "RECITE_VALIDATE062", 4)],
+        ),
+        (
+            "[cafe\u{301}]Bonjour",
+            vec![report(Warning, "RECITE_VALIDATE022", 4)],
+        ),
+        // The first letter is Cyrillic.
+        (
+            "[\u{455}low]Bonjour",
+            vec![report(Warning, "RECITE_VALIDATE022", 4)],
+        ),
+        (r"\[太字\]待って\[/太字\]", vec![]),
+    ] {
+        assert_eq!(line_reports(text, &schema), expected, "{text}");
+    }
+}
+
+#[test]
+fn escaped_brackets_are_text() {
+    let schema = markup_schema();
+    assert_eq!(line_reports(r"He wrote \[sic] and \[slow\].", &schema), []);
+    assert_eq!(line_reports(r"[slow]One \[ two[/slow]", &schema), []);
+    assert_eq!(line_reports("He wrote [sic].", &schema).len(), 1);
 }

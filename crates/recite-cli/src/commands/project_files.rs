@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use recite_compiler::compile::{CompileInput, CompileRequest};
 use recite_config::{ProjectDiscoveryReport, discover_project};
 use recite_core::compiled::CompiledDialogue;
+use recite_core::markup::DeclaredTags;
 use recite_core::po::PoDocument;
 use recite_core::project::ProjectScene;
 use recite_core::schema::ProjectSchema;
@@ -112,6 +113,7 @@ impl ProjectFiles {
             .map(|catalog| catalog.path().to_owned())
             .collect::<Vec<_>>();
         paths.extend(extra_catalogs.iter().cloned());
+        let tags = schema.as_ref().map(DeclaredTags::from).unwrap_or_default();
         let mut seen = BTreeSet::new();
         let mut catalogs = Vec::new();
         for path in paths {
@@ -127,12 +129,13 @@ impl ProjectFiles {
                 source,
             })?;
             let display = display_path(path.trim_prefix(&root));
-            let document = PoDocument::parse(source.clone()).map_err(|error| {
-                CliError::Localisation(LocalisationError::CatalogMalformed {
-                    catalog: display.clone(),
-                    detail: error.to_string(),
-                })
-            })?;
+            let document = PoDocument::parse_with_tags("<po>", source.clone(), tags.clone())
+                .map_err(|error| {
+                    CliError::Localisation(LocalisationError::CatalogMalformed {
+                        catalog: display.clone(),
+                        detail: error.to_string(),
+                    })
+                })?;
             catalogs.push(CatalogFile {
                 display,
                 path,

@@ -75,7 +75,7 @@
     },
     "markup": {
       "type": "object",
-      "propertyNames": { "$ref": "#/$defs/markupName" },
+      "propertyNames": { "$ref": "#/$defs/definitionName" },
       "additionalProperties": { "$ref": "#/$defs/markupDefinition" }
     }
   },
@@ -84,10 +84,6 @@
       "description": "A letter of any script or `_`, then letters, digits, `_`, `.` or `-`. This pattern checks ASCII only; Recite checks the rest.",
       "type": "string",
       "pattern": "^[^\\u0000-@\\u005B-\\u005E`\\u007B-\\u007F][^\\u0000-,/:-@\\u005B-\\u005E`\\u007B-\\u007F]*$"
-    },
-    "markupName": {
-      "type": "string",
-      "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
     },
     "typeReference": {
       "oneOf": [

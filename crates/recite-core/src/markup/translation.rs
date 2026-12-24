@@ -33,17 +33,29 @@ pub enum MarkupTranslationError {
 ///
 /// Text may be reordered by a translator. Tag occurrences remain required,
 /// balanced, and attribute-stable; a translation cannot introduce a new tag.
+///
+/// Only tags with ASCII names count. [`validate_declared_markup_translation`] checks them all.
 pub fn validate_markup_translation(
     source: &str,
     translation: &str,
 ) -> Result<(), MarkupTranslationError> {
-    let source_tags = parse_tags(source);
+    validate_declared_markup_translation(source, translation, |_| false)
+}
+
+/// Validate translated markup as [`validate_markup_translation`] does, given the tag names the
+/// schema declares.
+pub fn validate_declared_markup_translation(
+    source: &str,
+    translation: &str,
+    declared: impl Fn(&str) -> bool,
+) -> Result<(), MarkupTranslationError> {
+    let source_tags = parse_tags(source, &declared);
     // The source/compiler boundary owns source validity. A malformed msgid is
     // not made worse by the catalogue parser attempting a second diagnosis.
     if source_tags.issue.is_some() {
         return Ok(());
     }
-    let translated = parse_tags(translation);
+    let translated = parse_tags(translation, &declared);
     if let Some(issue) = translated.issue {
         return Err(translation_error_from_issue(issue));
     }

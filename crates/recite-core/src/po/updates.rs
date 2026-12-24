@@ -48,7 +48,8 @@ impl PoDocument {
             offset = entry.range.end;
         }
         candidate.push_str(&self.source[offset..]);
-        let parsed = Self::parse_with_path(self.source_name.clone(), candidate)
+        let parsed = self
+            .reparse(candidate)
             .map_err(PoEditError::InvalidDocument)?;
         *self = parsed;
         Ok(())

@@ -1,6 +1,6 @@
 use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::schema::manifest as manifest_contracts;
-use crate::lexical::{NameProblem, check_name, is_symbol, visible_character};
+use crate::lexical::{NameProblem, check_name, visible_character};
 use crate::{Diagnostic, SourceSpan};
 
 use crate::schema::{MetadataDomainDefinition, ProjectSchema, SchemaTypeRef};
@@ -158,17 +158,23 @@ pub(crate) fn validate_manifest_name(
     false
 }
 
-/// Markup scanners read ASCII tag names.
+/// Other names can have a `.`, but it ends a tag's name in text. ASCII names with one still load,
+/// because schemas could already declare them.
 pub(crate) fn validate_markup_name(
     diagnostics: &mut Vec<Diagnostic>,
     value: &str,
     span: SourceSpan,
 ) -> bool {
-    let valid = is_symbol(value);
-    if !valid {
-        diagnostics.push(not_a_name("markup name", span));
+    let field = "markup name";
+    if let Some(offset) = value.find('.').filter(|_| !value.is_ascii()) {
+        let problem = NameProblem::Character {
+            offset,
+            character: '.',
+        };
+        diagnostics.push(invalid_name(field, value, span, problem));
+        return false;
     }
-    valid
+    validate_manifest_name(diagnostics, field, value, span)
 }
 
 fn not_a_name(field: &str, span: SourceSpan) -> Diagnostic {

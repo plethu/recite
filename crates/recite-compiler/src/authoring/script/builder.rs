@@ -6,6 +6,7 @@ use recite_core::compiled::{
     CompiledDialogue, CompiledDivertTarget, CompiledMatchPattern, CompiledStatementKind,
     MetadataRange, SourceMapIndex, SpeakerIndex, StatementRange,
 };
+use recite_core::decode_interpolation_text;
 
 use super::super::recording::metadata_text;
 use super::conditions::{call_text, expression_text};
@@ -120,10 +121,13 @@ impl<'a> Builder<'a> {
         let source = std::iter::once(line.source_text.as_str())
             .chain(line.plural_source_text.as_deref())
             .collect::<Vec<_>>();
+        let written = std::iter::once(line.authored_source_text.as_str())
+            .chain(line.authored_plural_source_text.as_deref())
+            .collect::<Vec<_>>();
         ScriptLine {
             id: line.id.to_string(),
             speaker,
-            wording: self.wording(line.id.as_str(), &source),
+            wording: self.wording(line.id.as_str(), &source, &written),
             direction: self.direction(line.metadata),
             location: self.location(line.source_map),
         }
@@ -133,7 +137,11 @@ impl<'a> Builder<'a> {
         let choice = &self.dialogue.choices[index];
         ScriptChoice {
             id: choice.id.to_string(),
-            wording: self.wording(choice.id.as_str(), &[choice.source_text.as_str()]),
+            wording: self.wording(
+                choice.id.as_str(),
+                &[choice.source_text.as_str()],
+                &[choice.authored_source_text.as_str()],
+            ),
             requires: choice
                 .availability_requirement
                 .as_ref()
@@ -152,7 +160,8 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn wording(&self, id: &str, source: &[&str]) -> Wording {
+    /// `written` is `source` with its escapes, as catalogues hold it.
+    fn wording(&self, id: &str, source: &[&str], written: &[&str]) -> Wording {
         let owned = || source.iter().map(|form| (*form).to_owned()).collect();
         if self.sources.catalog.is_none() {
             return Wording {
@@ -163,13 +172,13 @@ impl<'a> Builder<'a> {
         match self
             .translations
             .get(id)
-            .filter(|translation| translation.source == source)
+            .filter(|translation| translation.source == written)
         {
             Some(translation) => Wording {
                 forms: translation
                     .forms
                     .iter()
-                    .map(|form| (*form).to_owned())
+                    .map(|form| decode_interpolation_text(form))
                     .collect(),
                 language: WordingLanguage::Translated,
             },
