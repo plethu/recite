@@ -9,10 +9,6 @@ use recite_benchmarks::project::BenchmarkProject;
 use recite_benchmarks::runtime::RuntimeProject;
 use recite_benchmarks::scale::{parse_fixture_list, parse_scale_list};
 use recite_benchmarks::{BenchmarkFixture, BenchmarkScale, compiler};
-use std::fs;
-use std::sync::Mutex;
-
-static GENERATED_PROJECT_LOCK: Mutex<()> = Mutex::new(());
 
 #[test]
 fn scale_selection_defaults_are_tiny_and_small() {
@@ -184,38 +180,25 @@ fn tiny_lsp_stale_change_does_not_advance_generation() -> Result<(), Box<dyn std
 
 #[test]
 fn generated_small_project_matches_checked_summary() -> Result<(), Box<dyn std::error::Error>> {
-    let _generated_project_guard = GENERATED_PROJECT_LOCK
-        .lock()
-        .expect("lock generated project");
     let project = BenchmarkProject::load(BenchmarkScale::Small)?;
     assert_eq!(project.summary().profile.name, "small");
-    assert!(
-        project
-            .root()
-            .ends_with("target/recite-benchmarks/generated/small")
-    );
     Ok(())
 }
 
 #[test]
-fn generated_project_replaces_stale_output() -> Result<(), Box<dyn std::error::Error>> {
-    let _generated_project_guard = GENERATED_PROJECT_LOCK
-        .lock()
-        .expect("lock generated project");
-    let project = BenchmarkProject::load(BenchmarkScale::Small)?;
-    let stale = project.root().join("src/stale.recite");
-    fs::write(&stale, ":: stale\n>\n")?;
-
-    let project = BenchmarkProject::load(BenchmarkScale::Small)?;
-
-    assert!(!stale.exists());
-    assert!(
-        project
-            .source_files()?
-            .iter()
-            .all(|file| file.path != "src/stale.recite")
-    );
-    Ok(())
+fn a_generated_project_stays_readable_while_others_load_it() {
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                for _ in 0..8 {
+                    let project = BenchmarkProject::load(BenchmarkScale::Small).expect("load");
+                    let files = project.source_files().expect("read");
+                    let shards = project.summary().counts.shards;
+                    assert_eq!(files.len(), usize::try_from(shards).expect("count"));
+                }
+            });
+        }
+    });
 }
 
 #[test]

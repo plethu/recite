@@ -89,7 +89,7 @@ jobs:
   # Coverage rebuilds every test with instrumentation, so it runs beside the core checks, not after.
   core-coverage:
     name: core coverage
-    if: inputs.lane == 'core' && inputs.depth != 'fast'
+    if: inputs.lane == 'core'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

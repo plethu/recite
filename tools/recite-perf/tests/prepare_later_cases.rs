@@ -113,8 +113,7 @@ fn a_control_without_what_a_case_measures_leaves_that_case_out() {
             if gone.is_empty() {
                 assert_eq!(adapted, harness);
             }
-            assert!(adapted.contains(",prose_files"), "{adapted}");
-            assert!(adapted.contains("fn prose_files("), "{adapted}");
+            assert!(adapted.contains(",project_build"), "{adapted}");
             assert!(adapted.contains("fn project_build("), "{adapted}");
             assert_eq!(
                 fs::read_to_string(candidate.join(AUTHORING)).unwrap(),

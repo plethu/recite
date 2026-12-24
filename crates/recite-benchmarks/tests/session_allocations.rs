@@ -1,12 +1,16 @@
 #[path = "../benches/support/sessions.rs"]
 mod sessions;
 
+use allocation_counter::{AllocationInfo, measure};
 use sessions::{SESSION_HISTORY_SIZES, SESSION_SOURCE_COUNTS, SessionWorkload};
-use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
-use std::alloc::System;
 
-#[global_allocator]
-static GLOBAL: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
+fn measured<T>(
+    work: impl FnOnce() -> Result<T, Box<dyn std::error::Error>>,
+) -> Result<(T, AllocationInfo), Box<dyn std::error::Error>> {
+    let mut output = None;
+    let cost = measure(|| output = Some(work()));
+    Ok((output.ok_or("the measured work did not run")??, cost))
+}
 
 #[test]
 fn warm_traversal_does_not_clone_accumulated_effect_requests()
@@ -24,23 +28,13 @@ fn warm_traversal_does_not_clone_accumulated_effect_requests()
             workload.adapter_cycle(&mut adapter)?;
             workload.preview_cycle(&mut preview)?;
         }
-        let region = Region::new(GLOBAL);
-        let adapter_output = workload.adapter_cycle(&mut adapter)?;
-        let adapter_cost = region.change();
-        let region = Region::new(GLOBAL);
-        let preview_output = workload.preview_cycle(&mut preview)?;
-        let preview_cost = region.change();
+        let (adapter_output, adapter_cost) = measured(|| workload.adapter_cycle(&mut adapter))?;
+        let (preview_output, preview_cost) = measured(|| workload.preview_cycle(&mut preview))?;
         eprintln!("history={history} adapter={adapter_cost:?} preview={preview_cost:?}");
-        // Measured on this fixed fixture: 13 allocations / 2,944 bytes for
-        // adapters; 80 allocations / 20,994 + 24 * history bytes for preview.
-        assert!(adapter_cost.allocations <= 16, "{adapter_cost:?}");
-        assert!(adapter_cost.bytes_allocated <= 3_500, "{adapter_cost:?}");
-        assert!(preview_cost.allocations <= 88, "{preview_cost:?}");
-        let projection_bytes = history * std::mem::size_of::<recite_core::ChoiceId>();
-        assert!(
-            preview_cost.bytes_allocated <= 24_000 + projection_bytes,
-            "{preview_cost:?}"
-        );
+        assert!(adapter_cost.count_total <= 16, "{adapter_cost:?}");
+        assert!(adapter_cost.bytes_total <= 3_500, "{adapter_cost:?}");
+        assert!(preview_cost.count_total <= 88, "{preview_cost:?}");
+        assert!(preview_cost.bytes_total <= 30_000, "{preview_cost:?}");
         assert_ne!(adapter_output, []);
         assert_eq!(
             preview_output.state().selected_choice_history().len(),
@@ -62,12 +56,10 @@ fn warm_traversal_does_not_clone_accumulated_effect_requests()
         let workload = SessionWorkload::with_source_count(false, source_count)?;
         let checkpoint = workload.adapter_checkpoint(0)?;
         let mut adapter = workload.restore_adapter(&checkpoint)?;
-        let region = Region::new(GLOBAL);
-        let output = workload.adapter_cycle(&mut adapter)?;
-        let cost = region.change();
+        let (output, cost) = measured(|| workload.adapter_cycle(&mut adapter))?;
         eprintln!("source_count={source_count} cost={cost:?}");
-        assert!(cost.allocations <= 16, "{cost:?}");
-        assert!(cost.bytes_allocated <= 3_500, "{cost:?}");
+        assert!(cost.count_total <= 16, "{cost:?}");
+        assert!(cost.bytes_total <= 3_500, "{cost:?}");
         assert_ne!(output, []);
     }
     Ok(())

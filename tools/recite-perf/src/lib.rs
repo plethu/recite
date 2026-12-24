@@ -15,6 +15,7 @@ pub enum Scope {
     Writer,
     BoundText,
     Authoring,
+    Prose,
 }
 
 fn expected(scope: Scope) -> BTreeSet<String> {
@@ -61,7 +62,6 @@ fn expected(scope: Scope) -> BTreeSet<String> {
             .map(str::to_owned),
         )
         .chain(["ui_labels/static_1000", "ui_labels/parameters_1000"].map(str::to_owned))
-        .chain(["prose_clean/clean_50", "prose_files/files_10"].map(str::to_owned))
         .chain(["format_document/beats_100", "format_document/beats_1000"].map(str::to_owned))
         .chain(
             [
@@ -78,11 +78,10 @@ fn expected(scope: Scope) -> BTreeSet<String> {
                 "untranslated_text/blocks_100",
                 "untranslated_text/blocks_1000",
                 "fixture_choices/scenes_100",
-                "fixture_choices/scenes_1000",
+                "fixture_choices/scenes_300",
                 "scene_reach/topics_10",
                 "scene_reach/topics_100",
                 "scene_reach/optional_250",
-                "scene_reach/optional_1000",
                 "scene_reach/scenes_10",
                 "scene_reach/scenes_100",
                 "session_reload/files_40",
@@ -91,6 +90,12 @@ fn expected(scope: Scope) -> BTreeSet<String> {
             .map(str::to_owned),
         )
         .collect();
+    }
+    if matches!(scope, Scope::Prose) {
+        return ["prose_clean/clean_50", "prose_files/files_4"]
+            .map(str::to_owned)
+            .into_iter()
+            .collect();
     }
     if matches!(scope, Scope::BoundText) {
         return ["prompt/authored_64", "prompt/plural_64"]

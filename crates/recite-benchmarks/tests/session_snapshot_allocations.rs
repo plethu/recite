@@ -1,18 +1,13 @@
 //! Encoding may allocate its result and bounded prompt state, not copies of history or sources.
-use std::alloc::System;
-
 #[path = "../benches/support/session_fixture.rs"]
 mod session_fixture;
 
+use allocation_counter::measure;
 use recite_adapter::{SessionDriver, StartRequest};
 use recite_runtime::{
     LocaleResolution,
     snapshot::{decode_session_messagepack, snapshot_session},
 };
-use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
-
-#[global_allocator]
-static GLOBAL: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
 #[test]
 fn encoding_allocates_only_the_output_buffer_and_bounded_prompt_state()
@@ -34,13 +29,14 @@ fn encoding_allocates_only_the_output_buffer_and_bounded_prompt_state()
                         LocaleResolution::new(),
                     )?;
                 }
-                let region = Region::new(GLOBAL);
-                let encoded = driver.snapshot()?;
-                let cost = region.change();
-                // Measured fixed cases: five allocations and 378 bytes beyond
-                // the result capacity, independent of source/history counts.
-                assert!(cost.allocations <= 8, "{cost:?}");
-                assert!(cost.bytes_allocated <= encoded.capacity() + 512, "{cost:?}");
+                let mut encoded = Ok(Vec::new());
+                let cost = measure(|| encoded = driver.snapshot());
+                let encoded = encoded?;
+                // The buffer doubles as it grows, so all its sizes together come to twice the last.
+                let buffer = 2 * encoded.capacity() as u64;
+                let resizes = u64::from(encoded.capacity().ilog2());
+                assert!(cost.count_total <= resizes + 5, "{cost:?}");
+                assert!(cost.bytes_total <= buffer + 128, "{cost:?}");
                 let restored = decode_session_messagepack(asset.dialogue(), &encoded)?;
                 let owned = snapshot_session(asset.dialogue(), &restored)?;
                 assert_eq!(owned.sources.len(), sources);
