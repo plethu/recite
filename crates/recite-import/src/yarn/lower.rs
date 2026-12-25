@@ -251,7 +251,9 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             }
             StatementKind::Stop => records.push(Record::Jump { target: None }),
             StatementKind::Declare(declaration) => {
-                if let Some(detail) = variables::starting_value(declaration) {
+                if !self.project.writes_game_code
+                    && let Some(detail) = variables::starting_value(declaration)
+                {
                     self.loss(at, detail);
                 }
             }

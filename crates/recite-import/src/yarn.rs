@@ -19,7 +19,7 @@ mod variables;
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
-use recite_core::schema::ProjectSchema;
+use recite_core::schema::{ProjectSchema, export_schema_manifest_json};
 use recite_core::{SourcePosition, SourceSpan};
 
 use crate::diagnostics::{ImportIssue, item};
@@ -27,8 +27,8 @@ use crate::dialogue::{BlockRecord, File, Origin, source};
 use crate::ids::ImportedIds;
 use crate::names::{BlockNames, FileIndex};
 use crate::{
-    ImportError, ImportItem, ImportReport, ImportRequest, Location, Provenance, SourceFamily,
-    validate,
+    ExportError, ImportError, ImportItem, ImportReport, ImportRequest, Location, Provenance,
+    SourceFamily, infer, validate,
 };
 use lower::{Lowered, Place};
 use speakers::Speakers;
@@ -79,6 +79,7 @@ fn provenance(source_id: &str, at: SourceLine<'_>) -> Result<Provenance, ImportE
 /// What the nodes of a project share.
 struct Project<'a> {
     schema: Option<&'a ProjectSchema>,
+    writes_game_code: bool,
     tags: Tags<'a>,
     state: State,
     blocks: BlockNames,
@@ -89,6 +90,53 @@ struct Project<'a> {
 }
 
 pub(crate) fn read(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> {
+    if request.schema.is_some() {
+        return Ok(convert(request, false)?.report);
+    }
+    let Converted { report, no_schema } = convert(request, true)?;
+    let reason = no_schema.or_else(|| {
+        let problem = report.native_diagnostics.first()?;
+        problem.compatibility_message().map(str::to_owned)
+    });
+    let Some(reason) = reason else {
+        return Ok(report);
+    };
+    // The dialogue can still be fine without a schema.
+    let mut plain = convert(request, false)?.report;
+    if plain.native_diagnostics.is_empty() {
+        plain.items.push(self::no_schema(request, &reason)?);
+        plain.status = validate::status(!plain.files.is_empty(), &plain.items);
+    }
+    Ok(plain)
+}
+
+struct Converted {
+    report: ImportReport,
+    /// Why the dialogue can't have a schema.
+    no_schema: Option<String>,
+}
+
+fn no_schema(request: &ImportRequest<'_>, reason: &str) -> Result<ImportItem, ImportError> {
+    item(
+        ImportIssue::Loss,
+        whole(request, "schema"),
+        "schema",
+        format!("The project has no schema. {reason}"),
+    )
+}
+
+/// The first file, for what isn't about one line.
+fn whole(request: &ImportRequest<'_>, record_key: &str) -> Provenance {
+    let first = request.files.first();
+    Provenance {
+        file: first.map_or("", |file| file.source_id).to_owned(),
+        location: Location::Document,
+        record_key: record_key.to_owned(),
+    }
+}
+
+/// `infers_schema` is whether to work out a schema from the dialogue.
+fn convert(request: &ImportRequest<'_>, infers_schema: bool) -> Result<Converted, ImportError> {
     let scripts = request
         .files
         .iter()
@@ -111,10 +159,11 @@ pub(crate) fn read(request: &ImportRequest<'_>) -> Result<ImportReport, ImportEr
         request,
         project: Project {
             schema: request.schema,
+            writes_game_code: request.writes_game_code,
             tags: Tags::new(request.schema),
             state: State::new(&scripts),
             blocks: BlockNames::new(request.files, &titles),
-            speakers: Speakers::default(),
+            speakers: Speakers::new(infers_schema),
             ids: ImportedIds::default(),
             line_ids: BTreeSet::new(),
         },
@@ -125,15 +174,7 @@ pub(crate) fn read(request: &ImportRequest<'_>) -> Result<ImportReport, ImportEr
     if request.mapping.is_some() {
         importer.items.push(item(
             ImportIssue::Invalid,
-            Provenance {
-                file: request
-                    .files
-                    .first()
-                    .map_or("", |file| file.source_id)
-                    .to_owned(),
-                location: Location::Document,
-                record_key: "mapping".to_owned(),
-            },
+            whole(request, "mapping"),
             "mapping",
             "Field mappings apply only to JSON/CSV.",
         )?);
@@ -143,6 +184,20 @@ pub(crate) fn read(request: &ImportRequest<'_>) -> Result<ImportReport, ImportEr
         files.push(importer.file(FileIndex::new(index), script)?);
     }
     mark_default(&mut files);
+    let mut no_schema = None;
+    let inferred = if infers_schema {
+        let known = infer::Known {
+            display_names: &importer.project.speakers.display_names(),
+            amounts: &importer.project.state.amounts(),
+        };
+        infer::schema(&mut files, &known)
+            .map_err(|reason| no_schema = Some(reason))
+            .ok()
+    } else {
+        None
+    };
+    let schema = inferred.as_ref().or(request.schema);
+    let variables = importer.project.state.variables(&mut files);
     let homes = source::homes(&files);
     let mut generated = files
         .iter()
@@ -150,20 +205,25 @@ pub(crate) fn read(request: &ImportRequest<'_>) -> Result<ImportReport, ImportEr
         // A file that only declares variables has nothing to say in Recite.
         .filter(|(file, _)| files.len() == 1 || !file.blocks.is_empty())
         .map(|(file, input)| {
-            source::Writer::new(
-                input.source_id,
-                request.indent,
-                &homes,
-                request.schema.is_some(),
-            )
-            .file(file, "")
+            source::Writer::new(input.source_id, request.indent, &homes, schema.is_some())
+                .file(file, "")
         })
         .collect::<Vec<_>>();
     match generated.first_mut() {
         Some(first) => first.items = importer.items,
-        None => return validate::nothing(SourceFamily::Yarn, importer.items),
+        None => {
+            let report = validate::nothing(SourceFamily::Yarn, importer.items)?;
+            return Ok(Converted { report, no_schema });
+        }
     }
-    validate::report(SourceFamily::Yarn, request.schema, generated)
+    let mut report = validate::report(SourceFamily::Yarn, schema, generated)?;
+    report.schema = inferred
+        .as_ref()
+        .map(export_schema_manifest_json)
+        .transpose()
+        .map_err(|_| ExportError::Schema)?;
+    report.variables = variables;
+    Ok(Converted { report, no_schema })
 }
 
 /// Every title that a node jumps to.

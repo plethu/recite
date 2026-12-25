@@ -1,7 +1,7 @@
 //! Conditions in Yarn's expressions.
 use super::MAX_NESTING;
-use super::state::Access;
 use super::token::{Token, tokens};
+use crate::VariableAccess as Access;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Expression<'a> {

@@ -192,7 +192,7 @@ impl TakenNames {
     }
 }
 
-fn source_name(original: &str) -> String {
+pub(crate) fn source_name(original: &str) -> String {
     let mut name = original.to_owned();
     while let Err(problem) = check_name(&name) {
         let range = problem.range(&name);

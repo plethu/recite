@@ -204,6 +204,11 @@ fn assert_comes_back_from_yarn(source: &str, schema: Option<&ProjectSchema>) {
         ImportStatus::Complete,
         "{scripts:#?}\n{report:#?}"
     );
+    let inferred = report.schema.as_deref().map(|schema| {
+        let report = load_schema_manifest_str("schema.json", schema);
+        report.into_result().expect("schema").0
+    });
+    let schema = schema.or(inferred.as_ref());
     let back = &report.files[0].source;
     assert_eq!(
         compiled(&[("src/quay.recite", back)], schema),

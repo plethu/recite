@@ -16,5 +16,7 @@ mod round_trip;
 mod twee_export;
 #[path = "yarn_import.rs"]
 mod yarn_import;
+#[path = "yarn_schema.rs"]
+mod yarn_schema;
 #[path = "yarn_variables.rs"]
 mod yarn_variables;

@@ -1,6 +1,7 @@
 #![cfg(test)]
 //! What Yarn Spinner's scripts become. Its own compiler reads each of these the same way.
 
+use recite_core::ast::InterpolationType;
 use recite_core::schema::load_schema_manifest_str;
 use recite_import::{ImportFile, ImportReport, ImportRequest, ImportStatus, SourceFamily, import};
 
@@ -91,7 +92,7 @@ fn a_name_before_a_colon_is_the_speaker() {
         ("Hale: Hello.", "Hale"),
         ("Hale:Hello.", "Hale"),
         ("Captain Hale: Hello.", "Captain_Hale"),
-        (r"Hale\: junior: Hello.", "Hale:_junior"),
+        (r"Hale\: junior: Hello.", "Hale__junior"),
     ] {
         let report = node(yarn);
         assert_eq!(report.speakers, [speaker], "{report:#?}");
@@ -107,8 +108,8 @@ fn two_names_for_one_speaker_are_reported() {
     let report = node("Captain Hale: Hi.\nCaptain_Hale: Hello.\nCaptain Hale: Bye.");
     assert_eq!(report.speakers, ["Captain_Hale"]);
     let details = details(&report);
-    assert_eq!(details.len(), 2, "{details:#?}");
-    assert!(details[1].contains("now the same speaker"), "{details:#?}");
+    assert_eq!(details.len(), 1, "{details:#?}");
+    assert!(details[0].contains("now the same speaker"), "{details:#?}");
 }
 
 #[test]
@@ -308,13 +309,12 @@ fn the_story_starts_in_the_first_file_that_says_something() {
     assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
     assert_eq!(report.default_block.as_deref(), Some("Start"));
     assert_eq!(report.files.len(), 2);
-    assert!(
-        report.files[1]
-            .source
-            .contains("bind=(crates:int=$crates) bind=(fee:float=$fee)"),
-        "{}",
-        report.files[1].source
-    );
+    let schema = report.schema.expect("schema");
+    let (schema, _) = load_schema_manifest_str("schema.json", &schema)
+        .into_result()
+        .expect("schema");
+    let types = schema.inputs.values().map(|input| input.value_type);
+    assert!(types.eq([InterpolationType::Integer, InterpolationType::Float]));
 }
 
 #[test]

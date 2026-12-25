@@ -171,5 +171,6 @@ expression: report
       "follow_up": "Migrate this construct manually before using the generated source."
     }
   ],
-  "native_diagnostics": []
+  "native_diagnostics": [],
+  "schema": "{\n  \"schema_version\": 1,\n  \"types\": {},\n  \"registries\": {},\n  \"speakers\": {},\n  \"conditions\": {},\n  \"availability_reasons\": {},\n  \"effects\": {},\n  \"metadata_domains\": {},\n  \"metadata\": {},\n  \"markup\": {},\n  \"projection_queries\": {},\n  \"presentation_projectors\": {}\n}\n"
 }

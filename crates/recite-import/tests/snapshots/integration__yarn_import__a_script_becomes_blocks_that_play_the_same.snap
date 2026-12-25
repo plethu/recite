@@ -20,7 +20,7 @@ expression: "report.files[0].source"
     -> Street
 
 :: Counter_2
-> bind=(loaves:int=$loaves) bind=(count:int=$loaves) @left
+> plural=loaves @left
   [wave]Steam[/wave] rises. One loaf is left.
   | [wave]Steam[/wave] rises. {loaves} loaves are left.
 :match weather()

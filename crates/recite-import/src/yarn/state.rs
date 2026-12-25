@@ -1,40 +1,28 @@
 //! What a script asks about its variables and does to them, as conditions and effects.
 //!
 //! Recite's dialogue has no variables, so the game answers for them.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use recite_core::ast::InterpolationType;
 
 use super::expression::{Asks, Expression, Literal, Question};
 use super::syntax::{Script, StatementKind};
 use super::variables::{self, Assignment, Names, Types};
+use crate::dialogue::File;
+use crate::dialogue::visit::{Part, visit};
 use crate::names::TakenNames;
+use crate::{ImportedVariable, VariableAccess as Access, VariableFunction, VariableValue};
 
-/// One thing a game does with a variable, which is a condition or an effect.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub(super) enum Access {
-    IsTrue,
-    Is,
-    Over,
-    AtLeast,
-    Under,
-    AtMost,
-    Set,
-    Change,
-}
-
-impl Access {
-    fn function(self, variable: &str) -> String {
-        match self {
-            Self::IsTrue => variable.to_owned(),
-            Self::Is => format!("{variable}_is"),
-            Self::Over => format!("{variable}_over"),
-            Self::AtLeast => format!("{variable}_at_least"),
-            Self::Under => format!("{variable}_under"),
-            Self::AtMost => format!("{variable}_at_most"),
-            Self::Set => format!("set_{variable}"),
-            Self::Change => format!("change_{variable}"),
-        }
+fn function(access: Access, variable: &str) -> String {
+    match access {
+        Access::IsTrue => variable.to_owned(),
+        Access::Is => format!("{variable}_is"),
+        Access::Over => format!("{variable}_over"),
+        Access::AtLeast => format!("{variable}_at_least"),
+        Access::Under => format!("{variable}_under"),
+        Access::AtMost => format!("{variable}_at_most"),
+        Access::Set => format!("set_{variable}"),
+        Access::Change => format!("change_{variable}"),
     }
 }
 
@@ -48,6 +36,8 @@ pub(super) struct Stated<'a> {
 #[derive(Default)]
 pub(super) struct State {
     types: Types,
+    /// The first value of each variable that's declared.
+    starts: BTreeMap<String, VariableValue>,
     names: Names,
     functions: BTreeMap<(String, Access), String>,
     taken: TakenNames,
@@ -72,6 +62,7 @@ impl State {
         });
         Self {
             types: variables::types(scripts),
+            starts: variables::starting_values(scripts),
             taken,
             ..Self::default()
         }
@@ -107,6 +98,69 @@ impl State {
         self.stated(variable, access, Some(value))
     }
 
+    /// The effects that add to a variable.
+    pub(super) fn amounts(&self) -> BTreeSet<&str> {
+        self.functions
+            .iter()
+            .filter(|((_, access), _)| *access == Access::Change)
+            .map(|(_, function)| function.as_str())
+            .collect()
+    }
+
+    /// The variables that `files` show or ask about.
+    pub(super) fn variables(&self, files: &mut [File<'_>]) -> Vec<ImportedVariable> {
+        let mut functions = BTreeSet::new();
+        let mut inputs = BTreeSet::new();
+        visit(files, &mut |part| match part {
+            Part::Condition(call) | Part::Match(call, _) | Part::Effect(call) => {
+                functions.insert(call.function.to_string());
+            }
+            Part::Placeholder(placeholder) => {
+                inputs.insert(placeholder.input.to_string());
+            }
+            Part::Count(input) => {
+                inputs.insert(input.to_owned());
+            }
+            Part::Metadata(..) | Part::Speaker(_) | Part::Text(_) => {}
+        });
+        self.names
+            .iter()
+            .map(|(name, original)| ImportedVariable {
+                name: name.to_owned(),
+                original_name: original.to_owned(),
+                starting_value: self.start(original),
+                is_shown: inputs.contains(name),
+                functions: self
+                    .functions
+                    .iter()
+                    .filter(|((variable, _), function)| {
+                        variable == name && functions.contains(*function)
+                    })
+                    .map(|((_, access), function)| VariableFunction {
+                        name: function.clone(),
+                        access: *access,
+                    })
+                    .collect(),
+            })
+            .filter(|variable| variable.is_shown || !variable.functions.is_empty())
+            .collect()
+    }
+
+    /// Yarn Spinner starts a variable with no declaration at nothing.
+    fn start(&self, variable: &str) -> VariableValue {
+        let value_type = self.types.get(variable).copied();
+        match (self.starts.get(variable), value_type) {
+            (Some(VariableValue::Integer(value)), Some(InterpolationType::Float)) => {
+                VariableValue::Float(format!("{value}.0"))
+            }
+            (Some(value), _) => value.clone(),
+            (None, Some(InterpolationType::Integer)) => VariableValue::Integer(0),
+            (None, Some(InterpolationType::Float)) => VariableValue::Float("0.0".to_owned()),
+            (None, Some(InterpolationType::Boolean)) => VariableValue::Boolean(false),
+            (None, Some(InterpolationType::String) | None) => VariableValue::Text(String::new()),
+        }
+    }
+
     fn stated<'a>(
         &mut self,
         variable: &str,
@@ -132,7 +186,7 @@ impl State {
             value => value,
         };
         let name = self.names.name(variable)?;
-        let base = access.function(&name);
+        let base = function(access, &name);
         let taken = &mut self.taken;
         let function = self
             .functions

@@ -90,12 +90,12 @@ fn write_files(
     build(root, report, &scenes, schema)
 }
 
-/// The schema that came with the import.
+/// The schema that came with the import, or that it worked out.
 fn own_schema(report: &ImportReport) -> Result<Option<(&str, ProjectSchema)>, CliError> {
-    let manifest = report
-        .project
-        .as_ref()
-        .and_then(|project| project.schema.as_deref());
+    let project = report.project.as_ref();
+    let manifest = project
+        .and_then(|project| project.schema.as_deref())
+        .or(report.schema.as_deref());
     manifest
         .map(|manifest| {
             load_schema_manifest_str(SCHEMA, manifest)

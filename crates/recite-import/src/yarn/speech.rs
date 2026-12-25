@@ -182,7 +182,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
     fn name(&mut self, at: SourceLine<'s>, variable: &str) -> String {
         match self.project.state.name(variable) {
             Ok(name) => {
-                if name != variable {
+                if name != variable && !self.project.writes_game_code {
                     self.change(
                         at,
                         format!(

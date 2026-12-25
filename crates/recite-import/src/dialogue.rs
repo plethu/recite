@@ -7,6 +7,7 @@ pub(crate) mod read;
 pub(crate) mod source;
 pub(crate) mod statements;
 pub(crate) mod values;
+pub(crate) mod visit;
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;

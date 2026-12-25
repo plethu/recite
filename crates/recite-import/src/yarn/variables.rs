@@ -7,6 +7,7 @@ use super::expression::{self, Asks, Expression, Literal, literal};
 use super::scan::string_len;
 use super::syntax::{Script, Statement, StatementKind};
 use super::text::placeholder;
+use crate::VariableValue;
 
 /// The names variables have in Recite.
 #[derive(Default)]
@@ -16,6 +17,12 @@ pub(super) struct Names {
 }
 
 impl Names {
+    /// Each name with its variable.
+    pub(super) fn iter(&self) -> impl Iterator<Item = (&str, &str)> {
+        let names = self.variables.iter();
+        names.map(|(name, variable)| (name.as_str(), variable.as_str()))
+    }
+
     /// What `variable` is called, or why it can't be shown.
     pub(super) fn name(&mut self, variable: &str) -> Result<String, String> {
         let name = placeholder(variable)?;
@@ -78,6 +85,26 @@ pub(super) fn types(scripts: &[Script<'_>]) -> Types {
         });
     });
     types
+}
+
+/// The value each declared variable starts with.
+pub(super) fn starting_values(scripts: &[Script<'_>]) -> BTreeMap<String, VariableValue> {
+    let mut values = BTreeMap::new();
+    visit(scripts, &mut |statement| {
+        if let StatementKind::Declare(declaration) = statement.kind
+            && let Some((variable, value)) = parts(declaration)
+        {
+            let value = match value {
+                Literal::Text(text) => VariableValue::Text(text.to_owned()),
+                Literal::Boolean(value) => VariableValue::Boolean(value),
+                Literal::Number(number) => number
+                    .parse()
+                    .map_or_else(|_| VariableValue::Float(number), VariableValue::Integer),
+            };
+            values.insert(variable.to_owned(), value);
+        }
+    });
+    values
 }
 
 /// Calls `visitor` with every statement in `scripts`.
