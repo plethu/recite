@@ -8,6 +8,7 @@ mod diagnostics;
 mod dialogue;
 mod export;
 mod ids;
+mod infer;
 mod model;
 mod names;
 mod originals;
@@ -24,7 +25,8 @@ pub use export::{
 };
 pub use model::{
     Action, FieldMapping, ImportItem, ImportReport, ImportStatus, ImportedCatalog, ImportedProject,
-    ImportedScene, ImportedSource, Location, Provenance, SourceFamily, SourceMapping,
+    ImportedScene, ImportedSource, ImportedVariable, Location, Provenance, SourceFamily,
+    SourceMapping, VariableAccess, VariableFunction, VariableValue,
 };
 
 pub use originals::{OriginalNames, OriginalNamesError};
@@ -68,6 +70,9 @@ pub struct ImportRequest<'a> {
     pub files: &'a [ImportFile<'a>],
     pub mapping: Option<&'a FieldMapping>,
     pub schema: Option<&'a ProjectSchema>,
+    /// Whether the caller writes code that looks after the script's variables. Without it, what
+    /// the game has to do for them is reported.
+    pub writes_game_code: bool,
     /// What each level of nesting is written as in the generated sources.
     pub indent: Indent,
 }
@@ -81,6 +86,7 @@ impl<'a> ImportRequest<'a> {
             files,
             mapping: None,
             schema: None,
+            writes_game_code: false,
             indent: Indent::default(),
         }
     }

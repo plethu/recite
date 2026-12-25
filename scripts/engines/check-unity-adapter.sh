@@ -201,11 +201,16 @@ TOML
     || fail "Unity typed call fixture is out of date; run recite schema bindings in $headless_dir/Calls"
   export RECITE_UNITY_CALLS_ASSET="$tmpdir/calls.recitec"
 
+  "$target_dir/debug/recite" import "$repo_root/fixtures/import/market.yarn" --game unity --output "$tmpdir/market" \
+    || fail "Unity import fixture failed to build"
+  export RECITE_UNITY_IMPORT_ASSET="$tmpdir/market/build/main.recitec"
+
   export RECITE_UNITY_SAMPLE_ASSET="$sample_dir/Dialogue/basic.recitec"
   export RECITE_UNITY_REVISION_OLD="$tmpdir/old.recitec" RECITE_UNITY_REVISION_NEW="$tmpdir/revision.recitec"
   export RECITE_UNITY_PLURAL_ASSET="$tmpdir/plural.recitec" RECITE_UNITY_CONFORMANCE_ASSET="$tmpdir/conformance.recitec"
   export RECITE_UNITY_SCHEMA_A="$tmpdir/schema-a.recitec" RECITE_UNITY_SCHEMA_B="$tmpdir/schema-b.recitec"
   if ! dotnet build "$headless_dir/HeadlessRuntime.csproj" --artifacts-path "$tmpdir/artifacts" \
+    -p:ImportedGame="$tmpdir/market/game" \
     --configfile "$headless_dir/NuGet.Config" --disable-build-servers --nologo -v:minimal >"$tmpdir/build.log" 2>&1; then
     cat "$tmpdir/build.log" >&2
     fail "Unity runtime subset dotnet build failed"

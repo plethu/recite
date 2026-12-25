@@ -33,7 +33,10 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         };
         let count = text.plural.as_ref().map(|plural| plural.count.as_str());
         let placeholders = self.placeholders(at, &text.variables, count);
-        let count = count.map(|count| self.name(at, count));
+        let count = count.map(|count| {
+            let name = self.project.state.count(count);
+            self.named(at, count, name)
+        });
         let (id, origin) = self.id(at, said)?;
         Ok(Some(LineRecord {
             id: id.into(),
@@ -89,7 +92,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             None => None,
             Some(source) => {
                 let condition = expression::parse(source)
-                    .and_then(|expression| values::condition(&expression, self.project.schema));
+                    .and_then(|expression| values::condition(&expression, self.project));
                 match condition {
                     Ok(condition) => Some(condition),
                     Err(detail) => {
@@ -132,7 +135,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 "line" | "lastline" => {}
                 "shadow" => self.problem(at, "Recite can't repeat a line with `#shadow:`."),
                 _ => {
-                    let schema = self.project.schema;
+                    let schema = self.project.types;
                     if !values::add_metadata(&mut metadata, key, value, schema) {
                         let detail = format!("The hashtag `#{hashtag}` is left out.");
                         self.loss(at, detail);
@@ -166,7 +169,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 let value_type = if count == Some(variable) {
                     Some(InterpolationType::Integer)
                 } else {
-                    self.project.variable_types.get(variable).copied()
+                    self.project.state.shown_type(variable)
                 };
                 let name = self.name(at, variable);
                 Placeholder {
@@ -180,9 +183,20 @@ impl<'n, 's> Lowering<'n, '_, 's> {
 
     /// What `variable` is called in Recite.
     fn name(&mut self, at: SourceLine<'s>, variable: &str) -> String {
-        match self.project.variables.name(variable) {
+        let name = self.project.state.name(variable);
+        self.named(at, variable, name)
+    }
+
+    /// Reports what became of `variable`.
+    fn named(
+        &mut self,
+        at: SourceLine<'s>,
+        variable: &str,
+        name: Result<String, String>,
+    ) -> String {
+        match name {
             Ok(name) => {
-                if name != variable {
+                if name != variable && !self.project.writes_game_code {
                     self.change(
                         at,
                         format!(

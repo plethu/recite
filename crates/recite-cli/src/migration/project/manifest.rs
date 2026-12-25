@@ -3,6 +3,7 @@ use recite_core::schema::ProjectSchema;
 use recite_import::{DEFAULT_LANGUAGE, ImportReport, ImportedProject};
 use toml_edit::{Array, ArrayOfTables, DocumentMut, Item, Table, value};
 
+use super::super::game::Game;
 use super::{CATALOGS, FileNames, SCHEMA};
 
 const SCENE_ID: &str = "main";
@@ -62,10 +63,12 @@ fn asset(name: &str) -> String {
     format!("build/{name}.recitec")
 }
 
+/// `game` is the one to write types for.
 pub(super) fn manifest(
     scenes: &[Scene<'_>],
     project: Option<&ImportedProject>,
     schema: bool,
+    game: Option<Game>,
 ) -> String {
     let mut document = DocumentMut::new();
     document["format_version"] = value(1);
@@ -73,6 +76,17 @@ pub(super) fn manifest(
         let mut table = Table::new();
         table["schema"] = value(SCHEMA);
         document["project"] = Item::Table(table);
+    }
+    if let Some(game) = game {
+        let mut settings = Table::new();
+        settings["path"] = value(game.calls());
+        if let Some(namespace) = game.namespace() {
+            settings["namespace"] = value(namespace);
+        }
+        let mut bindings = Table::new();
+        bindings.set_implicit(true);
+        bindings[game.table()] = Item::Table(settings);
+        document["bindings"] = Item::Table(bindings);
     }
     if let Some(project) = project {
         if !project.catalogs.is_empty() {

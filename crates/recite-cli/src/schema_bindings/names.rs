@@ -4,12 +4,14 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use recite_core::lexical::{is_name_continue, is_name_start};
+use recite_core::schema::{ConditionDefinition, EffectDefinition};
 use unicode_normalization::UnicodeNormalization;
 
 use super::BindingsError;
+use super::item::Item;
 
 /// `give_item`, `give-item` and `giveItem` as `GiveItem`.
-pub(super) fn pascal_case(name: &str) -> String {
+pub(crate) fn pascal_case(name: &str) -> String {
     let mut cased = String::with_capacity(name.len());
     let mut starts_word = true;
     for letter in name.chars() {
@@ -26,8 +28,18 @@ pub(super) fn pascal_case(name: &str) -> String {
     as_identifier(&cased)
 }
 
+/// The type every language gives an effect.
+pub(crate) fn effect_type(name: &str, effect: &EffectDefinition) -> String {
+    pascal_case(effect.code_name.as_deref().unwrap_or(name)) + "Effect"
+}
+
+/// The type every language gives a condition.
+pub(crate) fn condition_type(name: &str, condition: &ConditionDefinition) -> String {
+    pascal_case(condition.code_name.as_deref().unwrap_or(name)) + "Condition"
+}
+
 /// `give_item`, `give-item` and `GiveItem` as `giveItem`, and `HTTPGet` as `httpGet`.
-pub(super) fn camel_case(name: &str) -> String {
+pub(crate) fn camel_case(name: &str) -> String {
     let cased = pascal_case(name);
     let capitals = cased
         .chars()
@@ -41,7 +53,7 @@ pub(super) fn camel_case(name: &str) -> String {
 }
 
 /// `giveItem`, `give-item` and `GiveItem` as `give_item`.
-pub(super) fn snake_case(name: &str) -> String {
+pub(crate) fn snake_case(name: &str) -> String {
     let mut cased = String::with_capacity(name.len());
     let mut after_lowercase = false;
     for letter in name.chars() {
@@ -63,7 +75,7 @@ pub(super) fn snake_case(name: &str) -> String {
 }
 
 /// `giveItem`, `give-item` and `GiveItem` as `GIVE_ITEM`.
-pub(super) fn constant_case(name: &str) -> String {
+pub(crate) fn constant_case(name: &str) -> String {
     let mut cased = String::with_capacity(name.len());
     for letter in snake_case(name).chars() {
         if has_unused_capitals(letter) {
@@ -107,7 +119,7 @@ fn has_unused_capitals(letter: char) -> bool {
 /// Unity and Godot save an enum field as its number, so a value's number can't depend on the other
 /// values.
 /// This is 32-bit FNV-1a.
-pub(super) fn stable_number(value: &str) -> i32 {
+pub(crate) fn stable_number(value: &str) -> i32 {
     const OFFSET_BASIS: u32 = 0x811c_9dc5;
     const PRIME: u32 = 0x0100_0193;
     value
@@ -119,7 +131,7 @@ pub(super) fn stable_number(value: &str) -> i32 {
 }
 
 /// A string literal, as C#, GDScript and TypeScript all write it.
-pub(super) fn quoted(text: &str) -> String {
+pub(crate) fn quoted(text: &str) -> String {
     let mut quoted = String::from("\"");
     for letter in text.chars() {
         match letter {
@@ -134,7 +146,7 @@ pub(super) fn quoted(text: &str) -> String {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Language {
+pub(crate) enum Language {
     CSharp,
     GdScript,
     TypeScript,
@@ -146,7 +158,7 @@ impl Language {
         self == Self::CSharp && letter.len_utf16() > 1
     }
 
-    pub(super) fn is_identifier(self, name: &str) -> bool {
+    pub(crate) fn is_identifier(self, name: &str) -> bool {
         name.starts_with(is_name_start)
             && name
                 .chars()
@@ -155,33 +167,33 @@ impl Language {
 }
 
 /// The names taken in one scope of the generated file, with what each stands for.
-pub(super) struct Scope {
+pub(crate) struct Scope {
     language: Language,
-    taken: BTreeMap<String, String>,
+    taken: BTreeMap<String, Item>,
 }
 
 impl Scope {
-    pub(super) fn new(language: Language) -> Self {
+    pub(crate) fn new(language: Language) -> Self {
         Self {
             language,
             taken: BTreeMap::new(),
         }
     }
 
-    pub(super) fn reserving<'name>(
+    pub(crate) fn reserving<'name>(
         language: Language,
         names: impl IntoIterator<Item = &'name str>,
         owner: &str,
     ) -> Self {
         let taken = names
             .into_iter()
-            .map(|name| (name.to_owned(), owner.to_owned()))
+            .map(|name| (name.to_owned(), owner.into()))
             .collect();
         Self { language, taken }
     }
 
-    /// Takes `name` for `source`, such as "effect `give_item`".
-    pub(super) fn claim(&mut self, name: String, source: String) -> Result<String, BindingsError> {
+    /// Takes `name` for `source`.
+    pub(crate) fn claim(&mut self, name: String, source: Item) -> Result<String, BindingsError> {
         if name.is_empty() {
             return Err(BindingsError::NoName { item: source });
         }

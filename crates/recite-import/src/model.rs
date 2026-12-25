@@ -122,6 +122,12 @@ pub struct ImportReport {
     pub speakers: Vec<String>,
     pub items: Vec<ImportItem>,
     pub native_diagnostics: Vec<DiagnosticRecord>,
+    /// A schema for the dialogue, as a JSON manifest, when the import worked one out.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub schema: Option<String>,
+    /// The variables that the game has to look after.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub variables: Vec<ImportedVariable>,
     /// The rest of the project, when the input was a whole one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project: Option<ImportedProject>,
@@ -142,9 +148,55 @@ impl ImportReport {
             speakers: Vec::new(),
             items: Vec::new(),
             native_diagnostics: Vec::new(),
+            schema: None,
+            variables: Vec::new(),
             project: None,
         }
     }
+}
+
+/// A variable of the other tool's, which Recite's dialogue asks the game about instead.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct ImportedVariable {
+    pub name: String,
+    pub original_name: String,
+    pub starting_value: VariableValue,
+    /// Whether text shows it.
+    pub is_shown: bool,
+    /// The conditions and effects that stand for it.
+    pub functions: Vec<VariableFunction>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+pub enum VariableValue {
+    Text(String),
+    Integer(i64),
+    /// As it's written.
+    Float(String),
+    Boolean(bool),
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct VariableFunction {
+    pub name: String,
+    pub access: VariableAccess,
+}
+
+/// What a condition asks about a variable, or what an effect does to it.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VariableAccess {
+    IsTrue,
+    Is,
+    Over,
+    AtLeast,
+    Under,
+    AtMost,
+    Set,
+    Change,
 }
 
 /// What a project that Recite exported as JSON has besides its dialogue.

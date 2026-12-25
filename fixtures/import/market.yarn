@@ -1,0 +1,31 @@
+title: Start
+---
+<<declare $gold = 5>>
+<<declare $fee = 0.5>>
+<<declare $met = false>>
+<<declare $name = "Ada">>
+<<if $met>>
+Nadia: Back again, {$name}? You have {$gold} coins.
+<<else>>
+Nadia: Hello, {$name}. That's {$fee} each.
+<<set $met to true>>
+<<endif>>
+<<if tide() == "low">>
+Nadia: The tide is out.
+<<elseif tide() == "high">>
+Nadia: Mind the water.
+<<endif>>
+-> Buy a loaf <<if $gold >= 3>>
+    <<set $gold -= 3>>
+    <<give_item "loaf" 1>>
+    You have {$gold} coins left.
+    <<if $gold > 1>>
+    Nadia: Another?
+    <<jump Start>>
+    <<endif>>
+-> Ask about the price <<if $fee < 1 and has_item("loaf")>>
+    <<set $fee to 0.25>>
+    <<set $name to "friend">>
+    Nadia: For you, {$name}, {$fee}.
+-> Leave
+===

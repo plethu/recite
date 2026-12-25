@@ -32,7 +32,7 @@ Quiet: too quiet\: really. #line:quiet
 ===
 title: Held
 ---
-<<set $gold = 3>>
+<<set $gold = $gold * 2>>
 {$gold + 1} coins.
 <<once>>
 Hm.

@@ -30,7 +30,8 @@ internal static class ReciteUnityHeadless
             NativeTraversalThroughRawBridge();
             ManagedTraversalAndRestore();
             ReciteUnityNativeCases.Run();
-            ReciteUnityCallCases.Run();
+            Recite.Tests.ReciteUnityCallCases.Run();
+            ReciteUnityImportCases.Run();
             RejectInvalidLocaleStringsAndPluralCounts();
             PreservePluralOutputTrace();
             PreserveLegacyNonPluralLine();

@@ -68,10 +68,15 @@ fn speaker_ids_survive_yarn_and_record_imports_as_structured_data() {
             request.mapping = mapping;
             let report = import(&request).expect("report");
             assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
+            // A Yarn import has a schema, where IDs are normalized.
+            let id = match (family, speaker) {
+                (SourceFamily::Yarn, "E\u{301}lodie") => "Élodie",
+                _ => speaker,
+            };
             assert!(
-                report.files[0]
-                    .source
-                    .contains(&format!(" speaker={speaker} @"))
+                report.files[0].source.contains(&format!(" speaker={id} @")),
+                "{}",
+                report.files[0].source
             );
             assert!(report.files[0].source.contains("\n  Bonjour.\n"));
             assert!(
@@ -84,7 +89,7 @@ fn speaker_ids_survive_yarn_and_record_imports_as_structured_data() {
                 .iter()
                 .map(|diagnostic| diagnostic.code.as_str())
                 .collect::<Vec<_>>();
-            let accent_apart = speaker.contains('\u{301}');
+            let accent_apart = id.contains('\u{301}');
             assert_eq!(
                 warned,
                 if accent_apart {

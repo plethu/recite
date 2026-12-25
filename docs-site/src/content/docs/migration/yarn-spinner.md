@@ -4,8 +4,11 @@ description: What Yarn Spinner scripts become in Recite, and what to change by h
 ---
 
 ```sh
-recite import bakery.yarn --output bakery
+recite import bakery.yarn --game unity --output bakery
 ```
+
+`--game` writes [the code your game needs](#variables). Use `godot` or `typescript` instead of
+`unity`, or leave it out.
 
 See [importing a project](/migration/importer-boundaries/) for previews and how files are written.
 
@@ -14,9 +17,11 @@ See [importing a project](/migration/importer-boundaries/) for previews and how 
 ```text title="bakery.yarn"
 title: Counter
 ---
+<<declare $coins = 5>>
 Nadia: Fresh rye loaves, {$player_name}. #line:rye_offer
--> Buy one <<if has_coins(3)>> #line:buy
-    <<take_coins 3>>
+-> Buy one <<if $coins >= 3>> #line:buy
+    <<set $coins -= 3>>
+    <<give_loaf rye>>
     Nadia: Mind your fingers. #line:mind
 -> Leave #line:leave
     <<jump Street>>
@@ -35,7 +40,7 @@ after the options:
 :: Counter default
 > speaker=Nadia @rye_offer
   Fresh rye loaves, {player_name}.
-  ? requires=(has_coins(3)) @buy
+  ? requires=(coins_at_least(3)) @buy
     Buy one
     -> Counter_3
   ? @leave
@@ -48,7 +53,8 @@ after the options:
 -> END
 
 :: Counter_3
-! immediate take_coins(3)
+! blocking change_coins(-3)
+! blocking give_loaf("rye")
 > speaker=Nadia @mind
   Mind your fingers.
 -> Counter_2
@@ -59,17 +65,67 @@ after the options:
 -> END
 ```
 
+## Variables
+
+In Recite, your game stores the variables. Check them with conditions and change them with effects:
+
+| Yarn Spinner           | Recite                        |
+| ---------------------- | ----------------------------- |
+| `<<if $coins >= 3>>`   | `:if coins_at_least(3)`       |
+| `<<if $met>>`          | `:if met()`                   |
+| `<<set $coins -= 3>>`  | `! blocking change_coins(-3)` |
+| `<<set $met to true>>` | `! blocking set_met(true)`    |
+
+With `--game`, you get a `DialogueState` class with your variables, their starting values, and a
+handler for each condition and effect. For the example above, it starts like this:
+
+```csharp title="game/DialogueState.cs"
+public long Coins = 5;
+public string PlayerName = "";
+
+/// <summary>Call this from Start, before you start the dialogue.</summary>
+public void Attach(ReciteDialogueRunner runner)
+{
+    runner.AddCondition((DialogueCalls.CoinsAtLeastCondition condition) => Coins >= condition.Value);
+    runner.AddEffect((DialogueCalls.ChangeCoinsEffect effect, ReciteAck ack) =>
+    {
+        Coins += effect.Amount;
+        ack.Complete();
+    });
+    // TODO: do `give_loaf` in your game.
+    runner.AddEffect((DialogueCalls.GiveLoafEffect effect, ReciteAck ack) =>
+    {
+        Todo("give_loaf");
+        ack.Complete();
+    });
+```
+
+Call `Attach` before you start the dialogue:
+
+```csharp
+var state = new DialogueState();
+state.Attach(runner);
+runner.StartDialogue();
+```
+
+- Your own functions and commands, such as `<<give_loaf>>`, are marked `TODO`. You can play the
+  dialogue before you write them. Unfinished ones log a warning.
+- Call `UpdateText` when your game changes a variable that the dialogue shows.
+- A dialogue save doesn't include these variables. Store them in your game's own save.
+
+You can edit `DialogueState` freely. Recite only writes it once.
+
 ## How it maps
 
 | Yarn Spinner               | Recite                                                                    |
 | -------------------------- | ------------------------------------------------------------------------- |
 | Node                       | Block. The dialogue starts at the first file's `Start`, or its first node |
-| `Name:` before a line      | Speaker, matched to a `display_name` in your schema                       |
+| `Name:` before a line      | Speaker. `Captain Hale` becomes `Captain_Hale`, displayed as before       |
 | `#line:` tag               | Line or choice ID                                                         |
 | Other hashtags and headers | Metadata                                                                  |
-| `<<if>>` with a function   | `:if`, or `requires=` on a choice                                         |
+| `<<if>>`                   | `:if`, or `requires=` on a choice                                         |
 | `<<if tide() == "low">>`   | `:match`                                                                  |
-| `<<command>>`              | Effect                                                                    |
+| `<<command>>`              | `blocking` effect                                                         |
 | `{$variable}`              | Placeholder, with its type from `<<declare>>`                             |
 | `[plural]`                 | Plural line                                                               |
 | `//` comment               | Comment                                                                   |
@@ -79,19 +135,21 @@ after the options:
 A node with any of these isn't imported, and the report lists each line to change. If another node
 jumps to it, you get an empty block to fill in.
 
-- `<<set>>`, and conditions that use a variable. In Recite, your game stores variables. Read one
-  with a function and change it with a command.
 - `visited()`, `dice()` and Yarn Spinner's other built-in functions
 - `<<once>>`, `<<detour>>`, `<<return>>`, `<<enum>>`, `when:` and `=>` line groups
-- calculations, such as `{$gold + 1}`
-- `[select]` and `[ordinal]`
+- calculations, such as `{$gold + 1}` or `<<set $gold = $price * 2>>`, and comparisons between two
+  variables
+- `[select]` and `[ordinal]`, and a `[plural]` whose count can be a fraction
 
 These import with a warning:
 
-- A speaker's name with spaces, such as `Captain Hale`, becomes `Captain_Hale`.
-- A variable's name changes if it has capitals: `$playerName` becomes `player_name`.
-- The value in a `<<declare>>` is left out, unless it's `0`, `false` or empty text. Set it in your
-  game.
+- If you use a function, command or tag in two different ways, such as `<<fade>>` and `<<fade
+  0.5>>`, you get no schema or game code. Use it the same way everywhere, then import again.
+- Without `--game`, the value in a `<<declare>>` is left out, unless it's `0`, `false` or empty
+  text. Set it in your game. A calculation, such as `<<declare $rich = $coins > 9>>`, is always left
+  out.
+- Without `--game`, you're told about each variable whose name changes. `$playerName` becomes
+  `player_name`.
 - The `zero`, `two`, `few` and `many` texts in a `[plural]` are left out. A Recite source line has
   one text for 1 and one for every other count.
 - If every option in a group has a condition and none is met, Yarn Spinner goes on to the next line.

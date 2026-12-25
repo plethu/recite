@@ -116,5 +116,6 @@ expression: report
     "Operator"
   ],
   "items": [],
-  "native_diagnostics": []
+  "native_diagnostics": [],
+  "schema": "{\n  \"schema_version\": 1,\n  \"types\": {},\n  \"registries\": {},\n  \"speakers\": {\n    \"Operator\": {}\n  },\n  \"conditions\": {},\n  \"availability_reasons\": {},\n  \"effects\": {},\n  \"metadata_domains\": {},\n  \"metadata\": {},\n  \"markup\": {},\n  \"projection_queries\": {},\n  \"presentation_projectors\": {}\n}\n"
 }

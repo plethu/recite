@@ -1,5 +1,5 @@
 use super::super::tests::schema;
-use super::{BindingsError, typescript};
+use super::{BindingsError, Item, typescript};
 
 #[test]
 fn a_module_has_a_handler_for_each_call() {
@@ -111,8 +111,8 @@ fn a_handler_cannot_have_the_name_of_an_object_member() {
         typescript(&schema),
         Err(BindingsError::Clash {
             name: "toString".to_owned(),
-            first: "a member of every JavaScript object".to_owned(),
-            second: "effect `to_string`".to_owned(),
+            first: "a member of every JavaScript object".into(),
+            second: Item::Effect("to_string".to_owned()),
         })
     );
 }

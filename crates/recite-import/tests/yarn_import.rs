@@ -1,6 +1,7 @@
 #![cfg(test)]
 //! What Yarn Spinner's scripts become. Its own compiler reads each of these the same way.
 
+use recite_core::ast::InterpolationType;
 use recite_core::schema::load_schema_manifest_str;
 use recite_import::{ImportFile, ImportReport, ImportRequest, ImportStatus, SourceFamily, import};
 
@@ -91,7 +92,7 @@ fn a_name_before_a_colon_is_the_speaker() {
         ("Hale: Hello.", "Hale"),
         ("Hale:Hello.", "Hale"),
         ("Captain Hale: Hello.", "Captain_Hale"),
-        (r"Hale\: junior: Hello.", "Hale:_junior"),
+        (r"Hale\: junior: Hello.", "Hale__junior"),
     ] {
         let report = node(yarn);
         assert_eq!(report.speakers, [speaker], "{report:#?}");
@@ -107,8 +108,8 @@ fn two_names_for_one_speaker_are_reported() {
     let report = node("Captain Hale: Hi.\nCaptain_Hale: Hello.\nCaptain Hale: Bye.");
     assert_eq!(report.speakers, ["Captain_Hale"]);
     let details = details(&report);
-    assert_eq!(details.len(), 2, "{details:#?}");
-    assert!(details[1].contains("now the same speaker"), "{details:#?}");
+    assert_eq!(details.len(), 1, "{details:#?}");
+    assert!(details[0].contains("now the same speaker"), "{details:#?}");
 }
 
 #[test]
@@ -148,14 +149,34 @@ fn a_schema_gives_names_and_values_their_types() {
     );
 }
 
+/// Yarn Spinner finishes a command before it reads the next condition.
+#[test]
+fn a_command_waits_for_the_game_when_the_schema_allows_it() {
+    for (modes, expected) in [
+        (r#"["immediate", "blocking"]"#, "blocking"),
+        (r#"["deferred", "immediate"]"#, "immediate"),
+        (r#"["deferred"]"#, "deferred"),
+    ] {
+        let manifest =
+            format!(r#"{{ "schema_version": 1, "effects": {{ "pay": {{ "modes": {modes} }} }} }}"#);
+        let (schema, _) = load_schema_manifest_str("schema.json", &manifest)
+            .into_result()
+            .expect("schema");
+        let source = "title: Start\n---\n<<pay>>\n===\n";
+        let files = [ImportFile::new("a.yarn", "a.recite", source)];
+        let mut request = ImportRequest::new(SourceFamily::Yarn, &files);
+        request.schema = Some(&schema);
+        let report = import(&request).expect("import");
+        assert_eq!(
+            report.files[0].source,
+            format!(":: Start default\n! {expected} pay()\n-> END\n")
+        );
+    }
+}
+
 #[test]
 fn a_node_that_cannot_be_written_is_held_back_whole() {
     for (yarn, reason) in [
-        ("<<set $gold = 1>>", "Dialogue can't set variables"),
-        (
-            "<<if $gold > 1>>\nRich.\n<<endif>>",
-            "Replace `$gold` with a function",
-        ),
         (
             "<<if visited(\"Start\")>>\nAgain.\n<<endif>>",
             "`visited` is built into Yarn Spinner",
@@ -229,8 +250,8 @@ fn a_jump_to_a_node_that_is_not_imported_still_works() {
     let report = read(concat!(
         "title: Start\n---\n-> Buy\n    Bought.\n-> Leave\nBye.\n===\n",
         "title: Other\n---\n<<jump Start_2>>\n===\n",
-        "title: Start_2\n---\n<<set $gold = 1>>\n===\n",
-        "title: Start_3\n---\n<<set $gold = 1>>\n===\n",
+        "title: Start_2\n---\n<<set $gold = $gold * 2>>\n===\n",
+        "title: Start_3\n---\n<<set $gold = $gold * 2>>\n===\n",
     ));
     assert_eq!(report.status, ImportStatus::Partial, "{report:#?}");
     let source = &report.files[0].source;
@@ -288,13 +309,12 @@ fn the_story_starts_in_the_first_file_that_says_something() {
     assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
     assert_eq!(report.default_block.as_deref(), Some("Start"));
     assert_eq!(report.files.len(), 2);
-    assert!(
-        report.files[1]
-            .source
-            .contains("bind=(crates:int=$crates) bind=(fee:float=$fee)"),
-        "{}",
-        report.files[1].source
-    );
+    let schema = report.schema.expect("schema");
+    let (schema, _) = load_schema_manifest_str("schema.json", &schema)
+        .into_result()
+        .expect("schema");
+    let types = schema.inputs.values().map(|input| input.value_type);
+    assert!(types.eq([InterpolationType::Integer, InterpolationType::Float]));
 }
 
 #[test]

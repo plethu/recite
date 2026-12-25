@@ -1,12 +1,13 @@
 //! Source files that give a game one type for each effect and condition in its schema.
 
-mod csharp;
-mod gdscript;
-mod names;
+pub(crate) mod csharp;
+pub(crate) mod gdscript;
+pub(crate) mod item;
+pub(crate) mod names;
 mod output;
 #[cfg(test)]
 mod tests;
-mod typescript;
+pub(crate) mod typescript;
 
 use std::fmt;
 
@@ -23,6 +24,7 @@ use crate::i18n::{Messages, MsgId};
 
 use csharp::unity;
 use gdscript::godot;
+use item::Item;
 pub(crate) use output::{BindingsFile, files, paths};
 use typescript::typescript;
 
@@ -31,19 +33,19 @@ use typescript::typescript;
 pub(crate) enum BindingsError {
     Clash {
         name: String,
-        first: String,
-        second: String,
+        first: Item,
+        second: Item,
     },
     NoName {
-        item: String,
+        item: Item,
     },
     /// The language can't have `letter` in a name.
     Letter {
-        item: String,
+        item: Item,
         letter: char,
     },
     Array {
-        item: String,
+        item: Item,
     },
     Namespace(String),
     /// A `[bindings]` path that leaves the project or names another kind of file.
@@ -139,21 +141,22 @@ impl BindingsError {
                 MsgId::CliErrorSchemaBindingsClash,
                 [
                     ("name", name.clone()),
-                    ("first", first.clone()),
-                    ("second", second.clone()),
+                    ("first", first.to_string()),
+                    ("second", second.to_string()),
                 ],
             ),
             Self::NoName { item } => messages.format(
                 MsgId::CliErrorSchemaBindingsNoName,
-                [("item", item.clone())],
+                [("item", item.to_string())],
             ),
             Self::Letter { item, letter } => messages.format(
                 MsgId::CliErrorSchemaBindingsLetter,
-                [("item", item.clone()), ("letter", letter.to_string())],
+                [("item", item.to_string()), ("letter", letter.to_string())],
             ),
-            Self::Array { item } => {
-                messages.format(MsgId::CliErrorSchemaBindingsArray, [("item", item.clone())])
-            }
+            Self::Array { item } => messages.format(
+                MsgId::CliErrorSchemaBindingsArray,
+                [("item", item.to_string())],
+            ),
             Self::Namespace(namespace) => messages.format(
                 MsgId::CliErrorSchemaBindingsNamespace,
                 [("namespace", namespace.clone())],

@@ -12,7 +12,7 @@ use super::syntax::{Node, SourceLine, Statement, StatementKind};
 use super::{Problem, Project, provenance, values, variables};
 use crate::ImportError;
 use crate::dialogue::statements::{Statement as Record, Target};
-use crate::dialogue::values::Metadata;
+use crate::dialogue::values::{Call, Metadata};
 use crate::dialogue::{BlockRecord, Origin};
 use crate::names::FileIndex;
 
@@ -62,7 +62,7 @@ pub(super) fn node<'n, 's>(
         if header.value.is_empty() || EDITOR_HEADERS.contains(&header.key) {
             continue;
         }
-        let schema = lowering.project.schema;
+        let schema = lowering.project.types;
         if header.key == "when" {
             lowering.problem(header.at, "Recite can't choose between nodes with `when:`.");
         } else if !values::add_metadata(&mut metadata, header.key, header.value, schema) {
@@ -250,24 +250,39 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 records.push(Record::Jump { target });
             }
             StatementKind::Stop => records.push(Record::Jump { target: None }),
-            StatementKind::Declare(declaration) => {
-                if let Some(detail) = variables::starting_value(declaration) {
-                    self.loss(at, detail);
-                }
+            StatementKind::Declare(declaration) => match variables::starting_value(declaration) {
+                Err(detail) => self.loss(at, detail),
+                Ok(Some(detail)) if !self.project.writes_game_code => self.loss(at, detail),
+                Ok(_) => {}
+            },
+            StatementKind::Set(source) => {
+                let call = values::assignment(source, self.project);
+                self.effect(at, call, records);
             }
             StatementKind::Command(command) => {
-                let schema = self.project.schema;
-                match values::command(command, schema) {
-                    Ok(call) => records.push(Record::Effect {
-                        mode: effect_mode(schema, &call.function).to_string().into(),
-                        call,
-                    }),
-                    Err(detail) => self.problem(at, detail),
-                }
+                let call = values::command(command, self.project.types);
+                self.effect(at, call, records);
             }
             StatementKind::Comment(text) => records.push(comment(text)),
         }
         Ok(())
+    }
+
+    fn effect(
+        &mut self,
+        at: SourceLine<'s>,
+        call: Result<Call<'static>, String>,
+        records: &mut Vec<Record<'static>>,
+    ) {
+        match call {
+            Ok(call) => records.push(Record::Effect {
+                mode: effect_mode(self.project.schema, &call.function)
+                    .to_string()
+                    .into(),
+                call,
+            }),
+            Err(detail) => self.problem(at, detail),
+        }
     }
 
     pub(super) fn target(&mut self, at: SourceLine<'s>, title: &str) -> Target<'static> {
@@ -323,18 +338,18 @@ fn comment(text: &str) -> Record<'static> {
     }
 }
 
-/// Yarn runs a command as it's reached, unless the schema only allows another way.
+/// Yarn Spinner waits for a command to finish, so a condition after it sees what it changed. Only a
+/// blocking effect does the same, unless the schema doesn't allow one.
 fn effect_mode(schema: Option<&ProjectSchema>, function: &str) -> EffectMode {
-    let modes = schema
-        .and_then(|schema| schema.effects.get(function))
-        .map(|definition| &definition.modes);
-    match modes {
-        Some(modes) if !modes.contains(&EffectMode::Immediate) => {
-            [EffectMode::Blocking, EffectMode::Deferred]
-                .into_iter()
-                .find(|mode| modes.contains(mode))
-                .unwrap_or(EffectMode::Immediate)
-        }
-        _ => EffectMode::Immediate,
-    }
+    let Some(definition) = schema.and_then(|schema| schema.effects.get(function)) else {
+        return EffectMode::Blocking;
+    };
+    [
+        EffectMode::Blocking,
+        EffectMode::Immediate,
+        EffectMode::Deferred,
+    ]
+    .into_iter()
+    .find(|mode| definition.modes.contains(mode))
+    .unwrap_or(EffectMode::Blocking)
 }

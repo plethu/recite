@@ -225,7 +225,7 @@ fn conditional_blocks_are_held_back_instead_of_emitting_unconditional_text() {
         ),
         (
             SourceFamily::Yarn,
-            "title: safe\n---\nHello.\n===\ntitle: unsafe\n---\n<<if $flag>>\nSecret.\n<<endif>>\n===\n",
+            "title: safe\n---\nHello.\n===\ntitle: unsafe\n---\n<<if visited(\"safe\")>>\nSecret.\n<<endif>>\n===\n",
         ),
         (
             SourceFamily::Twee,

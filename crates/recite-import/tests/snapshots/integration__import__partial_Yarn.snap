@@ -131,7 +131,7 @@ expression: report
           },
           "end": {
             "line": 7,
-            "column": 13
+            "column": 23
           }
         },
         "presentation": {
@@ -139,14 +139,14 @@ expression: report
           "arguments": {
             "detail": {
               "type": "string",
-              "value": "A condition in Recite can't use a variable. Replace `$flag` with a function."
+              "value": "`visited` is built into Yarn Spinner. Use a function of your game's."
             }
           }
         },
         "related": [],
         "help": null,
         "explanation": null,
-        "compatibility_message": "A condition in Recite can't use a variable. Replace `$flag` with a function."
+        "compatibility_message": "`visited` is built into Yarn Spinner. Use a function of your game's."
       },
       "provenance": {
         "file": "input",
@@ -160,7 +160,7 @@ expression: report
             },
             "end": {
               "line": 7,
-              "column": 13
+              "column": 23
             }
           }
         },
@@ -171,5 +171,6 @@ expression: report
       "follow_up": "Migrate this construct manually before using the generated source."
     }
   ],
-  "native_diagnostics": []
+  "native_diagnostics": [],
+  "schema": "{\n  \"schema_version\": 1,\n  \"types\": {},\n  \"registries\": {},\n  \"speakers\": {},\n  \"conditions\": {},\n  \"availability_reasons\": {},\n  \"effects\": {},\n  \"metadata_domains\": {},\n  \"metadata\": {},\n  \"markup\": {},\n  \"projection_queries\": {},\n  \"presentation_projectors\": {}\n}\n"
 }

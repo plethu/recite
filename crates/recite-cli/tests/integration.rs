@@ -49,6 +49,8 @@ mod fixture_lists;
 mod fmt;
 #[path = "help.rs"]
 mod help;
+#[path = "import_game_code.rs"]
+mod import_game_code;
 #[path = "ink_export.rs"]
 mod ink_export;
 #[path = "json_export.rs"]

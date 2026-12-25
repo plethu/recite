@@ -72,12 +72,8 @@ pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String>
         "jump" => Command::Statement(StatementKind::Jump(rest)),
         "stop" => Command::Statement(StatementKind::Stop),
         "declare" => Command::Statement(StatementKind::Declare(rest)),
-        "set" | "local" => {
-            return Err(
-                "Dialogue can't set variables in Recite. Use an effect, and set it in your game."
-                    .to_owned(),
-            );
-        }
+        "set" => Command::Statement(StatementKind::Set(rest)),
+        "local" => return Err("Recite has nothing like `<<local>>`.".to_owned()),
         "" => return Err("This command is empty.".to_owned()),
         // What opens these is what gets reported.
         "endenum" | "endonce" => return Ok((Command::Closing, comment)),
@@ -116,7 +112,7 @@ fn text_end(text: &str) -> usize {
 /// What's inside the `<<` and `>>` at the start of `text`, and what follows them.
 fn delimited(text: &str) -> Result<(&str, &str), String> {
     let inner = &text[2..];
-    let is_expression = ["if", "elseif", "declare"]
+    let is_expression = ["if", "elseif", "declare", "set"]
         .iter()
         .any(|word| keyword(inner.trim_start(), word).is_some());
     let mut at = 0;

@@ -14,6 +14,7 @@ use crate::i18n::{Messages, MsgId};
 
 mod discover;
 mod family;
+mod game;
 mod guide;
 mod inputs;
 mod project;
@@ -21,6 +22,8 @@ mod prompt;
 mod summary;
 
 pub(crate) use family::Family;
+pub(crate) use game::Game;
+use game::GameOutcome;
 pub(crate) use inputs::Inputs;
 pub(crate) use prompt::Prompt;
 
@@ -33,6 +36,8 @@ pub(crate) struct ImportArgs {
     pub(crate) mapping: Option<PathBuf>,
     #[arg(long)]
     pub(crate) schema: Option<PathBuf>,
+    #[arg(long, value_enum)]
+    pub(crate) game: Option<Game>,
     #[arg(long)]
     pub(crate) output: Option<PathBuf>,
     #[arg(long, requires = "output")]
@@ -58,8 +63,13 @@ pub(crate) enum Outcome {
     Previewed,
     /// Some items were skipped or changed, and `--accept-partial` wasn't given.
     AwaitingAcceptance,
-    /// The project was written to this folder.
-    Written(PathBuf),
+    Written(Written),
+}
+
+pub(crate) struct Written {
+    /// The project's folder.
+    pub(crate) root: PathBuf,
+    pub(crate) game: GameOutcome,
 }
 
 impl Outcome {
@@ -109,8 +119,8 @@ pub(crate) fn run(
             return Err(CliError::Diagnostics);
         }
         let schema = args.schema.as_deref().zip(schema.as_ref());
-        project::write(root, &imported.report, block, schema)?;
-        return summary::created(stderr, messages, root);
+        let written = project::write(root, &imported.report, block, schema, args.game)?;
+        return summary::created(stderr, messages, &written);
     }
     summary::write(stderr, messages, args, &imported)?;
     if imported.outcome.succeeded() {
@@ -128,7 +138,8 @@ pub(crate) fn import(
 ) -> Result<Imported, CliError> {
     let family = Family::resolve(args.from, &args.inputs)?;
     let mapping = args.mapping.as_deref().map(read_mapping).transpose()?;
-    let Converted { report, inputs } = convert(&args.inputs, family, mapping.as_ref(), schema)?;
+    let Converted { report, inputs } =
+        convert(&args.inputs, family, mapping.as_ref(), schema, args.game)?;
     let outcome = match (&report.default_block, report.status, &args.output) {
         (None, _, _) | (_, ImportStatus::Invalid, _) => Outcome::Invalid,
         (Some(_), _, None) => Outcome::Previewed,
@@ -137,8 +148,7 @@ pub(crate) fn import(
         }
         (Some(block), _, Some(root)) => {
             let schema = args.schema.as_deref().zip(schema);
-            project::write(root, &report, block, schema)?;
-            Outcome::Written(root.clone())
+            Outcome::Written(project::write(root, &report, block, schema, args.game)?)
         }
     };
     Ok(Imported {
@@ -159,12 +169,14 @@ fn convert(
     family: Family,
     mapping: Option<&FieldMapping>,
     schema: Option<&ProjectSchema>,
+    game: Option<Game>,
 ) -> Result<Converted, CliError> {
     let inputs = Inputs::read(paths)?;
     let files = inputs.files();
     let mut request = ImportRequest::new(family.into(), &files);
     request.mapping = mapping;
     request.schema = schema;
+    request.writes_game_code = game.is_some();
     let report = recite_import::import(&request).map_err(CliError::Import)?;
     Ok(Converted { report, inputs })
 }

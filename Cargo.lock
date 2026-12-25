@@ -6084,6 +6084,7 @@ dependencies = [
  "recite-config",
  "recite-core",
  "recite-parser",
+ "recite-runtime",
  "serde",
  "serde_json",
  "sha2 0.11.3",

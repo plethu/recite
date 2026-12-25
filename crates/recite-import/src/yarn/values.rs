@@ -4,8 +4,10 @@ use std::borrow::Cow;
 use recite_core::lexical::{is_name, is_symbol};
 use recite_core::schema::{ParameterDefinition, ProjectSchema, SchemaTypeRef};
 
+use super::Project;
 use super::expression::{self, Expression, Literal, literal};
 use super::scan::expression_len;
+use super::state::Stated;
 use super::units::braced;
 use crate::dialogue::values::{
     Arg, Call, Condition, Metadata, MetadataEntry, MetadataValue, Scalar,
@@ -14,24 +16,32 @@ use crate::export::YARN_FUNCTIONS;
 
 pub(super) fn condition(
     expression: &Expression<'_>,
-    schema: Option<&ProjectSchema>,
+    project: &mut Project<'_>,
 ) -> Result<Condition<'static>, String> {
-    let all = |expressions: &[Expression<'_>]| {
-        expressions
-            .iter()
-            .map(|expression| condition(expression, schema))
-            .collect::<Result<Vec<_>, _>>()
-    };
     match expression {
-        Expression::Call(call) => Ok(Condition::Call(self::call(call, schema)?)),
-        Expression::Not(expression) => Ok(Condition::Not(condition(expression, schema)?.into())),
-        Expression::All(expressions) => all(expressions).map(Condition::All),
-        Expression::Any(expressions) => all(expressions).map(Condition::Any),
+        Expression::Call(call) => Ok(Condition::Call(self::call(call, project.types)?)),
+        Expression::Not(expression) => Ok(Condition::Not(condition(expression, project)?.into())),
+        Expression::All(expressions) => conditions(expressions, project).map(Condition::All),
+        Expression::Any(expressions) => conditions(expressions, project).map(Condition::Any),
         Expression::Equals(call, _) => Err(format!(
             "Recite can only compare what `{}` answers in an `<<if>>` or `<<elseif>>` of its own.",
             call.function
         )),
+        Expression::Variable(question) => {
+            let Stated { function, value } = project.state.question(question)?;
+            asked(&function, value.as_slice(), project.types).map(Condition::Call)
+        }
     }
+}
+
+fn conditions(
+    expressions: &[Expression<'_>],
+    project: &mut Project<'_>,
+) -> Result<Vec<Condition<'static>>, String> {
+    expressions
+        .iter()
+        .map(|expression| condition(expression, project))
+        .collect()
 }
 
 pub(super) fn call(
@@ -44,27 +54,50 @@ pub(super) fn call(
             call.function
         ));
     }
+    asked(call.function, &call.args, schema)
+}
+
+fn asked(
+    function: &str,
+    args: &[Literal<'_>],
+    schema: Option<&ProjectSchema>,
+) -> Result<Call<'static>, String> {
     let params = schema
-        .and_then(|schema| schema.conditions.get(call.function))
+        .and_then(|schema| schema.conditions.get(function))
         .map(|definition| definition.params.as_slice());
-    let args =
-        call.args
-            .iter()
-            .enumerate()
-            .map(|(index, arg)| {
-                let type_ref = parameter_type(params, index);
-                Arg {
-                    parameter: None,
-                    value: match arg {
-                        Literal::Text(text) => string(text, type_ref),
-                        Literal::Number(number) => self::number(number, type_ref)
-                            .unwrap_or_else(|| string(number, type_ref)),
-                        Literal::Boolean(value) => Scalar::Boolean(*value),
-                    },
-                }
-            })
-            .collect();
-    named(call.function, args)
+    named(function, literals(args, params))
+}
+
+/// The effect that does what a `<<set>>` does.
+pub(super) fn assignment(source: &str, project: &mut Project<'_>) -> Result<Call<'static>, String> {
+    let Stated { function, value } = project.state.assignment(source)?;
+    let params = project
+        .types
+        .and_then(|schema| schema.effects.get(&function))
+        .map(|definition| definition.params.as_slice());
+    named(&function, literals(value.as_slice(), params))
+}
+
+fn literals(args: &[Literal<'_>], params: Option<&[ParameterDefinition]>) -> Vec<Arg<'static>> {
+    args.iter()
+        .enumerate()
+        .map(|(index, arg)| {
+            let type_ref = parameter_type(params, index);
+            Arg {
+                parameter: None,
+                value: match arg {
+                    Literal::Text(text) => string(text, type_ref),
+                    Literal::Number(number) => {
+                        self::number(number, type_ref).unwrap_or_else(|| string(number, type_ref))
+                    }
+                    Literal::Boolean(value) if type_ref == Some(&SchemaTypeRef::String) => {
+                        string(&value.to_string(), type_ref)
+                    }
+                    Literal::Boolean(value) => Scalar::Boolean(*value),
+                },
+            }
+        })
+        .collect()
 }
 
 /// `source` is a command's name and its arguments.

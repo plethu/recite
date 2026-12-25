@@ -1571,6 +1571,13 @@ cli-import-file = {$input} becomes {$output}: { $blocks ->
        *[other] {$choices} choices
     }
 cli-import-speakers = speakers: {$speakers}
+cli-import-game-code = wrote game code to {$path}
+cli-import-game-code-left = { $count ->
+        [one] {$count} part of it is marked TODO for you to write
+       *[other] {$count} parts of it are marked TODO for you to write
+    }
+cli-import-no-game-code = wrote no game code: this dialogue has no conditions, effects or variables
+cli-import-no-game-schema = wrote no game code: the project has no schema
 cli-import-preview = nothing written; to write the project, run:
 cli-import-preview-partial = nothing written; to write the project anyway, run:
 cli-import-invalid = nothing can be written until the errors above are fixed
@@ -1612,6 +1619,8 @@ cli-import-guide-role-target = where it goes next
 cli-import-guide-none = none
 cli-import-guide-schema = check speakers against {$path}?
 cli-import-guide-which-schema = check speakers against which schema?
+cli-import-guide-game = Recite can write the game code for this dialogue:
+cli-import-guide-which-game = which one do you use?
 cli-import-guide-write-partial = { $count ->
         [one] {$count} warning above.
        *[other] {$count} warnings above.
@@ -1633,6 +1642,7 @@ cli-help-command-import = Bring dialogue from another tool into a new Recite pro
 cli-help-arg-import-input = Files to import, all in one format; the first file's first block is where the dialogue starts. They are never edited. Leave them out to be guided
 cli-help-arg-import-from = Format of the files: json, csv, twee, ink or yarn. Taken from their extension when left out
 cli-help-arg-import-mapping = JSON field mapping file, required for JSON and CSV inputs
+cli-help-arg-import-game = Also write the game code for variables, conditions and effects: unity, godot or typescript
 cli-help-arg-import-output-dir = New folder to write the project into
 cli-help-arg-import-accept-partial = Write the project even though some items were skipped or changed, once you've reviewed them
 

@@ -5,20 +5,22 @@ mod layout;
 mod lower;
 mod reader;
 mod scan;
+mod schema;
 mod speakers;
 mod speech;
+mod state;
 mod syntax;
 mod tags;
 mod text;
+mod token;
 mod units;
 mod values;
 mod variables;
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use recite_core::ast::InterpolationType;
-use recite_core::schema::ProjectSchema;
+use recite_core::schema::{ProjectSchema, export_schema_manifest_json};
 use recite_core::{SourcePosition, SourceSpan};
 
 use crate::diagnostics::{ImportIssue, item};
@@ -26,14 +28,15 @@ use crate::dialogue::{BlockRecord, File, Origin, source};
 use crate::ids::ImportedIds;
 use crate::names::{BlockNames, FileIndex};
 use crate::{
-    ImportError, ImportItem, ImportReport, ImportRequest, Location, Provenance, SourceFamily,
-    validate,
+    ExportError, ImportError, ImportItem, ImportReport, ImportRequest, Location, Provenance,
+    SourceFamily, validate,
 };
 use lower::{Lowered, Place};
+use schema::Known;
 use speakers::Speakers;
+use state::State;
 use syntax::{Node, Script, SourceLine, Statement, StatementKind};
 use text::Tags;
-use variables::Names;
 
 /// How deep options, branches and conditions can go. Recite's own parser follows them with the
 /// stack.
@@ -78,10 +81,11 @@ fn provenance(source_id: &str, at: SourceLine<'_>) -> Result<Provenance, ImportE
 /// What the nodes of a project share.
 struct Project<'a> {
     schema: Option<&'a ProjectSchema>,
+    /// The schema that says what type each value has.
+    types: Option<&'a ProjectSchema>,
+    writes_game_code: bool,
     tags: Tags<'a>,
-    /// The type of each variable that isn't text.
-    variable_types: BTreeMap<String, InterpolationType>,
-    variables: Names,
+    state: State,
     blocks: BlockNames,
     speakers: Speakers,
     ids: ImportedIds,
@@ -90,6 +94,63 @@ struct Project<'a> {
 }
 
 pub(crate) fn read(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> {
+    if let Some(schema) = request.schema {
+        return dialogue(request, Known::Given(schema))?.report(request, Some(schema));
+    }
+    let problem = match schema::infer(&dialogue(request, Known::Nothing)?) {
+        Ok(schema) => {
+            // Now that each value's type is known, it can be read as that type.
+            let dialogue = dialogue(request, Known::Inferred(&schema))?;
+            let mut report = dialogue.report(request, Some(&schema))?;
+            if report.files.is_empty() {
+                return Ok(report);
+            }
+            let Some(problem) = report.native_diagnostics.first() else {
+                let manifest = export_schema_manifest_json(&schema);
+                report.schema = Some(manifest.map_err(|_| ExportError::Schema)?);
+                return Ok(report);
+            };
+            let reason = problem.compatibility_message().unwrap_or_default();
+            let detail = format!("The project has no schema. {reason}");
+            item(
+                ImportIssue::Loss,
+                whole(request, "schema"),
+                "schema",
+                detail,
+            )?
+        }
+        Err(conflict) => schema::conflict(request, &conflict)?,
+    };
+    // The dialogue can still be fine without a schema.
+    let mut plain = dialogue(request, Known::Nothing)?.report(request, None)?;
+    if plain.native_diagnostics.is_empty() {
+        plain.items.push(problem);
+        plain.status = validate::status(!plain.files.is_empty(), &plain.items);
+    }
+    Ok(plain)
+}
+
+/// The first file, for what isn't about one line.
+fn whole(request: &ImportRequest<'_>, record_key: &str) -> Provenance {
+    let first = request.files.first();
+    Provenance {
+        file: first.map_or("", |file| file.source_id).to_owned(),
+        location: Location::Document,
+        record_key: record_key.to_owned(),
+    }
+}
+
+/// A project's scripts as Recite dialogue.
+struct Dialogue<'a> {
+    project: Project<'a>,
+    files: Vec<File<'static>>,
+    items: Vec<ImportItem>,
+}
+
+fn dialogue<'r>(
+    request: &'r ImportRequest<'_>,
+    known: Known<'r>,
+) -> Result<Dialogue<'r>, ImportError> {
     let scripts = request
         .files
         .iter()
@@ -108,15 +169,17 @@ pub(crate) fn read(request: &ImportRequest<'_>) -> Result<ImportReport, ImportEr
                 .collect()
         })
         .collect::<Vec<_>>();
+    let tags = Tags::new(known.given());
     let mut importer = Importer {
         request,
         project: Project {
-            schema: request.schema,
-            tags: Tags::new(request.schema),
-            variable_types: variables::types(&scripts),
-            variables: Names::default(),
+            schema: known.given(),
+            types: known.any(),
+            writes_game_code: request.writes_game_code && known.any().is_some(),
+            state: State::new(&scripts, &tags),
+            tags,
             blocks: BlockNames::new(request.files, &titles),
-            speakers: Speakers::default(),
+            speakers: Speakers::new(matches!(known, Known::Inferred(_))),
             ids: ImportedIds::default(),
             line_ids: BTreeSet::new(),
         },
@@ -127,15 +190,7 @@ pub(crate) fn read(request: &ImportRequest<'_>) -> Result<ImportReport, ImportEr
     if request.mapping.is_some() {
         importer.items.push(item(
             ImportIssue::Invalid,
-            Provenance {
-                file: request
-                    .files
-                    .first()
-                    .map_or("", |file| file.source_id)
-                    .to_owned(),
-                location: Location::Document,
-                record_key: "mapping".to_owned(),
-            },
+            whole(request, "mapping"),
             "mapping",
             "Field mappings apply only to JSON/CSV.",
         )?);
@@ -145,27 +200,40 @@ pub(crate) fn read(request: &ImportRequest<'_>) -> Result<ImportReport, ImportEr
         files.push(importer.file(FileIndex::new(index), script)?);
     }
     mark_default(&mut files);
-    let homes = source::homes(&files);
-    let mut generated = files
-        .iter()
-        .zip(request.files)
-        // A file that only declares variables has nothing to say in Recite.
-        .filter(|(file, _)| files.len() == 1 || !file.blocks.is_empty())
-        .map(|(file, input)| {
-            source::Writer::new(
-                input.source_id,
-                request.indent,
-                &homes,
-                request.schema.is_some(),
-            )
-            .file(file, "")
-        })
-        .collect::<Vec<_>>();
-    match generated.first_mut() {
-        Some(first) => first.items = importer.items,
-        None => return validate::nothing(SourceFamily::Yarn, importer.items),
+    let Importer { project, items, .. } = importer;
+    Ok(Dialogue {
+        project,
+        files,
+        items,
+    })
+}
+
+impl Dialogue<'_> {
+    fn report(
+        self,
+        request: &ImportRequest<'_>,
+        schema: Option<&ProjectSchema>,
+    ) -> Result<ImportReport, ImportError> {
+        let homes = source::homes(&self.files);
+        let mut generated = self
+            .files
+            .iter()
+            .zip(request.files)
+            // A file that only declares variables has nothing to say in Recite.
+            .filter(|(file, _)| self.files.len() == 1 || !file.blocks.is_empty())
+            .map(|(file, input)| {
+                source::Writer::new(input.source_id, request.indent, &homes, schema.is_some())
+                    .file(file, "")
+            })
+            .collect::<Vec<_>>();
+        let Some(first) = generated.first_mut() else {
+            return validate::nothing(SourceFamily::Yarn, self.items);
+        };
+        first.items = self.items;
+        let mut report = validate::report(SourceFamily::Yarn, schema, generated)?;
+        report.variables = self.project.state.variables(&self.files);
+        Ok(report)
     }
-    validate::report(SourceFamily::Yarn, request.schema, generated)
 }
 
 /// Every title that a node jumps to.

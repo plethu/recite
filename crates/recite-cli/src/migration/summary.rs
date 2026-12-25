@@ -8,7 +8,8 @@ use recite_core::{DiagnosticRecord, SourceSpan};
 use recite_import::{ImportReport, ImportStatus};
 use recite_ui::UiArg;
 
-use super::{Family, ImportArgs, Imported, Inputs, Outcome, suggested_output};
+use super::game::GameOutcome;
+use super::{Family, Game, ImportArgs, Imported, Inputs, Outcome, Written, suggested_output};
 use crate::diagnostics::{Subject, report_records, report_success};
 use crate::error::CliError;
 use crate::fs::display_path;
@@ -22,7 +23,7 @@ pub(super) fn write(
     imported: &Imported,
 ) -> Result<(), CliError> {
     let written = match &imported.outcome {
-        Outcome::Written(root) => Some(root.as_path()),
+        Outcome::Written(written) => Some(written.root.as_path()),
         Outcome::Invalid | Outcome::Previewed | Outcome::AwaitingAcceptance => None,
     };
     review(
@@ -46,7 +47,7 @@ pub(super) fn write(
                 .unwrap_or_else(|| suggested_output(&args.inputs));
             not_written(stderr, messages, &Rerun::of(args), &output, true)
         }
-        Outcome::Written(root) => created(stderr, messages, root),
+        Outcome::Written(written) => created(stderr, messages, written),
     }
 }
 
@@ -97,13 +98,35 @@ pub(super) fn invalid(stderr: &mut dyn Write, messages: &Messages) -> Result<(),
 pub(super) fn created(
     stderr: &mut dyn Write,
     messages: &Messages,
-    root: &Path,
+    written: &Written,
 ) -> Result<(), CliError> {
+    let root = &written.root;
     let created = messages.format(
         MsgId::CliProjectCreated,
         [("path", display_path(root).as_str())],
     );
     report_success(stderr, messages, Subject::Message(created))?;
+    match &written.game {
+        GameOutcome::Written(code) => {
+            let path = display_path(&root.join(code.path));
+            let line = messages.format(MsgId::CliImportGameCode, [("path", path)]);
+            writeln!(stderr, "{line}")?;
+            if code.gaps > 0 {
+                let line = messages.format(
+                    MsgId::CliImportGameCodeLeft,
+                    [("count", UiArg::from(code.gaps))],
+                );
+                writeln!(stderr, "{line}")?;
+            }
+        }
+        GameOutcome::NotNeeded => {
+            writeln!(stderr, "{}", messages.text(MsgId::CliImportNoGameCode))?;
+        }
+        GameOutcome::NoSchema => {
+            writeln!(stderr, "{}", messages.text(MsgId::CliImportNoGameSchema))?;
+        }
+        GameOutcome::NotAsked => {}
+    }
     let next = messages.format(
         MsgId::CliProjectNext,
         [("command", shell::play_command(root).as_str())],
@@ -150,6 +173,7 @@ pub(super) struct Rerun<'a> {
     pub(super) from: Option<Family>,
     pub(super) mapping: Option<&'a Path>,
     pub(super) schema: Option<&'a Path>,
+    pub(super) game: Option<Game>,
 }
 
 impl<'a> Rerun<'a> {
@@ -159,6 +183,7 @@ impl<'a> Rerun<'a> {
             from: args.from,
             mapping: args.mapping.as_deref(),
             schema: args.schema.as_deref(),
+            game: args.game,
         }
     }
 
@@ -176,6 +201,9 @@ impl<'a> Rerun<'a> {
             if let Some(path) = path {
                 words.extend([flag.to_owned(), shell::word(&display_path(path))]);
             }
+        }
+        if let Some(game) = self.game.and_then(|game| game.to_possible_value()) {
+            words.extend(["--game".to_owned(), game.get_name().to_owned()]);
         }
         if accept_partial {
             words.push("--accept-partial".to_owned());

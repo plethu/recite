@@ -1,12 +1,15 @@
 //! Writes an import as a new project that `recite play` can open straight away.
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::compile::CompileRequest;
-use recite_core::schema::{ProjectSchema, load_schema_manifest_str};
+use recite_core::schema::{ProjectSchema, export_schema_manifest_json, load_schema_manifest_str};
 use recite_import::{ImportReport, OriginalNames};
 
+use super::Written;
+use super::game::{self, Game, GameOutcome};
 use crate::error::CliError;
 use crate::fs::{LooseKeys, SourceSet, compile_options, write_new, write_staged_asset};
 
@@ -22,25 +25,29 @@ const GITIGNORE: &str = "/build/\n";
 
 /// Writes the project into `root`, which must not exist. `default_block` starts its one scene,
 /// unless the import has scenes of its own. `schema` is the schema file the import was checked
-/// against, copied into the project.
+/// against, copied into the project. `game` is the one to write code for.
 pub(super) fn write(
     root: &Path,
     report: &ImportReport,
     default_block: &str,
     schema: Option<(&Path, &ProjectSchema)>,
-) -> Result<(), CliError> {
+    game: Option<Game>,
+) -> Result<Written, CliError> {
     // create_dir is exclusive, so an existing folder, file or symlink is never written into.
     fs::create_dir(root).map_err(|source| CliError::Write {
         path: root.to_owned(),
         source,
     })?;
-    let written = write_files(root, report, default_block, schema);
+    let written = write_files(root, report, default_block, schema, game);
     if written.is_err() {
         // This run made the folder, and leaving it would stop another try. The first error is the
         // one to report.
         let _ = fs::remove_dir_all(root);
     }
-    written
+    written.map(|game| Written {
+        root: root.to_owned(),
+        game,
+    })
 }
 
 fn write_files(
@@ -48,7 +55,8 @@ fn write_files(
     report: &ImportReport,
     default_block: &str,
     schema: Option<(&Path, &ProjectSchema)>,
-) -> Result<(), CliError> {
+    game: Option<Game>,
+) -> Result<GameOutcome, CliError> {
     for file in &report.files {
         write_new(&root.join(&file.path), file.source.as_bytes())?;
     }
@@ -59,8 +67,16 @@ fn write_files(
             originals.to_toml_string().as_bytes(),
         )?;
     }
-    let own_schema = own_schema(report)?;
-    if let Some((manifest, _)) = &own_schema {
+    let own_schema = own_schema(report, game)?;
+    let own = own_schema.as_ref();
+    let used = own.map(|(_, own)| own).or(schema.map(|(_, given)| given));
+    let outcome = match (game, used) {
+        (None, _) => GameOutcome::NotAsked,
+        (Some(_), None) => GameOutcome::NoSchema,
+        (Some(game), Some(used)) => game::code(game, used, &report.variables)?
+            .map_or(GameOutcome::NotNeeded, GameOutcome::Written),
+    };
+    if let Some((manifest, _)) = own {
         write_new(&root.join(SCHEMA), manifest.as_bytes())?;
     } else if let Some((path, _)) = schema {
         let bytes = fs::read(path).map_err(|source| CliError::Read {
@@ -69,10 +85,6 @@ fn write_files(
         })?;
         write_new(&root.join(SCHEMA), &bytes)?;
     }
-    let schema = own_schema
-        .as_ref()
-        .map(|(_, schema)| schema)
-        .or(schema.map(|(_, schema)| schema));
     let catalogs = report
         .project
         .as_ref()
@@ -84,26 +96,54 @@ fn write_files(
         write_new(&path, catalog.contents.as_bytes())?;
     }
     write_new(&root.join(".gitignore"), GITIGNORE.as_bytes())?;
-    let scenes = scenes(report, default_block, schema);
-    let manifest = manifest(&scenes, report.project.as_ref(), schema.is_some());
+    let scenes = scenes(report, default_block, used);
+    let written = game.filter(|_| matches!(outcome, GameOutcome::Written(_)));
+    let manifest = manifest(&scenes, report.project.as_ref(), used.is_some(), written);
     write_new(&root.join(MANIFEST), manifest.as_bytes())?;
-    build(root, report, &scenes, schema)
+    build(root, report, &scenes, used)?;
+    if let (Some(game), GameOutcome::Written(code)) = (written, &outcome) {
+        write_new(&root.join(game.calls()), code.types.as_bytes())?;
+        write_new(&root.join(code.path), code.text.as_bytes())?;
+    }
+    Ok(outcome)
 }
 
-/// The schema that came with the import.
-fn own_schema(report: &ImportReport) -> Result<Option<(&str, ProjectSchema)>, CliError> {
-    let manifest = report
-        .project
-        .as_ref()
-        .and_then(|project| project.schema.as_deref());
-    manifest
-        .map(|manifest| {
-            load_schema_manifest_str(SCHEMA, manifest)
-                .into_result()
-                .map(|(schema, _)| (manifest, schema))
-                .map_err(|_| CliError::Diagnostics)
-        })
-        .transpose()
+/// Whether the dialogue asks anything of the game that Recite could write code for.
+pub(super) fn needs_game_code(
+    report: &ImportReport,
+    schema: Option<&ProjectSchema>,
+) -> Result<bool, CliError> {
+    let own_schema = own_schema(report, None)?;
+    let schema = own_schema.as_ref().map(|(_, schema)| schema).or(schema);
+    Ok(schema.is_some_and(|schema| game::is_needed(schema, &report.variables)))
+}
+
+/// The schema that came with the import, or the one it worked out, with names that `game`'s code
+/// can use.
+fn own_schema(
+    report: &ImportReport,
+    game: Option<Game>,
+) -> Result<Option<(Cow<'_, str>, ProjectSchema)>, CliError> {
+    let load = |manifest| {
+        load_schema_manifest_str(SCHEMA, manifest)
+            .into_result()
+            .map(|(schema, _)| schema)
+            .map_err(|_| CliError::Diagnostics)
+    };
+    let project = report.project.as_ref();
+    if let Some(manifest) = project.and_then(|project| project.schema.as_deref()) {
+        return Ok(Some((manifest.into(), load(manifest)?)));
+    }
+    let Some(manifest) = report.schema.as_deref() else {
+        return Ok(None);
+    };
+    let mut schema = load(manifest)?;
+    let Some(game) = game else {
+        return Ok(Some((manifest.into(), schema)));
+    };
+    game::add_code_names(game, &mut schema)?;
+    let manifest = export_schema_manifest_json(&schema).map_err(|_| CliError::Diagnostics)?;
+    Ok(Some((manifest.into(), schema)))
 }
 
 /// Names for files that are each called after something in the import.
