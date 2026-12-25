@@ -148,6 +148,31 @@ fn a_schema_gives_names_and_values_their_types() {
     );
 }
 
+/// Yarn Spinner finishes a command before it reads the next condition.
+#[test]
+fn a_command_waits_for_the_game_when_the_schema_allows_it() {
+    for (modes, expected) in [
+        (r#"["immediate", "blocking"]"#, "blocking"),
+        (r#"["deferred", "immediate"]"#, "immediate"),
+        (r#"["deferred"]"#, "deferred"),
+    ] {
+        let manifest =
+            format!(r#"{{ "schema_version": 1, "effects": {{ "pay": {{ "modes": {modes} }} }} }}"#);
+        let (schema, _) = load_schema_manifest_str("schema.json", &manifest)
+            .into_result()
+            .expect("schema");
+        let source = "title: Start\n---\n<<pay>>\n===\n";
+        let files = [ImportFile::new("a.yarn", "a.recite", source)];
+        let mut request = ImportRequest::new(SourceFamily::Yarn, &files);
+        request.schema = Some(&schema);
+        let report = import(&request).expect("import");
+        assert_eq!(
+            report.files[0].source,
+            format!(":: Start default\n! {expected} pay()\n-> END\n")
+        );
+    }
+}
+
 #[test]
 fn a_node_that_cannot_be_written_is_held_back_whole() {
     for (yarn, reason) in [

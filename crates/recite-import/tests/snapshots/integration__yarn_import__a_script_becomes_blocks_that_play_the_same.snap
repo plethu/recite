@@ -41,7 +41,7 @@ expression: "report.files[0].source"
     -> Counter_5
 
 :: Counter_3
-! immediate take_coins(3, "rye loaf")
+! blocking take_coins(3, "rye loaf")
 > speaker=Nadia_Moss @mind
   Mind your fingers.
 -> Counter_2

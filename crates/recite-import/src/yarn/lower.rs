@@ -323,18 +323,18 @@ fn comment(text: &str) -> Record<'static> {
     }
 }
 
-/// Yarn runs a command as it's reached, unless the schema only allows another way.
+/// Yarn Spinner waits for a command to finish, so a condition after it sees what it changed. Only a
+/// blocking effect does the same, unless the schema doesn't allow one.
 fn effect_mode(schema: Option<&ProjectSchema>, function: &str) -> EffectMode {
-    let modes = schema
-        .and_then(|schema| schema.effects.get(function))
-        .map(|definition| &definition.modes);
-    match modes {
-        Some(modes) if !modes.contains(&EffectMode::Immediate) => {
-            [EffectMode::Blocking, EffectMode::Deferred]
-                .into_iter()
-                .find(|mode| modes.contains(mode))
-                .unwrap_or(EffectMode::Immediate)
-        }
-        _ => EffectMode::Immediate,
-    }
+    let Some(definition) = schema.and_then(|schema| schema.effects.get(function)) else {
+        return EffectMode::Blocking;
+    };
+    [
+        EffectMode::Blocking,
+        EffectMode::Immediate,
+        EffectMode::Deferred,
+    ]
+    .into_iter()
+    .find(|mode| definition.modes.contains(mode))
+    .unwrap_or(EffectMode::Blocking)
 }

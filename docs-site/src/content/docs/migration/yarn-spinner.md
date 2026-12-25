@@ -48,7 +48,7 @@ after the options:
 -> END
 
 :: Counter_3
-! immediate take_coins(3)
+! blocking take_coins(3)
 > speaker=Nadia @mind
   Mind your fingers.
 -> Counter_2
@@ -69,7 +69,7 @@ after the options:
 | Other hashtags and headers | Metadata                                                                  |
 | `<<if>>` with a function   | `:if`, or `requires=` on a choice                                         |
 | `<<if tide() == "low">>`   | `:match`                                                                  |
-| `<<command>>`              | Effect                                                                    |
+| `<<command>>`              | `blocking` effect                                                         |
 | `{$variable}`              | Placeholder, with its type from `<<declare>>`                             |
 | `[plural]`                 | Plural line                                                               |
 | `//` comment               | Comment                                                                   |
