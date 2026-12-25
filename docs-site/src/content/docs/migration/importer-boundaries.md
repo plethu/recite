@@ -46,6 +46,7 @@ The written project plays and validates straight away:
 | `schema.json`         | A copy of `--schema`, or a new one when you import from Yarn Spinner. |
 | `game/`               | Code for your game, when you add `--game`.                            |
 | `locales/`            | Translations from a project exported as JSON.                         |
+| `MIGRATION.md`        | How to convert what's left of a Yarn Spinner script, if anything is.  |
 | `original-names.toml` | The original of each block name and ID that changed, if any did.      |
 | `build/main.recitec`  | The compiled scene, built when the sources compile.                   |
 
@@ -89,16 +90,16 @@ the project or the folder it was written to. `--format structured` returns the w
 records instead, including where each generated line came from: a text span, a JSON Pointer, or a
 CSV record's row, column and header.
 
-| Code                 | Kind       | Meaning                                                                                                                 |
-| -------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `RECITE_IMPORT001`   | Rejected   | Bad input syntax, an invalid mapping file, or a jump to a block that more than one other file defines.                  |
-| `RECITE_IMPORT002`   | Skipped    | Unsupported construct; text readers hold back the entire affected block rather than lifting dialogue out of conditions. |
-| `RECITE_IMPORT003`   | Lossy      | Value normalised during conversion, such as whitespace trimmed from dialogue or choice text.                            |
-| `RECITE_VALIDATE051` | Unresolved | Speaker not declared in `--schema`; kept as written with the closest match suggested.                                   |
+| Code                 | Kind       | Meaning                                                                                                                               |
+| -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `RECITE_IMPORT001`   | Rejected   | Bad input syntax, an invalid mapping file, or a jump to a block that more than one other file defines.                                |
+| `RECITE_IMPORT002`   | Skipped    | Something Recite can't convert. From Yarn Spinner, it's left as a `# TODO:` comment. From Ink and Twine, its whole block is left out. |
+| `RECITE_IMPORT003`   | Lossy      | Value normalised during conversion, such as whitespace trimmed from dialogue or choice text.                                          |
+| `RECITE_VALIDATE051` | Unresolved | Speaker not declared in `--schema`; kept as written with the closest match suggested.                                                 |
 
 Skipped, lossy and unresolved items make an import partial. Native parser and validator diagnostics
-keep their usual codes and point into the generated source. A jump to a held-back block fails
-validation, except from Yarn Spinner, where you get an empty block to fill in.
+keep their usual codes and point into the generated source. A jump to a block that's left out fails
+validation.
 
 ## Names and IDs
 

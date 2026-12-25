@@ -68,3 +68,11 @@ expression: "report.files[0].source"
 > speaker=Quiet @quiet
   too quiet: really.
 -> END
+
+:: Held
+# TODO: <<set $gold = $gold * 2>>
+# TODO: {$gold + 1} coins.
+# TODO: <<once>>
+#       Hm.
+#       <<endonce>>
+-> END

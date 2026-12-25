@@ -2,7 +2,6 @@
 source: crates/recite-import/tests/yarn_import.rs
 expression: "details(&report).join(\"\\n\")"
 ---
-33: `Held` isn't imported, because part of it can't be written in Recite.
 35: Recite can't work out `$gold = $gold * 2`. It can give a variable a value, add to it or take away from it.
 36: Recite can only show a variable here, not `$gold + 1`.
 37: Recite has nothing like `<<once>>`.

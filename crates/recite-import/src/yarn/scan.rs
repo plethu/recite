@@ -1,5 +1,5 @@
 //! Where the parts of a line start and end.
-use super::reader::Command;
+use super::content::{Command, Enclosing};
 use super::syntax::{Said, StatementKind};
 use crate::export::YARN_COMMANDS;
 
@@ -66,17 +66,24 @@ pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String>
         "elseif" => Command::ElseIf(rest),
         "else" => Command::Else,
         "endif" => Command::EndIf,
-        "jump" if rest.starts_with('{') => {
-            return Err("Recite can't work out where to jump while it plays.".to_owned());
-        }
+        "jump" if rest.starts_with('{') => Command::Statement(StatementKind::Unsupported {
+            detail: "Recite can't work out where to jump while it plays.".into(),
+            ends: true,
+        }),
+        "return" => Command::Statement(StatementKind::Unsupported {
+            detail: "Recite has nothing like `<<return>>`.".into(),
+            ends: true,
+        }),
+        "once" => Command::Open(Enclosing::Once),
+        "endonce" => Command::Close(Enclosing::Once),
+        "enum" => Command::Open(Enclosing::Enum),
+        "endenum" => Command::Close(Enclosing::Enum),
         "jump" => Command::Statement(StatementKind::Jump(rest)),
         "stop" => Command::Statement(StatementKind::Stop),
         "declare" => Command::Statement(StatementKind::Declare(rest)),
         "set" => Command::Statement(StatementKind::Set(rest)),
         "local" => return Err("Recite has nothing like `<<local>>`.".to_owned()),
         "" => return Err("This command is empty.".to_owned()),
-        // What opens these is what gets reported.
-        "endenum" | "endonce" => return Ok((Command::Closing, comment)),
         _ if YARN_COMMANDS.contains(&name) => {
             return Err(format!("Recite has nothing like `<<{name}>>`."));
         }
@@ -93,7 +100,7 @@ fn keyword<'a>(command: &'a str, word: &str) -> Option<&'a str> {
         .map(str::trim)
 }
 
-fn text_end(text: &str) -> usize {
+pub(super) fn text_end(text: &str) -> usize {
     let mut at = 0;
     while let Some(character) = text[at..].chars().next() {
         let rest = &text[at..];

@@ -26,7 +26,7 @@ pub use export::{
 pub use model::{
     Action, FieldMapping, ImportItem, ImportReport, ImportStatus, ImportedCatalog, ImportedProject,
     ImportedScene, ImportedSource, ImportedVariable, Location, Provenance, SourceFamily,
-    SourceMapping, VariableAccess, VariableFunction, VariableValue,
+    SourceMapping, UnconvertedText, VariableAccess, VariableFunction, VariableValue,
 };
 
 pub use originals::{OriginalNames, OriginalNamesError};
@@ -195,6 +195,23 @@ impl Reader {
         match self {
             Self::Records => records::read(request, file.source, builder),
             Self::Text(family) => text::read(request, file.source, family, builder),
+        }
+    }
+}
+
+/// What's said in the passages that `report`, which came from importing `files`, leaves to convert.
+///
+/// # Errors
+///
+/// When a file has more lines than a position can count.
+pub fn unconverted_text(
+    report: &ImportReport,
+    files: &[ImportFile<'_>],
+) -> Result<Vec<UnconvertedText>, ImportError> {
+    match report.family {
+        SourceFamily::Yarn => yarn::unconverted::unconverted_text(report, files),
+        SourceFamily::Json | SourceFamily::Csv | SourceFamily::Twee | SourceFamily::Ink => {
+            Ok(Vec::new())
         }
     }
 }

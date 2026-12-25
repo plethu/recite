@@ -46,7 +46,7 @@ impl ImportedIds {
     }
 }
 
-fn normalised_original(original: &str) -> Option<StableId> {
+pub(crate) fn normalised_original(original: &str) -> Option<StableId> {
     let lowered = original.to_ascii_lowercase();
     StableId::new(lowered.clone())
         .or_else(|_| StableId::new(format!("_{lowered}")))

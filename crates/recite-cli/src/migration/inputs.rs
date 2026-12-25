@@ -73,6 +73,10 @@ impl Inputs {
             .collect()
     }
 
+    pub(super) fn paths(&self) -> impl Iterator<Item = &Path> {
+        self.0.iter().map(|input| input.path.as_path())
+    }
+
     /// The path the caller gave for the input with `source_id`.
     pub(crate) fn path_of(&self, source_id: &str) -> Option<&Path> {
         self.0
@@ -104,7 +108,7 @@ pub(crate) fn project_name(paths: &[PathBuf]) -> Option<String> {
 
 /// Resolves `.` and `..` without touching the filesystem, so a symlinked folder keeps the name
 /// it was given.
-fn lexical(path: &Path) -> PathBuf {
+pub(super) fn lexical(path: &Path) -> PathBuf {
     let mut resolved = PathBuf::new();
     for component in path.components() {
         match component {

@@ -825,6 +825,31 @@ path = "string"
 [arguments."cli-import-game-code-left"]
 count = "integer"
 
+[arguments."cli-import-left"]
+count = "integer"
+path = "string"
+
+[arguments."cli-import-check-missing"]
+place = "string"
+text = "string"
+
+[arguments."cli-import-check-missing-id"]
+place = "string"
+id = "string"
+text = "string"
+
+[arguments."cli-import-check-changed"]
+place = "string"
+text = "string"
+original_text = "string"
+original = "string"
+
+[arguments."cli-import-check-unknown"]
+place = "string"
+
+[arguments."cli-import-check-same"]
+count = "integer"
+
 [arguments."cli-import-guide-schema"]
 path = "string"
 

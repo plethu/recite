@@ -60,7 +60,7 @@ pub(super) fn conflict(
         uses.find(place, &reader::parse(file.source));
     }
     let provenance = match uses.odd_one_out() {
-        Some(used) => provenance(used.place.source_id, used.at)?,
+        Some(used) => provenance(used.place.source_id, &[used.at])?,
         None => whole(request, "schema"),
     };
     let detail = format!(

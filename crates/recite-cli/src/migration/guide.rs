@@ -112,7 +112,7 @@ pub(super) fn run(prompt: &mut Prompt<'_>, folder: &Path) -> Result<(), CliError
         return plan.not_written(prompt, partial);
     };
     let schema = plan.schema.as_deref().zip(schema.as_ref());
-    let written = project::write(&root, report, block, schema, plan.game)?;
+    let written = project::write(&root, report, &converted.inputs, block, schema, plan.game)?;
     summary::created(prompt.output, prompt.messages, &written)
 }
 

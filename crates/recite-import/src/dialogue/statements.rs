@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use super::Origin;
 use super::values::{Call, Condition, Metadata};
+use crate::Provenance;
 
 #[derive(Deserialize, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -32,6 +33,12 @@ pub(crate) enum Statement<'a> {
     },
     Comment {
         text: Cow<'a, str>,
+    },
+    /// Something of the other tool's that the author has to convert.
+    #[serde(skip)]
+    Todo {
+        passage: Vec<String>,
+        provenance: Provenance,
     },
 }
 

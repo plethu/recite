@@ -5,6 +5,7 @@ macro_rules! import_message_ids {
         | MsgId::CliHelpArgImportMapping
         | MsgId::CliHelpArgImportGame
         | MsgId::CliHelpArgImportOutputDir
+        | MsgId::CliHelpArgImportCheck
         | MsgId::CliHelpArgImportAcceptPartial
         | MsgId::CliImportFile
         | MsgId::CliImportSpeakers
@@ -12,6 +13,12 @@ macro_rules! import_message_ids {
         | MsgId::CliImportGameCodeLeft
         | MsgId::CliImportNoGameCode
         | MsgId::CliImportNoGameSchema
+        | MsgId::CliImportLeft
+        | MsgId::CliImportCheckMissing
+        | MsgId::CliImportCheckMissingId
+        | MsgId::CliImportCheckChanged
+        | MsgId::CliImportCheckUnknown
+        | MsgId::CliImportCheckSame
         | MsgId::CliImportPreview
         | MsgId::CliImportPreviewPartial
         | MsgId::CliImportInvalid

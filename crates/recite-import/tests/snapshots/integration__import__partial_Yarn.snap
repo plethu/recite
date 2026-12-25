@@ -10,7 +10,7 @@ expression: report
     {
       "file": "input",
       "path": "imported.recite",
-      "source": ":: safe default\n> @aej5m1c\n  Hello.\n-> END\n",
+      "source": ":: safe default\n> @aej5m1c\n  Hello.\n-> END\n\n:: unsafe\n# TODO: <<if visited(\"safe\")>>\n#       Secret.\n#       <<endif>>\n-> END\n",
       "mappings": [
         {
           "provenance": {
@@ -59,6 +59,54 @@ expression: report
           "original_id": null,
           "generated_id": "aej5m1c",
           "generated_line": 2
+        },
+        {
+          "provenance": {
+            "file": "input",
+            "location": {
+              "kind": "text",
+              "span": {
+                "file": "input",
+                "start": {
+                  "line": 5,
+                  "column": 1
+                },
+                "end": {
+                  "line": 5,
+                  "column": 14
+                }
+              }
+            },
+            "record_key": "5"
+          },
+          "construct": "block",
+          "original_id": "unsafe",
+          "generated_id": "unsafe",
+          "generated_line": 6
+        },
+        {
+          "provenance": {
+            "file": "input",
+            "location": {
+              "kind": "text",
+              "span": {
+                "file": "input",
+                "start": {
+                  "line": 7,
+                  "column": 1
+                },
+                "end": {
+                  "line": 9,
+                  "column": 10
+                }
+              }
+            },
+            "record_key": "7"
+          },
+          "construct": "todo",
+          "original_id": null,
+          "generated_id": "unsafe",
+          "generated_line": 7
         }
       ]
     }
@@ -66,58 +114,6 @@ expression: report
   "default_block": "safe",
   "speakers": [],
   "items": [
-    {
-      "diagnostic": {
-        "version": 1,
-        "code": "RECITE_IMPORT002",
-        "severity": "warning",
-        "span": {
-          "file": "input",
-          "start": {
-            "line": 5,
-            "column": 1
-          },
-          "end": {
-            "line": 5,
-            "column": 14
-          }
-        },
-        "presentation": {
-          "id": "diagnostic-import-002",
-          "arguments": {
-            "detail": {
-              "type": "string",
-              "value": "`unsafe` isn't imported, because part of it can't be written in Recite."
-            }
-          }
-        },
-        "related": [],
-        "help": null,
-        "explanation": null,
-        "compatibility_message": "`unsafe` isn't imported, because part of it can't be written in Recite."
-      },
-      "provenance": {
-        "file": "input",
-        "location": {
-          "kind": "text",
-          "span": {
-            "file": "input",
-            "start": {
-              "line": 5,
-              "column": 1
-            },
-            "end": {
-              "line": 5,
-              "column": 14
-            }
-          }
-        },
-        "record_key": "5"
-      },
-      "construct": "block",
-      "action": "skipped",
-      "follow_up": "Migrate this construct manually before using the generated source."
-    },
     {
       "diagnostic": {
         "version": 1,

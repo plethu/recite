@@ -1,4 +1,7 @@
 //! `<<if>>` as `:if` or `:match`.
+use std::iter::Peekable;
+use std::vec::IntoIter;
+
 use recite_core::lexical::{is_name, is_symbol};
 use recite_core::schema::{ConditionReturnType, ProjectSchema, SchemaTypeDefinition};
 
@@ -8,11 +11,23 @@ use super::syntax::Branch;
 use super::values;
 use crate::ImportError;
 use crate::dialogue::statements::{Case, Statement as Record};
+use crate::dialogue::values::{Call, Condition};
 
 pub(super) struct Conditional<'b, 's> {
-    /// `None` for `<<else>>`.
-    condition: Option<Expression<'s>>,
+    asked: Asked<'s>,
     branch: &'b Branch<'s>,
+}
+
+enum Asked<'s> {
+    /// `<<else>>`.
+    Nothing,
+    Condition(Condition<'static>),
+    /// Whether a function's answer is `value`.
+    Answer {
+        function: expression::Call<'s>,
+        call: Call<'static>,
+        value: String,
+    },
 }
 
 /// Whether the schema allows no answer from `function` but `cases`. An answer with no case is an
@@ -35,91 +50,102 @@ fn covers_every_answer(cases: &[Case<'_>], function: &str, schema: Option<&Proje
 }
 
 impl<'n, 's> Lowering<'n, '_, 's> {
-    /// Each branch with its condition, leaving out the ones Recite can't have.
-    pub(super) fn conditions<'b>(
+    /// Each branch with its condition, or none when Recite can't have one of them. Which branch
+    /// plays depends on all the conditions before it.
+    pub(super) fn conditions(
         &mut self,
-        branches: &'b [Branch<'s>],
-    ) -> Vec<Conditional<'b, 's>> {
-        branches
-            .iter()
-            .filter_map(|branch| {
-                let condition = match branch.condition.map(expression::parse).transpose() {
-                    Ok(condition) => condition,
-                    Err(detail) => {
-                        self.problem(branch.at, detail);
-                        return None;
-                    }
-                };
-                Some(Conditional { condition, branch })
-            })
-            .collect()
+        branches: &'n [Branch<'s>],
+    ) -> Option<Vec<Conditional<'n, 's>>> {
+        let mut conditionals = Vec::with_capacity(branches.len());
+        for branch in branches {
+            match self.asked(branch.condition) {
+                Ok(asked) => conditionals.push(Conditional { asked, branch }),
+                Err(detail) => self.problem(branch.at, detail),
+            }
+        }
+        (conditionals.len() == branches.len()).then_some(conditionals)
+    }
+
+    fn asked(&mut self, condition: Option<&'s str>) -> Result<Asked<'s>, String> {
+        let Some(condition) = condition else {
+            return Ok(Asked::Nothing);
+        };
+        let (function, value) = match expression::parse(condition)? {
+            Expression::Equals(function, value) => (function, value),
+            condition => return values::condition(&condition, self.project).map(Asked::Condition),
+        };
+        if !(is_symbol(value) || is_name(value)) || value == "_" {
+            return Err(format!(
+                "A case in Recite has to be one word, unlike `{value}`."
+            ));
+        }
+        Ok(Asked::Answer {
+            call: values::call(&function, self.project.types)?,
+            function,
+            value: value.to_owned(),
+        })
     }
 
     /// `:if` for a condition, and `:match` for branches that compare one function's answer.
     pub(super) fn branches(
         &mut self,
-        branches: &[Conditional<'n, 's>],
+        branches: Vec<Conditional<'n, 's>>,
         next: &Next,
     ) -> Result<Vec<Record<'static>>, ImportError> {
-        let Some((first, rest)) = branches.split_first() else {
+        self.rest(&mut branches.into_iter().peekable(), next)
+    }
+
+    fn rest(
+        &mut self,
+        branches: &mut Peekable<IntoIter<Conditional<'n, 's>>>,
+        next: &Next,
+    ) -> Result<Vec<Record<'static>>, ImportError> {
+        let Some(Conditional { asked, branch }) = branches.next() else {
             return Ok(Vec::new());
         };
-        let schema = self.project.schema;
-        let Some(condition) = &first.condition else {
-            return self.statements(&first.branch.body, next);
+        let (function, call, value) = match asked {
+            Asked::Nothing => return self.statements(&branch.body, next),
+            Asked::Condition(condition) => {
+                return Ok(vec![Record::If {
+                    condition,
+                    then: self.statements(&branch.body, next)?,
+                    otherwise: self.rest(branches, next)?,
+                }]);
+            }
+            Asked::Answer {
+                function,
+                call,
+                value,
+            } => (function, call, value),
         };
-        let Expression::Equals(call, _) = condition else {
-            let condition = match values::condition(condition, self.project) {
-                Ok(condition) => condition,
-                Err(detail) => {
-                    self.problem(first.branch.at, detail);
-                    return Ok(Vec::new());
-                }
+        let mut cases = vec![Case {
+            value: Some(value.into()),
+            statements: self.statements(&branch.body, next)?,
+        }];
+        let is_same = |conditional: &Conditional<'_, 's>| matches!(&conditional.asked, Asked::Answer { function: other, .. } if *other == function);
+        while let Some(Conditional { asked, branch }) = branches.next_if(is_same) {
+            let Asked::Answer { value, .. } = asked else {
+                continue;
             };
-            return Ok(vec![Record::If {
-                condition,
-                then: self.statements(&first.branch.body, next)?,
-                otherwise: self.branches(rest, next)?,
-            }]);
-        };
-        let compared = |branch: &Conditional<'_, 's>| match &branch.condition {
-            Some(Expression::Equals(other, value)) if other == call => Some((*value).to_owned()),
-            _ => None,
-        };
-        let mut cases: Vec<Case<'static>> = Vec::new();
-        let mut rest = branches;
-        while let Some((branch, after)) = rest.split_first()
-            && let Some(value) = compared(branch)
-        {
-            rest = after;
             if cases
                 .iter()
                 .any(|case| case.value.as_deref() == Some(&value))
             {
-                self.unreachable(branch.branch.at);
+                self.unreachable(branch.at);
                 continue;
-            }
-            if !(is_symbol(&value) || is_name(&value)) || value == "_" {
-                let detail = format!("A case in Recite has to be one word, unlike `{value}`.");
-                self.problem(branch.branch.at, detail);
             }
             cases.push(Case {
                 value: Some(value.into()),
-                statements: self.statements(&branch.branch.body, next)?,
+                statements: self.statements(&branch.body, next)?,
             });
         }
-        if !rest.is_empty() || !covers_every_answer(&cases, call.function, schema) {
+        let schema = self.project.schema;
+        if branches.peek().is_some() || !covers_every_answer(&cases, function.function, schema) {
             cases.push(Case {
                 value: None,
-                statements: self.branches(rest, next)?,
+                statements: self.rest(branches, next)?,
             });
         }
-        match values::call(call, schema) {
-            Ok(call) => Ok(vec![Record::Match { call, cases }]),
-            Err(detail) => {
-                self.problem(first.branch.at, detail);
-                Ok(Vec::new())
-            }
-        }
+        Ok(vec![Record::Match { call, cases }])
     }
 }

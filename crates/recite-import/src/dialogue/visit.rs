@@ -73,7 +73,7 @@ fn statements<'a>(items: &[Statement<'a>], visitor: &mut impl FnMut(Part<'_, 'a>
                 }
             }
             Statement::Effect { call, .. } => visitor(Part::Effect(call)),
-            Statement::Jump { .. } | Statement::Comment { .. } => {}
+            Statement::Jump { .. } | Statement::Comment { .. } | Statement::Todo { .. } => {}
         }
     }
 }
