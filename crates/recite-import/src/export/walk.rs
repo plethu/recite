@@ -304,7 +304,7 @@ fn last_line(statement: &Statement) -> usize {
 }
 
 /// The comments before a file's first block, which its blocks don't hold.
-fn opening_comments(text: &str) -> impl Iterator<Item = &str> {
+pub(super) fn opening_comments(text: &str) -> impl Iterator<Item = &str> {
     text.lines()
         .map(str::trim)
         .take_while(|line| !line.starts_with("::"))

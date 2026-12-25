@@ -1,7 +1,6 @@
 //! `recite export` to another tool: previews what carries over until `--output` names a new folder
 //! to write the project into.
 
-use std::collections::BTreeSet;
 use std::fs;
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
@@ -77,13 +76,7 @@ fn convert(
         .iter()
         .map(|(path, source)| ExportSource::new(path, source))
         .collect::<Vec<_>>();
-    let starts = files
-        .scenes
-        .iter()
-        .map(|scene| scene.block.as_str())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect::<Vec<_>>();
+
     let catalogs = files
         .catalogs
         .iter()
@@ -94,7 +87,7 @@ fn convert(
     request.schema = files.schema.as_ref();
     request.originals = originals.as_ref();
     request.language = files.source_language.as_deref().unwrap_or(DEFAULT_LANGUAGE);
-    request.starts = &starts;
+    request.scenes = &files.scenes;
     request.catalogs = &catalogs;
     recite_import::export(&request).map_err(|error| ProjectExportError::Convert(error).into())
 }

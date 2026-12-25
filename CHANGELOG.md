@@ -47,7 +47,10 @@ versions before 1.0.
 - `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and
   recording sessions. `--locale` writes a translation.
 - You can export a project to Ink, Yarn Spinner or Twine with `recite export --format ink`, `yarn`
-  or `twee`. Your translations come too, and Ink and Yarn Spinner keep your line IDs.
+  or `twee`. Translations are included, and line IDs are the same in Ink and Yarn Spinner.
+- `recite export --format json` writes a project's dialogue, translations and schema as one JSON
+  file, for custom engines and tools. The format is documented in
+  [`recite-dialogue-v1.schema.json`](https://github.com/plethu/recite/blob/main/schemas/recite-dialogue-v1.schema.json).
 - `recite stats` counts words per speaker and in the player's choices, estimates reading time and
   lists the longest stretches without a choice.
 - `recite report --since REF` shows a reviewer what a change does to the dialogue, in one place:

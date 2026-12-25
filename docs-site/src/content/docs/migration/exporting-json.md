@@ -1,0 +1,61 @@
+---
+title: Exporting to JSON
+description: Export a whole Recite project as one JSON file for your own engine or tools.
+---
+
+```sh
+recite export --format json --output harbour-json
+```
+
+The project's scenes, dialogue, comments, finished translations and schema are written to
+`harbour.json`, with the same IDs as in Recite.
+
+This block:
+
+```recite
+:: quay default speaker=hale
+> @morning
+  Morning. Take this lantern.
+? requires=(wanted()) @row_out
+  Row out.
+  -> END
+```
+
+becomes:
+
+```json
+{
+  "id": "quay",
+  "default": true,
+  "speaker": "hale",
+  "statements": [
+    {
+      "type": "line",
+      "id": "morning",
+      "speaker": "hale",
+      "text": "Morning. Take this lantern."
+    },
+    {
+      "type": "choice",
+      "id": "row_out",
+      "text": "Row out.",
+      "requires": { "call": { "function": "wanted" } },
+      "target": null
+    }
+  ]
+}
+```
+
+## Reading it
+
+Every property is documented in
+[`recite-dialogue-v1.schema.json`](https://github.com/plethu/recite/blob/main/schemas/recite-dialogue-v1.schema.json).
+You can generate types from it.
+
+- Check `format_version` first. A new version means your code needs updating.
+- Start at a scene's `block`, or at the block with `default`.
+- The conversation ends at a `null` target, or at the end of a block.
+- Offer choices in a row together. In Recite, a choice whose `requires` condition is false is still
+  shown, marked as unavailable.
+- Text is in Recite's syntax: `{name}` is a placeholder and `[name]` is markup. `\[`, `\]`, `\{` and
+  `\}` are plain brackets and braces.

@@ -167,6 +167,10 @@ class ScopeTests(unittest.TestCase):
         self.assertTrue({"docs", "rust", "editor"} <= selected("schemas/manifest.json"))
         self.assertTrue({"docs", "rust", "editor"} <= selected("fixtures/schema/valid/test.json"))
         self.assertIn("rust", selected("fixtures/recite/markdown-input.md"))
+        self.assertIn(
+            "docs",
+            selected("crates/recite-import/tests/snapshots/integration__export__json_project.snap"),
+        )
 
     def test_engine_companions_select_the_rust_adapter_gate(self):
         for path in (

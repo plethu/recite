@@ -1,0 +1,652 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/plethu/recite/main/schemas/recite-dialogue-v1.schema.json",
+  "title": "Recite dialogue v1",
+  "description": "A Recite project's dialogue, written by `recite export --format json`. Empty lists and unset properties are left out.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "format_version",
+    "name",
+    "language",
+    "files"
+  ],
+  "properties": {
+    "format": {
+      "const": "recite-dialogue"
+    },
+    "format_version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "language": {
+      "description": "The BCP 47 tag of the language the dialogue is written in.",
+      "type": "string"
+    },
+    "scenes": {
+      "description": "Where conversations start, in the project's order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scene"
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/file"
+      }
+    },
+    "translations": {
+      "description": "One for each catalogue. When two are in the same language, use the first translation of each text.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/translations"
+      }
+    },
+    "schema": {
+      "description": "The project's speakers, inputs, conditions and effects.",
+      "$ref": "https://raw.githubusercontent.com/plethu/recite/main/schemas/recite-schema-manifest-v1.schema.json"
+    }
+  },
+  "$defs": {
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "block"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "block": {
+          "description": "The ID of the block it starts at.",
+          "type": "string"
+        },
+        "participants": {
+          "description": "Speaker IDs.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "presentation": {
+          "type": "string"
+        },
+        "cinematic_scene": {
+          "type": "string"
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "blocks"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "comments": {
+          "description": "The comments before its first block.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "statements"
+      ],
+      "properties": {
+        "id": {
+          "description": "Unique in the project.",
+          "type": "string"
+        },
+        "default": {
+          "description": "Conversations start here unless a scene says otherwise. It's set on one block in the project.",
+          "const": true
+        },
+        "speaker": {
+          "description": "The speaker of the block's lines, except those with their own.",
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/metadata"
+        },
+        "statements": {
+          "$ref": "#/$defs/statements",
+          "description": "Played in order. The conversation ends after the last one."
+        }
+      }
+    },
+    "statements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/statement"
+      }
+    },
+    "statement": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/line"
+        },
+        {
+          "$ref": "#/$defs/choice"
+        },
+        {
+          "$ref": "#/$defs/jump"
+        },
+        {
+          "$ref": "#/$defs/if"
+        },
+        {
+          "$ref": "#/$defs/match"
+        },
+        {
+          "$ref": "#/$defs/effect"
+        },
+        {
+          "$ref": "#/$defs/comment"
+        }
+      ]
+    },
+    "text": {
+      "description": "The text as it's written in Recite. `{name}` is a placeholder. `[name]`, `[/name]` and `[name key=value]` are markup if the name is in the schema's `markup`, and plain text if not. `\\[`, `\\]`, `\\{` and `\\}` are plain brackets and braces.",
+      "type": "string"
+    },
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "line"
+        },
+        "id": {
+          "description": "Unique among the project's lines and choices, and the same in every export.",
+          "type": "string"
+        },
+        "speaker": {
+          "description": "The ID of the line's speaker, or its block's.",
+          "type": "string"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "plural": {
+          "description": "The text for any count except one.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text",
+            "input"
+          ],
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/text"
+            },
+            "input": {
+              "description": "The input to read the count from.",
+              "type": "string"
+            }
+          }
+        },
+        "placeholders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/placeholder"
+          }
+        },
+        "metadata": {
+          "$ref": "#/$defs/metadata"
+        },
+        "choices": {
+          "description": "The choices to offer with the line.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/choice"
+          }
+        }
+      }
+    },
+    "choice": {
+      "description": "Choices in a row are offered together, even with comments between them. Nothing after them plays.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "text",
+        "target"
+      ],
+      "properties": {
+        "type": {
+          "const": "choice"
+        },
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "placeholders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/placeholder"
+          }
+        },
+        "metadata": {
+          "$ref": "#/$defs/metadata"
+        },
+        "requires": {
+          "$ref": "#/$defs/condition",
+          "description": "When it's false, the choice is still offered in Recite, marked as unavailable."
+        },
+        "reason": {
+          "description": "The ID of the reason to show when the choice is unavailable. If it's left out, use the `availability_reason` of the false condition in the schema.",
+          "type": "string"
+        },
+        "echo": {
+          "description": "What's said when it's picked: its own text, or the line with an ID.",
+          "oneOf": [
+            {
+              "const": "selected_text"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "line"
+              ],
+              "properties": {
+                "line": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/target"
+        }
+      }
+    },
+    "jump": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "target"
+      ],
+      "properties": {
+        "type": {
+          "const": "jump"
+        },
+        "target": {
+          "$ref": "#/$defs/target"
+        }
+      }
+    },
+    "target": {
+      "description": "The ID of the block to go on from, or `null` to end the conversation.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "if": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "condition",
+        "then"
+      ],
+      "properties": {
+        "type": {
+          "const": "if"
+        },
+        "condition": {
+          "$ref": "#/$defs/condition"
+        },
+        "then": {
+          "$ref": "#/$defs/statements"
+        },
+        "else": {
+          "$ref": "#/$defs/statements"
+        }
+      },
+      "description": "Play `then` if the condition is true and `else` if not, then carry on with the next statement."
+    },
+    "match": {
+      "description": "Call the function, play the first case with the value it returns, then carry on with the next statement.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "function",
+        "cases"
+      ],
+      "properties": {
+        "type": {
+          "const": "match"
+        },
+        "function": {
+          "type": "string"
+        },
+        "args": {
+          "description": "In schema order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/argument"
+          }
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "statements"
+            ],
+            "properties": {
+              "value": {
+                "description": "What the function returns, or `null` for anything else.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "statements": {
+                "$ref": "#/$defs/statements"
+              }
+            }
+          }
+        }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "mode",
+        "function"
+      ],
+      "properties": {
+        "type": {
+          "const": "effect"
+        },
+        "mode": {
+          "description": "When the game runs it: when the conversation ends, straight away, or before the conversation goes on.",
+          "enum": [
+            "deferred",
+            "immediate",
+            "blocking"
+          ]
+        },
+        "function": {
+          "type": "string"
+        },
+        "args": {
+          "description": "In schema order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/argument"
+          }
+        }
+      }
+    },
+    "comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "comment"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "call"
+          ],
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/call"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "all"
+          ],
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 2
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "any"
+          ],
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 2
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "not"
+          ],
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/condition"
+            }
+          }
+        }
+      ]
+    },
+    "call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "function"
+      ],
+      "properties": {
+        "function": {
+          "type": "string"
+        },
+        "args": {
+          "description": "In schema order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/argument"
+          }
+        }
+      }
+    },
+    "argument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "parameter": {
+          "description": "The parameter's name, when the project has a schema.",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/scalar"
+        }
+      }
+    },
+    "placeholder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "input"
+      ],
+      "properties": {
+        "name": {
+          "description": "As written in the text, without braces.",
+          "type": "string"
+        },
+        "input": {
+          "description": "The input to replace it with.",
+          "type": "string"
+        },
+        "type": {
+          "description": "Left out when the project has no schema.",
+          "enum": [
+            "string",
+            "int",
+            "float",
+            "bool"
+          ]
+        }
+      }
+    },
+    "metadata": {
+      "description": "In order. A key can repeat.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "value"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/scalar"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/scalar"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "scalar": {
+      "description": "Numbers can be larger than JavaScript's safe integers.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "description": "A value written without quotes, such as `lantern`.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "identifier"
+          ],
+          "properties": {
+            "identifier": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "translations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "texts"
+      ],
+      "properties": {
+        "language": {
+          "description": "The catalogue's `Language`, with hyphens instead of underscores.",
+          "type": "string"
+        },
+        "plural_forms": {
+          "description": "The gettext rule for choosing a plural form.",
+          "type": "string"
+        },
+        "texts": {
+          "description": "By the ID of the line or choice. Variants are under `ID&NAME`, such as `ID&formal`. Speakers' names are under `dialogue_speaker:ID`, reasons under `availability_reason:ID` and labels under `presentation_label:ID`. There's one text for each plural form, or a single text if the line isn't plural.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "description": "A catalogue's finished translations. Fuzzy and outdated ones are left out."
+    }
+  }
+}

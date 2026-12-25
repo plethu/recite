@@ -1,0 +1,5 @@
+---
+source: crates/recite-import/tests/export.rs
+expression: items
+---
+
