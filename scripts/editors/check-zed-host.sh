@@ -52,7 +52,7 @@ fi
 extension_dir="$repo_root/editors/zed"
 fixture="$repo_root/fixtures/recite/invalid/parser_marker_leading_prose.recite"
 capability_fixture="$repo_root/fixtures/recite/valid/core_language_spike.recite"
-grammar_revision="d1dd358502fefbb50a0b3f85aeddbcdd0d989a29"
+grammar_revision="1712029756a69eb657d780bfcc2a9efd9b0430b5"
 timeout_seconds="${RECITE_ZED_TIMEOUT:-90}"
 keep_probe="${RECITE_ZED_KEEP:-}"
 if ! [[ "$timeout_seconds" =~ ^[1-9][0-9]*$ ]]; then

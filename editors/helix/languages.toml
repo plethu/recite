@@ -32,4 +32,4 @@ language-servers = ["taplo", "tombi", "recite-lsp"]
 
 [[grammar]]
 name = "recite"
-source = { git = "https://github.com/plethu/recite", rev = "d1dd358502fefbb50a0b3f85aeddbcdd0d989a29", subpath = "editors/recite-tree-sitter" }
+source = { git = "https://github.com/plethu/recite", rev = "1712029756a69eb657d780bfcc2a9efd9b0430b5", subpath = "editors/recite-tree-sitter" }

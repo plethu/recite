@@ -42,7 +42,7 @@ fi
 extension_dir="$repo_root/editors/zed"
 query="$extension_dir/languages/recite/highlights.scm"
 fixture="$repo_root/fixtures/editor-parity/zed/incomplete.recite"
-grammar_revision="d1dd358502fefbb50a0b3f85aeddbcdd0d989a29"
+grammar_revision="1712029756a69eb657d780bfcc2a9efd9b0430b5"
 assert_lsp_log_test="$repo_root/tests/editor-hosts/zed/test_assert_lsp_log.py"
 
 if [[ ! -f "$assert_lsp_log_test" || -L "$assert_lsp_log_test" ]]; then
