@@ -44,6 +44,7 @@ The written project plays and validates straight away:
 | `recite.project.toml` | One scene, `main`, starting at the first block, with the speakers it found. |
 | `src/`                | One `.recite` file per input, in the inputs' own folder layout.             |
 | `schema.json`         | A copy of `--schema`, when one was given.                                   |
+| `original-names.toml` | The original of each block name and ID that changed, if any did.            |
 | `build/main.recitec`  | The compiled scene, built when the sources compile.                         |
 
 Once you adopt the project, edit the `.recite` files directly and keep their IDs. Import is a
@@ -103,7 +104,9 @@ validation.
   becomes `The_Cellar`. Block names are unique across a project, so a name an earlier block already
   took, or `END`, gets the next free `_2`, `_3` suffix.
 - Valid Recite IDs are kept after lowercasing, including Yarn `#line:` tags (a leading `_` is added
-  when a tag starts with a digit).
+  when a tag starts with a digit). If two IDs differ only by case, the second gets a generated one.
+- `original-names.toml` lists each block name and ID that changed beside the original. You can still
+  match translations and other files that use the old ones.
 - Duplicate source IDs are kept so native validation reports the collision.
 - Records without an ID get a generated ID derived from the file's path within the inputs' shared
   folder and the record's location, so importing the same files again gives the same IDs wherever

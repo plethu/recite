@@ -8,6 +8,7 @@ mod diagnostics;
 mod ids;
 mod model;
 mod names;
+mod originals;
 mod records;
 mod speakers;
 mod text;
@@ -17,6 +18,8 @@ pub use model::{
     Action, FieldMapping, ImportItem, ImportReport, ImportStatus, ImportedSource, Location,
     Provenance, SourceFamily, SourceMapping,
 };
+
+pub use originals::{OriginalNames, OriginalNamesError};
 
 use builder::Builder;
 use ids::ImportedIds;

@@ -96,10 +96,15 @@ fn files_imported_together_become_one_project_that_plays() {
         [
             ".gitignore",
             "build/main.recitec",
+            "original-names.toml",
             "recite.project.toml",
             "src/north/dock.recite",
             "src/south/cellar.recite",
         ]
+    );
+    assert_eq!(
+        fs::read_to_string(project.join("original-names.toml")).expect("original names"),
+        "format_version = 1\nfrom = \"twee\"\n\n[blocks]\nThe_Cellar = \"The Cellar\"\n"
     );
     let dock = fs::read_to_string(project.join("src/north/dock.recite")).expect("dock source");
     assert!(dock.starts_with(":: Start default\n"), "{dock}");

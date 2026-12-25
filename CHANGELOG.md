@@ -38,6 +38,8 @@ versions before 1.0.
   warning. They still work, but 0.4.0 won't accept them, because it uses one rule for every name.
 - In Bevy debug builds and the Godot and Unity editors, dialogue edits now show up in a running
   conversation without restarting it.
+- `recite import` now writes `original-names.toml`, which lists each block name and ID it changed
+  beside the original. You can still match translations and other files that use the old ones.
 - `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and
   recording sessions. `--locale` writes a translation.
 - `recite stats` counts words per speaker and in the player's choices, estimates reading time and

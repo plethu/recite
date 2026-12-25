@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use recite_compiler::compile::CompileRequest;
 use recite_core::schema::ProjectSchema;
-use recite_import::ImportReport;
+use recite_import::{ImportReport, OriginalNames};
 use toml_edit::{Array, ArrayOfTables, DocumentMut, Item, Table, value};
 
 use crate::error::CliError;
@@ -12,6 +12,7 @@ use crate::fs::{LooseKeys, SourceSet, compile_options, write_new, write_staged_a
 
 const MANIFEST: &str = "recite.project.toml";
 const SCHEMA: &str = "schema.json";
+const ORIGINAL_NAMES: &str = "original-names.toml";
 const SCENE_ID: &str = "main";
 const ASSET: &str = "build/main.recitec";
 const GITIGNORE: &str = "/build/\n";
@@ -33,6 +34,13 @@ pub(super) fn write(
     })?;
     for file in &report.files {
         write_new(&root.join(&file.path), file.source.as_bytes())?;
+    }
+    let originals = OriginalNames::from(report);
+    if !originals.is_empty() {
+        write_new(
+            &root.join(ORIGINAL_NAMES),
+            originals.to_toml_string().as_bytes(),
+        )?;
     }
     if let Some((path, _)) = schema {
         let bytes = fs::read(path).map_err(|source| CliError::Read {
