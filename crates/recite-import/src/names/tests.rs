@@ -5,7 +5,8 @@ fn names(files: &[&[&str]]) -> Vec<Vec<String>> {
         .iter()
         .map(|names| names.iter().map(|name| (*name).to_owned()).collect())
         .collect::<Vec<Vec<String>>>();
-    name_files(&defined)
+    let (names, _) = name_files(&defined);
+    names
         .iter()
         .zip(&defined)
         .map(|(table, originals)| originals.iter().map(|name| table[name].clone()).collect())

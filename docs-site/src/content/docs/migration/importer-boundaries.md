@@ -30,8 +30,8 @@ cd story && recite play
 
 The extension names the format: `.yarn`, `.ink`, `.twee` or `.tw`, `.json` and `.csv`. Pass `--from`
 for files with another extension. List every file of a story in one run, the one with the opening
-scene first. Jumps between the files are resolved, and the first file's first block is where the
-dialogue starts.
+scene first. Jumps between the files are resolved, and the dialogue starts at the first file's first
+block, or at its `Start` node if it's a Yarn Spinner file.
 
 ```sh
 recite import intro.yarn market.yarn docks.yarn --output harbour
@@ -39,14 +39,14 @@ recite import intro.yarn market.yarn docks.yarn --output harbour
 
 The written project plays and validates straight away:
 
-| Path                  | What it holds                                                               |
-| --------------------- | --------------------------------------------------------------------------- |
-| `recite.project.toml` | One scene, `main`, starting at the first block, with the speakers it found. |
-| `src/`                | One `.recite` file per input, in the inputs' own folder layout.             |
-| `schema.json`         | A copy of `--schema`, when one was given.                                   |
-| `locales/`            | Translations from a project exported as JSON.                               |
-| `original-names.toml` | The original of each block name and ID that changed, if any did.            |
-| `build/main.recitec`  | The compiled scene, built when the sources compile.                         |
+| Path                  | What it holds                                                      |
+| --------------------- | ------------------------------------------------------------------ |
+| `recite.project.toml` | One scene, `main`, with where it starts and the speakers it found. |
+| `src/`                | One `.recite` file per input, in the inputs' own folder layout.    |
+| `schema.json`         | A copy of `--schema`, when one was given.                          |
+| `locales/`            | Translations from a project exported as JSON.                      |
+| `original-names.toml` | The original of each block name and ID that changed, if any did.   |
+| `build/main.recitec`  | The compiled scene, built when the sources compile.                |
 
 Once you adopt the project, edit the `.recite` files directly and keep their IDs. Import is a
 one-way conversion, not a sync.
@@ -97,7 +97,7 @@ CSV record's row, column and header.
 
 Skipped, lossy and unresolved items make an import partial. Native parser and validator diagnostics
 keep their usual codes and point into the generated source. A jump to a held-back block fails
-validation.
+validation, except from Yarn Spinner, where you get an empty block to fill in.
 
 ## Names and IDs
 
@@ -108,7 +108,7 @@ validation.
   when a tag starts with a digit). If two IDs differ only by case, the second gets a generated one.
 - `original-names.toml` lists each block name and ID that changed beside the original. You can still
   match translations and other files that use the old ones.
-- Duplicate source IDs are kept so native validation reports the collision.
+- Two lines with the same ID are reported.
 - Records without an ID get a generated ID derived from the file's path within the inputs' shared
   folder and the record's location, so importing the same files again gives the same IDs wherever
   the checkout is.

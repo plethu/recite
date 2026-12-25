@@ -183,7 +183,6 @@ fn whitespace_loss_requires_explicit_partial_write_acceptance() {
     for (family, source) in [
         ("twee", ":: Start\n  Hello.  \n"),
         ("ink", "=== Start ===\n  Hello.  \n-> END\n"),
-        ("yarn", "title: Start\n---\nÉlodie: Hello.  \n===\n"),
     ] {
         let temp = TempDir::new().expect("tempdir");
         let input = write_file(temp.path(), &format!("input.{family}"), source);

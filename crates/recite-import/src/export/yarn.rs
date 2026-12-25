@@ -22,6 +22,7 @@ use super::{
     ExportError, ExportRequest, Exported, ExportedFile, exported_path, free_path,
     has_source_folder, origin,
 };
+pub(crate) use names::{COMMANDS, FUNCTIONS};
 use nodes::Yarn;
 
 const PROJECT_FILE_VERSION: u32 = 3;

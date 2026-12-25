@@ -9,17 +9,6 @@ fn text_whitespace_loss_keeps_provenance_and_requires_review() {
     for (family, source, row) in [
         (SourceFamily::Twee, ":: Start\n  Hello.  \n", 2),
         (SourceFamily::Ink, "=== Start ===\n  Hello.  \n-> END\n", 2),
-        (SourceFamily::Yarn, "title: Start\n---\nHello.  \n===\n", 3),
-        (
-            SourceFamily::Yarn,
-            "title: Start\n---\nÉlodie: Hello.  \n===\n",
-            3,
-        ),
-        (
-            SourceFamily::Yarn,
-            "title: Start\n---\nÉlodie: Hello.   #line:ffee6p8  \n===\n",
-            3,
-        ),
         (
             SourceFamily::Twee,
             ":: Start\nHello.\n[[ Again ->Start]]\n",
@@ -47,9 +36,6 @@ fn text_whitespace_loss_keeps_provenance_and_requires_review() {
         assert_eq!(item["provenance"]["location"]["span"]["start"]["line"], row);
         assert_eq!(report.native_diagnostics, []);
         assert!(report.files[0].source.contains("\n  Hello.\n"));
-        if source.contains("#line:") {
-            assert!(report.files[0].source.contains("@ffee6p8"));
-        }
     }
 }
 
@@ -108,27 +94,6 @@ fn speaker_ids_survive_yarn_and_record_imports_as_structured_data() {
                 }
             );
         }
-    }
-}
-
-#[test]
-fn unsafe_speaker_prefixes_are_reported_instead_of_imported_as_prose() {
-    for speaker in [
-        "Élodie portrait=angry",
-        "Élodie\"",
-        "Élodie[",
-        "Élodie(",
-        "#tag",
-        "-> Élodie",
-        "Élodie//tag",
-        "Élodie*",
-    ] {
-        let source = format!("title: Start\n---\n{speaker}: Bonjour.\n===\n");
-        let files = [ImportFile::new("input.yarn", "imported.recite", &source)];
-        let report = import(&ImportRequest::new(SourceFamily::Yarn, &files)).expect("report");
-        assert_eq!(report.status, ImportStatus::Invalid, "{speaker}");
-        assert!(!report.files[0].source.contains("Bonjour."));
-        assert_ne!(report.items, []);
     }
 }
 

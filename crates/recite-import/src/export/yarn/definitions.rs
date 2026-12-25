@@ -196,7 +196,8 @@ impl Definitions {
         for (name, value_type) in &self.variables {
             let value = match value_type {
                 InterpolationType::String => "\"\"",
-                InterpolationType::Integer | InterpolationType::Float => "0",
+                InterpolationType::Integer => "0",
+                InterpolationType::Float => "0.0",
                 InterpolationType::Boolean => "false",
             };
             declarations.extend(["<<declare $", name, " = ", value, ">>\n"]);

@@ -4,7 +4,7 @@ mod check;
 mod compare;
 mod findings;
 pub(crate) mod read;
-mod source;
+pub(crate) mod source;
 pub(crate) mod statements;
 pub(crate) mod values;
 
@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::Provenance;
 use statements::Statement;
 use values::Metadata;
 
@@ -68,6 +69,22 @@ pub(crate) struct BlockRecord<'a> {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) metadata: Metadata<'a>,
     pub(crate) statements: Vec<Statement<'a>>,
+    #[serde(skip)]
+    pub(crate) origin: Origin,
+}
+
+/// Where a block, line or choice was in the import.
+#[derive(Default)]
+pub(crate) enum Origin {
+    /// In a JSON document, at the same place.
+    #[default]
+    Document,
+    Text {
+        provenance: Provenance,
+        original_id: Option<String>,
+    },
+    /// Nowhere: the import needed it.
+    Added,
 }
 
 /// One catalogue. The first with a translation decides it.

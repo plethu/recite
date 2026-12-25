@@ -1,43 +1,100 @@
 ---
 title: Yarn Spinner imports
-description: Inspect Yarn source and convert plain nodes, speakers, line IDs, and static jumps.
+description: What Yarn Spinner scripts become in Recite, and what to change by hand.
 ---
 
 ```sh
-recite import story.yarn
+recite import bakery.yarn --output bakery
 ```
 
-## Example input
+See [importing a project](/migration/importer-boundaries/) for previews and how files are written.
+
+## Example
 
 ```text title="bakery.yarn"
 title: Counter
 ---
-Nadia: Fresh rye loaves are out of the oven, if you don't mind burning your fingers. #line:rye_offer
-<<jump Wrapping>>
+Nadia: Fresh rye loaves, {$player_name}. #line:rye_offer
+-> Buy one <<if has_coins(3)>> #line:buy
+    <<take_coins 3>>
+    Nadia: Mind your fingers. #line:mind
+-> Leave #line:leave
+    <<jump Street>>
+Close the door! #line:door
 ===
-
-title: Wrapping
+title: Street
 ---
-Nadia: Wrapped in greaseproof paper. Don't drop it in the mud on your way home.
+The bell rings behind you. #line:bell
 ===
 ```
 
-Node delimiters (`title:`, `---`, `===`) and body lines must start at column 1.
+A Recite choice jumps to a block, so the lines under an option become a block, and so do the lines
+after the options:
 
-## Supported vs. manual migration
+```recite title="src/bakery.recite"
+:: Counter default
+> speaker=Nadia @rye_offer
+  Fresh rye loaves, {player_name}.
+  ? requires=(has_coins(3)) @buy
+    Buy one
+    -> Counter_3
+  ? @leave
+    Leave
+    -> Street
 
-| Supported by `recite import --from yarn`                                                              | Held back for manual migration                                                     |
-| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Plain nodes (`title:`, `---`, `===`) and `//` comments                                                | Incomplete nodes, indented bodies, custom headers                                  |
-| `Speaker: text` prefixes (including Unicode names such as `Élodie` that fit a bare Recite identifier) | Speaker names containing spaces, quotes, backslashes, brackets, or parentheses     |
-| Trailing `#line:ID` tags (retained per [import ID rules](/migration/importer-boundaries/))            | General tags, expressions, saliency, detours, once/visit behaviour                 |
-| Final static `<<jump Target>>`                                                                        | Options (`->`), conditional commands (`<<if>>`), and all other `<<command>>` calls |
+:: Counter_2
+> @door
+  Close the door!
+-> END
 
-When a node contains an unsupported command or branch, the importer holds back the entire node
-rather than stripping a condition and importing its body unconditionally. Jumps to a held-back or
-missing node fail native validation so nothing slips past review.
+:: Counter_3
+! immediate take_coins(3)
+> speaker=Nadia @mind
+  Mind your fingers.
+-> Counter_2
 
-Yarn variable storage, presenters, localisation spreadsheets, and save files are not imported; see
-[importing a project](/migration/importer-boundaries/) and the [migration overview](/migration/).
-Syntax reference:
-[Yarn Spinner lines and nodes](https://docs.yarnspinner.dev/2.2/getting-started/writing-in-yarn/lines-nodes-and-options).
+:: Street
+> @bell
+  The bell rings behind you.
+-> END
+```
+
+## How it maps
+
+| Yarn Spinner               | Recite                                                                    |
+| -------------------------- | ------------------------------------------------------------------------- |
+| Node                       | Block. The dialogue starts at the first file's `Start`, or its first node |
+| `Name:` before a line      | Speaker, matched to a `display_name` in your schema                       |
+| `#line:` tag               | Line or choice ID                                                         |
+| Other hashtags and headers | Metadata                                                                  |
+| `<<if>>` with a function   | `:if`, or `requires=` on a choice                                         |
+| `<<if tide() == "low">>`   | `:match`                                                                  |
+| `<<command>>`              | Effect                                                                    |
+| `{$variable}`              | Placeholder, with its type from `<<declare>>`                             |
+| `[plural]`                 | Plural line                                                               |
+| `//` comment               | Comment                                                                   |
+
+## What to change by hand
+
+A node with any of these isn't imported, and the report lists each line to change. If another node
+jumps to it, you get an empty block to fill in.
+
+- `<<set>>`, and conditions that use a variable. In Recite, your game stores variables. Read one
+  with a function and change it with a command.
+- `visited()`, `dice()` and Yarn Spinner's other built-in functions
+- `<<once>>`, `<<detour>>`, `<<return>>`, `<<enum>>`, `when:` and `=>` line groups
+- calculations, such as `{$gold + 1}`
+- `[select]` and `[ordinal]`
+
+These import with a warning:
+
+- A speaker's name with spaces, such as `Captain Hale`, becomes `Captain_Hale`.
+- A variable's name changes if it has capitals: `$playerName` becomes `player_name`.
+- The value in a `<<declare>>` is left out, unless it's `0`, `false` or empty text. Set it in your
+  game.
+- The `zero`, `two`, `few` and `many` texts in a `[plural]` are left out. A Recite source line has
+  one text for 1 and one for every other count.
+- If every option in a group has a condition and none is met, Yarn Spinner goes on to the next line.
+  Recite waits for a choice, so add an option without a condition.
+
+Node positions and colours are left out without a warning. Translations aren't imported.

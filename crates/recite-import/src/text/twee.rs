@@ -17,7 +17,6 @@ pub(super) fn read(source: &str, builder: &mut Builder<'_>) -> Result<(), Import
             current = Some(Node {
                 name: name.trim(),
                 header: line,
-                unsupported_header: false,
                 lines: Vec::new(),
             });
         } else if let Some(node) = &mut current {

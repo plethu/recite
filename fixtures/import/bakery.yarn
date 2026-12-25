@@ -1,0 +1,45 @@
+// Notes for the bakery.
+title: Counter
+tags: indoors
+position: 10,20
+---
+// She never looks up.
+Nadia Moss: Fresh rye loaves, {$player_name}. #line:rye_offer #tone:gruff
+-> Buy one <<if has_coins(3)>> #line:buy
+    <<take_coins 3 "rye loaf">>
+    Nadia Moss: Mind your fingers. #line:mind
+-> Ask about the oven #line:ask // the long way round
+    -> Is it hot? #line:hot
+        Very. #line:very
+    -> Never mind. #line:never
+-> Leave #line:leave
+    <<jump Street>>
+[wave]Steam[/wave] rises. [plural value={$loaves} one="One loaf is" other="% loaves are"/] left. #line:left
+<<if weather() == "rain">>
+    It's raining. #line:rain
+<<elseif weather() == "snow">>
+    -> Stay in. #line:stay
+    -> Go out. #line:go
+        <<jump Street>>
+<<else>>
+    It's dry. #line:dry
+<<endif>>
+Close the door! #line:door
+===
+title: Street
+---
+Quiet: too quiet\: really. #line:quiet
+===
+title: Held
+---
+<<set $gold = 3>>
+{$gold + 1} coins.
+<<once>>
+Hm.
+<<endonce>>
+===
+title: Vars
+---
+<<declare $loaves = 4>>
+<<declare $player_name = "">>
+===

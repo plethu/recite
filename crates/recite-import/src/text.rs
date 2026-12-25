@@ -4,14 +4,12 @@ use crate::{ImportError, ImportRequest, Location};
 
 mod ink;
 mod twee;
-mod yarn;
 
 /// The line-oriented source families; record families have their own reader.
 #[derive(Clone, Copy)]
 pub(super) enum TextFamily {
     Twee,
     Ink,
-    Yarn,
 }
 
 struct Line<'a> {
@@ -21,7 +19,6 @@ struct Line<'a> {
 struct Node<'a> {
     name: &'a str,
     header: Line<'a>,
-    unsupported_header: bool,
     lines: Vec<Line<'a>>,
 }
 
@@ -42,7 +39,6 @@ pub(super) fn read(
     match family {
         TextFamily::Twee => twee::read(source, builder),
         TextFamily::Ink => ink::read(source, builder),
-        TextFamily::Yarn => yarn::read(source, builder),
     }
 }
 

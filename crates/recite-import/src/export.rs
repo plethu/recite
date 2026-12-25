@@ -22,6 +22,7 @@ use recite_core::{DiagnosticRecord, DiagnosticSeverity, SourceSpan};
 use serde::Serialize;
 
 use crate::{OriginalNames, SourceFamily};
+pub(crate) use yarn::{COMMANDS as YARN_COMMANDS, FUNCTIONS as YARN_FUNCTIONS};
 
 /// What dialogue is taken to be written in when its project doesn't say.
 pub const DEFAULT_LANGUAGE: &str = "en";

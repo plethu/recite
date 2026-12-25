@@ -1,0 +1,162 @@
+//! Where the parts of a line start and end.
+use super::reader::Command;
+use super::syntax::{Said, StatementKind};
+use crate::export::YARN_COMMANDS;
+
+/// Reads the text of a line or option, then its condition, hashtags and comment.
+pub(super) fn said(text: &str) -> Result<(Said<'_>, Option<&str>), String> {
+    let end = text_end(text);
+    let mut said = Said {
+        text: text[..end].trim_end(),
+        ..Said::default()
+    };
+    let mut rest = &text[end..];
+    loop {
+        rest = rest.trim_start();
+        if rest.is_empty() {
+            return Ok((said, None));
+        } else if let Some(comment) = rest.strip_prefix("//") {
+            return Ok((said, Some(comment.trim())));
+        } else if let Some(hashtag) = rest.strip_prefix('#') {
+            let end = hashtag
+                .find(|character: char| character.is_whitespace() || character == '#')
+                .unwrap_or(hashtag.len());
+            said.hashtags.push(&hashtag[..end]);
+            rest = &hashtag[end..];
+        } else if rest.starts_with("<<") {
+            let (inner, after) = delimited(rest)?;
+            let Some(condition) = keyword(inner, "if") else {
+                return Err(format!(
+                    "`<<{inner}>>` can't be on the same line as text in Recite."
+                ));
+            };
+            if said.condition.replace(condition).is_some() {
+                return Err("A line or option can only have one condition.".to_owned());
+            }
+            rest = after;
+        } else {
+            return Err("Text can't follow a command or hashtag.".to_owned());
+        }
+    }
+}
+
+/// Reads a command, and the comment after it.
+pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String> {
+    let (inner, after) = delimited(text)?;
+    let comment = match after.trim_start() {
+        "" => None,
+        after => Some(
+            after
+                .strip_prefix("//")
+                .ok_or("Text can't follow a command.")?
+                .trim(),
+        ),
+    };
+    let name = inner.split_whitespace().next().unwrap_or_default();
+    let rest = inner[name.len()..].trim();
+    if rest.starts_with(|character: char| character.is_alphanumeric() || character == '_')
+        && matches!(name, "else" | "endif" | "stop")
+    {
+        return Err(format!(
+            "Nothing can follow `{name}` in `<<{inner}>>`. A second condition starts with `<<elseif`."
+        ));
+    }
+    let command = match name {
+        "if" => Command::If(rest),
+        "elseif" => Command::ElseIf(rest),
+        "else" => Command::Else,
+        "endif" => Command::EndIf,
+        "jump" if rest.starts_with('{') => {
+            return Err("Recite can't work out where to jump while it plays.".to_owned());
+        }
+        "jump" => Command::Statement(StatementKind::Jump(rest)),
+        "stop" => Command::Statement(StatementKind::Stop),
+        "declare" => Command::Statement(StatementKind::Declare(rest)),
+        "set" | "local" => {
+            return Err(
+                "Dialogue can't set variables in Recite. Use an effect, and set it in your game."
+                    .to_owned(),
+            );
+        }
+        "" => return Err("This command is empty.".to_owned()),
+        // What opens these is what gets reported.
+        "endenum" | "endonce" => return Ok((Command::Closing, comment)),
+        _ if YARN_COMMANDS.contains(&name) => {
+            return Err(format!("Recite has nothing like `<<{name}>>`."));
+        }
+        _ => Command::Statement(StatementKind::Command(inner)),
+    };
+    Ok((command, comment))
+}
+
+/// What follows `word` in a command that starts with it.
+fn keyword<'a>(command: &'a str, word: &str) -> Option<&'a str> {
+    command
+        .strip_prefix(word)
+        .filter(|rest| rest.is_empty() || !rest.starts_with(char::is_alphanumeric))
+        .map(str::trim)
+}
+
+fn text_end(text: &str) -> usize {
+    let mut at = 0;
+    while let Some(character) = text[at..].chars().next() {
+        let rest = &text[at..];
+        if character == '#' || rest.starts_with("//") || rest.starts_with("<<") {
+            return at;
+        }
+        at += match character {
+            '\\' => 1 + rest[1..].chars().next().map_or(0, char::len_utf8),
+            '{' => expression_len(rest),
+            _ => character.len_utf8(),
+        };
+    }
+    at
+}
+
+/// What's inside the `<<` and `>>` at the start of `text`, and what follows them.
+fn delimited(text: &str) -> Result<(&str, &str), String> {
+    let inner = &text[2..];
+    let is_expression = ["if", "elseif", "declare"]
+        .iter()
+        .any(|word| keyword(inner.trim_start(), word).is_some());
+    let mut at = 0;
+    while let Some(character) = inner[at..].chars().next() {
+        let rest = &inner[at..];
+        if let Some(after) = rest.strip_prefix(">>") {
+            return Ok((inner[..at].trim(), after));
+        }
+        at += match character {
+            '{' => expression_len(rest),
+            '"' if is_expression => string_len(rest),
+            _ => character.len_utf8(),
+        };
+    }
+    Err("This command has no `>>`.".to_owned())
+}
+
+/// The length of the `{expression}` at the start of `text`.
+pub(super) fn expression_len(text: &str) -> usize {
+    let mut at = 1;
+    while let Some(character) = text[at..].chars().next() {
+        at += match character {
+            '}' => return at + 1,
+            '"' => string_len(&text[at..]),
+            _ => character.len_utf8(),
+        };
+    }
+    text.len()
+}
+
+/// The length of the quoted string at the start of `text`.
+pub(super) fn string_len(text: &str) -> usize {
+    let mut is_escaped = false;
+    for (index, character) in text.char_indices().skip(1) {
+        match character {
+            _ if is_escaped => is_escaped = false,
+            '\\' => is_escaped = true,
+            '"' => return index + 1,
+            _ => {}
+        }
+    }
+    text.len()
+}

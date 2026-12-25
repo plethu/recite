@@ -117,6 +117,101 @@ const VALUES_SCHEMA: &str = r#"{
   }
 }"#;
 
+#[test]
+fn dialogue_comes_back_from_yarn() {
+    let source = concat!(
+        "# On the quay.\n\n",
+        ":: quay default weather=wet\n",
+        "> speaker=hale tone=gruff tone=low @intro\n",
+        "  [slow]Morning[/slow], {who}. [pause] Mind the ropes: \\[wet\\] #1 // 50%.\n",
+        "> plural=left @left\n  One \"heavy\" crate.\n  | {left} crates.\n",
+        "! immediate give(\"boat key\", 2)\n",
+        ":if has(\"lantern\") and (calm() or not late(3))\n",
+        "  > @light\n    Mind: bright.\n",
+        ":else\n",
+        "  :match tide()\n",
+        "    :case low\n      -> market\n",
+        "    :case _\n      # Wait for it.\n      ! immediate wait(1.5)\n",
+        "> @ask\n  Well?\n",
+        "  ? requires=(calm()) tone=bold @go\n    -Go, {who}.\n    -> market\n",
+        "  ? @stay\n    Stay.\n    -> END\n\n",
+        ":: market\n> @busy\n  Busy.\n-> quay\n",
+    );
+    let schema = schema(
+        r#"{
+          "schema_version": 1,
+          "types": { "tide": { "kind": "enum", "values": ["low", "high"] } },
+          "speakers": { "hale": { "display_name": "Captain Hale" } },
+          "inputs": { "who": { "type": "string" }, "left": { "type": "int" } },
+          "conditions": {
+            "has": { "params": [{ "name": "item", "type": "string" }] },
+            "late": { "params": [{ "name": "hours", "type": "int" }] },
+            "calm": {}, "tide": { "returns": "enum:tide" }
+          },
+          "effects": {
+            "give": { "modes": ["immediate"], "params": [
+              { "name": "item", "type": "string" }, { "name": "count", "type": "int" }
+            ] },
+            "wait": { "modes": ["immediate"], "params": [{ "name": "seconds", "type": "float" }] }
+          },
+          "metadata": {
+            "tone": { "targets": ["line", "choice"], "type": "symbol", "repeatable": true },
+            "weather": { "targets": ["block"], "type": "symbol" }
+          },
+          "markup": { "slow": { "requires_closing": true, "translatable": true },
+            "pause": { "requires_closing": false, "translatable": false } }
+        }"#,
+    );
+    assert_comes_back_from_yarn(source, Some(&schema));
+}
+
+#[test]
+fn dialogue_without_a_schema_comes_back_from_yarn() {
+    let source = concat!(
+        ":: quay default\n",
+        "> bind=(crates:int=$crates) bind=(fee:float=$fee) bind=(open:bool=$open) @price\n",
+        "  {crates} at {fee}: {open}.\n",
+        "  ? @pay\n    Pay.\n    -> done\n\n",
+        ":: done\n-> END\n",
+    );
+    assert_comes_back_from_yarn(source, None);
+}
+
+fn assert_comes_back_from_yarn(source: &str, schema: Option<&ProjectSchema>) {
+    let sources = [ExportSource::new("src/quay.recite", source)];
+    let mut request = ExportRequest::new(ExportFamily::Yarn, "quay", &sources);
+    request.schema = schema;
+    let exported = export(&request).expect("export");
+    let scripts = exported
+        .files
+        .iter()
+        .filter(|file| file.path.ends_with(".yarn"))
+        .collect::<Vec<_>>();
+    let paths = scripts
+        .iter()
+        .map(|file| file.path.replace(".yarn", ".recite"))
+        .collect::<Vec<_>>();
+    let files = scripts
+        .iter()
+        .zip(&paths)
+        .map(|(file, path)| ImportFile::new(&file.path, path, &file.contents))
+        .collect::<Vec<_>>();
+    let mut request = ImportRequest::new(SourceFamily::Yarn, &files);
+    request.schema = schema;
+    let report = import(&request).expect("import");
+    assert_eq!(
+        report.status,
+        ImportStatus::Complete,
+        "{scripts:#?}\n{report:#?}"
+    );
+    let back = &report.files[0].source;
+    assert_eq!(
+        compiled(&[("src/quay.recite", back)], schema),
+        compiled(&[("src/quay.recite", source)], schema),
+        "{back}"
+    );
+}
+
 /// Values and bindings that are spelled in more ways than one.
 #[test]
 fn numbers_and_bindings_come_back() {

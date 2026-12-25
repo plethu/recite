@@ -247,28 +247,6 @@ fn conditional_blocks_are_held_back_instead_of_emitting_unconditional_text() {
 }
 
 #[test]
-fn unsupported_yarn_headers_and_truncated_nodes_do_not_become_dialogue() {
-    let report = run(
-        SourceFamily::Yarn,
-        "input.yarn",
-        "title: a\ntags: hidden\n---\nHello.\n===\n",
-        None,
-    );
-    assert_eq!(report.status, ImportStatus::Invalid);
-    assert!(!report.files[0].source.contains("tags:"));
-    assert_eq!(
-        run(
-            SourceFamily::Yarn,
-            "input.yarn",
-            "title: a\n---\nHello.",
-            None
-        )
-        .status,
-        ImportStatus::Invalid
-    );
-}
-
-#[test]
 fn migration_never_turns_record_text_into_native_statements() {
     let mapping = serde_json::from_str(r#"{"block":"node","text":"text"}"#).expect("mapping");
     for text in [

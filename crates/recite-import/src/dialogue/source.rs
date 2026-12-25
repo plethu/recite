@@ -8,12 +8,12 @@ use recite_core::{Indent, StableId, StatementHeader};
 
 use super::statements::{ChoiceRecord, Echo, LineRecord, Placeholder, Statement, Target};
 use super::values::{Call, Condition, Metadata, MetadataValue, Scalar};
-use super::{BlockRecord, Document, File};
+use super::{BlockRecord, File, Origin};
 use crate::builder::Generated;
 use crate::{ImportedSource, Location, Provenance, SourceMapping};
 
 /// Writes one file of a document.
-pub(super) struct Writer<'a> {
+pub(crate) struct Writer<'a> {
     input: &'a str,
     indent: Indent,
     /// The file each block is in.
@@ -31,9 +31,8 @@ pub(super) struct Writer<'a> {
 }
 
 /// The file that each block is in.
-pub(super) fn homes<'a>(document: &'a Document<'_>) -> BTreeMap<&'a str, &'a str> {
-    document
-        .files
+pub(crate) fn homes<'a>(files: &'a [File<'_>]) -> BTreeMap<&'a str, &'a str> {
+    files
         .iter()
         .flat_map(|file| {
             file.blocks
@@ -44,7 +43,7 @@ pub(super) fn homes<'a>(document: &'a Document<'_>) -> BTreeMap<&'a str, &'a str
 }
 
 impl<'a> Writer<'a> {
-    pub(super) fn new(
+    pub(crate) fn new(
         input: &'a str,
         indent: Indent,
         homes: &'a BTreeMap<&'a str, &'a str>,
@@ -66,7 +65,7 @@ impl<'a> Writer<'a> {
     }
 
     /// `pointer` is where `file` is in the document.
-    pub(super) fn file(mut self, file: &'a File<'_>, pointer: &str) -> Generated {
+    pub(crate) fn file(mut self, file: &'a File<'_>, pointer: &str) -> Generated {
         self.path = &file.path;
         for comment in &file.comments {
             self.comment(0, comment);
@@ -91,7 +90,7 @@ impl<'a> Writer<'a> {
     }
 
     fn block(&mut self, block: &'a BlockRecord<'_>, pointer: &str) {
-        self.record("block", &block.id, pointer);
+        self.record("block", &block.id, &block.origin, pointer);
         self.speaker = block.speaker.as_deref();
         let mut header = format!(":: {}", block.id);
         if block.default {
@@ -146,7 +145,7 @@ impl<'a> Writer<'a> {
     }
 
     fn line(&mut self, depth: usize, line: &LineRecord<'_>, pointer: &str) {
-        self.record("line", &line.id, pointer);
+        self.record("line", &line.id, &line.origin, pointer);
         let mut header = StatementHeader::line();
         if let Some(speaker) = line.speaker.as_deref() {
             if Some(speaker) != self.speaker {
@@ -173,7 +172,7 @@ impl<'a> Writer<'a> {
     }
 
     fn choice(&mut self, depth: usize, choice: &ChoiceRecord<'_>, pointer: &str) {
-        self.record("choice", &choice.id, pointer);
+        self.record("choice", &choice.id, &choice.origin, pointer);
         let mut header = StatementHeader::choice();
         if let Some(reason) = &choice.reason {
             header = header.field("reason", reason);
@@ -269,17 +268,28 @@ impl<'a> Writer<'a> {
     }
 
     /// Notes what the next line written comes from.
-    fn record(&mut self, construct: &str, id: &str, pointer: &str) {
-        self.mappings.push(SourceMapping {
-            provenance: Provenance {
-                file: self.input.to_owned(),
-                location: Location::Json {
-                    pointer: pointer.to_owned(),
+    fn record(&mut self, construct: &str, id: &str, origin: &Origin, pointer: &str) {
+        let (provenance, original_id) = match origin {
+            Origin::Document => (
+                Provenance {
+                    file: self.input.to_owned(),
+                    location: Location::Json {
+                        pointer: pointer.to_owned(),
+                    },
+                    record_key: id.to_owned(),
                 },
-                record_key: id.to_owned(),
-            },
+                Some(id.to_owned()),
+            ),
+            Origin::Text {
+                provenance,
+                original_id,
+            } => (provenance.clone(), original_id.clone()),
+            Origin::Added => return,
+        };
+        self.mappings.push(SourceMapping {
+            provenance,
             construct: construct.to_owned(),
-            original_id: Some(id.to_owned()),
+            original_id,
             generated_id: id.to_owned(),
             generated_line: self.lines + 1,
         });
