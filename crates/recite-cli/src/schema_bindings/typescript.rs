@@ -11,7 +11,7 @@ use recite_core::schema::{
 };
 
 use super::BindingsError;
-use super::names::{Language, Scope, camel_case, pascal_case, quoted};
+use super::names::{Language, Scope, camel_case, condition_type, effect_type, pascal_case, quoted};
 
 /// Prettier's default. The module is laid out as Prettier would, so formatting a game's code seldom
 /// makes it look out of date.
@@ -29,7 +29,7 @@ const TYPESCRIPT_STRING: &str = "string";
 const IMPORTS: [&str; 4] = ["EffectHandler", "Handlers", "bindCondition", "bindEffect"];
 
 /// Members every object has. TypeScript wouldn't notice a missing handler with one of these names.
-const OBJECT_MEMBERS: [&str; 7] = [
+pub(crate) const OBJECT_MEMBERS: [&str; 7] = [
     "constructor",
     "hasOwnProperty",
     "isPrototypeOf",
@@ -83,7 +83,7 @@ pub(crate) fn typescript(schema: &ProjectSchema) -> Result<String, BindingsError
     for (name, condition) in &schema.conditions {
         let code_name = condition.code_name.as_deref().unwrap_or(name);
         let source = format!("condition `{name}`");
-        let type_name = types.claim(pascal_case(code_name) + "Condition", source.clone())?;
+        let type_name = types.claim(condition_type(name, condition), source.clone())?;
         let fields = fields(&source, &condition.params, &enums)?;
         let answer = match &condition.returns {
             ConditionReturnType::Bool => "boolean",
@@ -100,7 +100,7 @@ pub(crate) fn typescript(schema: &ProjectSchema) -> Result<String, BindingsError
     for (name, effect) in &schema.effects {
         let code_name = effect.code_name.as_deref().unwrap_or(name);
         let source = format!("effect `{name}`");
-        let type_name = types.claim(pascal_case(code_name) + "Effect", source.clone())?;
+        let type_name = types.claim(effect_type(name, effect), source.clone())?;
         let fields = fields(&source, &effect.params, &enums)?;
         let handler = match fields.as_slice() {
             [] => "EffectHandler".to_owned(),

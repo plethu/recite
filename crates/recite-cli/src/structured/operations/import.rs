@@ -23,7 +23,7 @@ pub(super) fn run(args: &ImportArgs) -> Result<StructuredOutcome, CliError> {
     };
     let imported = crate::migration::import(args, schema.as_ref())?;
     let project = match &imported.outcome {
-        Outcome::Written(root) => Some(machine_path(root)),
+        Outcome::Written(written) => Some(machine_path(&written.root)),
         Outcome::Invalid | Outcome::Previewed | Outcome::AwaitingAcceptance => None,
     };
     let report = Box::new(imported.report);

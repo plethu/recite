@@ -3,10 +3,15 @@ macro_rules! import_message_ids {
         MsgId::CliHelpArgImportInput
         | MsgId::CliHelpArgImportFrom
         | MsgId::CliHelpArgImportMapping
+        | MsgId::CliHelpArgImportGame
         | MsgId::CliHelpArgImportOutputDir
         | MsgId::CliHelpArgImportAcceptPartial
         | MsgId::CliImportFile
         | MsgId::CliImportSpeakers
+        | MsgId::CliImportGameCode
+        | MsgId::CliImportGameCodeLeft
+        | MsgId::CliImportNoGameCode
+        | MsgId::CliImportNoGameSchema
         | MsgId::CliImportPreview
         | MsgId::CliImportPreviewPartial
         | MsgId::CliImportInvalid
@@ -43,6 +48,8 @@ macro_rules! import_message_ids {
         | MsgId::CliImportGuideNone
         | MsgId::CliImportGuideSchema
         | MsgId::CliImportGuideWhichSchema
+        | MsgId::CliImportGuideGame
+        | MsgId::CliImportGuideWhichGame
         | MsgId::CliImportGuideWritePartial
         | MsgId::CliImportGuideSaveMapping
         | MsgId::CliImportGuideFolder

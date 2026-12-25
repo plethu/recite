@@ -10,7 +10,8 @@ use recite_core::schema::{
 
 use super::BindingsError;
 use super::names::{
-    Language, Scope, constant_case, pascal_case, quoted, snake_case, stable_number,
+    Language, Scope, condition_type, constant_case, effect_type, pascal_case, quoted, snake_case,
+    stable_number,
 };
 
 const HEADER: &str = "# Written by `recite schema bindings`. Change the schema, not this file.\n";
@@ -21,7 +22,7 @@ const GODOT_TYPES: &str = include_str!("godot_types.txt");
 
 /// Names a script variable can't have: GDScript's keywords and small types, and what every
 /// `RefCounted` already declares that a variable may not hide.
-const RESERVED_FIELDS: &str = "and as assert await bool break breakpoint class class_name const \
+pub(crate) const RESERVED_FIELDS: &str = "and as assert await bool break breakpoint class class_name const \
      continue elif else enum extends false float for func if in int is namespace not null or pass \
      preload property_list_changed return script script_changed self signal static super trait true \
      var void while yield";
@@ -76,20 +77,14 @@ pub(crate) fn godot(schema: &ProjectSchema, path: &str) -> Result<String, Bindin
     }
     for (name, effect) in &schema.effects {
         let source = format!("effect `{name}`");
-        let type_name = types.claim(
-            pascal_case(effect.code_name.as_deref().unwrap_or(name)) + "Effect",
-            source.clone(),
-        )?;
+        let type_name = types.claim(effect_type(name, effect), source.clone())?;
         let fields = fields(&source, &effect.params, &enums)?;
         let constants = format!("\tconst EFFECT := {}\n", quoted(name));
         text += &call(&type_name, &constants, &fields);
     }
     for (name, condition) in &schema.conditions {
         let source = format!("condition `{name}`");
-        let type_name = types.claim(
-            pascal_case(condition.code_name.as_deref().unwrap_or(name)) + "Condition",
-            source.clone(),
-        )?;
+        let type_name = types.claim(condition_type(name, condition), source.clone())?;
         let fields = fields(&source, &condition.params, &enums)?;
         let returns = match &condition.returns {
             ConditionReturnType::Bool => "TYPE_BOOL",
@@ -190,7 +185,7 @@ fn speakers(schema: &ProjectSchema) -> Result<String, BindingsError> {
 }
 
 /// A variable can't have the name of an enum, and only a capital tells most of them apart.
-fn enum_name(name: &str) -> String {
+pub(crate) fn enum_name(name: &str) -> String {
     let mut cased = pascal_case(name);
     if cased == snake_case(name) {
         cased.push_str("Type");

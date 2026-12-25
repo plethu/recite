@@ -4,11 +4,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::compile::CompileRequest;
+use recite_config::discover_project;
 use recite_core::schema::{ProjectSchema, load_schema_manifest_str};
 use recite_import::{ImportReport, OriginalNames};
 
+use super::Written;
+use super::game::{self, Game, GameOutcome};
 use crate::error::CliError;
 use crate::fs::{LooseKeys, SourceSet, compile_options, write_new, write_staged_asset};
+use crate::schema_bindings;
 
 mod manifest;
 
@@ -22,25 +26,29 @@ const GITIGNORE: &str = "/build/\n";
 
 /// Writes the project into `root`, which must not exist. `default_block` starts its one scene,
 /// unless the import has scenes of its own. `schema` is the schema file the import was checked
-/// against, copied into the project.
+/// against, copied into the project. `game` is the one to write code for.
 pub(super) fn write(
     root: &Path,
     report: &ImportReport,
     default_block: &str,
     schema: Option<(&Path, &ProjectSchema)>,
-) -> Result<(), CliError> {
+    game: Option<Game>,
+) -> Result<Written, CliError> {
     // create_dir is exclusive, so an existing folder, file or symlink is never written into.
     fs::create_dir(root).map_err(|source| CliError::Write {
         path: root.to_owned(),
         source,
     })?;
-    let written = write_files(root, report, default_block, schema);
+    let written = write_files(root, report, default_block, schema, game);
     if written.is_err() {
         // This run made the folder, and leaving it would stop another try. The first error is the
         // one to report.
         let _ = fs::remove_dir_all(root);
     }
-    written
+    written.map(|game| Written {
+        root: root.to_owned(),
+        game,
+    })
 }
 
 fn write_files(
@@ -48,7 +56,8 @@ fn write_files(
     report: &ImportReport,
     default_block: &str,
     schema: Option<(&Path, &ProjectSchema)>,
-) -> Result<(), CliError> {
+    game: Option<Game>,
+) -> Result<GameOutcome, CliError> {
     for file in &report.files {
         write_new(&root.join(&file.path), file.source.as_bytes())?;
     }
@@ -85,9 +94,36 @@ fn write_files(
     }
     write_new(&root.join(".gitignore"), GITIGNORE.as_bytes())?;
     let scenes = scenes(report, default_block, schema);
-    let manifest = manifest(&scenes, report.project.as_ref(), schema.is_some());
+    let bindings = game
+        .filter(|_| schema.is_some())
+        .map(|game| (game.table(), game.calls()));
+    let manifest = manifest(&scenes, report.project.as_ref(), schema.is_some(), bindings);
     write_new(&root.join(MANIFEST), manifest.as_bytes())?;
-    build(root, report, &scenes, schema)
+    build(root, report, &scenes, schema)?;
+    let (game, schema) = match (game, schema) {
+        (None, _) => return Ok(GameOutcome::NotAsked),
+        (Some(_), None) => return Ok(GameOutcome::NoSchema),
+        (Some(game), Some(schema)) => (game, schema),
+    };
+    let project = discover_project(root).map_err(|source| CliError::ProjectDiscovery { source })?;
+    for file in schema_bindings::files(project.manifest(), schema)? {
+        file.update()?;
+    }
+    let Some(code) = game::code(game, schema, &report.variables)? else {
+        return Ok(GameOutcome::NotNeeded);
+    };
+    write_new(&root.join(code.path), code.text.as_bytes())?;
+    Ok(GameOutcome::Written(code))
+}
+
+/// Whether the dialogue asks anything of the game that Recite could write code for.
+pub(super) fn needs_game_code(
+    report: &ImportReport,
+    schema: Option<&ProjectSchema>,
+) -> Result<bool, CliError> {
+    let own_schema = own_schema(report)?;
+    let schema = own_schema.as_ref().map(|(_, schema)| schema).or(schema);
+    Ok(schema.is_some_and(|schema| game::is_needed(schema, &report.variables)))
 }
 
 /// The schema that came with the import, or that it worked out.

@@ -1,12 +1,12 @@
 //! Source files that give a game one type for each effect and condition in its schema.
 
-mod csharp;
-mod gdscript;
-mod names;
+pub(crate) mod csharp;
+pub(crate) mod gdscript;
+pub(crate) mod names;
 mod output;
 #[cfg(test)]
 mod tests;
-mod typescript;
+pub(crate) mod typescript;
 
 use std::fmt;
 

@@ -161,6 +161,9 @@ if ! diff -u "$repo_root/tests/godot-host/calls/dialogue_calls.gd" "$tmpdir/call
 fi
 "$recite" compile --schema "$tmpdir/calls/schema.json" --output "$tmpdir/dialogue/calls.recitec" \
   "$tmpdir/calls/calls.recite"
+"$recite" import "$repo_root/fixtures/import/market.yarn" --game godot --output "$tmpdir/market"
+# The typed call fixture has a DialogueCalls class too, and a Godot project can only have one.
+sed -i 's/DialogueCalls/MarketCalls/g' "$tmpdir/market/game/"*.gd
 
 godot_env=(
   env

@@ -159,7 +159,8 @@ fn convert(request: &ImportRequest<'_>, infers_schema: bool) -> Result<Converted
         request,
         project: Project {
             schema: request.schema,
-            writes_game_code: request.writes_game_code,
+            writes_game_code: request.writes_game_code
+                && (infers_schema || request.schema.is_some()),
             tags: Tags::new(request.schema),
             state: State::new(&scripts),
             blocks: BlockNames::new(request.files, &titles),

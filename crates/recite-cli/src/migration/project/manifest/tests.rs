@@ -12,7 +12,7 @@ fn the_manifest_starts_its_scene_at_the_default_block() {
         cinematic_scene: None,
     };
     assert_eq!(
-        manifest(&[scene], None, true),
+        manifest(&[scene], None, true, None),
         "format_version = 1\n\n[project]\nschema = \"schema.json\"\n\n[[scenes]]\nid = \"main\"\nasset = \"build/main.recitec\"\nblock = \"The Docks\"\nparticipants = [\"Élodie\", \"guard\"]\n"
     );
 }

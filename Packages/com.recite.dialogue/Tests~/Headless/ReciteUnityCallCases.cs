@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Recite.Tests;
 using Recite.Unity;
 using static ReciteUnityHeadless;
+
+namespace Recite.Tests;
 
 // Plays dialogue through the types in Calls/GeneratedCalls.cs, which the check script regenerates.
 internal static class ReciteUnityCallCases

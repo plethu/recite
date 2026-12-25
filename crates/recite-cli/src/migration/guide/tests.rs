@@ -66,13 +66,13 @@ fn a_partial_import_is_written_only_when_the_writer_agrees() {
     let root = TempDir::new().expect("tempdir");
     fs::write(
         root.path().join("bakery.yarn"),
-        "title: Start\n---\nNadia Moss: Fresh rye.\n===\n",
+        "title: Start\n---\nFresh rye.\n===\ntitle: Once\n---\n<<once>>\nHi.\n<<endonce>>\n===\n",
     )
     .expect("write");
     let (result, output) = guided(root.path(), "no\n");
     result.expect("declined");
     assert!(
-        output.contains("1 warning above. write the project anyway? [yes] > "),
+        output.contains("2 warnings above. write the project anyway? [yes] > "),
         "{output}"
     );
     assert!(
@@ -80,6 +80,30 @@ fn a_partial_import_is_written_only_when_the_writer_agrees() {
         "declining shows how to write it later: {output}"
     );
     assert!(!root.path().join("bakery").exists());
+}
+
+#[test]
+fn a_story_with_variables_can_have_game_code() {
+    let story = || {
+        let root = TempDir::new().expect("tempdir");
+        let text = "title: Start\n---\n<<declare $coins = 5>>\nYou have {$coins} coins.\n===\n";
+        fs::write(root.path().join("bakery.yarn"), text).expect("write");
+        root
+    };
+    let root = story();
+    let project = root.path().join("bakery");
+    let (result, output) = guided(root.path(), &format!("2\n{}\n", project.display()));
+    result.expect("imported");
+    assert!(output.contains("which one do you use?"), "{output}");
+    let state = fs::read_to_string(project.join("game/dialogue_state.gd")).expect("state");
+    assert!(state.contains("var coins := 5\n"), "{state}");
+
+    let root = story();
+    let without = root.path().join("bakery");
+    let (result, output) = guided(root.path(), &format!("0\n\n{}\n", without.display()));
+    result.expect("imported");
+    assert!(output.contains("write the project anyway?"), "{output}");
+    assert!(!without.join("game").exists());
 }
 
 #[test]

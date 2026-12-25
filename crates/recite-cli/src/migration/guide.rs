@@ -7,7 +7,7 @@ use recite_import::{FieldMapping, ImportStatus};
 
 use super::discover::{Found, Group, Kind, classify, discover};
 use super::prompt::Prompt;
-use super::{Family, convert, project, suggested_output, summary};
+use super::{Family, Game, convert, project, suggested_output, summary};
 use crate::error::CliError;
 use crate::fs::{display_path, load_optional_schema, write_new};
 use crate::i18n::MsgId;
@@ -23,6 +23,7 @@ struct Plan {
     /// The file `mapping` was read from, when it wasn't chosen column by column.
     mapping_file: Option<PathBuf>,
     schema: Option<PathBuf>,
+    game: Option<Game>,
 }
 
 impl Plan {
@@ -49,6 +50,7 @@ impl Plan {
             from: None,
             mapping: self.mapping_file.as_deref(),
             schema: self.schema.as_deref(),
+            game: self.game,
         };
         let output = suggested_output(&self.inputs);
         summary::not_written(prompt.output, prompt.messages, &rerun, &output, partial)
@@ -61,12 +63,23 @@ pub(super) fn run(prompt: &mut Prompt<'_>, folder: &Path) -> Result<(), CliError
         return nothing_written(prompt);
     };
     let schema = load_optional_schema(plan.schema.as_deref(), prompt.output, prompt.messages)?;
-    let converted = convert(
-        &plan.inputs,
-        plan.family,
-        plan.mapping.as_ref(),
-        schema.as_ref(),
-    )?;
+    let import = |plan: &Plan| {
+        convert(
+            &plan.inputs,
+            plan.family,
+            plan.mapping.as_ref(),
+            schema.as_ref(),
+            plan.game,
+        )
+    };
+    let mut converted = import(&plan)?;
+    if project::needs_game_code(&converted.report, schema.as_ref())? {
+        let Some(game) = choose_game(prompt)? else {
+            return nothing_written(prompt);
+        };
+        plan.game = game;
+        converted = import(&plan)?;
+    }
     let report = &converted.report;
     prompt.say("")?;
     summary::review(
@@ -99,8 +112,8 @@ pub(super) fn run(prompt: &mut Prompt<'_>, folder: &Path) -> Result<(), CliError
         return plan.not_written(prompt, partial);
     };
     let schema = plan.schema.as_deref().zip(schema.as_ref());
-    project::write(&root, report, block, schema)?;
-    summary::created(prompt.output, prompt.messages, &root)
+    let written = project::write(&root, report, block, schema, plan.game)?;
+    summary::created(prompt.output, prompt.messages, &written)
 }
 
 fn plan(prompt: &mut Prompt<'_>, folder: &Path) -> Result<Option<Plan>, CliError> {
@@ -138,6 +151,7 @@ fn plan(prompt: &mut Prompt<'_>, folder: &Path) -> Result<Option<Plan>, CliError
         mapping,
         mapping_file,
         schema,
+        game: None,
     }))
 }
 
@@ -280,7 +294,7 @@ fn likely_start(files: &[PathBuf], family: Family) -> usize {
     if family.has_records() {
         return 0;
     }
-    convert(files, family, None, None)
+    convert(files, family, None, None, None)
         .ok()
         .and_then(|converted| {
             let start = converted.report.files.iter().find(|file| {
@@ -317,6 +331,16 @@ fn choose_schema(
                 .map(|chosen| chosen.map(|index| schemas[index].clone())))
         }
     }
+}
+
+/// `Some(None)` when no game code is wanted, and `None` when input ended.
+fn choose_game(prompt: &mut Prompt<'_>) -> Result<Option<Option<Game>>, CliError> {
+    prompt.section(&prompt.messages.text(MsgId::CliImportGuideGame))?;
+    let options = Game::ALL.map(|game| game.tool().to_owned());
+    prompt.list_or_none(&options)?;
+    let question = prompt.messages.text(MsgId::CliImportGuideWhichGame);
+    let chosen = prompt.choose_or_none(&question, &options, None)?;
+    Ok(chosen.map(|chosen| chosen.map(|index| Game::ALL[index])))
 }
 
 /// A folder for the project that doesn't exist yet.

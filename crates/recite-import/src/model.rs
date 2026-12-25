@@ -170,7 +170,6 @@ pub struct ImportedVariable {
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(tag = "type", content = "value", rename_all = "snake_case")]
-#[non_exhaustive]
 pub enum VariableValue {
     Text(String),
     Integer(i64),
@@ -189,7 +188,6 @@ pub struct VariableFunction {
 /// What a condition asks about a variable, or what an effect does to it.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "snake_case")]
-#[non_exhaustive]
 pub enum VariableAccess {
     IsTrue,
     Is,

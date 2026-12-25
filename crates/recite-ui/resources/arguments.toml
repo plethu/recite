@@ -819,6 +819,12 @@ path = "string"
 column = "string"
 role = "string"
 
+[arguments."cli-import-game-code"]
+path = "string"
+
+[arguments."cli-import-game-code-left"]
+count = "integer"
+
 [arguments."cli-import-guide-schema"]
 path = "string"
 

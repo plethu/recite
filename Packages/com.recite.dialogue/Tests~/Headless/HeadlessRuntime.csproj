@@ -6,12 +6,11 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Runtime/**/*.cs" />
+    <Compile Include="UnitySchemaStubs.cs;UnityPlayerStubs.cs" />
     <Compile
-      Include="../../Runtime/**/*.cs"
-      Exclude="../../Runtime/GameObjects/**/*.cs;../../Runtime/ReciteCompiledAsset.cs"
+      Include="ReciteUnityHeadless.cs;ReciteUnityNativeCases.cs;ReciteUnityCallCases.cs;ReciteUnityImportCases.cs;Calls/GeneratedCalls.cs"
     />
-    <Compile
-      Include="ReciteUnityHeadless.cs;ReciteUnityNativeCases.cs;ReciteUnityCallCases.cs;Calls/GeneratedCalls.cs"
-    />
+    <Compile Include="$(ImportedGame)/*.cs" />
   </ItemGroup>
 </Project>

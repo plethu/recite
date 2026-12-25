@@ -62,10 +62,12 @@ fn asset(name: &str) -> String {
     format!("build/{name}.recitec")
 }
 
+/// `bindings` is the game to write types for and where they go.
 pub(super) fn manifest(
     scenes: &[Scene<'_>],
     project: Option<&ImportedProject>,
     schema: bool,
+    bindings: Option<(&str, &str)>,
 ) -> String {
     let mut document = DocumentMut::new();
     document["format_version"] = value(1);
@@ -73,6 +75,14 @@ pub(super) fn manifest(
         let mut table = Table::new();
         table["schema"] = value(SCHEMA);
         document["project"] = Item::Table(table);
+    }
+    if let Some((game, path)) = bindings {
+        let mut settings = Table::new();
+        settings["path"] = value(path);
+        let mut bindings = Table::new();
+        bindings.set_implicit(true);
+        bindings[game] = Item::Table(settings);
+        document["bindings"] = Item::Table(bindings);
     }
     if let Some(project) = project {
         if !project.catalogs.is_empty() {
