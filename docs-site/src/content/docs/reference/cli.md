@@ -338,10 +338,10 @@ print the HTML from a browser.
 `--scene` limits the script to blocks a scene can reach, and `--block` to single blocks. Both can be
 repeated.
 
-### `recite export [PROJECT_ROOT] --format ink|yarn [-o <OUTPUT>] [--accept-partial]`
+### `recite export [PROJECT_ROOT] --format ink|twee|yarn [-o <OUTPUT>] [--accept-partial]`
 
-Writes an Ink or Yarn Spinner project to a new folder. Without `-o`, it shows what would change. See
-[exporting a project](/migration/exporting/).
+Writes a project for Ink, Twine or Yarn Spinner to a new folder. Without `-o`, it shows what would
+change. See [exporting a project](/migration/exporting/).
 
 ### `recite stats [PROJECT_ROOT] [--locale <LOCALE>] [--scene <SCENE>]... [--block <BLOCK>]... [OPTIONS]`
 

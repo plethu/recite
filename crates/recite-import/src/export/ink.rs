@@ -34,7 +34,9 @@ pub(super) fn write(
         .map(|language| stories(request, sources, Some(language), &mut vocabulary))
         .collect::<Result<Vec<_>, _>>()?;
 
-    let start = start(request, sources).map(|block| vocabulary.knots.of(block));
+    let start = request
+        .start(sources)
+        .map(|block| vocabulary.knots.of(block));
     let main = main_file(&written, start.as_deref(), &vocabulary);
     let mut files = written;
     files.push(ExportedFile::generated(MAIN.to_owned(), main.clone()));
@@ -76,7 +78,7 @@ fn stories<'a>(
             Ok(ExportedFile {
                 path,
                 contents: story.finish_file(),
-                origin: Some(origin(source)),
+                origins: vec![origin(source)],
             })
         })
         .collect()
@@ -105,18 +107,6 @@ fn paths(sources: &[SourceFile]) -> Vec<String> {
         }
     }
     paths
-}
-
-/// The block the story opens with, for a game that doesn't choose one.
-fn start<'a>(request: &ExportRequest<'a>, sources: &'a [SourceFile]) -> Option<&'a str> {
-    if let [start, ..] = request.starts {
-        return Some(start);
-    }
-    let blocks = || sources.iter().flat_map(|source| &source.blocks);
-    blocks()
-        .find(|block| block.is_default)
-        .or(blocks().next())
-        .map(|block| block.id.as_str())
 }
 
 fn main_file(stories: &[ExportedFile], start: Option<&str>, vocabulary: &Vocabulary<'_>) -> String {

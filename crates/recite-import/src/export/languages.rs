@@ -1,5 +1,5 @@
 //! A project's translations, by language.
-use recite_core::po::{PlayableTranslations, PluralRule};
+use recite_core::po::{PlayableTranslations, PluralRule, speaker_context};
 use recite_core::{SourcePosition, SourceSpan};
 
 use super::{ExportCatalog, ExportIssue, ExportRequest, Finding};
@@ -61,6 +61,19 @@ pub(super) fn languages<'a>(
 }
 
 impl<'a> Language<'a> {
+    /// The name shown for a speaker, translated if it can be.
+    pub(super) fn speaker_name<'n>(&self, id: &str, name: &'n str) -> &'n str
+    where
+        'a: 'n,
+    {
+        let context = speaker_context(id);
+        self.catalogs
+            .iter()
+            .find_map(|catalog| catalog.playable.get(&context, [name]))
+            .and_then(|translation| translation.forms().first().copied())
+            .unwrap_or(name)
+    }
+
     /// The translations of a line or choice, the one that decides it first.
     pub(super) fn translations<'c>(
         &'c self,

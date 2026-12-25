@@ -64,6 +64,7 @@ pub(super) fn names(reserved: &[&str]) -> Names {
             starts: is_name_start,
             continues: is_name_continue,
             start: '_',
+            filler: '_',
         },
     )
 }
@@ -75,6 +76,7 @@ pub(super) fn tag_names() -> Names {
             starts: is_letter_or_digit,
             continues: |character| character == '_' || is_letter_or_digit(character),
             start: 't',
+            filler: '_',
         },
     )
 }

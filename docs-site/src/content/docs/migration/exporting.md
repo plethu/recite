@@ -1,11 +1,11 @@
 ---
 title: Exporting a project
-description: Export a Recite project to Ink or Yarn Spinner.
+description: Export a Recite project to Ink, Twine or Yarn Spinner.
 ---
 
-You can export a Recite project to [Ink](/migration/exporting-ink/) or
-[Yarn Spinner](/migration/exporting-yarn-spinner/). It keeps your line IDs and translations. Start
-with a preview:
+You can export a Recite project to [Ink](/migration/exporting-ink/),
+[Twine](/migration/exporting-twee/) or [Yarn Spinner](/migration/exporting-yarn-spinner/). Your
+translations come too, and Ink and Yarn Spinner keep your line IDs. Start with a preview:
 
 ```sh
 recite export --format ink

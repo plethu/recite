@@ -2,7 +2,6 @@
 use std::collections::BTreeMap;
 
 use recite_core::SourceSpan;
-use recite_core::po::speaker_context;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
@@ -57,15 +56,10 @@ impl Speaker<'_> {
 impl Table<'_> {
     /// What goes before a line by `speaker` in this language.
     fn prefix(&self, speaker: Speaker<'_>) -> String {
-        let translated = speaker.display_name.and_then(|name| {
-            let context = speaker_context(speaker.id);
-            self.language
-                .catalogs
-                .iter()
-                .find_map(|catalog| catalog.playable.get(&context, [name]))
-                .and_then(|translation| translation.forms().first().copied())
-        });
-        translated.map_or_else(|| speaker.prefix(), text::speaker)
+        speaker.display_name.map_or_else(
+            || speaker.prefix(),
+            |name| text::speaker(self.language.speaker_name(speaker.id, name)),
+        )
     }
 }
 

@@ -23,6 +23,8 @@ pub(super) struct Grammar {
     pub(super) continues: fn(char) -> bool,
     /// Goes before a name whose first character can't start one.
     pub(super) start: char,
+    /// Stands for the characters a name can't have.
+    pub(super) filler: char,
 }
 
 impl Names {
@@ -53,7 +55,7 @@ impl Names {
     pub(super) fn take(&mut self, wanted: &str) -> String {
         let base = self.accepted(wanted);
         let free = std::iter::once(base.clone())
-            .chain((2..).map(|suffix| format!("{base}_{suffix}")))
+            .chain((2..).map(|suffix| format!("{base}{}{suffix}", self.grammar.filler)))
             .find(|candidate| !self.taken.contains(candidate))
             .unwrap_or(base);
         self.taken.insert(free.clone());
@@ -110,7 +112,7 @@ impl Names {
             .chars()
             .map(|character| match (self.grammar.continues)(character) {
                 true => character,
-                false => '_',
+                false => self.grammar.filler,
             })
             .collect::<String>();
         if !accepted.starts_with(self.grammar.starts) {
