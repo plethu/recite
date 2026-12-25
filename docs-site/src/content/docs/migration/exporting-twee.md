@@ -45,7 +45,7 @@ Twee is only text and links. Anything else depends on your story format:
 - Effects become comments too.
 - Placeholders become variables like `$player_name`. Set them in your story. SugarCube doesn't fill
   them in inside link text.
-- Jumps become links labelled `→`. A passage can't end early, so split it where you need to.
+- Jumps become links labelled →. A passage can't end early, so split it where you need to.
 - Plural lines always use the plural text.
 
 Line IDs and metadata on lines and choices aren't exported.
