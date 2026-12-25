@@ -7,6 +7,7 @@ use std::path::PathBuf;
 mod block_rename;
 mod conversions;
 mod display;
+mod export;
 mod fixture_supply;
 mod import_input;
 mod localisation;
@@ -16,6 +17,7 @@ mod stable_id_edit;
 mod user_message;
 
 pub(crate) use block_rename::BlockRenameError;
+pub(crate) use export::ProjectExportError;
 pub(crate) use fixture_supply::{FixtureSupplyError, reply_failure_text};
 pub(crate) use import_input::ImportInputError;
 
@@ -134,6 +136,7 @@ pub(crate) enum CliError {
     ExportOutput {
         output: PathBuf,
     },
+    ProjectExport(ProjectExportError),
     PlayEof {
         field: &'static str,
     },

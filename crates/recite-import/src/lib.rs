@@ -5,6 +5,7 @@
 
 mod builder;
 mod diagnostics;
+mod export;
 mod ids;
 mod model;
 mod names;
@@ -14,6 +15,10 @@ mod speakers;
 mod text;
 mod validate;
 
+pub use export::{
+    ExportCatalog, ExportError, ExportFamily, ExportIssue, ExportItem, ExportOrigin, ExportReport,
+    ExportRequest, ExportSource, ExportedFile, export,
+};
 pub use model::{
     Action, FieldMapping, ImportItem, ImportReport, ImportStatus, ImportedSource, Location,
     Provenance, SourceFamily, SourceMapping,

@@ -486,6 +486,8 @@ diagnostic-schema-004-unknown-metadata-key	projector	string
 diagnostic-schema-001-projection-metadata-target	key	string
 diagnostic-schema-001-projection-metadata-target	projector	string
 diagnostic-schema-001-projection-metadata-target	target	string
+diagnostic-export-001	detail	string
+diagnostic-export-002	detail	string
 diagnostic-import-001	detail	string
 diagnostic-import-002	detail	string
 diagnostic-import-003	detail	string
@@ -610,6 +612,12 @@ diagnostic-parse-022-not-normalized-help-suggestion	suggestion	string
 diagnostic-schema-001-name-help-suggestion	suggestion	string
 diagnostic-schema-001-name-not-normalized-help-suggestion	suggestion	string
 diagnostic-schema-001-toml-parse-quotes-help
+diagnostic-export-001-meaning
+diagnostic-export-001-cause-001
+diagnostic-export-001-remediation-001
+diagnostic-export-002-meaning
+diagnostic-export-002-cause-001
+diagnostic-export-002-remediation-001
 diagnostic-fresh-001-meaning
 diagnostic-fresh-001-cause-001
 diagnostic-fresh-001-remediation-001

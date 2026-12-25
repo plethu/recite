@@ -32,9 +32,9 @@ I've spent a lot of time on how each of these, from the CLI to Writer to the eng
 to use. Recite is fast and heavily tested. Every release candidate opens a 50,000-line project in
 Writer and fails if opening, searching or typing gets slow.
 
-`recite import` brings in Ink, Yarn Spinner, Twee, JSON and CSV. `recite export` is planned, so you
-can take your work back out with its line IDs intact if Recite stops suiting you. The
-[website](https://recite.plethu.co.uk/#compare) compares Recite with other tools.
+`recite import` brings in Ink, Yarn Spinner, Twee, JSON and CSV. If Recite stops suiting you,
+`recite export` converts your project for another dialogue tool, keeping your line IDs and
+translations. The [website](https://recite.plethu.co.uk/#compare) compares Recite with other tools.
 
 Recite hasn't reached 1.0 yet. Your scripts and IDs keep working across releases, though compiled
 files, saves and APIs can still change. The

@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Language: fr_FR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "intro"
+msgid "[slow]Morning[/slow], {player_name}. [pause]Mind the ropes: they're wet."
+msgstr "{player_name}, [slow]bonjour[/slow]. [pause]Attention aux cordages : ils sont mouillés."
+
+msgctxt "crates"
+msgid "One crate left, \"the heavy one\"."
+msgid_plural "{crates_left} crates left."
+msgstr[0] "Il reste une caisse, « la lourde »."
+msgstr[1] "Il reste {crates_left} caisses. 100%"
+
+msgctxt "low"
+msgid "Too shallow \\[again\\] #1 // not today."
+msgstr "- Trop bas \\[encore\\] #1 // pas \\{ici\\}."
+
+msgctxt "row"
+msgid "Row out anyway: now."
+msgstr "-> Ramer quand même : maintenant."
+
+msgctxt "dialogue_speaker:captain"
+msgid "Captain Hale"
+msgstr "Capitaine Hale"

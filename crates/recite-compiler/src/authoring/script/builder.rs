@@ -1,16 +1,14 @@
 //! A script built from a compiled asset.
 
-use std::collections::BTreeMap;
-
 use recite_core::compiled::{
     CompiledDialogue, CompiledDivertTarget, CompiledMatchPattern, CompiledStatementKind,
     MetadataRange, SourceMapIndex, SpeakerIndex, StatementRange,
 };
 use recite_core::decode_interpolation_text;
+use recite_core::po::PlayableTranslations;
 
 use super::super::recording::metadata_text;
 use super::conditions::{call_text, expression_text};
-use super::translations::{Translation, translations};
 use super::{
     Script, ScriptArm, ScriptBlock, ScriptChoice, ScriptEntry, ScriptLine, ScriptLocation,
     ScriptSources, ScriptSpeaker, ScriptTarget, Wording, WordingLanguage,
@@ -19,7 +17,7 @@ use super::{
 pub(super) struct Builder<'a> {
     dialogue: &'a CompiledDialogue,
     sources: ScriptSources<'a>,
-    translations: BTreeMap<&'a str, Translation<'a>>,
+    translations: PlayableTranslations<'a>,
 }
 
 impl<'a> Builder<'a> {
@@ -27,7 +25,10 @@ impl<'a> Builder<'a> {
         Self {
             dialogue,
             sources,
-            translations: sources.catalog.map(translations).unwrap_or_default(),
+            translations: sources
+                .catalog
+                .map(PlayableTranslations::of)
+                .unwrap_or_default(),
         }
     }
 
@@ -172,14 +173,10 @@ impl<'a> Builder<'a> {
                 language: WordingLanguage::Source,
             };
         }
-        match self
-            .translations
-            .get(id)
-            .filter(|translation| translation.source.iter().copied().eq(written))
-        {
+        match self.translations.get(id, written) {
             Some(translation) => Wording {
                 forms: translation
-                    .forms
+                    .forms()
                     .iter()
                     .map(|form| decode_interpolation_text(form))
                     .collect(),

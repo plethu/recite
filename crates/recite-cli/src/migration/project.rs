@@ -12,7 +12,6 @@ use crate::fs::{LooseKeys, SourceSet, compile_options, write_new, write_staged_a
 
 const MANIFEST: &str = "recite.project.toml";
 const SCHEMA: &str = "schema.json";
-const ORIGINAL_NAMES: &str = "original-names.toml";
 const SCENE_ID: &str = "main";
 const ASSET: &str = "build/main.recitec";
 const GITIGNORE: &str = "/build/\n";
@@ -38,7 +37,7 @@ pub(super) fn write(
     let originals = OriginalNames::from(report);
     if !originals.is_empty() {
         write_new(
-            &root.join(ORIGINAL_NAMES),
+            &root.join(OriginalNames::FILE_NAME),
             originals.to_toml_string().as_bytes(),
         )?;
     }

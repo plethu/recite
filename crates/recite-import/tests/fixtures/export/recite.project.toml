@@ -1,0 +1,13 @@
+format_version = 1
+
+[project]
+schema = "schema.json"
+
+[discovery]
+catalogs = ["locales/*.po"]
+
+[[scenes]]
+id = "harbour"
+asset = "build/harbour.recitec"
+block = "quay"
+participants = ["captain", "orla"]

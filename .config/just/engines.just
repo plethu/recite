@@ -12,6 +12,7 @@ check part="all":
         scripts/engines/generate-ffi-header.sh
         scripts/engines/check-ffi-header.sh
         just engines unity
+        just engines yarn
     fi
     if [[ "{{ part }}" == all || "{{ part }}" == rust ]]; then
         just engines godot
@@ -49,3 +50,7 @@ godot:
 # Check the Unity package and managed/native bridge.
 unity:
     scripts/engines/check-unity-adapter.sh
+
+# Compile exported projects with Yarn Spinner.
+yarn:
+    scripts/engines/check-yarn-export.sh

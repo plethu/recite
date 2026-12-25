@@ -216,6 +216,7 @@ pub(crate) fn structured_error(
             Some(related),
             None,
         ),
+        CliError::ProjectExport(_) => input(ErrorCode::Write, fallback_operation, fallback_path),
         CliError::ExportOutput { output } => (
             ErrorCategory::Input,
             ErrorCode::Write,

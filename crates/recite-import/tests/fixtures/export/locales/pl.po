@@ -1,0 +1,17 @@
+msgid ""
+msgstr ""
+"Language: pl\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgctxt "crates"
+msgid "One crate left, \"the heavy one\"."
+msgid_plural "{crates_left} crates left."
+msgstr[0] "Została jedna skrzynia, „ta ciężka”."
+msgstr[1] "Zostały {crates_left} skrzynie."
+msgstr[2] "Zostało {crates_left} skrzyń."
+
+#, fuzzy
+msgctxt "wait"
+msgid "Wait."
+msgstr "Poczekaj."

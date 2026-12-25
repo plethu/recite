@@ -147,3 +147,9 @@ impl From<recite_fixture::FixtureError> for CliError {
         }
     }
 }
+
+impl From<super::ProjectExportError> for CliError {
+    fn from(error: super::ProjectExportError) -> Self {
+        Self::ProjectExport(error)
+    }
+}

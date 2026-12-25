@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0": {
+      "YarnSpinner.Compiler": {
+        "type": "Direct",
+        "requested": "[3.3.2, )",
+        "resolved": "3.3.2",
+        "contentHash": "amZmzWfizVUuRA3LJdzJAyfuM74bmez5FAsgXGhoTJvLrdn54GaTugC4ZXfKDfSINuTNhkxazbYi28NR8Dj5ug==",
+        "dependencies": {
+          "Antlr4.Runtime.Standard": "4.13.1",
+          "CsvHelper": "12.2.2",
+          "Google.Protobuf": "3.25.2",
+          "Microsoft.Extensions.FileSystemGlobbing": "8.0.0",
+          "System.Text.Json": "8.0.5",
+          "YarnSpinner": "3.3.2",
+          "YarnSpinner.Shared": "3.3.2"
+        }
+      },
+      "Antlr4.Runtime.Standard": {
+        "type": "Transitive",
+        "resolved": "4.13.1",
+        "contentHash": "Da5+i4kFHUseJRZGcBG5fmZGpA/Ns180ibrQMxgZzjpQOnENVvSL5gi5HZ8Ncz8/AR2WsKbOg2lMBzjz0HUQcA=="
+      },
+      "CsvHelper": {
+        "type": "Transitive",
+        "resolved": "12.2.2",
+        "contentHash": "xsCRcQ8AEMYI3cCdhIULWr9RA79zuGOc5qijEseM4JJ3nsdPLYAch5vUgcH1xWDTYQtKjVt15ep/X7/Y6AymUw==",
+        "dependencies": {
+          "Microsoft.CSharp": "4.5.0",
+          "System.Reflection.TypeExtensions": "4.4.0"
+        }
+      },
+      "Google.Protobuf": {
+        "type": "Transitive",
+        "resolved": "3.25.2",
+        "contentHash": "g/xIIeLhR77bl4ajGGbPYRmZf5acJlCRaSBqUnU8+2aQYREnZnv+UccRNndHof4mWO1ORS0b5i6on40VOjBpsg=="
+      },
+      "Microsoft.CSharp": {
+        "type": "Transitive",
+        "resolved": "4.5.0",
+        "contentHash": "kaj6Wb4qoMuH3HySFJhxwQfe8R/sJsNJnANrvv8WdFPMoNbKY5htfNscv+LHCu5ipz+49m2e+WQXpLXr9XYemQ=="
+      },
+      "Microsoft.Extensions.FileSystemGlobbing": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "OK+670i7esqlQrPjdIKRbsyMCe9g5kSLpRRQGSr4Q58AOYEe/hCnfLZprh7viNisSUUQZmMrbbuDaIrP+V1ebQ=="
+      },
+      "System.Reflection.TypeExtensions": {
+        "type": "Transitive",
+        "resolved": "4.4.0",
+        "contentHash": "dkmh/ySlwnXJp/1qYP9uyKkCK1CXR/REFzl7abHcArxBcV91mY2CgrrzSRA5Z/X4MevJWwXsklGRdR3A7K9zbg=="
+      },
+      "System.Text.Json": {
+        "type": "Transitive",
+        "resolved": "8.0.5",
+        "contentHash": "0f1B50Ss7rqxXiaBJyzUu9bWFOO2/zSlifZ/UNMdiIpDYe4cY4LQQicP4nirK1OS31I43rn062UIJ1Q9bpmHpg=="
+      },
+      "YarnSpinner": {
+        "type": "Transitive",
+        "resolved": "3.3.2",
+        "contentHash": "GZVJI7hFQFcUeBpQtHDDhD+o8oQlWJcklg6ElJGeFOWlIDn5pKnUvTft1HaMB5P2Ewipj59LY73HuZBp7WEHvg==",
+        "dependencies": {
+          "Google.Protobuf": "3.25.2"
+        }
+      },
+      "YarnSpinner.Shared": {
+        "type": "Transitive",
+        "resolved": "3.3.2",
+        "contentHash": "ZDZa27DiXSVjGmt/J3FqlO/EXcaZ4QcqLU3Axs5fJ4i3tdTZUsHSzHOkbzUDLL3+UTSYVnLylprWmDLuPADpjQ=="
+      }
+    }
+  }
+}

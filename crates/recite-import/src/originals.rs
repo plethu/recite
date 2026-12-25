@@ -37,6 +37,9 @@ struct Wire {
 }
 
 impl OriginalNames {
+    /// What the file is called, at the root of an imported project.
+    pub const FILE_NAME: &str = "original-names.toml";
+
     pub fn parse(source: &str) -> Result<Self, OriginalNamesError> {
         let wire: Wire = toml::from_str(source)?;
         if wire.format_version != FORMAT_VERSION {

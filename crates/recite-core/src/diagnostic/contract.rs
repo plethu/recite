@@ -74,6 +74,7 @@ macro_rules! diagnostic_contracts {
 pub mod arguments;
 pub mod compiler;
 pub mod config;
+pub mod export;
 pub mod freshness;
 pub mod import;
 pub mod parser;

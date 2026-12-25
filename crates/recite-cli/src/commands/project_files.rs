@@ -29,12 +29,7 @@ pub(super) struct CatalogFile {
 impl CatalogFile {
     /// The catalogue's `Language` header, if it names one.
     pub(super) fn locale(&self) -> Option<String> {
-        self.document
-            .headers()
-            .iter()
-            .find(|header| header.key().eq_ignore_ascii_case("Language"))
-            .map(|header| header.value().trim().to_owned())
-            .filter(|value| !value.is_empty())
+        self.document.language().map(str::to_owned)
     }
 }
 

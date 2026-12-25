@@ -1,0 +1,225 @@
+//! Writes a Recite project as a project for another tool.
+mod sink;
+mod walk;
+mod yarn;
+
+use recite_core::ast::SourceFile;
+use recite_core::diagnostic_contracts::{arguments, export as export_contracts};
+use recite_core::po::PoDocument;
+use recite_core::schema::ProjectSchema;
+use recite_core::{DiagnosticRecord, DiagnosticSeverity, SourceSpan};
+use serde::Serialize;
+
+use crate::OriginalNames;
+
+/// A tool a project can be exported to.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum ExportFamily {
+    Yarn,
+}
+
+/// One source of the project, which has to compile.
+#[derive(Clone, Copy, Debug)]
+#[non_exhaustive]
+pub struct ExportSource<'a> {
+    /// The project-relative path, which decides the exported file's.
+    pub path: &'a str,
+    pub source: &'a str,
+}
+
+impl<'a> ExportSource<'a> {
+    #[must_use]
+    pub const fn new(path: &'a str, source: &'a str) -> Self {
+        Self { path, source }
+    }
+}
+
+/// A catalogue of translations. The first with a translation of a line decides it.
+#[derive(Clone, Copy, Debug)]
+#[non_exhaustive]
+pub struct ExportCatalog<'a> {
+    /// The project-relative path, which decides the exported file's.
+    pub path: &'a str,
+    pub document: &'a PoDocument,
+}
+
+impl<'a> ExportCatalog<'a> {
+    #[must_use]
+    pub const fn new(path: &'a str, document: &'a PoDocument) -> Self {
+        Self { path, document }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+#[non_exhaustive]
+pub struct ExportRequest<'a> {
+    pub family: ExportFamily,
+    /// What the project's own files are named after.
+    pub name: &'a str,
+    pub sources: &'a [ExportSource<'a>],
+    pub schema: Option<&'a ProjectSchema>,
+    /// The names to give back to a project imported from the same tool.
+    pub originals: Option<&'a OriginalNames>,
+    /// The language the sources are written in, as a BCP 47 tag.
+    pub language: &'a str,
+    /// The blocks a conversation can start at.
+    pub starts: &'a [&'a str],
+    pub catalogs: &'a [ExportCatalog<'a>],
+}
+
+impl<'a> ExportRequest<'a> {
+    /// A request with no schema, original names or starting blocks, for sources in English.
+    #[must_use]
+    pub const fn new(family: ExportFamily, name: &'a str, sources: &'a [ExportSource<'a>]) -> Self {
+        Self {
+            family,
+            name,
+            sources,
+            schema: None,
+            originals: None,
+            language: "en",
+            starts: &[],
+            catalogs: &[],
+        }
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum ExportError {
+    #[error("{path} has syntax errors")]
+    Syntax { path: String },
+    #[error("a line or choice has no ID: {0:?}")]
+    MissingId(SourceSpan),
+    #[error("a choice has no target: {0:?}")]
+    MissingTarget(SourceSpan),
+    #[error("a table of translations can't be written")]
+    Table(#[from] csv::Error),
+    #[error(transparent)]
+    Presentation(#[from] recite_core::DiagnosticPresentationError),
+    #[error(transparent)]
+    Record(#[from] recite_core::DiagnosticRecordError),
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct ExportReport {
+    pub files: Vec<ExportedFile>,
+    /// What the tool calls the blocks a conversation can start at.
+    pub starts: Vec<String>,
+    /// What the tool can't hold as it was, by file and then position.
+    pub items: Vec<ExportItem>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct ExportedFile {
+    /// Relative to the exported project.
+    pub path: String,
+    pub contents: String,
+    /// The source it was written from, unless it belongs to the whole project.
+    pub origin: Option<ExportOrigin>,
+}
+
+/// A Recite source and how much of it there was to export.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct ExportOrigin {
+    pub path: String,
+    pub blocks: usize,
+    pub lines: usize,
+    pub choices: usize,
+}
+
+impl ExportedFile {
+    const fn generated(path: String, contents: String) -> Self {
+        Self {
+            path,
+            contents,
+            origin: None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ExportIssue {
+    /// Written in another way, which plays or reads differently.
+    Changed,
+    LeftOut,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct ExportItem {
+    pub diagnostic: DiagnosticRecord,
+    pub issue: ExportIssue,
+}
+
+/// Writes the project in the tool's format, in memory.
+pub fn export(request: &ExportRequest<'_>) -> Result<ExportReport, ExportError> {
+    let sources = request
+        .sources
+        .iter()
+        .map(|source| {
+            let lowered = recite_parser::lower_source_file(source.path, source.source);
+            if lowered
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
+            {
+                return Err(ExportError::Syntax {
+                    path: source.path.to_owned(),
+                });
+            }
+            Ok(lowered.source_file)
+        })
+        .collect::<Result<Vec<SourceFile>, _>>()?;
+    let exported = match request.family {
+        ExportFamily::Yarn => yarn::write(request, &sources)?,
+    };
+    let mut findings = exported.findings;
+    findings.sort_by(|a, b| (&a.span.file, a.span.start).cmp(&(&b.span.file, b.span.start)));
+    Ok(ExportReport {
+        files: exported.files,
+        starts: exported.starts,
+        items: findings.into_iter().map(item).collect::<Result<_, _>>()?,
+    })
+}
+
+/// Something the tool can't hold as it was.
+struct Finding {
+    issue: ExportIssue,
+    span: SourceSpan,
+    detail: String,
+}
+
+fn item(finding: Finding) -> Result<ExportItem, ExportError> {
+    let Finding {
+        issue,
+        span,
+        detail,
+    } = finding;
+    let contract = match issue {
+        ExportIssue::Changed => &export_contracts::CHANGED,
+        ExportIssue::LeftOut => &export_contracts::LEFT_OUT,
+    };
+    let diagnostic = contract
+        .diagnostic(
+            DiagnosticSeverity::Warning,
+            detail.clone(),
+            span,
+            arguments::Detail { detail },
+        )
+        .record()?;
+    Ok(ExportItem { diagnostic, issue })
+}
+
+fn json(value: &impl Serialize) -> String {
+    let mut json = serde_json::to_string_pretty(value)
+        .unwrap_or_else(|error| unreachable!("text, numbers and lists serialize: {error}"));
+    json.push('\n');
+    json
+}

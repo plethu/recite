@@ -147,9 +147,17 @@ pub(super) fn validate(
     Ok(())
 }
 
+const SPEAKER_CONTEXT_PREFIX: &str = "dialogue_speaker:";
+
+/// The context a speaker's display name is translated under.
+#[must_use]
+pub fn speaker_context(speaker_id: &str) -> String {
+    format!("{SPEAKER_CONTEXT_PREFIX}{speaker_id}")
+}
+
 /// Non-dialogue catalogue contexts; dialogue contexts are bare stable IDs.
 const CONTEXT_PREFIXES: [&str; 3] = [
-    "dialogue_speaker:",
+    SPEAKER_CONTEXT_PREFIX,
     "availability_reason:",
     "presentation_label:",
 ];

@@ -1,0 +1,101 @@
+Variables, when functions say yes
+  line en "Bell [2]: Wait for it, now: True, not True." [character 0+10 name=Bell [2]] [pause 14+0] [pulse 23+3 pulse=big_slow width=5px]
+  line fr-FR "Bell [2]: Wait for it, now: True, not True." [character 0+10 name=Bell [2]] [pause 14+0] [pulse 23+3 pulse=big_slow width=5px]
+  line pl "Bell [2]: Wait for it, now: True, not True." [character 0+10 name=Bell [2]] [pause 14+0] [pulse 23+3 pulse=big_slow width=5px]
+  line en "Bell [2]: Look in C:\: it's not on the chart." [character 0+10 name=Bell [2]] [slow 35+9]
+  line fr-FR "Bell [2]: Look in C:\: it's not on the chart." [character 0+10 name=Bell [2]] [slow 35+9]
+  line pl "Bell [2]: Look in C:\: it's not on the chart." [character 0+10 name=Bell [2]] [slow 35+9]
+  line en "One slip in C:"
+  line fr-FR "One slip in C:"
+  line pl "One slip in C:"
+  function visited_2(the 'Gull')
+  function visited_2(c:\\x)
+  function deeper(20000000)
+  command stop_2 "say \"all > hands\" {now} in c:\\d"
+Variables, when functions say no
+  line en "Bell [2]: Wait for it, now: False, not False." [character 0+10 name=Bell [2]] [pause 14+0] [pulse 23+3 pulse=big_slow width=5px]
+  line fr-FR "Bell [2]: Wait for it, now: False, not False." [character 0+10 name=Bell [2]] [pause 14+0] [pulse 23+3 pulse=big_slow width=5px]
+  line pl "Bell [2]: Wait for it, now: False, not False." [character 0+10 name=Bell [2]] [pause 14+0] [pulse 23+3 pulse=big_slow width=5px]
+  line en "Bell [2]: Look in C:\: it's not on the chart." [character 0+10 name=Bell [2]] [slow 35+9]
+  line fr-FR "Bell [2]: Look in C:\: it's not on the chart." [character 0+10 name=Bell [2]] [slow 35+9]
+  line pl "Bell [2]: Look in C:\: it's not on the chart." [character 0+10 name=Bell [2]] [slow 35+9]
+  line en "3 slips in C:"
+  line fr-FR "3 slips in C:"
+  line pl "3 slips in C:"
+  function visited_2(the 'Gull')
+  function visited_2(c:\\x)
+  function deeper(20000000)
+Variables_2, when functions say yes
+Variables_2, when functions say no
+quay, when functions say yes
+  line en "Captain Hale: Morning, Ada. Mind the ropes: they're wet." [character 0+14 name=Captain Hale] [slow 14+7] [pause 28+0]
+  line fr-FR "Capitaine Hale: Ada, bonjour. Attention aux cordages : ils sont mouillés." [character 0+16 name=Capitaine Hale] [slow 21+7] [pause 30+0]
+  line pl "Captain Hale: Morning, Ada. Mind the ropes: they're wet." [character 0+14 name=Captain Hale] [slow 14+7] [pause 28+0]
+  line en "Captain Hale: One crate left, "the heavy one"." [character 0+14 name=Captain Hale]
+  line fr-FR "Capitaine Hale: Il reste une caisse, « la lourde »." [character 0+16 name=Capitaine Hale]
+  line pl "Captain Hale: Została jedna skrzynia, „ta ciężka”." [character 0+14 name=Captain Hale]
+  command give lantern 2
+  function tide()
+  line en "orla: Too shallow [again] #1 // not today." [character 0+6 name=orla]
+  line fr-FR "orla: - Trop bas [encore] #1 // pas {ici}." [character 0+6 name=orla]
+  line pl "orla: Too shallow [again] #1 // not today." [character 0+6 name=orla]
+  function has_item(player | boat_key)
+  function wanted()
+  function visited_2(the 'Gull')
+  function wanted()
+  option en "Row out anyway: now."
+  option fr-FR "-> Ramer quand même : maintenant."
+  option pl "Row out anyway: now."
+  option en "Wait."
+  option fr-FR "Wait."
+  option pl "Wait."
+  jump town_market
+quay, when functions say no
+  line en "Captain Hale: Morning, Ada. Mind the ropes: they're wet." [character 0+14 name=Captain Hale] [slow 14+7] [pause 28+0]
+  line fr-FR "Capitaine Hale: Ada, bonjour. Attention aux cordages : ils sont mouillés." [character 0+16 name=Capitaine Hale] [slow 21+7] [pause 30+0]
+  line pl "Captain Hale: Morning, Ada. Mind the ropes: they're wet." [character 0+14 name=Captain Hale] [slow 14+7] [pause 28+0]
+  line en "Captain Hale: 3 crates left." [character 0+14 name=Captain Hale]
+  line fr-FR "Capitaine Hale: Il reste 3 caisses. 1003" [character 0+16 name=Capitaine Hale]
+  line pl "Captain Hale: Zostały 3 skrzynie." [character 0+14 name=Captain Hale]
+  command give lantern 2
+  function tide()
+  line en "orla: Too shallow [again] #1 // not today." [character 0+6 name=orla]
+  line fr-FR "orla: - Trop bas [encore] #1 // pas {ici}." [character 0+6 name=orla]
+  line pl "orla: Too shallow [again] #1 // not today." [character 0+6 name=orla]
+  function has_item(player | boat_key)
+  function wanted()
+  function visited_2(the 'Gull')
+  function wanted()
+  unavailable en "Row out anyway: now."
+  unavailable fr-FR "-> Ramer quand même : maintenant."
+  unavailable pl "Row out anyway: now."
+  unavailable en "Wait."
+  unavailable fr-FR "Wait."
+  unavailable pl "Wait."
+town_market, when functions say yes
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line en "=> A guard: he's seen you {really} \ 50%." [強調 17+4]
+  line fr-FR "=> A guard: he's seen you {really} \ 50%." [強調 17+4]
+  line pl "=> A guard: he's seen you {really} \ 50%." [強調 17+4]
+town_market, when functions say no
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line en "Quiet."
+  line fr-FR "Quiet."
+  line pl "Quiet."
+  jump 市場
+市場, when functions say yes
+  line en "You're lost. Again."
+  line fr-FR "You're lost. Again."
+  line pl "You're lost. Again."
+  command give boat_key 1
+  jump quay
+市場, when functions say no
+  line en "You're lost. Again."
+  line fr-FR "You're lost. Again."
+  line pl "You're lost. Again."
+  command give boat_key 1
+  jump quay
