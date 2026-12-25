@@ -44,6 +44,7 @@ Written differently (`RECITE_EXPORT001`):
 - Deferred effects run when they're reached, instead of at the end of the dialogue.
 - Tags and backslashes inside a plural line are dropped, and `%` becomes the count.
 - Some languages use the same plural text for counts that had their own.
+- If no choice in a group is available, the dialogue carries on after it.
 - Yes-or-no placeholders show as `True` or `False`.
 - In the text a condition gives its function, `"` becomes `'` and `\` is doubled.
 - Whole numbers above 16,777,216 are rounded.

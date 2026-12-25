@@ -5,7 +5,7 @@ use crate::export::names::{Grammar, Names};
 
 /// Words Yarn's expressions read as something other than a function's name, and the functions it
 /// defines itself.
-pub(super) const FUNCTIONS: &[&str] = &[
+pub(crate) const FUNCTIONS: &[&str] = &[
     "always",
     "and",
     "as",
@@ -49,7 +49,7 @@ pub(super) const FUNCTIONS: &[&str] = &[
     "xor",
 ];
 /// Words Yarn reads as part of its language at the start of a command.
-pub(super) const COMMANDS: &[&str] = &[
+pub(crate) const COMMANDS: &[&str] = &[
     "case", "declare", "detour", "else", "elseif", "endenum", "endif", "endonce", "enum", "if",
     "jump", "local", "once", "return", "set", "stop",
 ];

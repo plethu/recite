@@ -42,7 +42,7 @@ pub(crate) fn read(
         return Ok(rejected(findings.items));
     };
     let schema = input.schema.as_ref().or(request.schema);
-    let homes = source::homes(&input.document);
+    let homes = source::homes(&input.document.files);
     let sources = input
         .document
         .files

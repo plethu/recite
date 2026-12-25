@@ -14,3 +14,5 @@ mod json_import;
 mod round_trip;
 #[path = "twee_export.rs"]
 mod twee_export;
+#[path = "yarn_import.rs"]
+mod yarn_import;

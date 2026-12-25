@@ -15,7 +15,9 @@ use serde_json::Value;
 use super::languages::{Catalog, languages};
 use super::walk::opening_comments;
 use super::{ExportError, ExportRequest, Exported, ExportedFile, json, origin};
-use crate::dialogue::{BlockRecord, Document, FORMAT, FORMAT_VERSION, File, Scene, Translations};
+use crate::dialogue::{
+    BlockRecord, Document, FORMAT, FORMAT_VERSION, File, Origin, Scene, Translations,
+};
 use statements::Writer;
 use values::metadata;
 
@@ -104,6 +106,7 @@ fn block_record<'a>(
             speaker,
         }
         .statements(&block.statements)?,
+        origin: Origin::Document,
     })
 }
 

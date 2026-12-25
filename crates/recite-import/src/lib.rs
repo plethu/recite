@@ -15,6 +15,7 @@ mod records;
 mod speakers;
 mod text;
 mod validate;
+mod yarn;
 
 pub use dialogue::read::is_exported_project;
 pub use export::{
@@ -118,6 +119,12 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
     {
         return dialogue::read::read(request, file);
     }
+    let reader = match request.family {
+        SourceFamily::Yarn => return yarn::read(request),
+        SourceFamily::Json | SourceFamily::Csv => Reader::Records,
+        SourceFamily::Twee => Reader::Text(TextFamily::Twee),
+        SourceFamily::Ink => Reader::Text(TextFamily::Ink),
+    };
     // Jumps can name blocks defined later or in another file, so every file is read once to
     // learn its block names before any source is generated.
     let unresolved = BlockNames::unresolved();
@@ -134,7 +141,7 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
                 &unresolved,
                 &mut ids,
             );
-            read(request, file, &mut builder)?;
+            reader.read(request, file, &mut builder)?;
             Ok(builder.finish()?.defined_blocks())
         })
         .collect::<Result<Vec<_>, ImportError>>()?;
@@ -149,7 +156,7 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
             &names,
             &mut ids,
         );
-        read(request, file, &mut builder)?;
+        reader.read(request, file, &mut builder)?;
         generated.push(builder.finish()?);
     }
     validate::report(request.family, request.schema, generated)
@@ -165,15 +172,23 @@ pub fn record_fields(family: SourceFamily, source: &str) -> Option<Vec<String>> 
     }
 }
 
-fn read(
-    request: &ImportRequest<'_>,
-    file: &ImportFile<'_>,
-    builder: &mut Builder<'_>,
-) -> Result<(), ImportError> {
-    match request.family {
-        SourceFamily::Json | SourceFamily::Csv => records::read(request, file.source, builder),
-        SourceFamily::Twee => text::read(request, file.source, TextFamily::Twee, builder),
-        SourceFamily::Ink => text::read(request, file.source, TextFamily::Ink, builder),
-        SourceFamily::Yarn => text::read(request, file.source, TextFamily::Yarn, builder),
+/// What reads a file on its own, once the project's block names are known.
+#[derive(Clone, Copy)]
+enum Reader {
+    Records,
+    Text(TextFamily),
+}
+
+impl Reader {
+    fn read(
+        self,
+        request: &ImportRequest<'_>,
+        file: &ImportFile<'_>,
+        builder: &mut Builder<'_>,
+    ) -> Result<(), ImportError> {
+        match self {
+            Self::Records => records::read(request, file.source, builder),
+            Self::Text(family) => text::read(request, file.source, family, builder),
+        }
     }
 }

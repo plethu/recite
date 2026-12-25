@@ -54,6 +54,17 @@ pub(super) fn report(
     Ok(report)
 }
 
+/// The report for files that say nothing.
+pub(super) fn nothing(
+    family: SourceFamily,
+    items: Vec<ImportItem>,
+) -> Result<ImportReport, ImportError> {
+    let mut report = ImportReport::empty(family);
+    report.status = status(true, &items);
+    report.items = items;
+    Ok(report)
+}
+
 /// `is_valid` is whether the generated sources compile.
 pub(super) fn status(is_valid: bool, items: &[ImportItem]) -> ImportStatus {
     if !is_valid || items.iter().any(|item| item.action == Action::Rejected) {

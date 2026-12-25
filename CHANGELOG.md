@@ -52,6 +52,9 @@ versions before 1.0.
   file, for custom engines and tools. `recite import` turns it back into a project. The format is
   documented in
   [`recite-dialogue-v1.schema.json`](https://github.com/plethu/recite/blob/main/schemas/recite-dialogue-v1.schema.json).
+- `recite import` now reads options, conditions, commands, hashtags, headers, markup and plurals
+  from Yarn Spinner. Before, a node with any of these had to be rewritten by hand. Nodes that set
+  variables or use `<<once>>` still do, and the report lists each line to change.
 - `recite stats` counts words per speaker and in the player's choices, estimates reading time and
   lists the longest stretches without a choice.
 - `recite report --since REF` shows a reviewer what a change does to the dialogue, in one place:

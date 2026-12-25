@@ -87,14 +87,14 @@ expression: report
           "arguments": {
             "detail": {
               "type": "string",
-              "value": "Only plain nodes, speaker prefixes, line IDs and static jumps are supported; options, commands, expressions, tags and custom headers require manual migration."
+              "value": "`unsafe` isn't imported, because part of it can't be written in Recite."
             }
           }
         },
         "related": [],
         "help": null,
         "explanation": null,
-        "compatibility_message": "Only plain nodes, speaker prefixes, line IDs and static jumps are supported; options, commands, expressions, tags and custom headers require manual migration."
+        "compatibility_message": "`unsafe` isn't imported, because part of it can't be written in Recite."
       },
       "provenance": {
         "file": "input",
@@ -139,14 +139,14 @@ expression: report
           "arguments": {
             "detail": {
               "type": "string",
-              "value": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
+              "value": "A condition in Recite can't use a variable. Replace `$flag` with a function."
             }
           }
         },
         "related": [],
         "help": null,
         "explanation": null,
-        "compatibility_message": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
+        "compatibility_message": "A condition in Recite can't use a variable. Replace `$flag` with a function."
       },
       "provenance": {
         "file": "input",
@@ -165,110 +165,6 @@ expression: report
           }
         },
         "record_key": "7"
-      },
-      "construct": "held_back",
-      "action": "skipped",
-      "follow_up": "Migrate this construct manually before using the generated source."
-    },
-    {
-      "diagnostic": {
-        "version": 1,
-        "code": "RECITE_IMPORT002",
-        "severity": "warning",
-        "span": {
-          "file": "input",
-          "start": {
-            "line": 8,
-            "column": 1
-          },
-          "end": {
-            "line": 8,
-            "column": 8
-          }
-        },
-        "presentation": {
-          "id": "diagnostic-import-002",
-          "arguments": {
-            "detail": {
-              "type": "string",
-              "value": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
-            }
-          }
-        },
-        "related": [],
-        "help": null,
-        "explanation": null,
-        "compatibility_message": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
-      },
-      "provenance": {
-        "file": "input",
-        "location": {
-          "kind": "text",
-          "span": {
-            "file": "input",
-            "start": {
-              "line": 8,
-              "column": 1
-            },
-            "end": {
-              "line": 8,
-              "column": 8
-            }
-          }
-        },
-        "record_key": "8"
-      },
-      "construct": "held_back",
-      "action": "skipped",
-      "follow_up": "Migrate this construct manually before using the generated source."
-    },
-    {
-      "diagnostic": {
-        "version": 1,
-        "code": "RECITE_IMPORT002",
-        "severity": "warning",
-        "span": {
-          "file": "input",
-          "start": {
-            "line": 9,
-            "column": 1
-          },
-          "end": {
-            "line": 9,
-            "column": 10
-          }
-        },
-        "presentation": {
-          "id": "diagnostic-import-002",
-          "arguments": {
-            "detail": {
-              "type": "string",
-              "value": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
-            }
-          }
-        },
-        "related": [],
-        "help": null,
-        "explanation": null,
-        "compatibility_message": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
-      },
-      "provenance": {
-        "file": "input",
-        "location": {
-          "kind": "text",
-          "span": {
-            "file": "input",
-            "start": {
-              "line": 9,
-              "column": 1
-            },
-            "end": {
-              "line": 9,
-              "column": 10
-            }
-          }
-        },
-        "record_key": "9"
       },
       "construct": "held_back",
       "action": "skipped",

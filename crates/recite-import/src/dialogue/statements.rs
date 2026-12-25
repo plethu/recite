@@ -3,6 +3,7 @@ use std::borrow::Cow;
 
 use serde::{Deserialize, Serialize};
 
+use super::Origin;
 use super::values::{Call, Condition, Metadata};
 
 #[derive(Deserialize, Serialize)]
@@ -49,6 +50,8 @@ pub(crate) struct LineRecord<'a> {
     pub(crate) metadata: Metadata<'a>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) choices: Vec<Statement<'a>>,
+    #[serde(skip)]
+    pub(crate) origin: Origin,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -82,6 +85,8 @@ pub(crate) struct ChoiceRecord<'a> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) echo: Option<Echo<'a>>,
     pub(crate) target: Target<'a>,
+    #[serde(skip)]
+    pub(crate) origin: Origin,
 }
 
 /// A block's ID, or `None` to end the conversation.

@@ -283,10 +283,11 @@ fn likely_start(files: &[PathBuf], family: Family) -> usize {
     convert(files, family, None, None)
         .ok()
         .and_then(|converted| {
-            converted.report.files.iter().position(|file| {
+            let start = converted.report.files.iter().find(|file| {
                 file.block_names()
                     .any(|name| name.eq_ignore_ascii_case("start"))
-            })
+            })?;
+            files.iter().position(|path| path.ends_with(&start.file))
         })
         .unwrap_or_default()
 }

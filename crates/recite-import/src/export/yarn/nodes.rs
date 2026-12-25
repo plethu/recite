@@ -27,6 +27,8 @@ pub(super) struct Yarn<'a> {
     indent: Indent,
     depth: usize,
     node_open: bool,
+    /// Whether the open node has nothing but comments.
+    node_is_empty: bool,
     /// The open node's title.
     node: String,
     /// How many lines `out` has.
@@ -45,6 +47,7 @@ impl<'a> Yarn<'a> {
             indent: Indent::default(),
             depth: 0,
             node_open: false,
+            node_is_empty: false,
             node: String::new(),
             lines: 0,
             out: String::new(),
@@ -60,11 +63,16 @@ impl<'a> Yarn<'a> {
 
     fn close_node(&mut self) {
         if std::mem::take(&mut self.node_open) {
+            // Yarn Spinner doesn't load an empty node, and a jump to one is an error.
+            if self.node_is_empty {
+                self.write("<<stop>>");
+            }
             self.end_line("===");
         }
     }
 
     fn write(&mut self, statement: &str) {
+        self.node_is_empty &= statement.starts_with("//");
         self.out.push_str(&self.indent.levels(self.depth));
         self.end_line(statement);
     }
@@ -156,6 +164,7 @@ impl Sink for Yarn<'_> {
         }
         self.write("---");
         self.node_open = true;
+        self.node_is_empty = true;
     }
 
     fn line(&mut self, line: &Line<'_>) {

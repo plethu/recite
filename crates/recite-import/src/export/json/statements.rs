@@ -7,6 +7,7 @@ use recite_core::ast::{
 use recite_core::schema::ProjectSchema;
 
 use super::values::{call, condition, condition_call, metadata};
+use crate::dialogue::Origin;
 use crate::dialogue::statements::{
     Case, ChoiceRecord, Echo, LineRecord, Placeholder, Plural, Statement, Target,
 };
@@ -118,6 +119,7 @@ impl<'a> Writer<'a> {
                     _ => Err(ExportError::Invalid),
                 })
                 .collect::<Result<_, _>>()?,
+            origin: Origin::Document,
         })
     }
 
@@ -150,6 +152,7 @@ impl<'a> Writer<'a> {
                 ChoiceEcho::Line(id) => Some(Echo::Line(id.as_str().into())),
             },
             target: target(&jump.target),
+            origin: Origin::Document,
         })
     }
 }

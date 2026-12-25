@@ -69,7 +69,7 @@ pub(super) fn scenes(
     schema: Option<&ProjectSchema>,
     findings: &mut Findings<'_>,
 ) -> Result<(), ImportError> {
-    let homes = source::homes(document);
+    let homes = source::homes(&document.files);
     let speakers = schema
         .map(|schema| &schema.speakers)
         .filter(|speakers| !speakers.is_empty());

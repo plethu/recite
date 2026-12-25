@@ -66,7 +66,7 @@ fn a_partial_import_is_written_only_when_the_writer_agrees() {
     let root = TempDir::new().expect("tempdir");
     fs::write(
         root.path().join("bakery.yarn"),
-        "title: Start\n---\nNadia: Fresh rye.   \n===\n",
+        "title: Start\n---\nNadia Moss: Fresh rye.\n===\n",
     )
     .expect("write");
     let (result, output) = guided(root.path(), "no\n");

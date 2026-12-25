@@ -5891,6 +5891,7 @@ dependencies = [
  "recite-compiler",
  "recite-core",
  "recite-fixturegen",
+ "recite-import",
  "recite-lsp",
  "recite-parser",
  "recite-runtime",

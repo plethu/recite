@@ -242,6 +242,17 @@ fn details(report: &ExportReport) -> Vec<&str> {
         .collect()
 }
 
+/// Yarn Spinner doesn't load a node with nothing in it.
+#[test]
+fn a_block_that_only_ends_is_a_node_that_stops() {
+    let report = one(":: a\n# Later.\n-> END\n");
+    let source = &report.files[0].contents;
+    assert!(
+        source.contains("---\n// Later.\n<<stop>>\n===\n"),
+        "{source}"
+    );
+}
+
 #[test]
 fn what_follows_a_prompt_is_kept_as_a_comment() {
     let report = one(concat!(

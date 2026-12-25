@@ -30,7 +30,7 @@ pub(super) struct Generated {
     pub(super) source: ImportedSource,
     pub(super) items: Vec<ImportItem>,
     pub(super) speakers: Vec<String>,
-    /// Set only in the first file, whose first block is the default.
+    /// Set only in the file that has the project's default block.
     pub(super) default_block: Option<String>,
 }
 
@@ -273,10 +273,7 @@ impl<'a> Builder<'a> {
                     ImportIssue::Invalid,
                     provenance.clone(),
                     "jump",
-                    format!(
-                        "Jump target {name} is defined in several files: {}.",
-                        ambiguous.paths.join(", ")
-                    ),
+                    ambiguous.detail(name),
                 )?;
                 Ok(None)
             }

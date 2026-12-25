@@ -1,0 +1,10 @@
+---
+source: crates/recite-import/tests/yarn_import.rs
+expression: "details(&report).join(\"\\n\")"
+---
+7: The speaker `Nadia Moss` is now `Nadia_Moss`. To show the original name, use it as the speaker's `display_name` in your schema.
+33: `Held` isn't imported, because part of it can't be written in Recite.
+35: Dialogue can't set variables in Recite. Use an effect, and set it in your game.
+36: Recite can only show a variable here, not `$gold + 1`.
+37: Recite has nothing like `<<once>>`.
+43: `$loaves` starts as `4` in Yarn Spinner. Your game has to do that now.

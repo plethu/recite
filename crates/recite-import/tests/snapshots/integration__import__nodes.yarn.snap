@@ -10,7 +10,7 @@ expression: report
     {
       "file": "nodes.yarn",
       "path": "imported.recite",
-      "source": ":: Start default\n> speaker=Operator @ffee6p8\n  The station is quiet.\n-> End\n:: End\n> speaker=Operator @b2kjsdc\n  The signal returns.\n-> END\n",
+      "source": ":: Start default\n> speaker=Operator @ffee6p8\n  The station is quiet.\n-> End\n\n:: End\n> speaker=Operator @b2kjsdc\n  The signal returns.\n-> END\n",
       "mappings": [
         {
           "provenance": {
@@ -68,30 +68,6 @@ expression: report
               "span": {
                 "file": "nodes.yarn",
                 "start": {
-                  "line": 4,
-                  "column": 1
-                },
-                "end": {
-                  "line": 4,
-                  "column": 13
-                }
-              }
-            },
-            "record_key": "4"
-          },
-          "construct": "jump",
-          "original_id": null,
-          "generated_id": "End",
-          "generated_line": 4
-        },
-        {
-          "provenance": {
-            "file": "nodes.yarn",
-            "location": {
-              "kind": "text",
-              "span": {
-                "file": "nodes.yarn",
-                "start": {
                   "line": 6,
                   "column": 1
                 },
@@ -106,7 +82,7 @@ expression: report
           "construct": "block",
           "original_id": "End",
           "generated_id": "End",
-          "generated_line": 5
+          "generated_line": 6
         },
         {
           "provenance": {
@@ -130,7 +106,7 @@ expression: report
           "construct": "line",
           "original_id": null,
           "generated_id": "b2kjsdc",
-          "generated_line": 6
+          "generated_line": 7
         }
       ]
     }

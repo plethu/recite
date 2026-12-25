@@ -57,6 +57,7 @@ toml.workspace = true
 [dev-dependencies]
 allocation-counter = "0.8.1"
 recite-adapter.workspace = true
+recite-import.workspace = true
 rmp-serde.workspace = true
 criterion.workspace = true
 tempfile.workspace = true
@@ -82,3 +83,8 @@ path = "tests/session_allocations.rs"
 [[test]]
 name = "session_snapshot_allocations"
 path = "tests/session_snapshot_allocations.rs"
+
+# Counts allocations through its own global allocator.
+[[test]]
+name = "import_allocations"
+path = "tests/import_allocations.rs"
