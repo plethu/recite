@@ -11,9 +11,10 @@ use crate::schema_bindings::names::{
 };
 
 /// What the class calls by name, besides its own members.
-const USED: [&str; 6] = [
+const USED: [&str; 7] = [
     "Attach",
     "Debug",
+    "DialogueCalls",
     "DialogueState",
     "ReciteInterpolationValue",
     "Todo",
@@ -21,15 +22,7 @@ const USED: [&str; 6] = [
 ];
 
 pub(super) fn state(calls: &Calls<'_>) -> Result<String, BindingsError> {
-    let answers = calls
-        .conditions()
-        .filter_map(|(_, condition)| calls.answer(condition))
-        .map(|(type_name, _)| pascal_case(type_name))
-        .collect::<Vec<_>>();
-    let taken = OBJECT_MEMBERS
-        .into_iter()
-        .chain(USED)
-        .chain(answers.iter().map(String::as_str));
+    let taken = OBJECT_MEMBERS.into_iter().chain(USED);
     let scope = Scope::reserving(Language::CSharp, taken, "part of the class");
     let names = calls.names(scope, pascal_case)?;
     let updates_text = calls.shown().next().is_some();
@@ -42,18 +35,24 @@ pub(super) fn state(calls: &Calls<'_>) -> Result<String, BindingsError> {
             let answer = expression(access, &names[index], &value, "==");
             let _ = writeln!(
                 handlers,
-                "        runner.AddCondition(({type_name} condition) => {answer});"
+                "        runner.AddCondition((DialogueCalls.{type_name} condition) => {answer});"
             );
             continue;
         }
         let answer = calls.answer(condition).map_or_else(
             || String::from("false"),
-            |(type_name, value)| format!("{}.{}", pascal_case(type_name), pascal_case(value)),
+            |(type_name, value)| {
+                format!(
+                    "DialogueCalls.{}.{}",
+                    pascal_case(type_name),
+                    pascal_case(value)
+                )
+            },
         );
         let _ = write!(
             handlers,
             "        // TODO: answer `{name}` from your game.\n        \
-             runner.AddCondition(({type_name} condition) =>\n        {{\n            Todo({});\n            \
+             runner.AddCondition((DialogueCalls.{type_name} condition) =>\n        {{\n            Todo({});\n            \
              return {answer};\n        }});\n",
             quoted(name)
         );
@@ -65,7 +64,7 @@ pub(super) fn state(calls: &Calls<'_>) -> Result<String, BindingsError> {
         }
         let _ = write!(
             handlers,
-            "        runner.AddEffect(({} effect, ReciteAck ack) =>\n        {{\n",
+            "        runner.AddEffect((DialogueCalls.{} effect, ReciteAck ack) =>\n        {{\n",
             effect_type(name, effect)
         );
         match known {

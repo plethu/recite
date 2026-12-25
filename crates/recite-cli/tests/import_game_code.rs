@@ -28,7 +28,7 @@ fn each_game_gets_types_and_code_that_the_project_validates_with() {
             "unity",
             "DialogueCalls.cs",
             "DialogueState.cs",
-            "(GoldAtLeastCondition condition) => Gold >= condition.Value",
+            "(DialogueCalls.GoldAtLeastCondition condition) => Gold >= condition.Value",
         ),
         (
             "godot",
@@ -91,12 +91,77 @@ fn a_variable_with_a_name_the_class_uses_gets_another() {
 }
 
 #[test]
+fn a_name_that_code_cannot_have_gets_another() {
+    let temp = TempDir::new().expect("tempdir");
+    let script = concat!(
+        "title: Start\n---\n???: Who's there?\n\u{1f438}: Me.\nNadia: Hi.\nNADIA: HI!\n",
+        "<<give_item 1>>\n<<giveItem 1>>\n<<audio 1>>\n<<constructor 2>>\n",
+        "<<if time() == \"Low\">>\nHi.\n<<elseif time() == \"low\">>\nHi.\n",
+        "<<endif>>\n===\n",
+    );
+    for (game, calls, names) in [
+        (
+            "unity",
+            "DialogueCalls.cs",
+            [
+                "namespace DialogueCalls",
+                "string Speaker = ",
+                "string Speaker2 = ",
+                "struct GiveItem2Effect ",
+            ],
+        ),
+        (
+            "godot",
+            "dialogue_calls.gd",
+            [
+                "const SPEAKER := ",
+                "const SPEAKER_2 := ",
+                "\tLOW_2 = ",
+                "class Audio2Effect:",
+            ],
+        ),
+        (
+            "typescript",
+            "dialogue-calls.ts",
+            [
+                "  speaker: ",
+                "  speaker2: ",
+                "  constructor2: ",
+                "  giveItem2: ",
+            ],
+        ),
+    ] {
+        let root = temp.path().join(game);
+        fs::create_dir(&root).expect("folder");
+        import(&root, script, game).assert_success();
+        let project = root.join("out");
+        let types = fs::read_to_string(project.join("game").join(calls)).expect("types");
+        for name in names {
+            assert!(types.contains(name), "{name} is missing from {types}");
+        }
+        run(recite()
+            .args(["project", "validate", "--fresh"])
+            .arg(&project))
+        .assert_success();
+    }
+}
+
+#[test]
+fn a_declaration_that_was_not_understood_is_reported_with_or_without_code() {
+    let temp = TempDir::new().expect("tempdir");
+    let script = "title: Start\n---\n<<declare $hp = 10 * 2>>\n{$hp}\n===\n";
+    let output = import(temp.path(), script, "unity");
+    assert!(!output.status.success());
+    output.assert_stderr_contains("`<<declare $hp = 10 * 2>>` is left out.");
+}
+
+#[test]
 fn no_code_is_written_when_there_is_nothing_to_write() {
     let temp = TempDir::new().expect("tempdir");
     let output = import(temp.path(), "title: Start\n---\nNadia: Hi.\n===\n", "unity");
     output.assert_success();
     output.assert_stderr_contains("this dialogue has no conditions, effects or variables");
-    assert!(!temp.path().join("out/game/DialogueState.cs").exists());
+    assert!(!temp.path().join("out/game").exists());
 
     let temp = TempDir::new().expect("tempdir");
     let script = write_file(temp.path(), "a.twee", ":: Start\nHello.\n");

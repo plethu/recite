@@ -10,13 +10,15 @@ use crate::schema_bindings::names::{
     Language, Scope, condition_type, constant_case, effect_type, quoted, snake_case,
 };
 
-/// What the script calls by name, besides its own variables.
-const USED: [&str; 8] = [
+/// What the script calls by name, besides its own variables, and `match`, which can't start a
+/// statement that changes a variable.
+const USED: [&str; 9] = [
     "ack",
     "attach",
     "called",
     "condition",
     "effect",
+    "match",
     "recite",
     "todo",
     "update_text",

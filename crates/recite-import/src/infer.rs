@@ -24,35 +24,31 @@ pub(crate) struct Known<'a> {
     pub(crate) amounts: &'a BTreeSet<&'a str>,
 }
 
-/// The schema for `files`, whose values it changes to the type each one has everywhere. Fails with
-/// the reason when the dialogue uses something in ways that no schema allows.
-pub(crate) fn schema(files: &mut [File<'_>], known: &Known<'_>) -> Result<ProjectSchema, String> {
-    let mut uses = Uses::default();
-    let mut problem = None;
-    visit(files, &mut |part| {
-        if problem.is_none() {
-            problem = uses.add(part).err();
+/// Something the dialogue uses in ways that no schema allows.
+pub(crate) struct Conflict {
+    pub(crate) name: String,
+    pub(crate) reason: String,
+}
+
+impl Conflict {
+    fn new(name: &str, reason: String) -> Self {
+        Self {
+            name: name.to_owned(),
+            reason,
         }
-    });
-    if let Some(problem) = problem {
-        return Err(problem);
     }
-    visit(files, &mut |part| match part {
-        Part::Condition(call) | Part::Match(call, _) => {
-            uses.conditions[call.function.as_ref()].params.apply(call);
+}
+
+/// The schema for `files`.
+pub(crate) fn schema(files: &[File<'_>], known: &Known<'_>) -> Result<ProjectSchema, Conflict> {
+    let mut uses = Uses::default();
+    let mut conflict = None;
+    visit(files, &mut |part| {
+        if conflict.is_none() {
+            conflict = uses.add(part).err();
         }
-        Part::Effect(call) => uses.effects[call.function.as_ref()].apply(call),
-        Part::Metadata(_, metadata) => {
-            for entry in metadata {
-                let kind = uses.metadata[entry.key.as_ref()].kind;
-                if let MetadataValue::Scalar(value) = &mut entry.value {
-                    kind.apply(value);
-                }
-            }
-        }
-        Part::Speaker(_) | Part::Text(_) | Part::Placeholder(_) | Part::Count(_) => {}
     });
-    Ok(uses.schema(known))
+    conflict.map_or_else(|| Ok(uses.schema(known)), Err)
 }
 
 /// The types of a function's arguments.
@@ -64,24 +60,19 @@ impl Params {
         Self(args.iter().map(|arg| Kind::of(&arg.value)).collect())
     }
 
-    fn join(&mut self, other: &Self, function: &str) -> Result<(), String> {
+    fn join(&mut self, other: &Self, function: &str) -> Result<(), Conflict> {
         if self.0.len() != other.0.len() {
-            return Err(format!(
+            let reason = format!(
                 "`{function}` is used with {} and with {} arguments.",
                 self.0.len(),
                 other.0.len()
-            ));
+            );
+            return Err(Conflict::new(function, reason));
         }
         for (kind, other) in self.0.iter_mut().zip(&other.0) {
             *kind = kind.join(*other);
         }
         Ok(())
-    }
-
-    fn apply(&self, call: &mut Call<'_>) {
-        for (arg, kind) in call.args.iter_mut().zip(&self.0) {
-            kind.apply(&mut arg.value);
-        }
     }
 
     fn definitions(&self, only: &str) -> Vec<ParameterDefinition> {
@@ -121,7 +112,7 @@ struct Uses {
 }
 
 impl Uses {
-    fn add(&mut self, part: Part<'_, '_>) -> Result<(), String> {
+    fn add(&mut self, part: Part<'_, '_>) -> Result<(), Conflict> {
         match part {
             Part::Condition(call) => self.condition(call, None),
             Part::Match(call, answers) => self.condition(call, Some(&answers)),
@@ -173,7 +164,7 @@ impl Uses {
         }
     }
 
-    fn condition(&mut self, call: &Call<'_>, answers: Option<&[&str]>) -> Result<(), String> {
+    fn condition(&mut self, call: &Call<'_>, answers: Option<&[&str]>) -> Result<(), Conflict> {
         let params = Params::of(&call.args);
         let answers = answers.map(|answers| answers.iter().map(|&answer| answer.to_owned()));
         let Some(known) = self.conditions.get_mut(call.function.as_ref()) else {
@@ -188,24 +179,26 @@ impl Uses {
             (Some(known), Some(answers)) => known.extend(answers),
             (None, None) => {}
             _ => {
-                return Err(format!(
+                let reason = format!(
                     "`{}` answers yes or no in one place and with text in another.",
                     call.function
-                ));
+                );
+                return Err(Conflict::new(&call.function, reason));
             }
         }
         known.params.join(&params, &call.function)
     }
 
-    fn input(&mut self, input: &str, value_type: InterpolationType) -> Result<(), String> {
+    fn input(&mut self, input: &str, value_type: InterpolationType) -> Result<(), Conflict> {
         let known = *self.inputs.entry(input.to_owned()).or_insert(value_type);
         if known == value_type {
             return Ok(());
         }
-        Err(format!("`{input}` has more than one type."))
+        let reason = format!("`{input}` has more than one type.");
+        Err(Conflict::new(input, reason))
     }
 
-    fn text(&mut self, text: &str) -> Result<(), String> {
+    fn text(&mut self, text: &str) -> Result<(), Conflict> {
         if !text.contains('[') {
             return Ok(());
         }
@@ -220,9 +213,9 @@ impl Uses {
         for tag in opened {
             let has_text = closed.contains(&tag);
             if *self.tags.entry(tag.clone()).or_insert(has_text) != has_text {
-                return Err(format!(
-                    "`[{tag}]` has text inside it in one place and not in another."
-                ));
+                let reason =
+                    format!("`[{tag}]` has text inside it in one place and not in another.");
+                return Err(Conflict::new(&tag, reason));
             }
         }
         Ok(())

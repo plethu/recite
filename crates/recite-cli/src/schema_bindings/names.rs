@@ -8,6 +8,7 @@ use recite_core::schema::{ConditionDefinition, EffectDefinition};
 use unicode_normalization::UnicodeNormalization;
 
 use super::BindingsError;
+use super::item::Item;
 
 /// `give_item`, `give-item` and `giveItem` as `GiveItem`.
 pub(crate) fn pascal_case(name: &str) -> String {
@@ -168,7 +169,7 @@ impl Language {
 /// The names taken in one scope of the generated file, with what each stands for.
 pub(crate) struct Scope {
     language: Language,
-    taken: BTreeMap<String, String>,
+    taken: BTreeMap<String, Item>,
 }
 
 impl Scope {
@@ -186,13 +187,13 @@ impl Scope {
     ) -> Self {
         let taken = names
             .into_iter()
-            .map(|name| (name.to_owned(), owner.to_owned()))
+            .map(|name| (name.to_owned(), owner.into()))
             .collect();
         Self { language, taken }
     }
 
-    /// Takes `name` for `source`, such as "effect `give_item`".
-    pub(crate) fn claim(&mut self, name: String, source: String) -> Result<String, BindingsError> {
+    /// Takes `name` for `source`.
+    pub(crate) fn claim(&mut self, name: String, source: Item) -> Result<String, BindingsError> {
         if name.is_empty() {
             return Err(BindingsError::NoName { item: source });
         }

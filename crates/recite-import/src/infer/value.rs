@@ -33,23 +33,6 @@ impl Kind {
         }
     }
 
-    pub(super) fn apply(self, value: &mut Scalar<'_>) {
-        let text = match (self, &*value) {
-            (Self::Float, Scalar::Integer(integer)) => {
-                if let Ok(float) = integer.to_string().parse() {
-                    *value = Scalar::Float(float);
-                }
-                return;
-            }
-            (Self::Text, Scalar::Identifier { identifier }) => identifier.to_string(),
-            (Self::Text, Scalar::Integer(integer)) => integer.to_string(),
-            (Self::Text, Scalar::Float(float)) => float.to_string(),
-            (Self::Text, Scalar::Boolean(boolean)) => boolean.to_string(),
-            _ => return,
-        };
-        *value = Scalar::String(text.into());
-    }
-
     pub(super) const fn type_ref(self) -> SchemaTypeRef {
         match self {
             Self::Integer => SchemaTypeRef::Int,

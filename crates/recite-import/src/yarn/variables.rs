@@ -6,7 +6,7 @@ use recite_core::ast::InterpolationType;
 use super::expression::{self, Asks, Expression, Literal, literal};
 use super::scan::string_len;
 use super::syntax::{Script, Statement, StatementKind};
-use super::text::placeholder;
+use super::text::{self, Tags, Text, placeholder};
 use crate::VariableValue;
 
 /// The names variables have in Recite.
@@ -42,7 +42,8 @@ impl Names {
 /// The type of each variable that a script gives a value or compares with one.
 pub(super) type Types = BTreeMap<String, InterpolationType>;
 
-pub(super) fn types(scripts: &[Script<'_>]) -> Types {
+/// A plural's count is a whole number unless something in `scripts` says otherwise.
+pub(super) fn types(scripts: &[Script<'_>], tags: &Tags<'_>) -> Types {
     let mut types = Types::new();
     let mut note = |variable: &str, value: &Literal<'_>| {
         let value_type = match value {
@@ -83,6 +84,18 @@ pub(super) fn types(scripts: &[Script<'_>]) -> Types {
                 }
             }
         });
+    });
+    visit(scripts, &mut |statement| {
+        if let StatementKind::Line(said) = &statement.kind
+            && said.text.contains("[plural")
+            && let Ok(Text {
+                plural: Some(plural),
+                ..
+            }) = text::read(said.text, tags)
+        {
+            let count = types.entry(plural.count);
+            count.or_insert(InterpolationType::Integer);
+        }
     });
     types
 }
@@ -180,21 +193,22 @@ fn negative(number: &str) -> String {
         .map_or_else(|| format!("-{number}"), str::to_owned)
 }
 
-/// What to report about a declaration, when the variable starts as something other than nothing.
-pub(super) fn starting_value(declaration: &str) -> Option<String> {
+/// What the game has to do for a declaration, when the variable starts as something other than
+/// nothing. Fails when Recite can't tell what it starts as.
+pub(super) fn starting_value(declaration: &str) -> Result<Option<String>, String> {
     let Some((name, value)) = parts(declaration) else {
-        return Some(format!("`<<declare {declaration}>>` is left out."));
+        return Err(format!("`<<declare {declaration}>>` is left out."));
     };
     let shown = match value {
-        Literal::Text("") | Literal::Boolean(false) => return None,
+        Literal::Text("") | Literal::Boolean(false) => return Ok(None),
         Literal::Text(text) => format!("\"{text}\""),
         Literal::Boolean(value) => value.to_string(),
-        Literal::Number(number) if number.parse() == Ok(0.0) => return None,
+        Literal::Number(number) if number.parse() == Ok(0.0) => return Ok(None),
         Literal::Number(number) => number,
     };
-    Some(format!(
+    Ok(Some(format!(
         "`${name}` starts as `{shown}` in Yarn Spinner. Your game has to do that now."
-    ))
+    )))
 }
 
 /// A declaration's variable and its first value.

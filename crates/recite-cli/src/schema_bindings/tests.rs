@@ -1,6 +1,6 @@
 use recite_core::schema::{ProjectSchema, SchemaSource};
 
-use super::{BindingsError, godot, unity};
+use super::{BindingsError, Item, godot, unity};
 
 pub(super) fn schema(source: &str) -> ProjectSchema {
     let (source, _warnings) = SchemaSource::load_str(
@@ -86,8 +86,8 @@ fn names_that_become_the_same_stop_generation() {
         unity(&schema, None),
         Err(BindingsError::Clash {
             name: "GiveItemEffect".to_owned(),
-            first: "effect `giveItem`".to_owned(),
-            second: "effect `give_item`".to_owned(),
+            first: Item::Effect("giveItem".to_owned()),
+            second: Item::Effect("give_item".to_owned()),
         })
     );
 }

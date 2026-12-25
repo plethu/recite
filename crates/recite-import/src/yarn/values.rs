@@ -19,7 +19,7 @@ pub(super) fn condition(
     project: &mut Project<'_>,
 ) -> Result<Condition<'static>, String> {
     match expression {
-        Expression::Call(call) => Ok(Condition::Call(self::call(call, project.schema)?)),
+        Expression::Call(call) => Ok(Condition::Call(self::call(call, project.types)?)),
         Expression::Not(expression) => Ok(Condition::Not(condition(expression, project)?.into())),
         Expression::All(expressions) => conditions(expressions, project).map(Condition::All),
         Expression::Any(expressions) => conditions(expressions, project).map(Condition::Any),
@@ -29,7 +29,7 @@ pub(super) fn condition(
         )),
         Expression::Variable(question) => {
             let Stated { function, value } = project.state.question(question)?;
-            asked(&function, value.as_slice(), project.schema).map(Condition::Call)
+            asked(&function, value.as_slice(), project.types).map(Condition::Call)
         }
     }
 }
@@ -72,7 +72,7 @@ fn asked(
 pub(super) fn assignment(source: &str, project: &mut Project<'_>) -> Result<Call<'static>, String> {
     let Stated { function, value } = project.state.assignment(source)?;
     let params = project
-        .schema
+        .types
         .and_then(|schema| schema.effects.get(&function))
         .map(|definition| definition.params.as_slice());
     named(&function, literals(value.as_slice(), params))
@@ -89,6 +89,9 @@ fn literals(args: &[Literal<'_>], params: Option<&[ParameterDefinition]>) -> Vec
                     Literal::Text(text) => string(text, type_ref),
                     Literal::Number(number) => {
                         self::number(number, type_ref).unwrap_or_else(|| string(number, type_ref))
+                    }
+                    Literal::Boolean(value) if type_ref == Some(&SchemaTypeRef::String) => {
+                        string(&value.to_string(), type_ref)
                     }
                     Literal::Boolean(value) => Scalar::Boolean(*value),
                 },

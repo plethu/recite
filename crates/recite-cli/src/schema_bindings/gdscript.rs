@@ -9,6 +9,7 @@ use recite_core::schema::{
 };
 
 use super::BindingsError;
+use super::item::Item;
 use super::names::{
     Language, Scope, condition_type, constant_case, effect_type, pascal_case, quoted, snake_case,
     stable_number,
@@ -40,15 +41,15 @@ pub(crate) fn godot(schema: &ProjectSchema, path: &str) -> Result<String, Bindin
         "one of Godot's own types",
     );
     let stem = Path::new(path).file_stem().unwrap_or_default();
-    let file = format!("the file `{path}`");
+    let file = Item::Other(format!("the file `{path}`"));
     let class_name = types.claim(pascal_case(&stem.to_string_lossy()), file)?;
-    types.claim(SPEAKERS_CLASS.to_owned(), "the list of speakers".to_owned())?;
+    types.claim(SPEAKERS_CLASS.to_owned(), "the list of speakers".into())?;
 
     let mut text = format!("{HEADER}class_name {class_name}\nextends RefCounted\n");
     let mut enums = BTreeMap::new();
     let mut names = String::new();
     for (name, SchemaTypeDefinition::Enum(definition)) in &schema.types {
-        let source = format!("type `{name}`");
+        let source = Item::Type(name.clone());
         let code_name = definition.code_name.as_deref().unwrap_or(name);
         let type_name = types.claim(enum_name(code_name), source.clone())?;
         let names_constant = types.claim(constant_case(code_name) + "_NAMES", source)?;
@@ -56,7 +57,10 @@ pub(crate) fn godot(schema: &ProjectSchema, path: &str) -> Result<String, Bindin
         let _ = write!(text, "\nenum {type_name} {{\n");
         let _ = write!(names, "\nconst {names_constant} := {{\n");
         for value in &definition.values {
-            let source = format!("`{value}` in type `{name}`");
+            let source = Item::Value {
+                value: value.clone(),
+                type_name: name.clone(),
+            };
             let code_name = definition.value_code_names.get(value).unwrap_or(value);
             let member = scope.claim(constant_case(code_name), source)?;
             let _ = writeln!(text, "\t{member} = {},", stable_number(value));
@@ -76,14 +80,14 @@ pub(crate) fn godot(schema: &ProjectSchema, path: &str) -> Result<String, Bindin
         text += &speakers(schema)?;
     }
     for (name, effect) in &schema.effects {
-        let source = format!("effect `{name}`");
+        let source = Item::Effect(name.clone());
         let type_name = types.claim(effect_type(name, effect), source.clone())?;
         let fields = fields(&source, &effect.params, &enums)?;
         let constants = format!("\tconst EFFECT := {}\n", quoted(name));
         text += &call(&type_name, &constants, &fields);
     }
     for (name, condition) in &schema.conditions {
-        let source = format!("condition `{name}`");
+        let source = Item::Condition(name.clone());
         let type_name = types.claim(condition_type(name, condition), source.clone())?;
         let fields = fields(&source, &condition.params, &enums)?;
         let returns = match &condition.returns {
@@ -113,7 +117,7 @@ struct Field<'a> {
 }
 
 fn fields<'a>(
-    owner: &str,
+    owner: &Item,
     parameters: &[ParameterDefinition],
     enums: &'a BTreeMap<&str, Enum>,
 ) -> Result<Vec<Field<'a>>, BindingsError> {
@@ -124,7 +128,7 @@ fn fields<'a>(
     );
     let mut fields = Vec::new();
     for parameter in parameters {
-        let source = format!("parameter `{}` of {owner}", parameter.name);
+        let source = Item::Other(format!("parameter `{}` of {owner}", parameter.name));
         let (type_name, accepts) = match &parameter.type_ref {
             SchemaTypeRef::String
             | SchemaTypeRef::Symbol
@@ -177,7 +181,7 @@ fn speakers(schema: &ProjectSchema) -> Result<String, BindingsError> {
     for (speaker, definition) in &schema.speakers {
         let name = scope.claim(
             constant_case(definition.code_name.as_deref().unwrap_or(speaker)),
-            format!("speaker `{speaker}`"),
+            Item::Speaker(speaker.clone()),
         )?;
         let _ = writeln!(text, "\tconst {name} := {}", quoted(speaker));
     }

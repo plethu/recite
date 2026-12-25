@@ -6,11 +6,18 @@ use recite_core::schema::{
 use recite_import::{ImportedVariable, VariableAccess};
 
 use crate::schema_bindings::BindingsError;
+use crate::schema_bindings::csharp::unity;
+use crate::schema_bindings::gdscript::godot;
+use crate::schema_bindings::item::Item;
 use crate::schema_bindings::names::Scope;
+use crate::schema_bindings::typescript::typescript as typescript_types;
 
+mod code_names;
 mod csharp;
 mod gdscript;
 mod typescript;
+
+pub(super) use code_names::add_code_names;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 pub(crate) enum Game {
@@ -50,6 +57,22 @@ impl Game {
         }
     }
 
+    /// Keeps Unity's own types, such as `Time`, apart from a type for the dialogue.
+    pub(super) const fn namespace(self) -> Option<&'static str> {
+        match self {
+            Self::Unity => Some("DialogueCalls"),
+            Self::Godot | Self::TypeScript => None,
+        }
+    }
+
+    fn types(self, schema: &ProjectSchema) -> Result<String, BindingsError> {
+        match self {
+            Self::Unity => unity(schema, self.namespace()),
+            Self::Godot => godot(schema, self.calls()),
+            Self::TypeScript => typescript_types(schema),
+        }
+    }
+
     const fn state(self) -> &'static str {
         match self {
             Self::Unity => "game/DialogueState.cs",
@@ -73,6 +96,8 @@ pub(crate) enum GameOutcome {
 pub(crate) struct GameCode {
     pub(crate) path: &'static str,
     pub(super) text: String,
+    /// The types it uses, which Recite writes again when the schema changes.
+    pub(super) types: String,
     /// How many conditions and effects only the game can write.
     pub(crate) gaps: usize,
 }
@@ -101,6 +126,7 @@ pub(super) fn code(
     Ok(Some(GameCode {
         path: game.state(),
         text,
+        types: game.types(schema)?,
         gaps: calls.gaps(),
     }))
 }
@@ -169,8 +195,8 @@ impl<'a> Calls<'a> {
         self.variables
             .iter()
             .map(|variable| {
-                let name = cased(&variable.name);
-                let source = format!("variable `{}`", variable.original_name);
+                let mut name = cased(&variable.name);
+                let source = Item::Other(format!("variable `{}`", variable.original_name));
                 let mut number = 1;
                 loop {
                     let candidate = match number {
@@ -179,6 +205,9 @@ impl<'a> Calls<'a> {
                     };
                     match scope.claim(candidate, source.clone()) {
                         Err(BindingsError::Clash { .. }) => number += 1,
+                        Err(BindingsError::NoName { .. } | BindingsError::Letter { .. }) => {
+                            name = cased("variable");
+                        }
                         claimed => return claimed,
                     }
                 }

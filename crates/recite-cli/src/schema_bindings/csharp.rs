@@ -8,6 +8,7 @@ use recite_core::schema::{
 };
 
 use super::BindingsError;
+use super::item::Item;
 use super::names::{
     Language, Scope, condition_type, effect_type, pascal_case, quoted, stable_number,
 };
@@ -53,19 +54,22 @@ pub(crate) fn unity(
     namespace: Option<&str>,
 ) -> Result<String, BindingsError> {
     let mut types = Scope::reserving(Language::CSharp, USED_TYPES, "a type from Recite or .NET");
-    types.claim(VALUES_CLASS.to_owned(), "Recite's own helper".to_owned())?;
-    types.claim(SPEAKERS_CLASS.to_owned(), "the list of speakers".to_owned())?;
+    types.claim(VALUES_CLASS.to_owned(), "Recite's own helper".into())?;
+    types.claim(SPEAKERS_CLASS.to_owned(), "the list of speakers".into())?;
 
     let mut enums = BTreeMap::new();
     for (name, SchemaTypeDefinition::Enum(definition)) in &schema.types {
         let type_name = types.claim(
             pascal_case(definition.code_name.as_deref().unwrap_or(name)),
-            format!("type `{name}`"),
+            Item::Type(name.clone()),
         )?;
         let mut scope = Scope::new(Language::CSharp);
         let mut members = Vec::new();
         for value in &definition.values {
-            let source = format!("`{value}` in type `{name}`");
+            let source = Item::Value {
+                value: value.clone(),
+                type_name: name.clone(),
+            };
             let code_name = definition.value_code_names.get(value).unwrap_or(value);
             members.push((scope.claim(pascal_case(code_name), source)?, value.as_str()));
         }
@@ -78,13 +82,13 @@ pub(crate) fn unity(
         items.push(speakers(schema)?);
     }
     for (name, effect) in &schema.effects {
-        let source = format!("effect `{name}`");
+        let source = Item::Effect(name.clone());
         let type_name = types.claim(effect_type(name, effect), source.clone())?;
         let fields = fields(&type_name, &source, &effect.params, &enums)?;
         items.push(call(&type_name, name, &fields, "IReciteEffect", ""));
     }
     for (name, condition) in &schema.conditions {
-        let source = format!("condition `{name}`");
+        let source = Item::Condition(name.clone());
         let type_name = types.claim(condition_type(name, condition), source.clone())?;
         let fields = fields(&type_name, &source, &condition.params, &enums)?;
         let (answer, value) = match &condition.returns {
@@ -138,7 +142,7 @@ struct Field {
 
 fn fields(
     type_name: &str,
-    owner: &str,
+    owner: &Item,
     parameters: &[ParameterDefinition],
     enums: &BTreeMap<&str, Enum<'_>>,
 ) -> Result<Vec<Field>, BindingsError> {
@@ -147,10 +151,13 @@ fn fields(
         OBJECT_MEMBERS,
         "a member of every C# type",
     );
-    scope.claim(type_name.to_owned(), format!("the type for {owner}"))?;
+    scope.claim(
+        type_name.to_owned(),
+        Item::Other(format!("the type for {owner}")),
+    )?;
     let mut fields = Vec::new();
     for (index, parameter) in parameters.iter().enumerate() {
-        let source = format!("parameter `{}` of {owner}", parameter.name);
+        let source = Item::Other(format!("parameter `{}` of {owner}", parameter.name));
         let (field_type, read) = match &parameter.type_ref {
             SchemaTypeRef::String
             | SchemaTypeRef::Symbol
@@ -208,12 +215,12 @@ fn speakers(schema: &ProjectSchema) -> Result<String, BindingsError> {
         OBJECT_MEMBERS,
         "a member of every C# type",
     );
-    scope.claim(SPEAKERS_CLASS.to_owned(), "the list of speakers".to_owned())?;
+    scope.claim(SPEAKERS_CLASS.to_owned(), "the list of speakers".into())?;
     let mut text = format!("public static class {SPEAKERS_CLASS}\n{{\n");
     for (speaker, definition) in &schema.speakers {
         let name = scope.claim(
             pascal_case(definition.code_name.as_deref().unwrap_or(speaker)),
-            format!("speaker `{speaker}`"),
+            Item::Speaker(speaker.clone()),
         )?;
         let _ = writeln!(
             text,

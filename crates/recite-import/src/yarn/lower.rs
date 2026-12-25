@@ -62,7 +62,7 @@ pub(super) fn node<'n, 's>(
         if header.value.is_empty() || EDITOR_HEADERS.contains(&header.key) {
             continue;
         }
-        let schema = lowering.project.schema;
+        let schema = lowering.project.types;
         if header.key == "when" {
             lowering.problem(header.at, "Recite can't choose between nodes with `when:`.");
         } else if !values::add_metadata(&mut metadata, header.key, header.value, schema) {
@@ -250,19 +250,17 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 records.push(Record::Jump { target });
             }
             StatementKind::Stop => records.push(Record::Jump { target: None }),
-            StatementKind::Declare(declaration) => {
-                if !self.project.writes_game_code
-                    && let Some(detail) = variables::starting_value(declaration)
-                {
-                    self.loss(at, detail);
-                }
-            }
+            StatementKind::Declare(declaration) => match variables::starting_value(declaration) {
+                Err(detail) => self.loss(at, detail),
+                Ok(Some(detail)) if !self.project.writes_game_code => self.loss(at, detail),
+                Ok(_) => {}
+            },
             StatementKind::Set(source) => {
                 let call = values::assignment(source, self.project);
                 self.effect(at, call, records);
             }
             StatementKind::Command(command) => {
-                let call = values::command(command, self.project.schema);
+                let call = values::command(command, self.project.types);
                 self.effect(at, call, records);
             }
             StatementKind::Comment(text) => records.push(comment(text)),

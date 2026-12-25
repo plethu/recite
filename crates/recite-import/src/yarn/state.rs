@@ -7,6 +7,7 @@ use recite_core::ast::InterpolationType;
 
 use super::expression::{Asks, Expression, Literal, Question};
 use super::syntax::{Script, StatementKind};
+use super::text::Tags;
 use super::variables::{self, Assignment, Names, Types};
 use crate::dialogue::File;
 use crate::dialogue::visit::{Part, visit};
@@ -44,7 +45,7 @@ pub(super) struct State {
 }
 
 impl State {
-    pub(super) fn new(scripts: &[Script<'_>]) -> Self {
+    pub(super) fn new(scripts: &[Script<'_>], tags: &Tags<'_>) -> Self {
         let mut taken = TakenNames::default();
         variables::visit(scripts, &mut |statement| {
             if let StatementKind::Command(command) = statement.kind
@@ -61,7 +62,7 @@ impl State {
             });
         });
         Self {
-            types: variables::types(scripts),
+            types: variables::types(scripts, tags),
             starts: variables::starting_values(scripts),
             taken,
             ..Self::default()
@@ -79,6 +80,16 @@ impl State {
     /// What `variable` is called in Recite, or why it can't be called anything.
     pub(super) fn name(&mut self, variable: &str) -> Result<String, String> {
         self.names.name(variable)
+    }
+
+    /// What `variable` is called as the count of a plural, or why it can't be one.
+    pub(super) fn count(&mut self, variable: &str) -> Result<String, String> {
+        if self.types.get(variable) != Some(&InterpolationType::Integer) {
+            return Err(format!(
+                "A plural's count has to be a whole number, and `${variable}` isn't always one."
+            ));
+        }
+        self.name(variable)
     }
 
     pub(super) fn question<'a>(&mut self, question: &Question<'a>) -> Result<Stated<'a>, String> {
@@ -108,7 +119,7 @@ impl State {
     }
 
     /// The variables that `files` show or ask about.
-    pub(super) fn variables(&self, files: &mut [File<'_>]) -> Vec<ImportedVariable> {
+    pub(super) fn variables(&self, files: &[File<'_>]) -> Vec<ImportedVariable> {
         let mut functions = BTreeSet::new();
         let mut inputs = BTreeSet::new();
         visit(files, &mut |part| match part {

@@ -11,6 +11,7 @@ use recite_core::schema::{
 };
 
 use super::BindingsError;
+use super::item::Item;
 use super::names::{Language, Scope, camel_case, condition_type, effect_type, pascal_case, quoted};
 
 /// Prettier's default. The module is laid out as Prettier would, so formatting a game's code seldom
@@ -45,14 +46,14 @@ pub(crate) fn typescript(schema: &ProjectSchema) -> Result<String, BindingsError
         IMPORTS,
         "a name from Recite's runtime",
     );
-    types.claim(SPEAKERS.to_owned(), "the list of speakers".to_owned())?;
+    types.claim(SPEAKERS.to_owned(), "the list of speakers".into())?;
     for name in [
         Kind::Condition.handlers(),
         Kind::Effect.handlers(),
         HANDLERS,
         MAKE_HANDLERS,
     ] {
-        types.claim(name.to_owned(), "the list of handlers".to_owned())?;
+        types.claim(name.to_owned(), "the list of handlers".into())?;
     }
 
     let mut items = Vec::new();
@@ -60,11 +61,14 @@ pub(crate) fn typescript(schema: &ProjectSchema) -> Result<String, BindingsError
     for (name, SchemaTypeDefinition::Enum(definition)) in &schema.types {
         let type_name = types.claim(
             pascal_case(definition.code_name.as_deref().unwrap_or(name)),
-            format!("type `{name}`"),
+            Item::Type(name.clone()),
         )?;
         let values = definition.values.iter().map(|value| {
             let code_name = definition.value_code_names.get(value).unwrap_or(value);
-            let source = format!("`{value}` in type `{name}`");
+            let source = Item::Value {
+                value: value.clone(),
+                type_name: name.clone(),
+            };
             (value.as_str(), code_name.as_str(), source)
         });
         items.push(constants(&type_name, values)? + &union(&type_name));
@@ -73,7 +77,7 @@ pub(crate) fn typescript(schema: &ProjectSchema) -> Result<String, BindingsError
     if !schema.speakers.is_empty() {
         let speakers = schema.speakers.iter().map(|(speaker, definition)| {
             let code_name = definition.code_name.as_deref().unwrap_or(speaker);
-            let source = format!("speaker `{speaker}`");
+            let source = Item::Speaker(speaker.clone());
             (speaker.as_str(), code_name, source)
         });
         items.push(constants(SPEAKERS, speakers)?);
@@ -82,7 +86,7 @@ pub(crate) fn typescript(schema: &ProjectSchema) -> Result<String, BindingsError
     let mut conditions = Handlers::new(Kind::Condition);
     for (name, condition) in &schema.conditions {
         let code_name = condition.code_name.as_deref().unwrap_or(name);
-        let source = format!("condition `{name}`");
+        let source = Item::Condition(name.clone());
         let type_name = types.claim(condition_type(name, condition), source.clone())?;
         let fields = fields(&source, &condition.params, &enums)?;
         let answer = match &condition.returns {
@@ -99,7 +103,7 @@ pub(crate) fn typescript(schema: &ProjectSchema) -> Result<String, BindingsError
     let mut effects = Handlers::new(Kind::Effect);
     for (name, effect) in &schema.effects {
         let code_name = effect.code_name.as_deref().unwrap_or(name);
-        let source = format!("effect `{name}`");
+        let source = Item::Effect(name.clone());
         let type_name = types.claim(effect_type(name, effect), source.clone())?;
         let fields = fields(&source, &effect.params, &enums)?;
         let handler = match fields.as_slice() {
@@ -175,7 +179,7 @@ fn make_handlers(used: &[Handlers]) -> String {
 /// An object holding each value under the name code uses for it.
 fn constants<'schema>(
     name: &str,
-    values: impl Iterator<Item = (&'schema str, &'schema str, String)>,
+    values: impl Iterator<Item = (&'schema str, &'schema str, Item)>,
 ) -> Result<String, BindingsError> {
     let mut scope = Scope::new(Language::TypeScript);
     let mut text = format!("export const {name} = {{\n");
@@ -203,14 +207,14 @@ struct Field {
 }
 
 fn fields(
-    owner: &str,
+    owner: &Item,
     parameters: &[ParameterDefinition],
     enums: &BTreeMap<&str, String>,
 ) -> Result<Vec<Field>, BindingsError> {
     let mut scope = members();
     let mut fields = Vec::new();
     for (index, parameter) in parameters.iter().enumerate() {
-        let source = format!("parameter `{}` of {owner}", parameter.name);
+        let source = Item::Other(format!("parameter `{}` of {owner}", parameter.name));
         let (type_name, read) = match &parameter.type_ref {
             SchemaTypeRef::String
             | SchemaTypeRef::Symbol
@@ -308,7 +312,7 @@ impl Handlers {
         &mut self,
         name: &str,
         member: String,
-        source: String,
+        source: Item,
         handler: &str,
         fields: &[Field],
     ) -> Result<(), BindingsError> {

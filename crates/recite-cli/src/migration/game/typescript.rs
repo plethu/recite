@@ -13,7 +13,6 @@ pub(super) fn state(calls: &Calls<'_>) -> Result<String, BindingsError> {
     let scope = Scope::reserving(Language::TypeScript, taken, "part of the class");
     let names = calls.names(scope, camel_case)?;
     let updates_text = calls.shown().next().is_some();
-    let mut answers = Vec::new();
 
     let mut handlers = String::new();
     let mut conditions = calls.conditions().peekable();
@@ -28,15 +27,12 @@ pub(super) fn state(calls: &Calls<'_>) -> Result<String, BindingsError> {
                 let _ = writeln!(handlers, "          {member}: ({parameter}) => {answer},");
                 continue;
             }
-            let answer = match calls.answer(condition) {
-                Some((type_name, value)) => {
-                    let type_name = pascal_case(type_name);
-                    let answer = format!("{type_name}.{}", camel_case(value));
-                    answers.push(type_name);
-                    answer
-                }
-                None => String::from("false"),
-            };
+            let answer = calls.answer(condition).map_or_else(
+                || String::from("false"),
+                |(type_name, value)| {
+                    format!("calls.{}.{}", pascal_case(type_name), camel_case(value))
+                },
+            );
             let _ = write!(
                 handlers,
                 "          // TODO: answer `{name}` from your game.\n          {member}: () => {{\n            \
@@ -75,14 +71,7 @@ pub(super) fn state(calls: &Calls<'_>) -> Result<String, BindingsError> {
 
     let mut text = String::from("import type { Session } from \"@plethu/recite-runtime\";\n\n");
     if !handlers.is_empty() {
-        answers.push("dialogueHandlers".to_owned());
-        answers.sort();
-        answers.dedup();
-        let _ = writeln!(
-            text,
-            "import {{ {} }} from \"./dialogue-calls\";\n",
-            answers.join(", ")
-        );
+        text.push_str("import * as calls from \"./dialogue-calls\";\n\n");
     }
     text.push_str(
         "/**\n * The dialogue's variables, and what its conditions and effects do. Recite won't change this file\n \
@@ -101,7 +90,7 @@ pub(super) fn state(calls: &Calls<'_>) -> Result<String, BindingsError> {
     if !handlers.is_empty() {
         let _ = write!(
             text,
-            "    session.addHandlers(\n      dialogueHandlers({{\n{handlers}      }}),\n    );\n"
+            "    session.addHandlers(\n      calls.dialogueHandlers({{\n{handlers}      }}),\n    );\n"
         );
     }
     if updates_text {
