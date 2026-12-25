@@ -27,6 +27,39 @@ Variables, when functions say no
   function deeper(20000000)
 Variables_2, when functions say yes
 Variables_2, when functions say no
+ferry, when functions say yes
+  line en "- Tickets, *please*. <>"
+  line fr-FR " - Billets, *merci*. <>"
+  line pl "- Tickets, *please*. <>"
+  function wanted()
+  line en "TODO: hide."
+  line fr-FR "TODO: hide."
+  line pl "TODO: hide."
+  option en "Ada runs past." [slow 9+4]
+  option fr-FR "Ada runs past." [slow 9+4]
+  option pl "Ada runs past." [slow 9+4]
+  option en "Pay -> go."
+  option fr-FR "Pay -> go."
+  option pl "Pay -> go."
+  jump Variables
+ferry, when functions say no
+  line en "- Tickets, *please*. <>"
+  line fr-FR " - Billets, *merci*. <>"
+  line pl "- Tickets, *please*. <>"
+  function wanted()
+  function has_item(player | lantern)
+  function tide()
+  function deeper(3E+09)
+  unavailable en "Wade."
+  unavailable fr-FR "Wade."
+  unavailable pl "Wade."
+  option en "~ Again?"
+  option fr-FR "~ Again?"
+  option pl "~ Again?"
+  option en "Never."
+  option fr-FR "Never."
+  option pl "Never."
+  jump ferry
 quay, when functions say yes
   line en "Captain Hale: Morning, Ada. Mind the ropes: they're wet." [character 0+14 name=Captain Hale] [slow 14+7] [pause 28+0]
   line fr-FR "Capitaine Hale: Ada, bonjour. Attention aux cordages : ils sont mouillés." [character 0+16 name=Capitaine Hale] [slow 21+7] [pause 30+0]

@@ -12,16 +12,18 @@ use recite_import::{
 const SCHEMA: &str = include_str!("fixtures/export/schema.json");
 const HARBOUR: &str = include_str!("fixtures/export/src/harbour.recite");
 const MARKET: &str = include_str!("fixtures/export/src/town/market.recite");
+const FERRY: &str = include_str!("fixtures/export/src/ferry.recite");
 const SIGNALS: &str = include_str!("fixtures/export/src/signals.recite");
 const FRENCH: &str = include_str!("fixtures/export/locales/fr.po");
 const POLISH: &str = include_str!("fixtures/export/locales/pl.po");
 
-fn harbour() -> ExportReport {
+fn harbour(family: ExportFamily) -> ExportReport {
     let schema = load_schema_manifest_str("schema.json", SCHEMA)
         .into_result()
         .expect("schema")
         .0;
     let sources = [
+        ExportSource::new("src/ferry.recite", FERRY),
         ExportSource::new("src/harbour.recite", HARBOUR),
         ExportSource::new("src/signals.recite", SIGNALS),
         ExportSource::new("src/town/market.recite", MARKET),
@@ -33,7 +35,7 @@ fn harbour() -> ExportReport {
         ExportCatalog::new("locales/fr.po", &french),
         ExportCatalog::new("locales/pl.po", &polish),
     ];
-    let mut request = ExportRequest::new(ExportFamily::Yarn, "harbour", &sources);
+    let mut request = ExportRequest::new(family, "harbour", &sources);
     request.schema = Some(&schema);
     request.catalogs = &catalogs;
     request.starts = &["quay"];
@@ -41,8 +43,12 @@ fn harbour() -> ExportReport {
 }
 
 fn one(source: &str) -> ExportReport {
+    one_for(ExportFamily::Yarn, source)
+}
+
+fn one_for(family: ExportFamily, source: &str) -> ExportReport {
     let sources = [ExportSource::new("scene.recite", source)];
-    export(&ExportRequest::new(ExportFamily::Yarn, "scene", &sources)).expect("export")
+    export(&ExportRequest::new(family, "scene", &sources)).expect("export")
 }
 
 #[test]
@@ -54,6 +60,7 @@ fn the_exported_project_compiles_in_recite() {
     let options = CompileOptions::for_asset("harbour", schema.canonical_fingerprint())
         .expect("asset options");
     let inputs = [
+        CompileInput::new("src/ferry.recite", FERRY),
         CompileInput::new("src/harbour.recite", HARBOUR),
         CompileInput::new("src/signals.recite", SIGNALS),
         CompileInput::new("src/town/market.recite", MARKET),
@@ -64,16 +71,15 @@ fn the_exported_project_compiles_in_recite() {
     assert!(report.asset.is_some(), "{:#?}", report.diagnostics);
 }
 
-#[test]
-fn a_project_exports_every_construct() {
-    let report = harbour();
+fn assert_exports(family: ExportFamily, name: &str) {
+    let report = harbour(family);
     let files = report
         .files
         .iter()
         .map(|file| format!("--- {}\n{}", file.path, file.contents))
         .collect::<Vec<_>>()
         .concat();
-    insta::assert_snapshot!("yarn_project", files);
+    insta::assert_snapshot!(format!("{name}_project"), files);
     let items = report
         .items
         .iter()
@@ -90,8 +96,14 @@ fn a_project_exports_every_construct() {
         })
         .collect::<Vec<_>>()
         .concat();
-    insta::assert_snapshot!("yarn_items", items);
+    insta::assert_snapshot!(format!("{name}_items"), items);
     assert_eq!(report.starts, ["quay"]);
+}
+
+#[test]
+fn a_project_exports_every_construct() {
+    assert_exports(ExportFamily::Yarn, "yarn");
+    assert_exports(ExportFamily::Ink, "ink");
 }
 
 #[test]
@@ -221,4 +233,94 @@ fn details(report: &ExportReport) -> Vec<&str> {
         .iter()
         .filter_map(|item| item.diagnostic.compatibility_message())
         .collect()
+}
+
+#[test]
+fn what_follows_a_prompt_is_kept_as_a_comment() {
+    let report = one(concat!(
+        ":: a\n> @one\n  One.\n  ? @go\n    Go.\n    -> END\n",
+        "# Later.\n",
+        "? @stay\n  Stay.\n  -> a\n",
+        ":if has(key)\n  > @two\n    Two\n    lines.\n",
+        ":: b\n> @three\n  Three.\n",
+    ));
+    let source = &report.files[0].contents;
+    let expected = concat!(
+        "One. #line:one\n-> Go. #line:go\n  <<stop>>\n",
+        "// Later.\n",
+        "// ? @stay\n//   Stay.\n//   -> a\n",
+        "// :if has(key)\n//   > @two\n//     Two\n//     lines.\n===\n",
+    );
+    assert!(source.contains(expected), "{source}");
+    assert_eq!(report.items.len(), 1, "{:#?}", report.items);
+    assert_eq!(report.items[0].diagnostic.span.start.line(), 8);
+}
+
+#[test]
+fn ink_knots_functions_and_variables_never_share_a_name() {
+    let report = one_for(
+        ExportFamily::Ink,
+        concat!(
+            ":: has\n:if door(key) and door(key, \"rope\")\n  > @one\n    {door} {has}.\n",
+            "! immediate door(1)\n-> खेल\n:: खेल\n> @two\n  Two.\n-> END\n",
+        ),
+    );
+    let [scene, main] = &*report.files else {
+        panic!("{:#?}", report.files);
+    };
+    assert_eq!(
+        scene.contents,
+        concat!(
+            "=== has_2 ===\n{ door(\"key\") and door_2(\"key\", \"rope\"):\n",
+            "  {door_3} {has_3}. #id:one\n}\n~ door_4(1)\n-> knot\n\n",
+            "=== knot ===\nTwo. #id:two\n-> END\n",
+        )
+    );
+    assert!(
+        main.contents
+            .contains("VAR door_3 = \"\"\nVAR has_3 = \"\"\n")
+    );
+    assert!(main.contents.contains("EXTERNAL door_2(value1, value2)\n"));
+}
+
+#[test]
+fn a_match_that_always_takes_its_only_case_ends_in_its_choices() {
+    let source = concat!(
+        ":: a\n:match m()\n  :case _\n    ? @first\n      First.\n      -> END\n",
+        "> @never\n  Never.\n? @second\n  Second.\n  -> END\n",
+    );
+    for family in [ExportFamily::Ink, ExportFamily::Yarn] {
+        let report = one_for(family, source);
+        let written = &report.files[0].contents;
+        assert!(written.contains("\n// ? @second\n"), "{written}");
+        assert_eq!(report.items.len(), 1);
+    }
+}
+
+#[test]
+fn a_block_name_ink_cannot_read_or_uses_itself_changes() {
+    let report = one_for(
+        ExportFamily::Ink,
+        ":: _\n-> ԥсуа\n:: ԥсуа\n-> END\n:: Ёлка\n-> END\n",
+    );
+    assert_eq!(
+        report.files[0].contents,
+        "=== knot ===\n-> _суа\n\n=== _суа ===\n-> END\n\n=== Ёлка ===\n-> END\n"
+    );
+}
+
+#[test]
+fn ink_sources_keep_clear_of_the_files_an_export_adds() {
+    let block = |name: &str| format!(":: {name}\n> @{name}\n  Hello.\n-> END\n");
+    let [a, b] = ["a", "b"].map(block);
+    let sources = [
+        ExportSource::new("src/Main.recite", &a),
+        ExportSource::new("src/locales/fr/b.recite", &b),
+    ];
+    let report = export(&ExportRequest::new(ExportFamily::Ink, "scene", &sources)).expect("export");
+    let paths = report.files.iter().map(|file| file.path.as_str());
+    assert_eq!(
+        paths.collect::<Vec<_>>(),
+        ["_Main.ink", "_locales/fr/b.ink", "main.ink"]
+    );
 }

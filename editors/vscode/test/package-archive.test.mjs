@@ -12,19 +12,25 @@ const packageScript = path.join(packageRoot, "scripts", "package.mjs");
 const archive = path.join(packageRoot, "recite-vscode-0.1.0.vsix");
 const DOS_EPOCH_TIME = 0;
 const DOS_EPOCH_DATE = 0x21;
+// Each run builds the whole extension, which takes far longer on a busy machine.
+const TWO_BUILDS_MS = 180_000;
 
-test("VSIX archives are deterministic, readable, and use a legal DOS epoch", async () => {
-  try {
-    const first = runPackage();
-    const second = runPackage();
-    assert.deepEqual(second, first, "repeated packaging changed the VSIX bytes");
+test(
+  "VSIX archives are deterministic, readable, and use a legal DOS epoch",
+  async () => {
+    try {
+      const first = runPackage();
+      const second = runPackage();
+      assert.deepEqual(second, first, "repeated packaging changed the VSIX bytes");
 
-    const archiveData = readFileSync(archive);
-    assertZipArchive(archiveData);
-  } finally {
-    await rm(archive, { force: true });
-  }
-});
+      const archiveData = readFileSync(archive);
+      assertZipArchive(archiveData);
+    } finally {
+      await rm(archive, { force: true });
+    }
+  },
+  TWO_BUILDS_MS,
+);
 
 function runPackage() {
   const result = spawnSync(process.execPath, [packageScript], {

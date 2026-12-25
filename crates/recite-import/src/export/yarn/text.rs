@@ -1,10 +1,9 @@
 //! Dialogue text as Yarn Spinner reads it, first as Yarn source and then as Yarn markup.
 use std::ops::Range;
 
-use recite_core::escaped_literal;
-
 use super::plurals::Categories;
-use super::tags::Tag;
+use super::tags::properties;
+use crate::export::pieces::{Piece, Tag, pieces};
 
 /// What Yarn Spinner can't carry from a text, with where it is in the text.
 #[derive(Debug, Eq, PartialEq)]
@@ -27,7 +26,7 @@ impl LossKind {
     pub(super) const fn detail(self) -> &'static str {
         match self {
             Self::LineBreak => {
-                "A line break became a space. Yarn Spinner lines can't have line breaks."
+                "A line break becomes a space. Yarn Spinner lines can't have line breaks."
             }
             Self::TagAttributes => {
                 "Only this tag's name is kept. Yarn Spinner can't read what follows it."
@@ -163,36 +162,19 @@ impl<'a, P: Project> Writer<'a, P> {
 
     /// Writes `source`, which starts `offset` bytes into the text.
     fn pieces(&mut self, source: &str, offset: usize, quoted: Option<Quoted>) {
-        let mut at = 0;
-        while let Some(character) = source[at..].chars().next() {
-            let rest = &source[at..];
-            let mut taken = character.len_utf8();
-            let mut write = character;
-            if let Some(escaped) = escaped_literal(rest) {
-                taken += escaped.len_utf8();
-                write = escaped;
-            } else if character == '{'
-                && let Some(end) = rest.find('}')
-            {
-                let expression = self.project.placeholder(&rest[1..end]);
-                self.text.extend(["{", &expression, "}"]);
-                at += end + 1;
-                continue;
-            } else if let Some(tag) = Tag::at(rest, |name| self.project.declares_tag(name)) {
-                let range = offset + at..offset + at + tag.len;
-                match quoted {
-                    Some(Quoted) => self.lose(LossKind::TagInPlural, range),
-                    None => self.tag(&tag, &source[at + tag.len..], range),
+        let pieces = pieces(source, |name| self.project.declares_tag(name)).collect::<Vec<_>>();
+        for (bytes, piece) in pieces {
+            let range = offset + bytes.start..offset + bytes.end;
+            match (piece, quoted) {
+                (Piece::Placeholder(name), _) => {
+                    let expression = self.project.placeholder(name);
+                    self.text.extend(["{", &expression, "}"]);
                 }
-                at += tag.len;
-                continue;
+                (Piece::Tag(_), Some(Quoted)) => self.lose(LossKind::TagInPlural, range),
+                (Piece::Tag(tag), None) => self.tag(&tag, &source[bytes.end..], range),
+                (Piece::Character(character), Some(Quoted)) => self.quoted(character, range),
+                (Piece::Character(character), None) => self.character(character, range),
             }
-            let range = offset + at..offset + at + taken;
-            match quoted {
-                Some(Quoted) => self.quoted(write, range),
-                None => self.character(write, range),
-            }
-            at += taken;
         }
     }
 
@@ -242,7 +224,7 @@ impl<'a, P: Project> Writer<'a, P> {
             return;
         }
         self.text.extend(["[", &name]);
-        match tag.properties() {
+        match properties(tag.attributes) {
             Some(properties) => {
                 for character in properties.chars() {
                     literal(&mut self.text, character, Place::Spoken);

@@ -2,6 +2,33 @@
 source: crates/recite-import/tests/export.rs
 expression: files
 ---
+--- ferry.yarn
+title: ferry
+---
+- Tickets, *please*. <> #line:board
+<<if wanted()>>
+  TODO\: hide. #line:stopped
+  -> {$player_name} runs [slow]past[/slow]. #line:run #tone:quick
+    <<jump Variables>>
+  -> Pay -> go. #line:pay
+    <<stop>>
+<<endif>>
+<<if has_item("player", "lantern")>>
+  // Nothing to say yet.
+<<else>>
+  <<if tide() == "low">>
+    -> Wade. <<if deeper(3000000000)>> #line:wade
+      <<stop>>
+  <<else>>
+    We sail  at dawn. #line:sail
+  <<endif>>
+<<endif>>
+-> ~ Again? #line:again
+  <<jump ferry>>
+// Nobody gets this far.
+-> Never. #line:never
+  <<stop>>
+===
 --- harbour.yarn
 title: quay
 weather: light rain
@@ -147,6 +174,14 @@ title: Variables_2
 }
 --- locales/fr.csv
 language,id,text,file,node,lineNumber,lock,comment
+fr-FR,line:board," - Billets, *merci*. <>",ferry.yarn,ferry,3,c741b96f,
+fr-FR,line:stopped,TODO\: hide.,ferry.yarn,ferry,5,44a7ce1a,
+fr-FR,line:run,{0} runs [slow]past[/slow].,ferry.yarn,ferry,6,4ff9e6e1,
+fr-FR,line:pay,Pay -> go.,ferry.yarn,ferry,8,178fea33,
+fr-FR,line:wade,Wade.,ferry.yarn,ferry,15,5941647a,
+fr-FR,line:sail,We sail  at dawn.,ferry.yarn,ferry,18,e15d204a,
+fr-FR,line:again,~ Again?,ferry.yarn,ferry,21,a5d1eb69,
+fr-FR,line:never,Never.,ferry.yarn,ferry,24,9fe6ad09,
 fr-FR,line:intro,"Capitaine Hale: {0}, [slow]bonjour[/slow]. [pause/]Attention aux cordages : ils sont mouillés.",harbour.yarn,quay,5,a2e0d254,
 fr-FR,line:crates,"Capitaine Hale: [plural value={0} one=""Il reste une caisse, « la lourde »."" many=""Il reste {0} caisses. 100%"" other=""Il reste {0} caisses. 100%""/]",harbour.yarn,quay,6,0788e2b9,
 fr-FR,line:low,orla: - Trop bas \[encore\] #1 // pas {ici}.,harbour.yarn,quay,9,8d8247bd,
@@ -160,6 +195,14 @@ fr-FR,line:seen,{0}> A guard\: he's [強調]seen[/強調] you {really} \ 50%.,to
 fr-FR,line:quiet,Quiet.,town/market.yarn,town_market,7,c26fbe7f,
 --- locales/pl.csv
 language,id,text,file,node,lineNumber,lock,comment
+pl,line:board,"- Tickets, *please*. <>",ferry.yarn,ferry,3,c741b96f,
+pl,line:stopped,TODO\: hide.,ferry.yarn,ferry,5,44a7ce1a,
+pl,line:run,{0} runs [slow]past[/slow].,ferry.yarn,ferry,6,4ff9e6e1,
+pl,line:pay,Pay -> go.,ferry.yarn,ferry,8,178fea33,
+pl,line:wade,Wade.,ferry.yarn,ferry,15,5941647a,
+pl,line:sail,We sail  at dawn.,ferry.yarn,ferry,18,e15d204a,
+pl,line:again,~ Again?,ferry.yarn,ferry,21,a5d1eb69,
+pl,line:never,Never.,ferry.yarn,ferry,24,9fe6ad09,
 pl,line:intro,"Captain Hale: [slow]Morning[/slow], {0}. [pause/]Mind the ropes: they're wet.",harbour.yarn,quay,5,a2e0d254,
 pl,line:crates,"Captain Hale: [plural value={0} one=""Została jedna skrzynia, „ta ciężka”."" few=""Zostały {0} skrzynie."" many=""Zostało {0} skrzyń."" other=""Zostało {0} skrzyń.""/]",harbour.yarn,quay,6,0788e2b9,
 pl,line:low,orla: Too shallow \[again\] #1 // not today.,harbour.yarn,quay,9,8d8247bd,

@@ -27,6 +27,7 @@ mod write;
 
 pub use context_rename::PoSourceReplacement;
 pub use document::PoEditError;
+pub use parser::plural_expression;
 pub use parser::{PluralRule, PluralRuleError, evaluate_plural_form, validate_plural_rule};
 pub use parser::{
     PoComment, PoCommentKind, PoDiagnosticKind, PoHeader, PoParseError, PoParseReport,

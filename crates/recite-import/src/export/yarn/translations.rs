@@ -1,17 +1,16 @@
 //! Translations as Yarn Spinner's string tables, one CSV file for each language.
 use std::collections::BTreeMap;
 
-use recite_core::po::{PlayableTranslations, PluralRule, speaker_context};
-use recite_core::{SourcePosition, SourceSpan};
+use recite_core::SourceSpan;
+use recite_core::po::speaker_context;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use super::plurals::{Categories, Doubt};
 use super::table_text;
 use super::text::{self, Place, Project};
-use crate::export::{
-    ExportCatalog, ExportError, ExportIssue, ExportRequest, ExportedFile, Finding,
-};
+use crate::export::languages::{Language, languages};
+use crate::export::{ExportError, ExportIssue, ExportRequest, ExportedFile, Finding};
 
 /// Every language's table, filled as the lines are written.
 pub(super) struct Translations<'a> {
@@ -19,19 +18,14 @@ pub(super) struct Translations<'a> {
 }
 
 struct Table<'a> {
-    language: String,
-    catalogs: Vec<Catalog<'a>>,
+    language: Language<'a>,
+    /// How each of the language's catalogues picks a plural's text, by its path.
+    categories: BTreeMap<&'a str, Categories>,
     /// For a line without a translation, which plays as written.
     source: Categories,
     /// Each is reported once.
     reported: Vec<Doubt>,
     rows: Vec<Row>,
-}
-
-struct Catalog<'a> {
-    path: &'a str,
-    playable: PlayableTranslations<'a>,
-    categories: Categories,
 }
 
 /// The columns Yarn Spinner's own tables have.
@@ -65,7 +59,8 @@ impl Table<'_> {
     fn prefix(&self, speaker: Speaker<'_>) -> String {
         let translated = speaker.display_name.and_then(|name| {
             let context = speaker_context(speaker.id);
-            self.catalogs
+            self.language
+                .catalogs
                 .iter()
                 .find_map(|catalog| catalog.playable.get(&context, [name]))
                 .and_then(|translation| translation.forms().first().copied())
@@ -94,40 +89,26 @@ pub(super) struct Said<'a> {
 
 impl<'a> Translations<'a> {
     pub(super) fn new(request: &ExportRequest<'a>, findings: &mut Vec<Finding>) -> Self {
-        let mut tables = Vec::<Table<'a>>::new();
-        for ExportCatalog { path, document } in request.catalogs {
-            let Some(language) = document.language() else {
-                findings.push(Finding {
-                    issue: ExportIssue::LeftOut,
-                    span: SourceSpan::point(*path, SourcePosition::START),
-                    detail: "This catalogue has no `Language` header.".to_owned(),
-                });
-                continue;
-            };
-            let language = language.replace('_', "-");
-            let categories = document
-                .plural_forms()
-                .and_then(|forms| PluralRule::parse(forms).ok())
-                .map_or_else(
-                    || Categories::of_source(&language),
-                    |rule| Categories::new(&language, &rule),
-                );
-            let catalog = Catalog {
-                path,
-                playable: PlayableTranslations::of(document),
-                categories,
-            };
-            match tables.iter_mut().find(|table| table.language == language) {
-                Some(table) => table.catalogs.push(catalog),
-                None => tables.push(Table {
-                    source: Categories::of_source(&language),
-                    language,
-                    catalogs: vec![catalog],
-                    reported: Vec::new(),
-                    rows: Vec::new(),
-                }),
-            }
-        }
+        let tables = languages(request, findings)
+            .into_iter()
+            .map(|language| Table {
+                source: Categories::of_source(&language.tag),
+                categories: language
+                    .catalogs
+                    .iter()
+                    .map(|catalog| {
+                        let categories = match &catalog.rule {
+                            Some(rule) => Categories::new(&language.tag, rule),
+                            None => Categories::of_source(&language.tag),
+                        };
+                        (catalog.path, categories)
+                    })
+                    .collect(),
+                language,
+                reported: Vec::new(),
+                rows: Vec::new(),
+            })
+            .collect();
         Self { tables }
     }
 
@@ -151,23 +132,15 @@ impl<'a> Translations<'a> {
             let prefix = said
                 .speaker
                 .map_or_else(String::new, |speaker| table.prefix(speaker));
-            let translated = table.catalogs.iter_mut().find_map(|catalog| {
-                let translation = catalog.playable.get(said.id, said.source.iter().copied())?;
-                let (written, losses) = write(
-                    said,
-                    translation.forms(),
-                    &catalog.categories,
-                    &mut *project,
-                );
+            let mut translations = table.language.translations(said.id, said.source);
+            let translated = translations.find_map(|translation| {
+                let categories = &table.categories[translation.catalog.path];
+                let (written, losses) = write(said, translation.forms, categories, &mut *project);
                 let written = format!("{prefix}{written}");
-                let position = u32::try_from(translation.entry().line())
-                    .ok()
-                    .and_then(|line| SourcePosition::new(line, 1).ok())
-                    .unwrap_or(SourcePosition::START);
                 let mut report = |issue, detail| {
                     findings.push(Finding {
                         issue,
-                        span: SourceSpan::point(catalog.path, position),
+                        span: translation.span.clone(),
                         detail,
                     });
                 };
@@ -175,11 +148,11 @@ impl<'a> Translations<'a> {
                     report(ExportIssue::Changed, loss.kind.detail().to_owned());
                 }
                 if said.count.is_some()
-                    && let Some(doubt) = catalog.categories.doubt
+                    && let Some(doubt) = categories.doubt
                     && !table.reported.contains(&doubt)
                 {
                     table.reported.push(doubt);
-                    report(ExportIssue::Changed, doubt.detail(&table.language));
+                    report(ExportIssue::Changed, doubt.detail(&table.language.tag));
                 }
                 if let Some(detail) = table_text::mistaken_number(&written, expressions.len()) {
                     report(ExportIssue::Changed, detail);
@@ -202,7 +175,7 @@ impl<'a> Translations<'a> {
                     findings.push(Finding {
                         issue: ExportIssue::Changed,
                         span: span.clone(),
-                        detail: doubt.detail(&table.language),
+                        detail: doubt.detail(&table.language.tag),
                     });
                 }
                 let (written, _) = write(said, said.source, &table.source, &mut *project);
@@ -210,7 +183,7 @@ impl<'a> Translations<'a> {
                     .unwrap_or_else(|| original.clone())
             });
             table.rows.push(Row {
-                language: table.language.clone(),
+                language: table.language.tag.clone(),
                 id: format!("line:{}", said.yarn_id),
                 text,
                 file: String::new(),
@@ -241,7 +214,7 @@ impl<'a> Translations<'a> {
         let mut files = Vec::new();
         let mut paths = BTreeMap::new();
         for table in self.tables {
-            let Some(catalog) = table.catalogs.first() else {
+            let Some(catalog) = table.language.catalogs.first() else {
                 continue;
             };
             let path = format!("{}.csv", catalog.path.trim_suffix(".po"));
@@ -252,7 +225,7 @@ impl<'a> Translations<'a> {
             let contents = writer
                 .into_inner()
                 .map_err(|error| ExportError::Table(error.into_error().into()))?;
-            paths.insert(table.language, path.clone());
+            paths.insert(table.language.tag, path.clone());
             files.push(ExportedFile::generated(
                 path,
                 String::from_utf8_lossy(&contents).into_owned(),

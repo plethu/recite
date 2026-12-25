@@ -22,7 +22,7 @@ and verify how it fits your game before touching the rest of your project.
 Start with [importing a project](/migration/importer-boundaries/) to see how `recite import` reports
 what carries over, what's skipped and how IDs are kept before it writes a project.
 
-To move a project out of Recite, see [exporting to Yarn Spinner](/migration/exporting/).
+You can also [export a project](/migration/exporting/) to Ink or Yarn Spinner.
 
 ## Source-to-Recite mapping
 

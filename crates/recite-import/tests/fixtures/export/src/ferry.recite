@@ -1,0 +1,30 @@
+:: ferry
+> @board
+  - Tickets, *please*. <>
+:if wanted()
+  > @stopped
+    TODO: hide.
+    ? echo=selected_text tone="quick" @run
+      {player_name} runs [slow]past[/slow].
+      -> src/signals.recite::Variables
+    ? echo=line(board) @pay
+      Pay -> go.
+      -> END
+:if has_item("player", lantern)
+  # Nothing to say yet.
+:else
+  :match tide()
+    :case low
+      ? requires=(deeper(3000000000)) @wade
+        Wade.
+        -> END
+    :case _
+      > @sail
+        We sail  at dawn.
+? @again
+  ~ Again?
+  -> ferry
+# Nobody gets this far.
+? @never
+  Never.
+  -> END

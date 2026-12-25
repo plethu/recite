@@ -1,56 +1,6 @@
-//! Conditions and arguments as Yarn Spinner expressions.
+//! Arguments as Yarn Spinner has them.
 use recite_core::ScalarValue;
-use recite_core::ast::{Argument, ConditionExpression};
-
-/// Writes a condition, with `call` writing each function call.
-pub(super) fn condition(
-    condition: &ConditionExpression,
-    call: &mut impl FnMut(&recite_core::ast::ConditionCall) -> String,
-) -> String {
-    match condition {
-        ConditionExpression::Call(function) => call(function),
-        ConditionExpression::And(group) => joined(&group.expressions, " and ", call),
-        ConditionExpression::Or(group) => joined(&group.expressions, " or ", call),
-        ConditionExpression::Not(unary) => {
-            format!("not {}", operand(&unary.expression, call))
-        }
-        ConditionExpression::Grouped(unary) => self::condition(&unary.expression, call),
-    }
-}
-
-fn joined(
-    expressions: &[ConditionExpression],
-    operator: &str,
-    call: &mut impl FnMut(&recite_core::ast::ConditionCall) -> String,
-) -> String {
-    expressions
-        .iter()
-        .map(|expression| operand(expression, call))
-        .collect::<Vec<_>>()
-        .join(operator)
-}
-
-/// An operand, in brackets when it has operators of its own: Yarn gives `and` and `or` the same
-/// precedence.
-fn operand(
-    expression: &ConditionExpression,
-    call: &mut impl FnMut(&recite_core::ast::ConditionCall) -> String,
-) -> String {
-    let written = condition(expression, call);
-    match ungrouped(expression) {
-        ConditionExpression::And(_) | ConditionExpression::Or(_) => format!("({written})"),
-        ConditionExpression::Call(_)
-        | ConditionExpression::Not(_)
-        | ConditionExpression::Grouped(_) => written,
-    }
-}
-
-fn ungrouped(expression: &ConditionExpression) -> &ConditionExpression {
-    match expression {
-        ConditionExpression::Grouped(unary) => ungrouped(&unary.expression),
-        _ => expression,
-    }
-}
+use recite_core::ast::Argument;
 
 /// An argument inside an expression.
 pub(super) fn value(argument: &Argument) -> String {
@@ -158,5 +108,5 @@ pub(super) fn command_loss(argument: &Argument) -> Option<&'static str> {
 
 fn line_break_loss(text: &str) -> Option<&'static str> {
     text.contains(['\n', '\r'])
-        .then_some("A line break became a space. Yarn Spinner can't have one here.")
+        .then_some("A line break becomes a space. Yarn Spinner can't have one here.")
 }

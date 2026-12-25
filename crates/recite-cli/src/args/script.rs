@@ -35,6 +35,7 @@ pub(crate) struct ExportArgs {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
 pub(crate) enum ExportFormat {
     Script,
+    Ink,
     Yarn,
 }
 

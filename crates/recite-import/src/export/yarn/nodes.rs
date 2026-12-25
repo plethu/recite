@@ -9,9 +9,12 @@ use super::definitions::{Call, YarnType};
 use super::plurals::Categories;
 use super::text::{Loss, Place};
 use super::translations::{Said, Speaker, Translations};
-use super::vocabulary::{Vocabulary, Wording, originals};
+use super::vocabulary::{Vocabulary, Wording};
 use super::{expression, metadata, table_text, text};
-use crate::export::sink::{Block, Branch, CasePosition, Choice, Effect, Jump, Line, Sink, Target};
+use crate::export::metadata::scalars;
+use crate::export::sink::{
+    Block, Branch, CasePosition, Choice, Effect, Jump, Line, Sink, Target, UNREACHABLE,
+};
 use crate::export::walk::condition_parameters;
 use crate::export::{ExportIssue, ExportRequest};
 
@@ -100,7 +103,7 @@ impl<'a> Yarn<'a> {
     fn hashtags(&mut self, metadata: &SourceMetadata) -> String {
         let mut hashtags = String::new();
         for entry in metadata.iter() {
-            for value in metadata::scalars(&entry.value) {
+            for value in scalars(&entry.value) {
                 match metadata::hashtag(&entry.key, value) {
                     Some(hashtag) => hashtags.extend([" #", &hashtag]),
                     None => self.left_out(entry, "hashtag"),
@@ -138,7 +141,7 @@ impl Sink for Yarn<'_> {
             self.end_line("");
         }
         let title = self.vocabulary.nodes.of(block.id);
-        let expected = originals(self.request).map_or(block.id, |names| names.block(block.id));
+        let expected = self.request.original_block(block.id);
         if title != expected {
             self.vocabulary
                 .changed(block.span, "node", block.id, &title);
@@ -204,7 +207,7 @@ impl Sink for Yarn<'_> {
             );
         }
         let hashtags = self.hashtags(line.metadata);
-        let id = originals(self.request).map_or(line.id, |originals| originals.id(line.id));
+        let id = self.request.original_id(line.id);
         let prefix = speaker.map_or_else(String::new, Speaker::prefix);
         let written = format!("{prefix}{said}");
         self.translate(
@@ -252,7 +255,7 @@ impl Sink for Yarn<'_> {
             ),
         }
         let hashtags = self.hashtags(choice.metadata);
-        let id = originals(self.request).map_or(choice.id, |originals| originals.id(choice.id));
+        let id = self.request.original_id(choice.id);
         self.translate(
             &Said {
                 id: choice.id,
@@ -367,7 +370,14 @@ impl Sink for Yarn<'_> {
         }
     }
 
+    fn end_prompt(&mut self) {}
+
     fn comment(&mut self, text: &str) {
-        self.write(format!("// {}", text.trim()).trim_end());
+        self.write(format!("// {text}").trim_end());
+    }
+
+    fn unreachable(&mut self, span: &SourceSpan) {
+        self.vocabulary
+            .report(ExportIssue::Changed, span, UNREACHABLE);
     }
 }

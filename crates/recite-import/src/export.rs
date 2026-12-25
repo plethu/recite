@@ -1,21 +1,30 @@
 //! Writes a Recite project as a project for another tool.
+mod expression;
+mod ink;
+mod languages;
+mod metadata;
+mod names;
+mod pieces;
 mod sink;
 mod walk;
 mod yarn;
 
-use recite_core::ast::SourceFile;
+use std::collections::BTreeSet;
+
+use recite_core::ast::{SourceFile, StatementKind};
 use recite_core::diagnostic_contracts::{arguments, export as export_contracts};
 use recite_core::po::PoDocument;
 use recite_core::schema::ProjectSchema;
 use recite_core::{DiagnosticRecord, DiagnosticSeverity, SourceSpan};
 use serde::Serialize;
 
-use crate::OriginalNames;
+use crate::{OriginalNames, SourceFamily};
 
 /// A tool a project can be exported to.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum ExportFamily {
+    Ink,
     Yarn,
 }
 
@@ -82,6 +91,31 @@ impl<'a> ExportRequest<'a> {
             starts: &[],
             catalogs: &[],
         }
+    }
+
+    fn originals(&self) -> Option<&'a OriginalNames> {
+        let family = match self.family {
+            ExportFamily::Ink => SourceFamily::Ink,
+            ExportFamily::Yarn => SourceFamily::Yarn,
+        };
+        self.originals
+            .filter(|originals| originals.family() == family)
+    }
+
+    /// The name the block was imported with, or its own.
+    fn original_block<'b>(&self, block: &'b str) -> &'b str
+    where
+        'a: 'b,
+    {
+        self.originals().map_or(block, |names| names.block(block))
+    }
+
+    /// The ID the line or choice was imported with, or its own.
+    fn original_id<'b>(&self, id: &'b str) -> &'b str
+    where
+        'a: 'b,
+    {
+        self.originals().map_or(id, |names| names.id(id))
     }
 }
 
@@ -178,15 +212,26 @@ pub fn export(request: &ExportRequest<'_>) -> Result<ExportReport, ExportError> 
         })
         .collect::<Result<Vec<SourceFile>, _>>()?;
     let exported = match request.family {
+        ExportFamily::Ink => ink::write(request, &sources)?,
         ExportFamily::Yarn => yarn::write(request, &sources)?,
     };
     let mut findings = exported.findings;
     findings.sort_by(|a, b| (&a.span.file, a.span.start).cmp(&(&b.span.file, b.span.start)));
+    let mut seen = BTreeSet::new();
+    findings.retain(|Finding { span, detail, .. }| {
+        seen.insert((span.file.clone(), span.start, detail.clone()))
+    });
     Ok(ExportReport {
         files: exported.files,
         starts: exported.starts,
         items: findings.into_iter().map(item).collect::<Result<_, _>>()?,
     })
+}
+
+struct Exported {
+    files: Vec<ExportedFile>,
+    starts: Vec<String>,
+    findings: Vec<Finding>,
 }
 
 /// Something the tool can't hold as it was.
@@ -222,4 +267,48 @@ fn json(value: &impl Serialize) -> String {
         .unwrap_or_else(|error| unreachable!("text, numbers and lists serialize: {error}"));
     json.push('\n');
     json
+}
+
+fn origin(source: &SourceFile) -> ExportOrigin {
+    let mut origin = ExportOrigin {
+        path: source.path.clone(),
+        blocks: source.blocks.len(),
+        ..ExportOrigin::default()
+    };
+    source.visit_statements_depth_first(&mut |statement| match statement.kind() {
+        StatementKind::Line => origin.lines += 1,
+        StatementKind::Choice => origin.choices += 1,
+        _ => {}
+    });
+    origin
+}
+
+const SOURCE_FOLDER: &str = "src/";
+
+/// Whether every source is in the folder that exported paths leave out.
+fn has_source_folder(sources: &[SourceFile]) -> bool {
+    sources
+        .iter()
+        .all(|source| source.path.starts_with(SOURCE_FOLDER))
+}
+
+fn exported_path(path: &str, strip: bool, extension: &str) -> String {
+    let path = if strip {
+        path.trim_prefix(SOURCE_FOLDER)
+    } else {
+        path
+    };
+    format!("{}{extension}", path.trim_suffix(".recite"))
+}
+
+/// A path at the project's root that no exported file has, whatever its case.
+fn free_path(stem: &str, extension: &str, files: &[ExportedFile]) -> String {
+    let mut path = format!("{stem}{extension}");
+    while files
+        .iter()
+        .any(|file| file.path.eq_ignore_ascii_case(&path))
+    {
+        path.insert(0, '_');
+    }
+    path
 }

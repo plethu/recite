@@ -5,6 +5,7 @@ use crate::markup::DeclaredTags;
 use crate::text_file::without_byte_order_mark;
 
 mod plural;
+pub use plural::ast as plural_expression;
 pub use plural::{PluralRule, PluralRuleError, evaluate_plural_form, validate_plural_rule};
 pub use validate::speaker_context;
 mod diagnostics;
