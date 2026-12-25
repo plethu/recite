@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Ink's compiler isn't on NuGet. check-ink-export.sh takes it from a release. -->
+    <Reference Include="ink_compiler" HintPath="$(InkFolder)/ink_compiler.dll" />
+    <Reference Include="ink-engine-runtime" HintPath="$(InkFolder)/ink-engine-runtime.dll" />
+  </ItemGroup>
+</Project>

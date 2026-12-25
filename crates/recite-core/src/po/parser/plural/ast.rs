@@ -1,5 +1,7 @@
+//! The parts of a plural rule, for writing it in another language.
+
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(super) enum Expr {
+pub enum Expr {
     Number(i64),
     N,
     Unary(Unary, Box<Self>),
@@ -10,7 +12,7 @@ pub(super) enum Expr {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Unary {
+pub enum Unary {
     Not,
     Plus,
     Minus,
@@ -18,13 +20,13 @@ pub(super) enum Unary {
 
 /// Short-circuit operators, which may leave their right operand unevaluated.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Logical {
+pub enum Logical {
     Or,
     And,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Comparison {
+pub enum Comparison {
     Eq,
     Ne,
     Le,
@@ -34,7 +36,7 @@ pub(super) enum Comparison {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Arithmetic {
+pub enum Arithmetic {
     Add,
     Sub,
     Mul,

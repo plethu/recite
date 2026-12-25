@@ -13,6 +13,7 @@ sealed class Player(
     Dialogue dialogue = null!;
     string node = "";
     bool answer;
+    bool finished;
 
     public async Task Play()
     {
@@ -20,7 +21,7 @@ sealed class Player(
         {
             foreach (var next in new[] { true, false })
             {
-                (node, answer) = (name, next);
+                (node, answer, finished) = (name, next, false);
                 transcript.WriteLine($"{name}, when functions say {Shown(answer)}");
                 await PlayNode();
             }
@@ -117,14 +118,18 @@ sealed class Player(
 
     public async ValueTask HandleNodeStart(string name, CancellationToken token)
     {
-        if (name != node)
+        if (finished)
         {
             transcript.WriteLine($"  jump {name}");
             await dialogue.Stop();
         }
     }
 
-    public ValueTask HandleNodeComplete(string name, CancellationToken token) => default;
+    public ValueTask HandleNodeComplete(string name, CancellationToken token)
+    {
+        finished = true;
+        return default;
+    }
 
     public ValueTask HandleDialogueComplete() => default;
 

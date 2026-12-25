@@ -62,16 +62,21 @@ impl Names {
 
     /// The tool's name for `name` the first time it's asked about, if it had to change.
     pub(super) fn new_change(&mut self, name: &str) -> Option<String> {
-        let given = self.of(name);
-        (given != name && self.reported.insert(name.to_owned())).then_some(given)
+        self.is_new_change(name, name).then(|| self.of(name))
+    }
+
+    /// Whether what `key` was given isn't `name`, the first time it's asked.
+    pub(super) fn is_new_change(&mut self, key: &str, name: &str) -> bool {
+        self.prefer(key, name) != name && self.reported.insert(key.to_owned())
     }
 
     /// Gives blocks back the names they were imported with, then the names the tool accepts as they
-    /// are, and the rest what's free.
+    /// are, and the rest what's free. `wanted` is the name to look for a free one from.
     pub(super) fn with_blocks(
         mut self,
         request: &ExportRequest<'_>,
         sources: &[SourceFile],
+        wanted: fn(&str) -> &str,
     ) -> Self {
         let blocks = || {
             sources
@@ -91,7 +96,7 @@ impl Names {
             }
         }
         for block in blocks() {
-            self.of(block);
+            self.prefer(block, wanted(block));
         }
         self
     }

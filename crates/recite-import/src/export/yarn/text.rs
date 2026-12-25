@@ -26,7 +26,7 @@ impl LossKind {
     pub(super) const fn detail(self) -> &'static str {
         match self {
             Self::LineBreak => {
-                "A line break became a space. Yarn Spinner lines can't have line breaks."
+                "A line break becomes a space. Yarn Spinner lines can't have line breaks."
             }
             Self::TagAttributes => {
                 "Only this tag's name is kept. Yarn Spinner can't read what follows it."

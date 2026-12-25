@@ -108,5 +108,5 @@ pub(super) fn command_loss(argument: &Argument) -> Option<&'static str> {
 
 fn line_break_loss(text: &str) -> Option<&'static str> {
     text.contains(['\n', '\r'])
-        .then_some("A line break became a space. Yarn Spinner can't have one here.")
+        .then_some("A line break becomes a space. Yarn Spinner can't have one here.")
 }

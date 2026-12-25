@@ -1,0 +1,349 @@
+---
+source: crates/recite-import/tests/export.rs
+expression: files
+---
+--- ferry.ink
+=== ferry ===
+\- Tickets, *please*. <\> #id:board
+{ wanted():
+  \TODO: hide. #id:stopped
+  + [{player_name} runs \[slow\]past\[/slow\]. #id:run #tone:quick] {player_name} runs \[slow\]past\[/slow\]. #id:run #tone:quick
+    -> Variables
+  + [Pay -\> go. #id:pay]
+    -> END
+}
+{ CHOICE_COUNT() > 0: -> DONE }
+{ has_item("player", "lantern"):
+  // Nothing to say yet.
+  {false: }
+- else:
+  { tide():
+  - "low":
+    + {deeper(300000000.0 * 10.0)} [Wade. #id:wade]
+      -> END
+    + -> END
+  - else:
+    We sail  at dawn. #id:sail
+  }
+  { CHOICE_COUNT() > 0: -> DONE }
+}
+{ CHOICE_COUNT() > 0: -> DONE }
++ [\~ Again? #id:again]
+  -> ferry
+// Nobody gets this far.
++ [Never. #id:never]
+  -> END
+--- harbour.ink
+=== quay ===
+#weather:light rain
+// The captain never looks up.
+[slow]Morning[/slow], {player_name}. [pause]Mind the ropes: they're wet. #id:intro #speaker:captain #tone:gruff #tone:low
+{crates_left == 1:One crate left, "the heavy one".|{crates_left} crates left.} #id:crates #speaker:captain #tone:out of breath
+~ give("lantern", 2)
+{ tide():
+- "low":
+  Too shallow [again] \#1 /\/ not today. #id:low #speaker:orla
+  + {has_item("player", "boat_key") and (wanted() or not visited("the \"Gull\""))} [Row out anyway: now. #id:row #tone:bold]
+    -> town_market
+  + {wanted()} [Wait. #id:wait]
+    -> END
+  + -> END
+- "turning":
+  -> town_market
+- "high":
+  ~ stop("all > hands")
+  -> END
+}
+{ CHOICE_COUNT() > 0: -> DONE }
+-> END
+
+=== 市場 ===
+You're lost. Again. #id:lost
+~ give("boat_key", 1)
+-> quay
+--- signals.ink
+// What the harbour master signals.
+// Heard from every berth.
+
+=== Variables ===
+Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: {berth_open}, not \{0\}. #id:berth #speaker:bell
+Look in C:\\: it's not on [slow]the chart[/slow]. #id:chart #speaker:bell
+{crates_left == 1:One slip in C:\\|{crates_left} slips in C:\\} #id:slips
+{ (visited("the \"Gull\"") and visited("c:\\x")) or deeper(20000001):
+  ~ stop("say \"all > hands\" \{now\} in c:\\d")
+}
+-> END
+--- town/market.ink
+=== town_market ===
+{ wanted() or (has_item("player", "lantern") and not wanted()):
+  \=> A guard: he's [強調]seen[/強調] you \{really\} \\ 50%. #id:seen
+  -> END
+- else:
+  Quiet. #id:quiet
+}
+-> 市場
+--- main.ink
+INCLUDE ferry.ink
+INCLUDE harbour.ink
+INCLUDE signals.ink
+INCLUDE town/market.ink
+
+VAR berth_open = false
+VAR crates_left = 0
+VAR player_name = ""
+
+EXTERNAL deeper(than)
+EXTERNAL give(item, count)
+EXTERNAL has_item(who, item)
+EXTERNAL stop(note)
+EXTERNAL tide()
+EXTERNAL visited(place)
+EXTERNAL wanted()
+
+-> quay
+
+// Fallbacks for your game's functions, so the story plays in Inky.
+=== function deeper(than) ===
+~ return false
+=== function give(item, count) ===
+~ return
+=== function has_item(who, item) ===
+~ return false
+=== function stop(note) ===
+~ return
+=== function tide() ===
+~ return ""
+=== function visited(place) ===
+~ return false
+=== function wanted() ===
+~ return false
+--- locales/fr-FR/ferry.ink
+=== ferry ===
+\ - Billets, *merci*. <\> #id:board
+{ wanted():
+  \TODO: hide. #id:stopped
+  + [{player_name} runs \[slow\]past\[/slow\]. #id:run #tone:quick] {player_name} runs \[slow\]past\[/slow\]. #id:run #tone:quick
+    -> Variables
+  + [Pay -\> go. #id:pay]
+    -> END
+}
+{ CHOICE_COUNT() > 0: -> DONE }
+{ has_item("player", "lantern"):
+  // Nothing to say yet.
+  {false: }
+- else:
+  { tide():
+  - "low":
+    + {deeper(300000000.0 * 10.0)} [Wade. #id:wade]
+      -> END
+    + -> END
+  - else:
+    We sail  at dawn. #id:sail
+  }
+  { CHOICE_COUNT() > 0: -> DONE }
+}
+{ CHOICE_COUNT() > 0: -> DONE }
++ [\~ Again? #id:again]
+  -> ferry
+// Nobody gets this far.
++ [Never. #id:never]
+  -> END
+--- locales/fr-FR/harbour.ink
+=== quay ===
+#weather:light rain
+// The captain never looks up.
+{player_name}, [slow]bonjour[/slow]. [pause]Attention aux cordages : ils sont mouillés. #id:intro #speaker:captain #tone:gruff #tone:low
+{crates_left != 1:Il reste {crates_left} caisses. 100%|Il reste une caisse, « la lourde ».} #id:crates #speaker:captain #tone:out of breath
+~ give("lantern", 2)
+{ tide():
+- "low":
+  \- Trop bas [encore] \#1 /\/ pas \{ici\}. #id:low #speaker:orla
+  + {has_item("player", "boat_key") and (wanted() or not visited("the \"Gull\""))} [-\> Ramer quand même : maintenant. #id:row #tone:bold]
+    -> town_market
+  + {wanted()} [Wait. #id:wait]
+    -> END
+  + -> END
+- "turning":
+  -> town_market
+- "high":
+  ~ stop("all > hands")
+  -> END
+}
+{ CHOICE_COUNT() > 0: -> DONE }
+-> END
+
+=== 市場 ===
+You're lost. Again. #id:lost
+~ give("boat_key", 1)
+-> quay
+--- locales/fr-FR/signals.ink
+// What the harbour master signals.
+// Heard from every berth.
+
+=== Variables ===
+Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: {berth_open}, not \{0\}. #id:berth #speaker:bell
+Look in C:\\: it's not on [slow]the chart[/slow]. #id:chart #speaker:bell
+{crates_left == 1:One slip in C:\\|{crates_left} slips in C:\\} #id:slips
+{ (visited("the \"Gull\"") and visited("c:\\x")) or deeper(20000001):
+  ~ stop("say \"all > hands\" \{now\} in c:\\d")
+}
+-> END
+--- locales/fr-FR/town/market.ink
+=== town_market ===
+{ wanted() or (has_item("player", "lantern") and not wanted()):
+  \=> A guard: he's [強調]seen[/強調] you \{really\} \\ 50%. #id:seen
+  -> END
+- else:
+  Quiet. #id:quiet
+}
+-> 市場
+--- locales/fr-FR/main.ink
+INCLUDE ferry.ink
+INCLUDE harbour.ink
+INCLUDE signals.ink
+INCLUDE town/market.ink
+
+VAR berth_open = false
+VAR crates_left = 0
+VAR player_name = ""
+
+EXTERNAL deeper(than)
+EXTERNAL give(item, count)
+EXTERNAL has_item(who, item)
+EXTERNAL stop(note)
+EXTERNAL tide()
+EXTERNAL visited(place)
+EXTERNAL wanted()
+
+-> quay
+
+// Fallbacks for your game's functions, so the story plays in Inky.
+=== function deeper(than) ===
+~ return false
+=== function give(item, count) ===
+~ return
+=== function has_item(who, item) ===
+~ return false
+=== function stop(note) ===
+~ return
+=== function tide() ===
+~ return ""
+=== function visited(place) ===
+~ return false
+=== function wanted() ===
+~ return false
+--- locales/pl/ferry.ink
+=== ferry ===
+\- Tickets, *please*. <\> #id:board
+{ wanted():
+  \TODO: hide. #id:stopped
+  + [{player_name} runs \[slow\]past\[/slow\]. #id:run #tone:quick] {player_name} runs \[slow\]past\[/slow\]. #id:run #tone:quick
+    -> Variables
+  + [Pay -\> go. #id:pay]
+    -> END
+}
+{ CHOICE_COUNT() > 0: -> DONE }
+{ has_item("player", "lantern"):
+  // Nothing to say yet.
+  {false: }
+- else:
+  { tide():
+  - "low":
+    + {deeper(300000000.0 * 10.0)} [Wade. #id:wade]
+      -> END
+    + -> END
+  - else:
+    We sail  at dawn. #id:sail
+  }
+  { CHOICE_COUNT() > 0: -> DONE }
+}
+{ CHOICE_COUNT() > 0: -> DONE }
++ [\~ Again? #id:again]
+  -> ferry
+// Nobody gets this far.
++ [Never. #id:never]
+  -> END
+--- locales/pl/harbour.ink
+=== quay ===
+#weather:light rain
+// The captain never looks up.
+[slow]Morning[/slow], {player_name}. [pause]Mind the ropes: they're wet. #id:intro #speaker:captain #tone:gruff #tone:low
+{crates_left == 1:Została jedna skrzynia, „ta ciężka”.|{(((crates_left % 10) >= 2) and ((crates_left % 10) <= 4)) and (((crates_left % 100) < 10) or ((crates_left % 100) >= 20)):Zostały {crates_left} skrzynie.|Zostało {crates_left} skrzyń.}} #id:crates #speaker:captain #tone:out of breath
+~ give("lantern", 2)
+{ tide():
+- "low":
+  Too shallow [again] \#1 /\/ not today. #id:low #speaker:orla
+  + {has_item("player", "boat_key") and (wanted() or not visited("the \"Gull\""))} [Row out anyway: now. #id:row #tone:bold]
+    -> town_market
+  + {wanted()} [Wait. #id:wait]
+    -> END
+  + -> END
+- "turning":
+  -> town_market
+- "high":
+  ~ stop("all > hands")
+  -> END
+}
+{ CHOICE_COUNT() > 0: -> DONE }
+-> END
+
+=== 市場 ===
+You're lost. Again. #id:lost
+~ give("boat_key", 1)
+-> quay
+--- locales/pl/signals.ink
+// What the harbour master signals.
+// Heard from every berth.
+
+=== Variables ===
+Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: {berth_open}, not \{0\}. #id:berth #speaker:bell
+Look in C:\\: it's not on [slow]the chart[/slow]. #id:chart #speaker:bell
+{crates_left == 1:One slip in C:\\|{crates_left} slips in C:\\} #id:slips
+{ (visited("the \"Gull\"") and visited("c:\\x")) or deeper(20000001):
+  ~ stop("say \"all > hands\" \{now\} in c:\\d")
+}
+-> END
+--- locales/pl/town/market.ink
+=== town_market ===
+{ wanted() or (has_item("player", "lantern") and not wanted()):
+  \=> A guard: he's [強調]seen[/強調] you \{really\} \\ 50%. #id:seen
+  -> END
+- else:
+  Quiet. #id:quiet
+}
+-> 市場
+--- locales/pl/main.ink
+INCLUDE ferry.ink
+INCLUDE harbour.ink
+INCLUDE signals.ink
+INCLUDE town/market.ink
+
+VAR berth_open = false
+VAR crates_left = 0
+VAR player_name = ""
+
+EXTERNAL deeper(than)
+EXTERNAL give(item, count)
+EXTERNAL has_item(who, item)
+EXTERNAL stop(note)
+EXTERNAL tide()
+EXTERNAL visited(place)
+EXTERNAL wanted()
+
+-> quay
+
+// Fallbacks for your game's functions, so the story plays in Inky.
+=== function deeper(than) ===
+~ return false
+=== function give(item, count) ===
+~ return
+=== function has_item(who, item) ===
+~ return false
+=== function stop(note) ===
+~ return
+=== function tide() ===
+~ return ""
+=== function visited(place) ===
+~ return false
+=== function wanted() ===
+~ return false

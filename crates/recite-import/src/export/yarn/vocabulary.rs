@@ -10,6 +10,7 @@ use recite_core::schema::{ParameterDefinition, ProjectSchema};
 use super::definitions::{Call, Definitions, YarnType};
 use super::names::{self, names, tag_names};
 use super::{expression, text};
+use crate::export::expression::condition as write_condition;
 use crate::export::names::Names;
 use crate::export::walk::{condition_parameters, ordered};
 use crate::export::{ExportIssue, ExportRequest, Finding};
@@ -33,7 +34,7 @@ impl<'a> Vocabulary<'a> {
         Self {
             schema: request.schema,
             declared_tags: request.schema.map(DeclaredTags::from).unwrap_or_default(),
-            nodes: names(&[]).with_blocks(request, sources),
+            nodes: names(&[]).with_blocks(request, sources, |block| block),
             functions: names(names::FUNCTIONS),
             commands: names(names::COMMANDS),
             variables: names(&[]),
@@ -68,7 +69,7 @@ impl<'a> Vocabulary<'a> {
     }
 
     pub(super) fn condition(&mut self, condition: &ConditionExpression) -> String {
-        crate::export::expression::condition(condition, &mut |call: &ConditionCall| {
+        write_condition(condition, &mut |call: &ConditionCall| {
             let params = condition_parameters(self.schema, &call.function);
             self.call(
                 &call.function,

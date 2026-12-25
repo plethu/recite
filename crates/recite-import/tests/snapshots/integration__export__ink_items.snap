@@ -1,0 +1,25 @@
+---
+source: crates/recite-import/tests/export.rs
+expression: items
+---
+locales/fr.po:29:1 Changed Ink leaves out extra spaces.
+src/ferry.recite:8:26 Changed Ink treats the markup tag `[slow]` as plain text.
+src/ferry.recite:10:5 LeftOut Ink won't play the line `board` after this choice.
+src/ferry.recite:18:7 Changed Ink hides this choice when it's unavailable.
+src/ferry.recite:18:7 Changed If every choice here is hidden, the Ink story ends.
+src/ferry.recite:18:19 Changed Ink rounds this number to about seven digits.
+src/ferry.recite:23:17 Changed Ink leaves out extra spaces.
+src/harbour.recite:4:3 LeftOut Ink gets this speaker's ID, `captain`, but not the name `Captain Hale`.
+src/harbour.recite:4:40 Changed Ink treats the markup tag `[pause]` as plain text.
+src/harbour.recite:13:5 Changed Ink hides this choice when it's unavailable.
+src/harbour.recite:13:5 Changed If every choice here is hidden, the Ink story ends.
+src/harbour.recite:16:5 Changed Ink hides this choice when it's unavailable.
+src/harbour.recite:16:5 LeftOut Ink can't show why this choice is unavailable.
+src/harbour.recite:22:5 Changed Ink doesn't wait for this effect to finish.
+src/harbour.recite:28:15 Changed Ink shows this line break as a space.
+src/harbour.recite:30:1 Changed Ink runs this effect straight away, not at the end of the dialogue.
+src/signals.recite:6:3 LeftOut Ink gets this speaker's ID, `bell`, but not the name `Bell [2]`.
+src/signals.recite:6:23 Changed Ink treats the markup tag `[pulse]` as plain text.
+src/signals.recite:13:3 Changed Ink doesn't wait for this effect to finish.
+src/town/market.recite:1:1 Changed Ink can't use the name `town.market` for this knot, so it's `town_market`.
+src/town/market.recite:4:22 Changed Ink treats the markup tag `[強調]` as plain text.

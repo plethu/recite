@@ -4,12 +4,15 @@ expression: items
 ---
 locales/fr.po:11:1 Changed `%` in a plural line becomes the count in Yarn Spinner.
 locales/fr.po:11:1 Changed In `fr-FR`, Yarn Spinner uses the same plural text for 0 and 1.
+src/ferry.recite:7:5 LeftOut In Yarn Spinner, the game decides whether to repeat the chosen option.
+src/ferry.recite:10:5 LeftOut In Yarn Spinner, the game decides whether to repeat the chosen option.
+src/ferry.recite:18:19 Changed Yarn Spinner rounds this number. It keeps about seven digits.
 src/harbour.recite:5:3 LeftOut `tone` can't be written as a Yarn Spinner hashtag.
 src/harbour.recite:13:67 Changed The condition `visited` is now `visited_2`. Yarn Spinner can't use `visited` here.
 src/harbour.recite:13:67 Changed `"` became `'`. Yarn Spinner can't have `"` in the text it gives a function.
 src/harbour.recite:16:5 LeftOut Yarn Spinner has no place for the reason a choice is unavailable.
 src/harbour.recite:22:5 Changed The command `stop` is now `stop_2`. Yarn Spinner can't use `stop` here.
-src/harbour.recite:28:15 Changed A line break became a space. Yarn Spinner lines can't have line breaks.
+src/harbour.recite:28:15 Changed A line break becomes a space. Yarn Spinner lines can't have line breaks.
 src/harbour.recite:30:1 Changed This command no longer waits for the end of the dialogue. Yarn Spinner runs commands as it reaches them.
 src/signals.recite:6:3 Changed Yarn Spinner shows `berth_open` as `True` or `False`.
 src/signals.recite:6:3 Changed Yarn Spinner replaces `{0}` here with the value of a placeholder.

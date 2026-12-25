@@ -65,6 +65,14 @@ enum Depth {
     Branch,
 }
 
+/// Whether play can go on past some statements.
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum After {
+    Reachable,
+    /// They end in choices, which all lead elsewhere.
+    Unreachable,
+}
+
 struct Walker<'a, S> {
     schema: Option<&'a ProjectSchema>,
     /// The file's source.
@@ -74,7 +82,7 @@ struct Walker<'a, S> {
 }
 
 impl<S: Sink> Walker<'_, S> {
-    fn statements(&mut self, statements: &[Statement], depth: Depth) -> Result<(), ExportError> {
+    fn statements(&mut self, statements: &[Statement], depth: Depth) -> Result<After, ExportError> {
         for (index, statement) in statements.iter().enumerate() {
             match statement {
                 Statement::Line(line) => {
@@ -82,13 +90,13 @@ impl<S: Sink> Walker<'_, S> {
                     if !line.statements.is_empty() {
                         self.prompt(&line.statements)?;
                         self.unreachable(&statements[index + 1..]);
-                        return Ok(());
+                        return Ok(After::Unreachable);
                     }
                 }
                 Statement::Choice(_) => {
                     let after = self.prompt(&statements[index..])?;
                     self.unreachable(after);
-                    return Ok(());
+                    return Ok(After::Unreachable);
                 }
                 Statement::Divert(divert) => {
                     let closes_block = depth == Depth::Block
@@ -101,7 +109,12 @@ impl<S: Sink> Walker<'_, S> {
                     });
                 }
                 Statement::If(branch) => self.if_branch(branch)?,
-                Statement::Match(branch) => self.match_branch(branch)?,
+                Statement::Match(branch) => {
+                    if self.match_branch(branch)? == After::Unreachable {
+                        self.unreachable(&statements[index + 1..]);
+                        return Ok(After::Unreachable);
+                    }
+                }
                 Statement::Effect(effect) => {
                     let params = self
                         .schema
@@ -117,7 +130,7 @@ impl<S: Sink> Walker<'_, S> {
                 Statement::Comment(comment) => self.sink.comment(comment.text.trim()),
             }
         }
-        Ok(())
+        Ok(After::Reachable)
     }
 
     fn line(&mut self, line: &Line) -> Result<(), ExportError> {
@@ -229,7 +242,7 @@ impl<S: Sink> Walker<'_, S> {
         Ok(())
     }
 
-    fn match_branch(&mut self, branch: &MatchBranch) -> Result<(), ExportError> {
+    fn match_branch(&mut self, branch: &MatchBranch) -> Result<After, ExportError> {
         let call = &branch.scrutinee;
         let params = condition_parameters(self.schema, &call.function);
         let mut position = CasePosition::First;
@@ -254,7 +267,7 @@ impl<S: Sink> Walker<'_, S> {
         if position == CasePosition::Later {
             self.sink.branch(&Branch::End);
         }
-        Ok(())
+        Ok(After::Reachable)
     }
 }
 

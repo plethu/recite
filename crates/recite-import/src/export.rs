@@ -1,5 +1,6 @@
 //! Writes a Recite project as a project for another tool.
 mod expression;
+mod ink;
 mod languages;
 mod metadata;
 mod names;
@@ -7,6 +8,8 @@ mod pieces;
 mod sink;
 mod walk;
 mod yarn;
+
+use std::collections::BTreeSet;
 
 use recite_core::ast::{SourceFile, StatementKind};
 use recite_core::diagnostic_contracts::{arguments, export as export_contracts};
@@ -21,6 +24,7 @@ use crate::{OriginalNames, SourceFamily};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum ExportFamily {
+    Ink,
     Yarn,
 }
 
@@ -91,6 +95,7 @@ impl<'a> ExportRequest<'a> {
 
     fn originals(&self) -> Option<&'a OriginalNames> {
         let family = match self.family {
+            ExportFamily::Ink => SourceFamily::Ink,
             ExportFamily::Yarn => SourceFamily::Yarn,
         };
         self.originals
@@ -207,10 +212,15 @@ pub fn export(request: &ExportRequest<'_>) -> Result<ExportReport, ExportError> 
         })
         .collect::<Result<Vec<SourceFile>, _>>()?;
     let exported = match request.family {
+        ExportFamily::Ink => ink::write(request, &sources)?,
         ExportFamily::Yarn => yarn::write(request, &sources)?,
     };
     let mut findings = exported.findings;
     findings.sort_by(|a, b| (&a.span.file, a.span.start).cmp(&(&b.span.file, b.span.start)));
+    let mut seen = BTreeSet::new();
+    findings.retain(|Finding { span, detail, .. }| {
+        seen.insert((span.file.clone(), span.start, detail.clone()))
+    });
     Ok(ExportReport {
         files: exported.files,
         starts: exported.starts,

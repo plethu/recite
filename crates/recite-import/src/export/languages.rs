@@ -20,8 +20,7 @@ pub(super) struct Catalog<'a> {
 /// A line's or choice's translation in one catalogue.
 pub(super) struct Translated<'c, 'a> {
     pub(super) forms: &'c [&'a str],
-    /// Which of the language's catalogues has it.
-    pub(super) catalog: usize,
+    pub(super) catalog: &'c Catalog<'a>,
     pub(super) span: SourceSpan,
 }
 
@@ -47,7 +46,10 @@ pub(super) fn languages<'a>(
                 .plural_forms()
                 .and_then(|forms| PluralRule::parse(forms).ok()),
         };
-        match languages.iter_mut().find(|language| language.tag == tag) {
+        match languages
+            .iter_mut()
+            .find(|language| language.tag.eq_ignore_ascii_case(&tag))
+        {
             Some(language) => language.catalogs.push(catalog),
             None => languages.push(Language {
                 tag,
@@ -65,20 +67,17 @@ impl<'a> Language<'a> {
         id: &'c str,
         source: &'c [&'c str],
     ) -> impl Iterator<Item = Translated<'c, 'a>> {
-        self.catalogs
-            .iter()
-            .enumerate()
-            .filter_map(move |(index, catalog)| {
-                let translation = catalog.playable.get(id, source.iter().copied())?;
-                let position = u32::try_from(translation.entry().line())
-                    .ok()
-                    .and_then(|line| SourcePosition::new(line, 1).ok())
-                    .unwrap_or(SourcePosition::START);
-                Some(Translated {
-                    forms: translation.forms(),
-                    catalog: index,
-                    span: SourceSpan::point(catalog.path, position),
-                })
+        self.catalogs.iter().filter_map(move |catalog| {
+            let translation = catalog.playable.get(id, source.iter().copied())?;
+            let position = u32::try_from(translation.entry().line())
+                .ok()
+                .and_then(|line| SourcePosition::new(line, 1).ok())
+                .unwrap_or(SourcePosition::START);
+            Some(Translated {
+                forms: translation.forms(),
+                catalog,
+                span: SourceSpan::point(catalog.path, position),
             })
+        })
     }
 }

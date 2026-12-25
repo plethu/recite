@@ -49,6 +49,8 @@ mod fixture_lists;
 mod fmt;
 #[path = "help.rs"]
 mod help;
+#[path = "ink_export.rs"]
+mod ink_export;
 #[path = "migration.rs"]
 mod migration;
 #[path = "named_arguments.rs"]

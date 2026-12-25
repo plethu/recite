@@ -19,8 +19,8 @@ pub(super) struct Translations<'a> {
 
 struct Table<'a> {
     language: Language<'a>,
-    /// How each of the language's catalogues picks a plural's text.
-    categories: Vec<Categories>,
+    /// How each of the language's catalogues picks a plural's text, by its path.
+    categories: BTreeMap<&'a str, Categories>,
     /// For a line without a translation, which plays as written.
     source: Categories,
     /// Each is reported once.
@@ -96,9 +96,12 @@ impl<'a> Translations<'a> {
                 categories: language
                     .catalogs
                     .iter()
-                    .map(|catalog| match &catalog.rule {
-                        Some(rule) => Categories::new(&language.tag, rule),
-                        None => Categories::of_source(&language.tag),
+                    .map(|catalog| {
+                        let categories = match &catalog.rule {
+                            Some(rule) => Categories::new(&language.tag, rule),
+                            None => Categories::of_source(&language.tag),
+                        };
+                        (catalog.path, categories)
                     })
                     .collect(),
                 language,
@@ -131,7 +134,7 @@ impl<'a> Translations<'a> {
                 .map_or_else(String::new, |speaker| table.prefix(speaker));
             let mut translations = table.language.translations(said.id, said.source);
             let translated = translations.find_map(|translation| {
-                let categories = &table.categories[translation.catalog];
+                let categories = &table.categories[translation.catalog.path];
                 let (written, losses) = write(said, translation.forms, categories, &mut *project);
                 let written = format!("{prefix}{written}");
                 let mut report = |issue, detail| {

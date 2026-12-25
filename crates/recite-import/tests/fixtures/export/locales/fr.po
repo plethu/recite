@@ -25,3 +25,7 @@ msgstr "-> Ramer quand même : maintenant."
 msgctxt "dialogue_speaker:captain"
 msgid "Captain Hale"
 msgstr "Capitaine Hale"
+
+msgctxt "board"
+msgid "- Tickets, *please*. <>"
+msgstr " - Billets, *merci*. <>"

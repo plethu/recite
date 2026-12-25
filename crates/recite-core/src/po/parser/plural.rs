@@ -3,7 +3,7 @@
 //! Catalogue loading and runtime providers share these modules so arm
 //! selection stays deterministic and bounded.
 
-mod ast;
+pub mod ast;
 mod evaluate;
 mod parse;
 mod validation;
@@ -111,6 +111,11 @@ impl PluralRule {
     /// The number of forms, `nplurals`.
     pub fn forms(&self) -> usize {
         self.forms
+    }
+
+    /// How the form is worked out from the count.
+    pub fn expression(&self) -> &ast::Expr {
+        &self.expression
     }
 
     /// The zero-based form a non-negative `count` takes.

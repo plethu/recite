@@ -1,0 +1,342 @@
+fr-FR ferry, when functions say yes
+  line "- Billets, *merci*. <>" [id:board]
+  function wanted()
+  line "TODO: hide." [id:stopped]
+  choice "Ada runs [slow]past[/slow]." [id:run] [tone:quick]
+  choice "Pay -> go." [id:pay]
+  picks the first
+  line "Ada runs [slow]past[/slow]." [id:run] [tone:quick]
+fr-FR ferry, when functions say no
+  line "- Billets, *merci*. <>" [id:board]
+  function wanted()
+  function has_item(player | lantern)
+  function tide()
+  line "We sail at dawn." [id:sail]
+  choice "~ Again?" [id:again]
+  choice "Never." [id:never]
+  picks the first
+  line "- Billets, *merci*. <>" [id:board]
+fr-FR quay [weather:light rain], when functions say yes
+  line "Ada, [slow]bonjour[/slow]. [pause]Attention aux cordages : ils sont mouillés." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "Il reste une caisse, « la lourde »." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  line "- Trop bas [encore] #1 // pas {ici}." [id:low] [speaker:orla]
+  function has_item(player | boat_key)
+  function wanted()
+  function visited(the "Gull")
+  function wanted()
+  line ""
+  choice "-> Ramer quand même : maintenant." [id:row] [tone:bold]
+  choice "Wait." [id:wait]
+  picks the first
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "=> A guard: he's [強調]seen[/強調] you {really} \ 50%." [id:seen]
+fr-FR quay [weather:light rain], when functions say no
+  line "Ada, [slow]bonjour[/slow]. [pause]Attention aux cordages : ils sont mouillés." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "Il reste 3 caisses. 100%" [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  function stop(all > hands)
+  line ""
+fr-FR 市場, when functions say yes
+  line "You're lost. Again." [id:lost]
+  function give(boat_key | 1)
+  line "Ada, [slow]bonjour[/slow]. [pause]Attention aux cordages : ils sont mouillés." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "Il reste une caisse, « la lourde »." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  line "- Trop bas [encore] #1 // pas {ici}." [id:low] [speaker:orla]
+  function has_item(player | boat_key)
+  function wanted()
+  function visited(the "Gull")
+  function wanted()
+  line ""
+  choice "-> Ramer quand même : maintenant." [id:row] [tone:bold]
+  choice "Wait." [id:wait]
+  picks the first
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "=> A guard: he's [強調]seen[/強調] you {really} \ 50%." [id:seen]
+fr-FR 市場, when functions say no
+  line "You're lost. Again." [id:lost]
+  function give(boat_key | 1)
+  line "Ada, [slow]bonjour[/slow]. [pause]Attention aux cordages : ils sont mouillés." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "Il reste 3 caisses. 100%" [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  function stop(all > hands)
+  line ""
+fr-FR Variables, when functions say yes
+  line "Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: true, not {0}." [id:berth] [speaker:bell]
+  line "Look in C:\: it's not on [slow]the chart[/slow]." [id:chart] [speaker:bell]
+  line "One slip in C:\" [id:slips]
+  function visited(the "Gull")
+  function visited(c:\x)
+  function deeper(20000001)
+  function stop(say "all > hands" {now} in c:\d)
+  line ""
+fr-FR Variables, when functions say no
+  line "Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: false, not {0}." [id:berth] [speaker:bell]
+  line "Look in C:\: it's not on [slow]the chart[/slow]." [id:chart] [speaker:bell]
+  line "3 slips in C:\" [id:slips]
+  function visited(the "Gull")
+  function visited(c:\x)
+  function deeper(20000001)
+  line ""
+fr-FR town_market, when functions say yes
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "=> A guard: he's [強調]seen[/強調] you {really} \ 50%." [id:seen]
+fr-FR town_market, when functions say no
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "Quiet." [id:quiet]
+  line "You're lost. Again." [id:lost]
+  function give(boat_key | 1)
+  line "Ada, [slow]bonjour[/slow]. [pause]Attention aux cordages : ils sont mouillés." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "Il reste 3 caisses. 100%" [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  function stop(all > hands)
+  line ""
+fr-FR 0: Il reste 0 caisses. 100%
+fr-FR 1: Il reste une caisse, « la lourde ».
+fr-FR 2: Il reste 2 caisses. 100%
+fr-FR 5: Il reste 5 caisses. 100%
+fr-FR 12: Il reste 12 caisses. 100%
+fr-FR 22: Il reste 22 caisses. 100%
+fr-FR 100: Il reste 100 caisses. 100%
+pl ferry, when functions say yes
+  line "- Tickets, *please*. <>" [id:board]
+  function wanted()
+  line "TODO: hide." [id:stopped]
+  choice "Ada runs [slow]past[/slow]." [id:run] [tone:quick]
+  choice "Pay -> go." [id:pay]
+  picks the first
+  line "Ada runs [slow]past[/slow]." [id:run] [tone:quick]
+pl ferry, when functions say no
+  line "- Tickets, *please*. <>" [id:board]
+  function wanted()
+  function has_item(player | lantern)
+  function tide()
+  line "We sail at dawn." [id:sail]
+  choice "~ Again?" [id:again]
+  choice "Never." [id:never]
+  picks the first
+  line "- Tickets, *please*. <>" [id:board]
+pl quay [weather:light rain], when functions say yes
+  line "[slow]Morning[/slow], Ada. [pause]Mind the ropes: they're wet." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "Została jedna skrzynia, „ta ciężka”." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  line "Too shallow [again] #1 // not today." [id:low] [speaker:orla]
+  function has_item(player | boat_key)
+  function wanted()
+  function visited(the "Gull")
+  function wanted()
+  line ""
+  choice "Row out anyway: now." [id:row] [tone:bold]
+  choice "Wait." [id:wait]
+  picks the first
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "=> A guard: he's [強調]seen[/強調] you {really} \ 50%." [id:seen]
+pl quay [weather:light rain], when functions say no
+  line "[slow]Morning[/slow], Ada. [pause]Mind the ropes: they're wet." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "Zostały 3 skrzynie." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  function stop(all > hands)
+  line ""
+pl 市場, when functions say yes
+  line "You're lost. Again." [id:lost]
+  function give(boat_key | 1)
+  line "[slow]Morning[/slow], Ada. [pause]Mind the ropes: they're wet." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "Została jedna skrzynia, „ta ciężka”." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  line "Too shallow [again] #1 // not today." [id:low] [speaker:orla]
+  function has_item(player | boat_key)
+  function wanted()
+  function visited(the "Gull")
+  function wanted()
+  line ""
+  choice "Row out anyway: now." [id:row] [tone:bold]
+  choice "Wait." [id:wait]
+  picks the first
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "=> A guard: he's [強調]seen[/強調] you {really} \ 50%." [id:seen]
+pl 市場, when functions say no
+  line "You're lost. Again." [id:lost]
+  function give(boat_key | 1)
+  line "[slow]Morning[/slow], Ada. [pause]Mind the ropes: they're wet." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "Zostały 3 skrzynie." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  function stop(all > hands)
+  line ""
+pl Variables, when functions say yes
+  line "Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: true, not {0}." [id:berth] [speaker:bell]
+  line "Look in C:\: it's not on [slow]the chart[/slow]." [id:chart] [speaker:bell]
+  line "One slip in C:\" [id:slips]
+  function visited(the "Gull")
+  function visited(c:\x)
+  function deeper(20000001)
+  function stop(say "all > hands" {now} in c:\d)
+  line ""
+pl Variables, when functions say no
+  line "Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: false, not {0}." [id:berth] [speaker:bell]
+  line "Look in C:\: it's not on [slow]the chart[/slow]." [id:chart] [speaker:bell]
+  line "3 slips in C:\" [id:slips]
+  function visited(the "Gull")
+  function visited(c:\x)
+  function deeper(20000001)
+  line ""
+pl town_market, when functions say yes
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "=> A guard: he's [強調]seen[/強調] you {really} \ 50%." [id:seen]
+pl town_market, when functions say no
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "Quiet." [id:quiet]
+  line "You're lost. Again." [id:lost]
+  function give(boat_key | 1)
+  line "[slow]Morning[/slow], Ada. [pause]Mind the ropes: they're wet." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "Zostały 3 skrzynie." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  function stop(all > hands)
+  line ""
+pl 0: Zostało 0 skrzyń.
+pl 1: Została jedna skrzynia, „ta ciężka”.
+pl 2: Zostały 2 skrzynie.
+pl 5: Zostało 5 skrzyń.
+pl 12: Zostało 12 skrzyń.
+pl 22: Zostały 22 skrzynie.
+pl 100: Zostało 100 skrzyń.
+source ferry, when functions say yes
+  line "- Tickets, *please*. <>" [id:board]
+  function wanted()
+  line "TODO: hide." [id:stopped]
+  choice "Ada runs [slow]past[/slow]." [id:run] [tone:quick]
+  choice "Pay -> go." [id:pay]
+  picks the first
+  line "Ada runs [slow]past[/slow]." [id:run] [tone:quick]
+source ferry, when functions say no
+  line "- Tickets, *please*. <>" [id:board]
+  function wanted()
+  function has_item(player | lantern)
+  function tide()
+  line "We sail at dawn." [id:sail]
+  choice "~ Again?" [id:again]
+  choice "Never." [id:never]
+  picks the first
+  line "- Tickets, *please*. <>" [id:board]
+source quay [weather:light rain], when functions say yes
+  line "[slow]Morning[/slow], Ada. [pause]Mind the ropes: they're wet." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "One crate left, "the heavy one"." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  line "Too shallow [again] #1 // not today." [id:low] [speaker:orla]
+  function has_item(player | boat_key)
+  function wanted()
+  function visited(the "Gull")
+  function wanted()
+  line ""
+  choice "Row out anyway: now." [id:row] [tone:bold]
+  choice "Wait." [id:wait]
+  picks the first
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "=> A guard: he's [強調]seen[/強調] you {really} \ 50%." [id:seen]
+source quay [weather:light rain], when functions say no
+  line "[slow]Morning[/slow], Ada. [pause]Mind the ropes: they're wet." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "3 crates left." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  function stop(all > hands)
+  line ""
+source 市場, when functions say yes
+  line "You're lost. Again." [id:lost]
+  function give(boat_key | 1)
+  line "[slow]Morning[/slow], Ada. [pause]Mind the ropes: they're wet." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "One crate left, "the heavy one"." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  line "Too shallow [again] #1 // not today." [id:low] [speaker:orla]
+  function has_item(player | boat_key)
+  function wanted()
+  function visited(the "Gull")
+  function wanted()
+  line ""
+  choice "Row out anyway: now." [id:row] [tone:bold]
+  choice "Wait." [id:wait]
+  picks the first
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "=> A guard: he's [強調]seen[/強調] you {really} \ 50%." [id:seen]
+source 市場, when functions say no
+  line "You're lost. Again." [id:lost]
+  function give(boat_key | 1)
+  line "[slow]Morning[/slow], Ada. [pause]Mind the ropes: they're wet." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "3 crates left." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  function stop(all > hands)
+  line ""
+source Variables, when functions say yes
+  line "Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: true, not {0}." [id:berth] [speaker:bell]
+  line "Look in C:\: it's not on [slow]the chart[/slow]." [id:chart] [speaker:bell]
+  line "One slip in C:\" [id:slips]
+  function visited(the "Gull")
+  function visited(c:\x)
+  function deeper(20000001)
+  function stop(say "all > hands" {now} in c:\d)
+  line ""
+source Variables, when functions say no
+  line "Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: false, not {0}." [id:berth] [speaker:bell]
+  line "Look in C:\: it's not on [slow]the chart[/slow]." [id:chart] [speaker:bell]
+  line "3 slips in C:\" [id:slips]
+  function visited(the "Gull")
+  function visited(c:\x)
+  function deeper(20000001)
+  line ""
+source town_market, when functions say yes
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "=> A guard: he's [強調]seen[/強調] you {really} \ 50%." [id:seen]
+source town_market, when functions say no
+  function wanted()
+  function has_item(player | lantern)
+  function wanted()
+  line "Quiet." [id:quiet]
+  line "You're lost. Again." [id:lost]
+  function give(boat_key | 1)
+  line "[slow]Morning[/slow], Ada. [pause]Mind the ropes: they're wet." [weather:light rain] [id:intro] [speaker:captain] [tone:gruff] [tone:low]
+  line "3 crates left." [id:crates] [speaker:captain] [tone:out of breath]
+  function give(lantern | 2)
+  function tide()
+  function stop(all > hands)
+  line ""
+source 0: 0 crates left.
+source 1: One crate left, "the heavy one".
+source 2: 2 crates left.
+source 5: 5 crates left.
+source 12: 12 crates left.
+source 22: 22 crates left.
+source 100: 100 crates left.

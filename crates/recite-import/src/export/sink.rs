@@ -22,8 +22,7 @@ pub(super) trait Sink {
     fn unreachable(&mut self, span: &SourceSpan);
 }
 
-pub(super) const UNREACHABLE: &str = "This never plays, because the choices before it all lead \
-                                      somewhere else. It's now a comment.";
+pub(super) const UNREACHABLE: &str = "This never plays, so it's written as a comment.";
 
 pub(super) struct Block<'a> {
     pub(super) id: &'a str,
