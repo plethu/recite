@@ -13,16 +13,22 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/recite_wasm.d.ts",
-      "default": "./dist/recite_wasm.js"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./runtime.wasm": "./dist/recite_wasm_bg.wasm"
   },
   "files": [
+    "dist/calls.d.ts",
+    "dist/calls.js",
+    "dist/index.d.ts",
+    "dist/index.js",
     "dist/recite_wasm.js",
     "dist/recite_wasm.d.ts",
     "dist/recite_wasm_bg.wasm",
     "dist/recite_wasm_bg.wasm.d.ts",
+    "dist/session.d.ts",
+    "dist/session.js",
     "LICENSE-MIT",
     "LICENSE-APACHE"
   ],

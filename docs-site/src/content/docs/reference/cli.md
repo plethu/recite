@@ -146,9 +146,9 @@ two files directly for CI drift checks.
 ### `recite schema bindings [PROJECT_ROOT]`
 
 Writes a type for each effect and condition in the project's schema to the paths under
-`[bindings.unity]` and `[bindings.godot]` in `recite.project.toml`. See
-[Unity](/adapters/unity/#effects-and-conditions) and
-[Godot](/adapters/godot/#effects-and-conditions).
+`[bindings.unity]`, `[bindings.godot]` and `[bindings.typescript]` in `recite.project.toml`. See
+[Unity](/adapters/unity/#effects-and-conditions), [Godot](/adapters/godot/#effects-and-conditions)
+and [JavaScript](/adapters/javascript/#effects-and-conditions).
 
 ## Building
 

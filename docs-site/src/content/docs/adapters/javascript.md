@@ -37,16 +37,29 @@ await init({ module_or_path: wasm });
 
 ```ts title="dialogue.ts"
 import init, { Dialogue, Session, type OutputBatch } from "@plethu/recite-runtime";
+import { dialogueHandlers } from "./dialogue-calls";
 
 await init();
 const response = await fetch("/dialogue/shop.recitec");
 const shop = Dialogue.fromBytes(new Uint8Array(await response.arrayBuffer()));
 
 const session = new Session();
-session.onCondition("has_item", (args) => inventory.has(args[0]!.value as string));
-show(session.start(shop, "", "en-GB"));
+session.addHandlers(
+  dialogueHandlers({
+    conditions: {
+      hasItem: ({ item }) => inventory.has(item),
+    },
+    effects: {
+      giveItem: async ({ item }) => {
+        inventory.add(item);
+        await showPickup(item);
+      },
+    },
+  }),
+);
+await show(session.start(shop, "", "en-GB"));
 
-function show(batch: OutputBatch) {
+async function show(batch: OutputBatch): Promise<void> {
   for (const event of batch.events) {
     switch (event.kind) {
       case "line":
@@ -56,12 +69,13 @@ function show(batch: OutputBatch) {
         // Pass the player's pick to session.choose(id) to continue.
         renderChoices(event.choices.filter((choice) => choice.availability.is_available));
         break;
-      case "effect":
-        if (event.mode === "blocking") {
-          runEffect(event).then(() => show(session.acknowledgeEffect(event.id, undefined)));
-        }
+      case "effect": {
+        const next = await session.runEffect(event);
+        if (next) await show(next);
         break;
+      }
       case "end":
+        for (const effect of event.deferred_effects) await session.runEffect(effect);
         session.end();
         break;
     }
@@ -72,9 +86,81 @@ function show(batch: OutputBatch) {
 `start`, `choose` and `acknowledgeEffect` each return the events they produced, in order, stopping
 when the scene waits for a choice or a blocking effect, or reaches the end. When your game's state
 changes while a prompt waits, `recheckPrompt()` returns the prompt again with the choices its
-conditions allow now. A condition handler returns a boolean or the name of a schema enum value, and
-a handler that throws fails the condition. Recite's errors are `Error`s named `ReciteError`, with
-the same `code` the engine adapters report.
+conditions allow now. If a condition's handler throws, the call fails with a
+`condition_evaluation_error`. Recite's errors are `Error`s named `ReciteError`, with the same `code`
+the engine adapters report.
+
+### Effects and conditions
+
+`dialogue-calls.ts` in the example is a file Recite writes from your schema, with a type for each
+effect and condition. Set the path in `recite.project.toml` and commit the file:
+
+```toml
+[bindings.typescript]
+path = "src/dialogue-calls.ts"
+```
+
+`recite watch` and `recite schema bindings` update the file. `recite project validate` fails when
+the file doesn't match the schema. If your code formatter changes the file, have it skip it.
+
+Dialogue calls the handlers above as `:if has_item("lamp")` and `! blocking give_item("lamp")`.
+TypeScript reports an error if a handler is missing or takes the wrong arguments. To catch scenes
+compiled with a different schema, check in your tests that `session.unhandledCalls(shop)` is empty.
+
+For a blocking effect, `runEffect` waits for the handler's promise, then continues the conversation
+and returns what comes next. It doesn't wait for other effects. If an effect fails or has no
+handler, Recite logs the error and the conversation continues. To do something else with these
+errors, pass a function to `session.onEffectFailed`.
+
+To handle an effect in your own code instead, write `"leave"` in place of its handler. `runEffect`
+then does nothing for that effect, and you call `acknowledgeEffect` if it's blocking.
+
+Schema enums become types such as `"calm" | "angry"`, with a constant for each value, such as
+`Mood.calm`. Speakers become constants on `Speakers`. Registry IDs stay strings. If a call takes two
+arguments of the same type, [name them](/reference/source-format/#naming-arguments) in dialogue so
+reordering the schema can't swap them.
+
+An effect called `give_item` in your schema is `giveItem` in TypeScript. You can choose a different
+name with `code_name`:
+
+```toml
+[effects."渡す"]
+code_name = "give"
+modes = ["immediate"]
+```
+
+Writers use `渡す` in dialogue. Programmers use `give` in TypeScript.
+
+`code_name` also works on enums, speakers, conditions and parameters. For the values of an enum, use
+`value_code_names`:
+
+```toml
+[types."鍵"]
+kind = "enum"
+values = ["金", "銀"]
+value_code_names = { "金" = "gold", "銀" = "silver" }
+```
+
+You can also match effects by name in the output and answer conditions with `onCondition`. Its
+handler gets a list of arguments, and returns a boolean or the name of a schema enum value:
+
+```ts
+session.onCondition("has_item", (args) => inventory.has(args[0]!.value as string));
+```
+
+### Reloading a running session
+
+When you rebuild a scene while it's playing, `reload` continues the conversation from the same line
+using the new file. Pass it the new dialogue and the IDs of the lines on screen:
+
+```ts
+const { report, output } = session.reload(rebuiltShop, shownLineIds);
+```
+
+When `report.outcome` is `reloaded`, `output` has those lines and the current choices with their new
+text. Use their IDs to replace the text on screen. If Recite can't find the same spot in the new
+file, the outcome is `fallback` and the conversation continues with the old text. If the file hasn't
+changed, the outcome is `unchanged`.
 
 ## Translations and values
 

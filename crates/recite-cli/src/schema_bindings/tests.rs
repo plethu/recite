@@ -2,7 +2,7 @@ use recite_core::schema::{ProjectSchema, SchemaSource};
 
 use super::{BindingsError, godot, unity};
 
-fn schema(source: &str) -> ProjectSchema {
+pub(super) fn schema(source: &str) -> ProjectSchema {
     let (source, _warnings) = SchemaSource::load_str(
         "schema.toml",
         &format!("schema_version = 1\n[producer]\nid = \"tests\"\n{source}"),

@@ -197,6 +197,7 @@ struct RawProjectSaves {
 struct RawProjectBindings {
     unity: Option<RawUnityBindings>,
     godot: Option<RawGodotBindings>,
+    typescript: Option<RawTypeScriptBindings>,
 }
 
 #[derive(Deserialize)]
@@ -209,6 +210,12 @@ struct RawUnityBindings {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawGodotBindings {
+    path: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawTypeScriptBindings {
     path: String,
 }
 
@@ -290,6 +297,12 @@ impl RawProjectManifest {
                     .bindings
                     .godot
                     .map(|godot| super::GodotBindings { path: godot.path }),
+                typescript: self
+                    .bindings
+                    .typescript
+                    .map(|typescript| super::TypeScriptBindings {
+                        path: typescript.path,
+                    }),
             },
             scenes: self
                 .scenes

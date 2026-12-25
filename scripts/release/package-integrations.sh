@@ -44,7 +44,7 @@ npm_package="$repo_root/crates/recite-wasm/package"
 cp "$repo_root/LICENSE-MIT" "$repo_root/LICENSE-APACHE" "$npm_package/"
 npm_tarball="$(cd "$npm_package" && npm pack --silent --pack-destination "$output")"
 npm_files="$(tar -tzf "$output/$npm_tarball" | LC_ALL=C sort | tr '\n' ' ')"
-expected_npm_files="package/LICENSE-APACHE package/LICENSE-MIT package/README.md package/dist/recite_wasm.d.ts package/dist/recite_wasm.js package/dist/recite_wasm_bg.wasm package/dist/recite_wasm_bg.wasm.d.ts package/package.json "
+expected_npm_files="package/LICENSE-APACHE package/LICENSE-MIT package/README.md package/dist/calls.d.ts package/dist/calls.js package/dist/index.d.ts package/dist/index.js package/dist/recite_wasm.d.ts package/dist/recite_wasm.js package/dist/recite_wasm_bg.wasm package/dist/recite_wasm_bg.wasm.d.ts package/dist/session.d.ts package/dist/session.js package/package.json "
 if [[ "$npm_tarball" != "plethu-recite-runtime-$version.tgz" || "$npm_files" != "$expected_npm_files" ]]; then
   echo "Unexpected npm package $npm_tarball holding: $npm_files" >&2
   exit 1

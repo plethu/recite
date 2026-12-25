@@ -6,6 +6,7 @@ use crate::{ReloadFallback, ReloadOutcome};
 
 /// How a reload went, as hosts receive it.
 #[derive(Serialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS), ts(rename = "ReloadReport"))]
 #[serde(tag = "outcome", rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum HostReloadReport<'a> {
