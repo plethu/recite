@@ -3,6 +3,9 @@ title: JSON and CSV imports
 description: Map flat JSON object arrays or CSV tables to validated Recite source.
 ---
 
+For a file from `recite export --format json`, see
+[Exporting to JSON](/migration/exporting-json/#importing-it-again).
+
 The JSON importer reads an array of flat objects; the CSV importer reads a headered table (quoted
 commas and multiline records are supported). Both require an explicit, case-sensitive JSON mapping
 file:

@@ -5,106 +5,12 @@ use recite_core::ast::{
     LineInterpolation, MatchPattern, PLURAL_COUNT_BINDING,
 };
 use recite_core::schema::ProjectSchema;
-use serde::Serialize;
 
-use super::values::{Call, Condition, Metadata, call, condition, condition_call, metadata};
+use super::values::{call, condition, condition_call, metadata};
+use crate::dialogue::statements::{
+    Case, ChoiceRecord, Echo, LineRecord, Placeholder, Plural, Statement, Target,
+};
 use crate::export::ExportError;
-
-#[derive(Serialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub(super) enum Statement<'a> {
-    Line(LineRecord<'a>),
-    Choice(ChoiceRecord<'a>),
-    Jump {
-        target: Target<'a>,
-    },
-    If {
-        condition: Condition<'a>,
-        then: Vec<Statement<'a>>,
-        #[serde(rename = "else", skip_serializing_if = "Vec::is_empty")]
-        otherwise: Vec<Statement<'a>>,
-    },
-    Match {
-        #[serde(flatten)]
-        call: Call<'a>,
-        cases: Vec<Case<'a>>,
-    },
-    Effect {
-        mode: &'static str,
-        #[serde(flatten)]
-        call: Call<'a>,
-    },
-    Comment {
-        text: &'a str,
-    },
-}
-
-#[derive(Serialize)]
-pub(super) struct LineRecord<'a> {
-    id: &'a str,
-    /// The line's own speaker, or its block's.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    speaker: Option<&'a str>,
-    text: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    plural: Option<Plural<'a>>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    placeholders: Vec<Placeholder>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    metadata: Metadata<'a>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    choices: Vec<Statement<'a>>,
-}
-
-#[derive(Serialize)]
-struct Plural<'a> {
-    text: &'a str,
-    /// The input that has the count.
-    input: String,
-}
-
-#[derive(Serialize)]
-struct Placeholder {
-    name: String,
-    input: String,
-    /// Unknown without a schema.
-    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
-    value_type: Option<&'static str>,
-}
-
-#[derive(Serialize)]
-pub(super) struct ChoiceRecord<'a> {
-    id: &'a str,
-    text: &'a str,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    placeholders: Vec<Placeholder>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    metadata: Metadata<'a>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    requires: Option<Condition<'a>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    reason: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    echo: Option<Echo<'a>>,
-    target: Target<'a>,
-}
-
-/// A block's ID, or `None` to end the conversation.
-type Target<'a> = Option<&'a str>;
-
-#[derive(Serialize)]
-#[serde(rename_all = "snake_case")]
-enum Echo<'a> {
-    SelectedText,
-    Line(&'a str),
-}
-
-#[derive(Serialize)]
-pub(super) struct Case<'a> {
-    /// `null` for `:case _`.
-    value: Option<&'a str>,
-    statements: Vec<Statement<'a>>,
-}
 
 #[derive(Clone, Copy)]
 pub(super) struct Writer<'a> {
@@ -144,7 +50,7 @@ impl<'a> Writer<'a> {
                     .map(|arm| {
                         Ok(Case {
                             value: match &arm.pattern {
-                                MatchPattern::Variant(value) => Some(value),
+                                MatchPattern::Variant(value) => Some(value.as_str().into()),
                                 MatchPattern::Wildcard => None,
                             },
                             statements: self.statements(&arm.statements)?,
@@ -158,12 +64,12 @@ impl<'a> Writer<'a> {
                     .and_then(|schema| schema.effects.get(&effect.function));
                 let params = definition.map(|definition| definition.params.as_slice());
                 Statement::Effect {
-                    mode: effect.mode.as_str(),
+                    mode: effect.mode.as_str().into(),
                     call: call(&effect.function, &effect.args, params),
                 }
             }
             ast::Statement::Comment(comment) => Statement::Comment {
-                text: comment.text.trim(),
+                text: comment.text.trim().into(),
             },
         })
     }
@@ -182,19 +88,20 @@ impl<'a> Writer<'a> {
                 .map(|binding| &binding.value),
         };
         let plural = line.plural_source_text.as_ref().map(|text| Plural {
-            text: &text.text,
-            input: count.cloned().unwrap_or_default(),
+            text: text.text.as_str().into(),
+            input: count.cloned().unwrap_or_default().into(),
         });
         let texts = [Some(&line.source_text), line.plural_source_text.as_ref()];
         let texts = texts.into_iter().flatten().map(|text| text.text.as_str());
         Ok(LineRecord {
-            id: id.as_str(),
+            id: id.as_str().into(),
             speaker: line
                 .speaker
                 .as_ref()
                 .map(SpeakerId::as_str)
-                .or(self.speaker),
-            text: &line.source_text.text,
+                .or(self.speaker)
+                .map(Into::into),
+            text: line.source_text.text.as_str().into(),
             plural,
             placeholders: placeholders(
                 bindings,
@@ -226,8 +133,8 @@ impl<'a> Writer<'a> {
         let requirement = choice.availability_requirement.as_ref();
         let reason = choice.availability_reason_override.as_ref();
         Ok(ChoiceRecord {
-            id: id.as_str(),
-            text: &choice.source_text.text,
+            id: id.as_str().into(),
+            text: choice.source_text.text.as_str().into(),
             placeholders: placeholders(
                 choice.interpolation_bindings(self.schema),
                 self.schema.is_some()
@@ -236,11 +143,11 @@ impl<'a> Writer<'a> {
             ),
             metadata: metadata(&choice.metadata),
             requires: requirement.map(|required| condition(self.schema, &required.condition)),
-            reason: reason.map(|reason| reason.reason_id.as_str()),
+            reason: reason.map(|reason| reason.reason_id.as_str().into()),
             echo: match &choice.echo {
                 ChoiceEcho::None => None,
                 ChoiceEcho::SelectedText => Some(Echo::SelectedText),
-                ChoiceEcho::Line(id) => Some(Echo::Line(id.as_str())),
+                ChoiceEcho::Line(id) => Some(Echo::Line(id.as_str().into())),
             },
             target: target(&jump.target),
         })
@@ -253,7 +160,7 @@ fn placeholders(
     bindings: Vec<InterpolationBinding>,
     is_typed: bool,
     texts: &[&str],
-) -> Vec<Placeholder> {
+) -> Vec<Placeholder<'static>> {
     bindings
         .into_iter()
         .filter(|binding| {
@@ -261,16 +168,16 @@ fn placeholders(
                 || texts.iter().any(|text| text.contains("{count}"))
         })
         .map(|binding| Placeholder {
-            value_type: is_typed.then(|| binding.value_type.spelling()),
-            name: binding.name,
-            input: binding.value,
+            value_type: is_typed.then(|| binding.value_type.spelling().into()),
+            name: binding.name.into(),
+            input: binding.value.into(),
         })
         .collect()
 }
 
 fn target(target: &DivertTarget) -> Target<'_> {
     match target {
-        DivertTarget::Block(reference) => Some(reference.block_id.as_str()),
+        DivertTarget::Block(reference) => Some(reference.block_id.as_str().into()),
         DivertTarget::End => None,
     }
 }

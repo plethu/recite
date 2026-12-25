@@ -111,10 +111,11 @@ fn plan(prompt: &mut Prompt<'_>, folder: &Path) -> Result<Option<Plan>, CliError
         return Ok(None);
     };
     let family = group.family;
+    let is_project = group.is_project;
     let Some(inputs) = choose_files(prompt, group)? else {
         return Ok(None);
     };
-    let (mapping, mapping_file) = if family.has_records() {
+    let (mapping, mapping_file) = if family.has_records() && !is_project {
         match columns::choose(prompt, family, &inputs[0], &found.mappings)? {
             Some((mapping, file)) => (Some(mapping), file),
             None => return Ok(None),
@@ -122,7 +123,13 @@ fn plan(prompt: &mut Prompt<'_>, folder: &Path) -> Result<Option<Plan>, CliError
     } else {
         (None, None)
     };
-    let Some(schema) = choose_schema(prompt, &found.schemas)? else {
+    // A project brings the schema it needs.
+    let schemas = if is_project {
+        &[]
+    } else {
+        found.schemas.as_slice()
+    };
+    let Some(schema) = choose_schema(prompt, schemas)? else {
         return Ok(None);
     };
     Ok(Some(Plan {
@@ -160,16 +167,21 @@ fn find(prompt: &mut Prompt<'_>, folder: &Path) -> Result<Option<Found>, CliErro
                 .messages
                 .format(MsgId::CliImportGuideMissing, [("path", shown)]);
             prompt.retry(&missing)?;
-        } else if let Some(Kind::Story(family)) = classify(&path) {
-            found.stories.push(Group {
-                family,
-                files: vec![path],
-            });
         } else {
-            let unreadable = prompt
-                .messages
-                .format(MsgId::CliImportGuideNotStory, [("path", shown)]);
-            prompt.retry(&unreadable)?;
+            match classify(&path) {
+                Some(Kind::Story(family)) => found.stories.push(Group {
+                    family,
+                    files: vec![path],
+                    is_project: false,
+                }),
+                Some(Kind::Project) => found.stories.push(Group::project(path)),
+                Some(Kind::Schema | Kind::Mapping) | None => {
+                    let unreadable = prompt
+                        .messages
+                        .format(MsgId::CliImportGuideNotStory, [("path", shown)]);
+                    prompt.retry(&unreadable)?;
+                }
+            }
         }
     }
     Ok(Some(found))
@@ -184,6 +196,9 @@ fn choose_group(
         let options = groups
             .iter()
             .map(|group| {
+                if let ([file], true) = (group.files.as_slice(), group.is_project) {
+                    return display_path(file);
+                }
                 prompt.messages.format(
                     MsgId::CliImportGuideToolOption,
                     [
@@ -206,7 +221,11 @@ fn choose_group(
 /// The files to import, with the one the story starts in first.
 fn choose_files(prompt: &mut Prompt<'_>, group: Group) -> Result<Option<Vec<PathBuf>>, CliError> {
     let family = group.family;
-    let tool = family.tool();
+    let tool = if group.is_project {
+        "Recite"
+    } else {
+        family.tool()
+    };
     let mut files = group.files;
     if let [file] = files.as_slice() {
         let found = prompt.messages.format(

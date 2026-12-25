@@ -6080,6 +6080,7 @@ dependencies = [
  "icu_properties",
  "insta",
  "recite-compiler",
+ "recite-config",
  "recite-core",
  "recite-parser",
  "serde",

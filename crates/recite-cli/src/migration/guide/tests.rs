@@ -138,3 +138,30 @@ fn declining_after_choosing_columns_can_keep_them_for_the_command() {
     );
     assert!(!root.path().join("lines").exists());
 }
+
+#[test]
+fn a_project_exported_as_json_needs_no_columns_or_schema() {
+    let root = TempDir::new().expect("tempdir");
+    fs::write(
+        root.path().join("harbour.json"),
+        r#"{
+          "format": "recite-dialogue",
+          "format_version": 1,
+          "name": "harbour",
+          "language": "en",
+          "files": [{ "path": "src/quay.recite", "blocks": [
+            { "id": "quay", "default": true, "statements": [
+              { "type": "line", "id": "hello", "text": "Hello." }
+            ] }
+          ] }]
+        }"#,
+    )
+    .expect("write");
+    fs::write(root.path().join("schema.json"), "{}").expect("write");
+    let project = root.path().join("harbour");
+    let (result, output) = guided(root.path(), &format!("{}\n", project.display()));
+    result.expect("imported");
+    assert!(output.contains("harbour.json (Recite)"), "{output}");
+    let source = fs::read_to_string(project.join("src/quay.recite")).expect("source");
+    assert_eq!(source, ":: quay default\n> @hello\n  Hello.\n");
+}

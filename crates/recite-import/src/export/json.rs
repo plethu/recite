@@ -1,5 +1,4 @@
 //! Writes the whole project as one JSON document, for tools with no exporter of their own.
-//! `schemas/recite-dialogue-v1.schema.json` describes it.
 mod statements;
 mod values;
 
@@ -11,77 +10,14 @@ use recite_core::ast::{Block, SourceFile};
 use recite_core::po::{PlayableTranslation, PotDocument};
 use recite_core::project::ProjectScene;
 use recite_core::schema::export_schema_manifest_json;
-use serde::Serialize;
 use serde_json::Value;
 
 use super::languages::{Catalog, languages};
 use super::walk::opening_comments;
 use super::{ExportError, ExportRequest, Exported, ExportedFile, json, origin};
-use statements::{Statement, Writer};
-use values::{Metadata, metadata};
-
-const FORMAT: &str = "recite-dialogue";
-const FORMAT_VERSION: u32 = 1;
-
-#[derive(Serialize)]
-struct Document<'a> {
-    format: &'static str,
-    format_version: u32,
-    name: &'a str,
-    language: &'a str,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    scenes: Vec<Scene<'a>>,
-    files: Vec<File<'a>>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    translations: Vec<Translations<'a>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    schema: Option<Value>,
-}
-
-#[derive(Serialize)]
-struct Scene<'a> {
-    id: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    title: Option<&'a str>,
-    block: &'a str,
-    #[serde(skip_serializing_if = "<[_]>::is_empty")]
-    participants: &'a [String],
-    #[serde(skip_serializing_if = "Option::is_none")]
-    presentation: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    cinematic_scene: Option<&'a str>,
-}
-
-#[derive(Serialize)]
-struct File<'a> {
-    path: &'a str,
-    /// The comments before its first block.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    comments: Vec<&'a str>,
-    blocks: Vec<BlockRecord<'a>>,
-}
-
-#[derive(Serialize)]
-struct BlockRecord<'a> {
-    id: &'a str,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    default: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    speaker: Option<&'a str>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    metadata: Metadata<'a>,
-    statements: Vec<Statement<'a>>,
-}
-
-/// One catalogue. The first with a translation decides it.
-#[derive(Serialize)]
-struct Translations<'a> {
-    language: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    plural_forms: Option<&'a str>,
-    /// By PO context, which for lines and choices is the ID.
-    texts: BTreeMap<&'a str, Vec<&'a str>>,
-}
+use crate::dialogue::{BlockRecord, Document, FORMAT, FORMAT_VERSION, File, Scene, Translations};
+use statements::Writer;
+use values::metadata;
 
 pub(super) fn write(
     request: &ExportRequest<'_>,
@@ -105,8 +41,10 @@ pub(super) fn write(
         .zip(request.sources)
         .map(|(source, text)| {
             Ok(File {
-                path: &source.path,
-                comments: opening_comments(text.source).map(str::trim).collect(),
+                path: source.path.as_str().into(),
+                comments: opening_comments(text.source)
+                    .map(|comment| comment.trim().into())
+                    .collect(),
                 blocks: source
                     .blocks
                     .iter()
@@ -116,10 +54,10 @@ pub(super) fn write(
         })
         .collect::<Result<_, ExportError>>()?;
     let document = Document {
-        format: FORMAT,
+        format: FORMAT.into(),
         format_version: FORMAT_VERSION,
-        name: request.name,
-        language: request.language,
+        name: request.name.into(),
+        language: request.language.into(),
         scenes: request.scenes.iter().map(scene).collect(),
         files,
         translations,
@@ -138,12 +76,16 @@ pub(super) fn write(
 
 fn scene(scene: &ProjectScene) -> Scene<'_> {
     Scene {
-        id: &scene.id,
-        title: scene.title.as_deref(),
-        block: &scene.block,
-        participants: &scene.participants,
-        presentation: scene.presentation.as_deref(),
-        cinematic_scene: scene.cinematic_scene.as_deref(),
+        id: scene.id.as_str().into(),
+        title: scene.title.as_deref().map(Into::into),
+        block: scene.block.as_str().into(),
+        participants: scene
+            .participants
+            .iter()
+            .map(|speaker| speaker.as_str().into())
+            .collect(),
+        presentation: scene.presentation.as_deref().map(Into::into),
+        cinematic_scene: scene.cinematic_scene.as_deref().map(Into::into),
     }
 }
 
@@ -153,9 +95,9 @@ fn block_record<'a>(
 ) -> Result<BlockRecord<'a>, ExportError> {
     let speaker = block.default_speaker.as_ref().map(|id| id.as_str());
     Ok(BlockRecord {
-        id: block.id.as_str(),
+        id: block.id.as_str().into(),
         default: block.is_default,
-        speaker,
+        speaker: speaker.map(Into::into),
         metadata: metadata(&block.metadata),
         statements: Writer {
             schema: request.schema,
@@ -200,12 +142,13 @@ fn translations<'a>(tag: &str, catalog: &Catalog<'a>, texts: &PotDocument) -> Tr
         .iter()
         .filter(|(base, translation)| is_current(base, translation))
         .filter_map(|(_, translation)| {
-            Some((translation.entry().context()?, translation.forms().to_vec()))
+            let forms = translation.forms().iter().map(|&form| form.into());
+            Some((translation.entry().context()?.into(), forms.collect()))
         })
         .collect();
     Translations {
-        language: tag.to_owned(),
-        plural_forms: catalog.plural_forms,
+        language: tag.to_owned().into(),
+        plural_forms: catalog.plural_forms.map(Into::into),
         texts,
     }
 }

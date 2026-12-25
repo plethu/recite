@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 use clap::ValueEnum;
 use recite_import::{
-    ExportCatalog, ExportFamily, ExportReport, ExportRequest, ExportSource, OriginalNames,
+    DEFAULT_LANGUAGE, ExportCatalog, ExportFamily, ExportReport, ExportRequest, ExportSource,
+    OriginalNames,
 };
 use recite_ui::UiArg;
 
@@ -19,8 +20,6 @@ use crate::fs::{display_path, write_new};
 use crate::i18n::{Messages, MsgId};
 use crate::migration::Prompt;
 use crate::shell;
-
-const DEFAULT_LANGUAGE: &str = "en";
 
 pub(super) fn run(
     args: &ExportArgs,

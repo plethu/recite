@@ -1,0 +1,81 @@
+//! A whole project as one JSON document, which an export writes and an import reads.
+//! `schemas/recite-dialogue-v1.schema.json` describes it.
+mod check;
+mod compare;
+mod findings;
+pub(crate) mod read;
+mod source;
+pub(crate) mod statements;
+pub(crate) mod values;
+
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use statements::Statement;
+use values::Metadata;
+
+pub(crate) const FORMAT: &str = "recite-dialogue";
+pub(crate) const FORMAT_VERSION: u32 = 1;
+
+#[derive(Deserialize, Serialize)]
+pub(crate) struct Document<'a> {
+    pub(crate) format: Cow<'a, str>,
+    pub(crate) format_version: u32,
+    pub(crate) name: Cow<'a, str>,
+    pub(crate) language: Cow<'a, str>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) scenes: Vec<Scene<'a>>,
+    pub(crate) files: Vec<File<'a>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) translations: Vec<Translations<'a>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) schema: Option<Value>,
+}
+
+#[derive(Deserialize, Serialize)]
+pub(crate) struct Scene<'a> {
+    pub(crate) id: Cow<'a, str>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) title: Option<Cow<'a, str>>,
+    pub(crate) block: Cow<'a, str>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) participants: Vec<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) presentation: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) cinematic_scene: Option<Cow<'a, str>>,
+}
+
+#[derive(Deserialize, Serialize)]
+pub(crate) struct File<'a> {
+    pub(crate) path: Cow<'a, str>,
+    /// The comments before its first block.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) comments: Vec<Cow<'a, str>>,
+    pub(crate) blocks: Vec<BlockRecord<'a>>,
+}
+
+#[derive(Deserialize, Serialize)]
+pub(crate) struct BlockRecord<'a> {
+    pub(crate) id: Cow<'a, str>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) default: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) speaker: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) metadata: Metadata<'a>,
+    pub(crate) statements: Vec<Statement<'a>>,
+}
+
+/// One catalogue. The first with a translation decides it.
+#[derive(Deserialize, Serialize)]
+pub(crate) struct Translations<'a> {
+    pub(crate) language: Cow<'a, str>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) plural_forms: Option<Cow<'a, str>>,
+    /// By PO context, which for lines and choices is the ID.
+    pub(crate) texts: BTreeMap<Cow<'a, str>, Vec<Cow<'a, str>>>,
+}

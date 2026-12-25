@@ -8,5 +8,9 @@ mod export;
 mod import;
 #[path = "json_export.rs"]
 mod json_export;
+#[path = "json_import.rs"]
+mod json_import;
+#[path = "round_trip.rs"]
+mod round_trip;
 #[path = "twee_export.rs"]
 mod twee_export;

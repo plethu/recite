@@ -5,6 +5,7 @@
 
 mod builder;
 mod diagnostics;
+mod dialogue;
 mod export;
 mod ids;
 mod model;
@@ -15,13 +16,14 @@ mod speakers;
 mod text;
 mod validate;
 
+pub use dialogue::read::is_exported_project;
 pub use export::{
-    ExportCatalog, ExportError, ExportFamily, ExportIssue, ExportItem, ExportOrigin, ExportReport,
-    ExportRequest, ExportSource, ExportedFile, export,
+    DEFAULT_LANGUAGE, ExportCatalog, ExportError, ExportFamily, ExportIssue, ExportItem,
+    ExportOrigin, ExportReport, ExportRequest, ExportSource, ExportedFile, export,
 };
 pub use model::{
-    Action, FieldMapping, ImportItem, ImportReport, ImportStatus, ImportedSource, Location,
-    Provenance, SourceFamily, SourceMapping,
+    Action, FieldMapping, ImportItem, ImportReport, ImportStatus, ImportedCatalog, ImportedProject,
+    ImportedScene, ImportedSource, Location, Provenance, SourceFamily, SourceMapping,
 };
 
 pub use originals::{OriginalNames, OriginalNamesError};
@@ -98,12 +100,24 @@ pub enum ImportError {
     #[error(transparent)]
     Compile(#[from] recite_compiler::compile::CompileError),
     #[error(transparent)]
+    Export(#[from] ExportError),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
+    #[error(transparent)]
     CompiledValue(#[from] recite_core::compiled::CompiledValueError),
 }
 
 /// Inspect bounded inputs and validate their generated sources together using the native parser
 /// and compiler validators. Invalid input is represented in the report.
 pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> {
+    if request.family == SourceFamily::Json
+        && let Some(file) = request
+            .files
+            .iter()
+            .find(|file| file.source.trim_start().starts_with('{'))
+    {
+        return dialogue::read::read(request, file);
+    }
     // Jumps can name blocks defined later or in another file, so every file is read once to
     // learn its block names before any source is generated.
     let unresolved = BlockNames::unresolved();
@@ -138,7 +152,7 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
         read(request, file, &mut builder)?;
         generated.push(builder.finish()?);
     }
-    validate::report(request, generated)
+    validate::report(request.family, request.schema, generated)
 }
 
 /// The field names a JSON or CSV source offers to a [`FieldMapping`], in the order they first

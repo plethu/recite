@@ -5,69 +5,17 @@ use recite_core::ast::{
     SourceMetadataScalar, SourceMetadataValue,
 };
 use recite_core::schema::{ArgumentPlaces, ParameterDefinition, ProjectSchema};
-use serde::Serialize;
 
+use crate::dialogue::values::{
+    Arg, Call, Condition, Metadata, MetadataEntry, MetadataValue, Scalar,
+};
 use crate::export::walk::condition_parameters;
-
-pub(super) type Metadata<'a> = Vec<MetadataEntry<'a>>;
-
-/// A list, because a key can repeat.
-#[derive(Serialize)]
-pub(super) struct MetadataEntry<'a> {
-    key: &'a str,
-    value: MetadataValue<'a>,
-}
-
-#[derive(Serialize)]
-#[serde(untagged)]
-enum MetadataValue<'a> {
-    Scalar(Scalar<'a>),
-    List(Vec<Scalar<'a>>),
-}
-
-#[derive(Serialize)]
-#[serde(untagged)]
-enum Scalar<'a> {
-    /// A bare word, such as a registry's value, rather than a string.
-    Identifier {
-        identifier: &'a str,
-    },
-    String(&'a str),
-    Integer(i64),
-    Float(f64),
-    Boolean(bool),
-}
-
-#[derive(Serialize)]
-pub(super) struct Call<'a> {
-    pub(super) function: &'a str,
-    /// In schema order.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    args: Vec<Arg<'a>>,
-}
-
-#[derive(Serialize)]
-struct Arg<'a> {
-    /// The parameter's, when there's a schema to name it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    parameter: Option<&'a str>,
-    value: Scalar<'a>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "snake_case")]
-pub(super) enum Condition<'a> {
-    Call(Call<'a>),
-    All(Vec<Condition<'a>>),
-    Any(Vec<Condition<'a>>),
-    Not(Box<Condition<'a>>),
-}
 
 pub(super) fn metadata(metadata: &SourceMetadata) -> Metadata<'_> {
     metadata
         .iter()
         .map(|entry| MetadataEntry {
-            key: &entry.key,
+            key: entry.key.as_str().into(),
             value: match &entry.value {
                 SourceMetadataValue::Scalar(value) => MetadataValue::Scalar(scalar(value)),
                 SourceMetadataValue::Array(values) => {
@@ -80,8 +28,10 @@ pub(super) fn metadata(metadata: &SourceMetadata) -> Metadata<'_> {
 
 fn scalar(value: &SourceMetadataScalar) -> Scalar<'_> {
     match value {
-        SourceMetadataScalar::Symbol(name) => Scalar::Identifier { identifier: name },
-        SourceMetadataScalar::StringLiteral(text) => Scalar::String(text),
+        SourceMetadataScalar::Symbol(name) => Scalar::Identifier {
+            identifier: name.into(),
+        },
+        SourceMetadataScalar::StringLiteral(text) => Scalar::String(text.into()),
         SourceMetadataScalar::Integer(number) => Scalar::Integer(*number),
         SourceMetadataScalar::Float(number) => Scalar::Float(*number),
         SourceMetadataScalar::Bool(value) => Scalar::Boolean(*value),
@@ -90,8 +40,10 @@ fn scalar(value: &SourceMetadataScalar) -> Scalar<'_> {
 
 fn argument(argument: &Argument) -> Scalar<'_> {
     match argument {
-        Argument::Identifier(name) => Scalar::Identifier { identifier: name },
-        Argument::Value(ScalarValue::String(text)) => Scalar::String(text),
+        Argument::Identifier(name) => Scalar::Identifier {
+            identifier: name.into(),
+        },
+        Argument::Value(ScalarValue::String(text)) => Scalar::String(text.into()),
         Argument::Value(ScalarValue::Integer(number)) => Scalar::Integer(*number),
         Argument::Value(ScalarValue::Float(number)) => Scalar::Float(*number),
         Argument::Value(ScalarValue::Boolean(value)) => Scalar::Boolean(*value),
@@ -110,7 +62,7 @@ pub(super) fn call<'a>(
             .zip(places.arguments())
             .filter_map(|(param, index)| {
                 Some(Arg {
-                    parameter: Some(param.name.as_str()),
+                    parameter: Some(param.name.as_str().into()),
                     value: argument(&args[(*index)?].value),
                 })
             })
@@ -118,12 +70,15 @@ pub(super) fn call<'a>(
         None => args
             .iter()
             .map(|arg| Arg {
-                parameter: arg.name.as_ref().map(|name| name.text.as_str()),
+                parameter: arg.name.as_ref().map(|name| name.text.as_str().into()),
                 value: argument(&arg.value),
             })
             .collect(),
     };
-    Call { function, args }
+    Call {
+        function: function.into(),
+        args,
+    }
 }
 
 pub(super) fn condition_call<'a>(
