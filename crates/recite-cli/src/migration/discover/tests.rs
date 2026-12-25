@@ -14,6 +14,7 @@ fn stories_are_grouped_by_tool_and_other_json_is_told_apart() {
     write("dialogue/intro.yarn", "");
     write("notes.twee", "");
     write("lines.json", r#"[{"node": "Start", "text": "Hello."}]"#);
+    write("exported/harbour.json", r#"{"format": "recite-dialogue"}"#);
     write("mapping.json", r#"{"block": "node", "text": "text"}"#);
     write("schema.json", "{}");
     write("package.json", r#"{"name": "game"}"#);
@@ -29,14 +30,18 @@ fn stories_are_grouped_by_tool_and_other_json_is_told_apart() {
             Group {
                 family: Family::Yarn,
                 files: vec![at("dialogue/intro.yarn"), at("dialogue/market.yarn")],
+                is_project: false,
             },
+            Group::project(at("exported/harbour.json")),
             Group {
                 family: Family::Json,
                 files: vec![at("lines.json")],
+                is_project: false,
             },
             Group {
                 family: Family::Twee,
                 files: vec![at("notes.twee")],
+                is_project: false,
             },
         ]
     );

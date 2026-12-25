@@ -8,16 +8,17 @@ and verify how it fits your game before touching the rest of your project.
 
 ## Tool support
 
-| Source format                 | Automated importer               | Scope                                                              | Guide                                                             |
-| ----------------------------- | -------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| **JSON &amp; CSV**            | `recite import --from json\|csv` | Flat object arrays or headered tables via field mapping            | [JSON and CSV](/migration/json-csv-engine-native/)                |
-| **Ink**                       | `recite import --from ink`       | Named knots, plain lines, static diverts, sticky menu-only choices | [Ink](/migration/ink/)                                            |
-| **Yarn Spinner**              | `recite import --from yarn`      | Plain nodes, speakers, `#line:` IDs, static jumps                  | [Yarn Spinner](/migration/yarn-spinner/)                          |
-| **Twee / Twine**              | `recite import --from twee`      | Plain passages and final standalone static link groups             | [Twee and Twine](/migration/twee/)                                |
-| **Dialogue System for Unity** | Manual                           | Conversations, Lua conditions, sequencer commands                  | [Manual migrations](/migration/manual/#dialogue-system-for-unity) |
-| **Dialogue Manager (Godot)**  | Manual                           | Cues, responses, mutations, tags                                   | [Manual migrations](/migration/manual/#dialogue-manager)          |
-| **Dialogic (Godot)**          | Manual                           | Timeline labels, choices, signals, character staging               | [Manual migrations](/migration/manual/#dialogic)                  |
-| **Clyde**                     | Manual                           | Blocks, options, variables, events                                 | [Manual migrations](/migration/manual/#clyde)                     |
+| Source format                 | Automated importer               | Scope                                                              | Guide                                                              |
+| ----------------------------- | -------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| **JSON &amp; CSV**            | `recite import --from json\|csv` | Flat object arrays or headered tables via field mapping            | [JSON and CSV](/migration/json-csv-engine-native/)                 |
+| **Recite JSON**               | `recite import`                  | Projects from `recite export --format json`                        | [Exporting to JSON](/migration/exporting-json/#importing-it-again) |
+| **Ink**                       | `recite import --from ink`       | Named knots, plain lines, static diverts, sticky menu-only choices | [Ink](/migration/ink/)                                             |
+| **Yarn Spinner**              | `recite import --from yarn`      | Plain nodes, speakers, `#line:` IDs, static jumps                  | [Yarn Spinner](/migration/yarn-spinner/)                           |
+| **Twee / Twine**              | `recite import --from twee`      | Plain passages and final standalone static link groups             | [Twee and Twine](/migration/twee/)                                 |
+| **Dialogue System for Unity** | Manual                           | Conversations, Lua conditions, sequencer commands                  | [Manual migrations](/migration/manual/#dialogue-system-for-unity)  |
+| **Dialogue Manager (Godot)**  | Manual                           | Cues, responses, mutations, tags                                   | [Manual migrations](/migration/manual/#dialogue-manager)           |
+| **Dialogic (Godot)**          | Manual                           | Timeline labels, choices, signals, character staging               | [Manual migrations](/migration/manual/#dialogic)                   |
+| **Clyde**                     | Manual                           | Blocks, options, variables, events                                 | [Manual migrations](/migration/manual/#clyde)                      |
 
 Start with [importing a project](/migration/importer-boundaries/) to see how `recite import` reports
 what carries over, what's skipped and how IDs are kept before it writes a project.

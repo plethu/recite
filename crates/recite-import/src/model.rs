@@ -122,6 +122,60 @@ pub struct ImportReport {
     pub speakers: Vec<String>,
     pub items: Vec<ImportItem>,
     pub native_diagnostics: Vec<DiagnosticRecord>,
+    /// The rest of the project, when the input was a whole one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub project: Option<ImportedProject>,
+}
+
+impl ImportReport {
+    /// It changes when a field changes meaning or goes away.
+    const FORMAT_VERSION: u32 = 2;
+
+    /// Of an import that has made nothing yet.
+    pub(crate) const fn empty(family: SourceFamily) -> Self {
+        Self {
+            format_version: Self::FORMAT_VERSION,
+            family,
+            status: ImportStatus::Invalid,
+            files: Vec::new(),
+            default_block: None,
+            speakers: Vec::new(),
+            items: Vec::new(),
+            native_diagnostics: Vec::new(),
+            project: None,
+        }
+    }
+}
+
+/// What a project that Recite exported as JSON has besides its dialogue.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct ImportedProject {
+    /// The BCP 47 tag of the language the dialogue is written in.
+    pub language: String,
+    pub scenes: Vec<ImportedScene>,
+    /// The schema manifest, as JSON.
+    pub schema: Option<String>,
+    pub catalogs: Vec<ImportedCatalog>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct ImportedScene {
+    pub id: String,
+    pub title: Option<String>,
+    pub block: String,
+    pub participants: Vec<String>,
+    pub presentation: Option<String>,
+    pub cinematic_scene: Option<String>,
+}
+
+/// A language's translations as a PO catalogue.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct ImportedCatalog {
+    pub language: String,
+    pub contents: String,
 }
 
 /// The Recite source generated from one input file.

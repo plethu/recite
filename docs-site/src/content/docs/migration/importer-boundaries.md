@@ -3,9 +3,9 @@ title: Importing a project
 description: Preview what carries over from another tool, then write it as a Recite project.
 ---
 
-`recite import` reads files written for Yarn Spinner, Ink, Twee, or as JSON or CSV records, and
-writes them as a new Recite project. The input files are never edited, and nothing that already
-exists is overwritten.
+`recite import` turns files from Yarn Spinner, Ink, Twine, JSON or CSV into a new Recite project. It
+also imports Recite projects [exported as JSON](/migration/exporting-json/#importing-it-again). The
+input files are never edited, and nothing that already exists is overwritten.
 
 Run it with no files in the folder that holds your story, and it walks you through the import. It
 lists the stories it finds, asks which to bring in, which file the story starts in and, for JSON or
@@ -44,6 +44,7 @@ The written project plays and validates straight away:
 | `recite.project.toml` | One scene, `main`, starting at the first block, with the speakers it found. |
 | `src/`                | One `.recite` file per input, in the inputs' own folder layout.             |
 | `schema.json`         | A copy of `--schema`, when one was given.                                   |
+| `locales/`            | Translations from a project exported as JSON.                               |
 | `original-names.toml` | The original of each block name and ID that changed, if any did.            |
 | `build/main.recitec`  | The compiled scene, built when the sources compile.                         |
 

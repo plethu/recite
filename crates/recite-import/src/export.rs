@@ -23,6 +23,9 @@ use serde::Serialize;
 
 use crate::{OriginalNames, SourceFamily};
 
+/// What dialogue is taken to be written in when its project doesn't say.
+pub const DEFAULT_LANGUAGE: &str = "en";
+
 /// A tool a project can be exported to.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -93,7 +96,7 @@ impl<'a> ExportRequest<'a> {
             sources,
             schema: None,
             originals: None,
-            language: "en",
+            language: DEFAULT_LANGUAGE,
             scenes: &[],
             catalogs: &[],
         }

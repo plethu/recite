@@ -59,3 +59,12 @@ You can generate types from it.
   shown, marked as unavailable.
 - Text is in Recite's syntax: `{name}` is a placeholder and `[name]` is markup. `\[`, `\]`, `\{` and
   `\}` are plain brackets and braces.
+
+## Importing it again
+
+```sh
+recite import harbour.json --output harbour
+```
+
+This makes a new project. Unfinished translations, recordings and the other settings in
+`recite.project.toml` aren't in the JSON, so copy those yourself.

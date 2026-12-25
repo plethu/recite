@@ -1,6 +1,9 @@
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
+use super::PluralRule;
 use super::escape::push_escaped;
+use super::refresh::base_context;
 
 /// Deterministic gettext POT extraction output.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -18,37 +21,91 @@ impl PotDocument {
                 output.push('\n');
             }
 
-            for comment in &entry.comments {
-                output.push_str("#. ");
-                push_po_comment_text(&mut output, comment);
-                output.push('\n');
-            }
-
-            if let Some(reference) = &entry.reference {
-                output.push_str("#: ");
-                push_po_reference_text(&mut output, &reference.file);
-                let _ = writeln!(output, ":{}:{}", reference.line, reference.column);
-            }
-
-            output.push_str("msgctxt ");
-            push_po_string(&mut output, &entry.context);
-            output.push('\n');
-            output.push_str("msgid ");
-            push_po_string(&mut output, &entry.source_text);
-            if let Some(plural_source_text) = &entry.plural_source_text {
-                output.push('\n');
-                output.push_str("msgid_plural ");
-                push_po_string(&mut output, plural_source_text);
-                output.push('\n');
-                output.push_str("msgstr[0] \"\"\n");
-                output.push_str("msgstr[1] \"\"\n");
-            } else {
-                output.push('\n');
-                output.push_str("msgstr \"\"\n");
-            }
+            entry.write(&mut output, &entry.context, &[], TEMPLATE_PLURAL_FORMS);
         }
 
         output
+    }
+
+    /// A new catalogue in `language`. `texts` has a translation's forms by context, with variants
+    /// such as `id&formal` beside `id`. An entry without one is left to translate.
+    #[must_use]
+    pub fn to_po_string(
+        &self,
+        language: &str,
+        plural_forms: Option<&str>,
+        texts: &BTreeMap<&str, Vec<&str>>,
+    ) -> String {
+        let mut output = "msgid \"\"\nmsgstr \"\"\n".to_owned();
+        let headers = [
+            Some(("Language", language)),
+            Some(("MIME-Version", "1.0")),
+            Some(("Content-Type", "text/plain; charset=UTF-8")),
+            Some(("Content-Transfer-Encoding", "8bit")),
+            plural_forms.map(|rule| ("Plural-Forms", rule)),
+        ];
+        for (name, value) in headers.into_iter().flatten() {
+            push_po_string(&mut output, &format!("{name}: {value}\n"));
+            output.push('\n');
+        }
+        let forms = plural_forms
+            .and_then(|rule| PluralRule::parse(rule).ok())
+            .map_or(TEMPLATE_PLURAL_FORMS, |rule| rule.forms());
+        let mut variants = BTreeMap::<&str, Vec<(&str, &[&str])>>::new();
+        for (context, texts) in texts {
+            let base = base_context(context);
+            if base != *context {
+                variants.entry(base).or_default().push((context, texts));
+            }
+        }
+        for entry in &self.entries {
+            let context = entry.context.as_str();
+            let own = texts.get(context).map_or(&[][..], Vec::as_slice);
+            let variants = variants.get(context).into_iter().flatten().copied();
+            for (context, texts) in std::iter::once((context, own)).chain(variants) {
+                output.push('\n');
+                entry.write(&mut output, context, texts, forms);
+            }
+        }
+        output
+    }
+}
+
+/// How many forms a template's plural entries have, before a language sets its own.
+const TEMPLATE_PLURAL_FORMS: usize = 2;
+
+impl PotEntry {
+    /// Writes the entry under `context`. Without `texts`, its translation is empty.
+    fn write(&self, output: &mut String, context: &str, texts: &[&str], plural_forms: usize) {
+        for comment in &self.comments {
+            output.push_str("#. ");
+            push_po_comment_text(output, comment);
+            output.push('\n');
+        }
+        if let Some(reference) = &self.reference {
+            output.push_str("#: ");
+            push_po_reference_text(output, &reference.file);
+            let _ = writeln!(output, ":{}:{}", reference.line, reference.column);
+        }
+        output.push_str("msgctxt ");
+        push_po_string(output, context);
+        output.push_str("\nmsgid ");
+        push_po_string(output, &self.source_text);
+        output.push('\n');
+        let Some(plural_source_text) = &self.plural_source_text else {
+            output.push_str("msgstr ");
+            push_po_string(output, texts.first().copied().unwrap_or_default());
+            output.push('\n');
+            return;
+        };
+        output.push_str("msgid_plural ");
+        push_po_string(output, plural_source_text);
+        output.push('\n');
+        for form in 0..plural_forms.max(texts.len()) {
+            let _ = write!(output, "msgstr[{form}] ");
+            push_po_string(output, texts.get(form).copied().unwrap_or_default());
+            output.push('\n');
+        }
     }
 }
 

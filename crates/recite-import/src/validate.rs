@@ -4,25 +4,15 @@ use recite_core::compiled::{SchemaFingerprint, validate_compiled_dialogue};
 use recite_core::schema::ProjectSchema;
 
 use crate::builder::Generated;
-use crate::{Action, ImportError, ImportReport, ImportRequest, ImportStatus, speakers};
-
-/// The shape of [`ImportReport`]; it changes when a field changes meaning or goes away.
-const REPORT_FORMAT_VERSION: u32 = 2;
+use crate::{Action, ImportError, ImportItem, ImportReport, ImportStatus, SourceFamily, speakers};
 
 pub(super) fn report(
-    request: &ImportRequest<'_>,
+    family: SourceFamily,
+    schema: Option<&ProjectSchema>,
     generated: Vec<Generated>,
 ) -> Result<ImportReport, ImportError> {
-    let mut report = ImportReport {
-        format_version: REPORT_FORMAT_VERSION,
-        family: request.family,
-        status: ImportStatus::Invalid,
-        files: Vec::with_capacity(generated.len()),
-        default_block: None,
-        speakers: Vec::new(),
-        items: Vec::new(),
-        native_diagnostics: Vec::new(),
-    };
+    let mut report = ImportReport::empty(family);
+    report.files.reserve(generated.len());
     for file in generated {
         report.default_block = report.default_block.or(file.default_block);
         for speaker in file.speakers {
@@ -35,7 +25,7 @@ pub(super) fn report(
     }
     let options = CompileOptions::for_asset(
         "migration",
-        request.schema.map_or(
+        schema.map_or(
             SchemaFingerprint::NoSchema,
             ProjectSchema::canonical_fingerprint,
         ),
@@ -45,7 +35,7 @@ pub(super) fn report(
         .iter()
         .map(|file| CompileInput::new(&file.path, &file.source))
         .collect();
-    let (compiled, unresolved) = speakers::compile(inputs, options, request.schema, &report.files)?;
+    let (compiled, unresolved) = speakers::compile(inputs, options, schema, &report.files)?;
     report.items.extend(unresolved);
     let valid_output = match compiled.dialogue {
         Some(dialogue) => {
@@ -60,17 +50,17 @@ pub(super) fn report(
         .iter()
         .map(|diagnostic| diagnostic.record())
         .collect::<Result<_, _>>()?;
-    report.status = if !valid_output
-        || report
-            .items
-            .iter()
-            .any(|item| item.action == Action::Rejected)
-    {
+    report.status = status(valid_output, &report.items);
+    Ok(report)
+}
+
+/// `is_valid` is whether the generated sources compile.
+pub(super) fn status(is_valid: bool, items: &[ImportItem]) -> ImportStatus {
+    if !is_valid || items.iter().any(|item| item.action == Action::Rejected) {
         ImportStatus::Invalid
-    } else if report.items.is_empty() {
+    } else if items.is_empty() {
         ImportStatus::Complete
     } else {
         ImportStatus::Partial
-    };
-    Ok(report)
+    }
 }

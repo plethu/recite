@@ -19,6 +19,7 @@ icu_locale_core = "2"
 icu_plurals = "2"
 icu_properties = "2"
 recite-compiler.workspace = true
+recite-config.workspace = true
 recite-core.workspace = true
 recite-parser.workspace = true
 serde.workspace = true

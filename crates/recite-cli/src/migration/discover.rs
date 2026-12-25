@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use recite_import::{FieldMapping, record_fields};
+use recite_import::{FieldMapping, is_exported_project, record_fields};
 
 use super::Family;
 use crate::error::CliError;
@@ -25,10 +25,24 @@ pub(super) struct Group {
     pub(super) family: Family,
     /// Sorted by path.
     pub(super) files: Vec<PathBuf>,
+    /// Whether it's one project that Recite exported as JSON.
+    pub(super) is_project: bool,
+}
+
+impl Group {
+    pub(super) fn project(path: PathBuf) -> Self {
+        Self {
+            family: Family::Json,
+            files: vec![path],
+            is_project: true,
+        }
+    }
 }
 
 pub(super) enum Kind {
     Story(Family),
+    /// A project that Recite exported as JSON.
+    Project,
     Schema,
     Mapping,
 }
@@ -40,15 +54,17 @@ pub(super) fn discover(folder: &Path) -> Result<Found, CliError> {
             match found
                 .stories
                 .iter_mut()
-                .find(|group| group.family == family)
+                .find(|group| group.family == family && !group.is_project)
             {
                 Some(group) => group.files.push(path),
                 None => found.stories.push(Group {
                     family,
                     files: vec![path],
+                    is_project: false,
                 }),
             }
         }
+        Kind::Project => found.stories.push(Group::project(path)),
         Kind::Schema => found.schemas.push(path),
         Kind::Mapping => found.mappings.push(path),
     })?;
@@ -61,6 +77,7 @@ pub(super) fn discover(folder: &Path) -> Result<Found, CliError> {
             .len()
             .cmp(&left.files.len())
             .then(left.family.cmp(&right.family))
+            .then(left.files.cmp(&right.files))
     });
     found.schemas.sort();
     found.mappings.sort();
@@ -78,7 +95,9 @@ pub(super) fn classify(path: &Path) -> Option<Kind> {
         return Some(Kind::Schema);
     }
     let source = recite_core::read_text(path).ok()?;
-    if record_fields(family.into(), &source).is_some() {
+    if family == Family::Json && is_exported_project(&source) {
+        Some(Kind::Project)
+    } else if record_fields(family.into(), &source).is_some() {
         Some(Kind::Story(family))
     } else if family == Family::Json && serde_json::from_str::<FieldMapping>(&source).is_ok() {
         Some(Kind::Mapping)

@@ -1,0 +1,247 @@
+#![cfg(test)]
+//! Whether a project that goes to another format and back is the same dialogue.
+
+use std::fs;
+use std::path::Path;
+
+use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
+use recite_core::compiled::{CompiledDialoguePayload, SchemaFingerprint};
+use recite_core::po::PoDocument;
+use recite_core::project::ProjectManifest;
+use recite_core::schema::{ProjectSchema, load_schema_manifest_str};
+use recite_import::{
+    ExportCatalog, ExportFamily, ExportRequest, ExportSource, ImportFile, ImportReport,
+    ImportRequest, ImportStatus, SourceFamily, export, import,
+};
+use serde_json::Value;
+
+const MANIFEST: &str = include_str!("fixtures/export/recite.project.toml");
+const SCHEMA: &str = include_str!("fixtures/export/schema.json");
+const CATALOGS: [(&str, &str); 2] = [
+    (
+        "locales/fr.po",
+        include_str!("fixtures/export/locales/fr.po"),
+    ),
+    (
+        "locales/pl.po",
+        include_str!("fixtures/export/locales/pl.po"),
+    ),
+];
+const SOURCES: [(&str, &str); 4] = [
+    (
+        "src/ferry.recite",
+        include_str!("fixtures/export/src/ferry.recite"),
+    ),
+    (
+        "src/harbour.recite",
+        include_str!("fixtures/export/src/harbour.recite"),
+    ),
+    (
+        "src/signals.recite",
+        include_str!("fixtures/export/src/signals.recite"),
+    ),
+    (
+        "src/town/market.recite",
+        include_str!("fixtures/export/src/town/market.recite"),
+    ),
+];
+
+#[test]
+fn a_whole_project_comes_back_from_json() {
+    let manifest = ProjectManifest::load_str("recite.project.toml", MANIFEST)
+        .manifest
+        .expect("manifest");
+    let schema = schema(SCHEMA);
+    let documents = CATALOGS.map(|(path, source)| {
+        let document = PoDocument::parse(source).expect("catalogue");
+        (path, document)
+    });
+    let catalogs = documents
+        .iter()
+        .map(|(path, document)| ExportCatalog::new(path, document))
+        .collect::<Vec<_>>();
+    let sources = SOURCES.map(|(path, source)| ExportSource::new(path, source));
+    let mut request = ExportRequest::new(ExportFamily::Json, "harbour", &sources);
+    request.schema = Some(&schema);
+    request.scenes = &manifest.scenes;
+    request.catalogs = &catalogs;
+    let exported = export(&request).expect("export").files.remove(0).contents;
+
+    let report = read(&exported);
+    assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
+    let project = report.project.as_ref().expect("project");
+    let back = project.schema.as_deref().map(self::schema);
+    assert_eq!(
+        compiled(
+            &report
+                .files
+                .iter()
+                .map(|file| (&*file.path, &*file.source))
+                .collect::<Vec<_>>(),
+            back.as_ref()
+        ),
+        compiled(&SOURCES, Some(&schema)),
+        "{report:#?}"
+    );
+
+    let sources = report
+        .files
+        .iter()
+        .map(|file| ExportSource::new(&file.path, &file.source))
+        .collect::<Vec<_>>();
+    let documents = project
+        .catalogs
+        .iter()
+        .map(|catalog| PoDocument::parse(catalog.contents.as_str()).expect("catalogue"))
+        .collect::<Vec<_>>();
+    let catalogs = documents
+        .iter()
+        .map(|document| ExportCatalog::new("catalogue", document))
+        .collect::<Vec<_>>();
+    let mut request = ExportRequest::new(ExportFamily::Json, "harbour", &sources);
+    request.schema = back.as_ref();
+    request.scenes = &manifest.scenes;
+    request.catalogs = &catalogs;
+    let again = export(&request).expect("export").files.remove(0).contents;
+    assert_eq!(json(&again), json(&exported));
+}
+
+const VALUES_SCHEMA: &str = r#"{
+  "schema_version": 1,
+  "inputs": { "who": { "type": "string" }, "left": { "type": "int" } },
+  "conditions": { "over": { "params": [
+    { "name": "small", "type": "float" }, { "name": "large", "type": "float" }
+  ] } },
+  "metadata": {
+    "tone": { "targets": ["line"], "type": "float", "repeatable": true }
+  }
+}"#;
+
+/// Values and bindings that are spelled in more ways than one.
+#[test]
+fn numbers_and_bindings_come_back() {
+    let bound = concat!(
+        ":: quay default\n",
+        "> bind=(name:string=$who) bind=(n:int=$left) @both\n  {name} has {n}.\n",
+        "> bind=(left:int=$left) bind=(who:string=$who) @own\n  {who} has {left}.\n",
+        "> bind=(count:int=$left) @count\n  One.\n  | {count} left.\n",
+        "? bind=(name:string=$who) bind=(n:int=$left) @go\n  {name}, {n}.\n  -> END\n",
+    );
+    let values = concat!(
+        ":: quay default\n",
+        "> tone=1.5 tone=2.0 tone=1e-5 @tone\n  Hello.\n",
+        ":if over(large=20000000000000000.0, small=0.00001)\n  -> END\n",
+    );
+    let schema = schema(VALUES_SCHEMA);
+    assert_comes_back(bound, None);
+    assert_comes_back(bound, Some(&schema));
+    assert_comes_back(values, Some(&schema));
+}
+
+#[test]
+fn every_fixture_comes_back() {
+    let mut folders = vec![Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures")];
+    let mut checked = 0;
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).expect("folder") {
+            let path = entry.expect("entry").path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if path
+                .extension()
+                .is_some_and(|extension| extension == "recite")
+            {
+                let source = recite_core::read_text(&path).expect("source");
+                let sources = [ExportSource::new("scene.recite", &source)];
+                // Some are invalid on purpose, or need a schema or other files.
+                let Ok(exported) =
+                    export(&ExportRequest::new(ExportFamily::Json, "scene", &sources))
+                else {
+                    continue;
+                };
+                if exported.files[0].contents.contains("\"default\": true") {
+                    // The compiled dialogue says which speakers a line names itself, which the
+                    // export doesn't.
+                    there_and_back(&source, None);
+                    checked += 1;
+                }
+            }
+        }
+    }
+    assert!(checked > 10, "{checked}");
+}
+
+/// Both the export and what it compiles to.
+fn assert_comes_back(source: &str, schema: Option<&ProjectSchema>) {
+    let back = there_and_back(source, schema);
+    assert_eq!(
+        compiled(&[("scene.recite", &back)], schema),
+        compiled(&[("scene.recite", source)], schema),
+        "{back}"
+    );
+}
+
+fn there_and_back(source: &str, schema: Option<&ProjectSchema>) -> String {
+    let export_of = |source: &str| {
+        let sources = [ExportSource::new("scene.recite", source)];
+        let mut request = ExportRequest::new(ExportFamily::Json, "scene", &sources);
+        request.schema = schema;
+        export(&request).expect("export").files.remove(0).contents
+    };
+    let exported = export_of(source);
+    let mut report = read(&exported);
+    assert_eq!(
+        report.status,
+        ImportStatus::Complete,
+        "{source}\n{report:#?}"
+    );
+    let back = report.files.remove(0).source;
+    assert_eq!(json(&export_of(&back)), json(&exported), "{back}");
+    back
+}
+
+fn read(source: &str) -> ImportReport {
+    let files = [ImportFile::new(
+        "harbour.json",
+        "src/harbour.recite",
+        source,
+    )];
+    import(&ImportRequest::new(SourceFamily::Json, &files)).expect("import")
+}
+
+fn json(source: &str) -> Value {
+    serde_json::from_str(source).expect("JSON")
+}
+
+fn schema(manifest: &str) -> ProjectSchema {
+    load_schema_manifest_str("schema.json", manifest)
+        .into_result()
+        .expect("schema")
+        .0
+}
+
+/// The compiled dialogue, without where it was in the source or how its conditions were spelled.
+fn compiled(sources: &[(&str, &str)], schema: Option<&ProjectSchema>) -> CompiledDialoguePayload {
+    let fingerprint = schema.map_or(
+        SchemaFingerprint::NoSchema,
+        ProjectSchema::canonical_fingerprint,
+    );
+    let options = CompileOptions::for_asset("harbour", fingerprint).expect("asset options");
+    let inputs = sources
+        .iter()
+        .map(|&(path, source)| CompileInput::new(path, source));
+    let report = CompileRequest::new(inputs, options, schema)
+        .asset()
+        .expect("compile");
+    let mut payload = report
+        .asset
+        .unwrap_or_else(|| panic!("{:#?}", report.diagnostics))
+        .dialogue
+        .into_payload();
+    payload.sources.clear();
+    payload.source_maps.clear();
+    for choice in &mut payload.choices {
+        choice.availability_requirement_source_text = None;
+    }
+    payload
+}

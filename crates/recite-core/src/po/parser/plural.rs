@@ -27,6 +27,10 @@ pub enum PluralRuleError {
     },
 }
 
+/// No language needs more than six. A catalogue lists every form of each plural entry, so an
+/// unbounded count would let one header make it any size.
+const MAX_FORMS: usize = 32;
+
 pub(super) fn validate_header(value: &str) -> Result<(usize, String), PluralRuleError> {
     parse_validated(value).map(|(nplurals, expression, _)| (nplurals, expression))
 }
@@ -55,7 +59,13 @@ fn parse_header_parts(value: &str) -> Option<(usize, String, ast::Expr)> {
                     return None;
                 }
                 seen_nplurals = true;
-                nplurals = Some(value.trim().parse().ok().filter(|value| *value > 0)?);
+                nplurals = Some(
+                    value
+                        .trim()
+                        .parse()
+                        .ok()
+                        .filter(|forms| (1..=MAX_FORMS).contains(forms))?,
+                );
             }
             "plural" => {
                 if seen_plural {
