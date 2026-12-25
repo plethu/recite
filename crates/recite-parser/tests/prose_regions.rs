@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use recite_parser::{
-    ProsePieceKind, ProseRegionKind, body_header, open_placeholder, prose_regions,
+    ProsePieceKind, ProseRegionKind, body_header, open_placeholder, open_tag, prose_regions,
 };
 
 fn fixture(relative: &str) -> String {
@@ -202,6 +202,29 @@ fn an_unclosed_brace_on_a_body_line_opens_a_placeholder_name() {
         let cursor = line.find('^').unwrap_or_default();
         let line = line.replacen('^', "", 1);
         assert_eq!(open_placeholder(&line, cursor), expected, "{line:?}");
+    }
+}
+
+#[test]
+fn an_unclosed_bracket_on_a_body_line_opens_a_tag() {
+    // Each case marks the cursor with `^`; the answer is the name so far, and whether it closes.
+    for (line, expected) in [
+        ("  Wait. [^", Some(("", false))),
+        ("  Wait. [sl^ow] now", Some(("sl", false))),
+        ("  [slow]Wait.[/^", Some(("", true))),
+        ("  [強調]待って[/強^", Some(("強", true))),
+        ("  [slow]^", None),
+        ("  Wait \\[^", None),
+        ("  Wait [two words^", None),
+        ("  and/^", None),
+        ("> tags=[^", None),
+        ("-> scenes/^", None),
+    ] {
+        let cursor = line.find('^').unwrap_or_default();
+        let line = line.replacen('^', "", 1);
+        let tag = open_tag(&line, cursor);
+        let found = tag.map(|tag| (&line[tag.name_start..cursor], tag.closes));
+        assert_eq!(found, expected, "{line:?}");
     }
 }
 

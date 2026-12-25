@@ -25,6 +25,9 @@ const hostileSource = await readFile(
   path.join(repositoryRoot, fixtureManifest.hostile_fixture),
   "utf8",
 );
+const shared = JSON.parse(
+  await readFile(path.join(repositoryRoot, "fixtures/editor-parity/names.json"), "utf8"),
+);
 const wasm = await readFile(
   path.join(packageRoot, "node_modules/vscode-oniguruma/release/onig.wasm"),
 );
@@ -58,6 +61,25 @@ test("canonical, malformed, and incomplete fixtures remain tokenizable", async (
     assert.doesNotThrow(() => tokenize(source), relative);
   }
 });
+
+test("names in any script are highlighted whole", () => {
+  for (const name of shared.names) {
+    assert.deepEqual(scoped(`:if ${name}()`, "support.function"), [name]);
+    assert.deepEqual(scoped(`  Hello, {${name}}.`, "variable.other.placeholder"), [name]);
+  }
+  for (const tag of shared.tags) {
+    assert.deepEqual(scoped(`  [${tag}]Wait[/${tag}].`, "entity.name.tag"), [tag, tag]);
+  }
+  for (const text of shared.text) {
+    assert.deepEqual(scoped(`  He wrote ${text}.`, "entity.name.tag"), [], text);
+  }
+});
+
+function scoped(source, scope) {
+  return tokenize(source)
+    .filter(([, scopes]) => scopes.some((name) => name.startsWith(scope)))
+    .map(([text]) => text);
+}
 
 function tokenize(source) {
   let state = INITIAL;

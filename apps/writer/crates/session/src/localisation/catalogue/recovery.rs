@@ -17,12 +17,19 @@ impl Snapshot for SnapshotData {
 }
 impl Catalogue {
     pub fn open_recoverable(path: &Path) -> Result<Self, String> {
-        let mut value = Self::open(path)?;
+        Self::open_recoverable_with_tags(path, &DeclaredTags::default())
+    }
+    /// [`Self::open_recoverable`], for a catalogue whose translations have to keep `tags`.
+    pub fn open_recoverable_with_tags(path: &Path, tags: &DeclaredTags) -> Result<Self, String> {
+        let mut value = Self::open_with_tags(path, tags)?;
         let store = SnapshotStore::<SnapshotData>::open(path).map_err(|e| e.to_string())?;
         if let Some(snapshot) = store.snapshot() {
-            let document =
-                PoDocument::parse_with_path(path.to_string_lossy(), snapshot.source.as_str())
-                    .map_err(|e| e.to_string())?;
+            let document = PoDocument::parse_with_tags(
+                path.to_string_lossy(),
+                snapshot.source.as_str(),
+                tags.clone(),
+            )
+            .map_err(|e| e.to_string())?;
             value = Self::from_document(path, document);
             for (index, draft) in snapshot.drafts.iter() {
                 let id = PoEntryId::new(*index);

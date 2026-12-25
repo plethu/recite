@@ -5,6 +5,7 @@ use super::{
     messages::{MsgId, text as wording},
 };
 use recite_compiler::authoring::{CancellationToken, WorkControl};
+use recite_core::markup::DeclaredTags;
 use recite_core::po::{PoDiagnosticKind, PoDocument, PoEdit};
 use std::fmt::Write as _;
 use std::{
@@ -180,7 +181,12 @@ fn normalise(mut document: PoDocument, locale: &TargetLocale) -> Result<PoDocume
     Ok(document)
 }
 
-pub fn persist(document: &PoDocument, path: &Path) -> Result<Catalogue, String> {
+/// Writes the new catalogue and opens it. Its translations have to keep `tags`.
+pub fn persist(
+    document: &PoDocument,
+    path: &Path,
+    tags: &DeclaredTags,
+) -> Result<Catalogue, String> {
     crate::files::create_new(path, document.as_bytes()).map_err(|error| {
         if error.kind() == std::io::ErrorKind::AlreadyExists {
             wording(MsgId::WriterCatalogueExists)
@@ -188,7 +194,7 @@ pub fn persist(document: &PoDocument, path: &Path) -> Result<Catalogue, String> 
             error.to_string()
         }
     })?;
-    Catalogue::open_recoverable(path).map_err(|error| format!(
+    Catalogue::open_recoverable_with_tags(path, tags).map_err(|error| format!(
         "Created {}. Opening its recovery state failed: {error}. Open that file after resolving recovery; creation will not overwrite it.",
         path.display(),
     ))

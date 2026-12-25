@@ -895,6 +895,7 @@ lsp-completion-output = presentation output -> {$kind}
 lsp-completion-label = presentation label template
 lsp-completion-input = input -> {$type}
 lsp-completion-input-documentation = Value the game supplies
+lsp-completion-markup = markup tag
 lsp-code-action-insert-missing-id = Insert missing stable ID
 lsp-code-action-insert-all-missing-ids = Insert all missing stable IDs in file
 lsp-code-action-create-block-stub = Create block stub `{$block}`

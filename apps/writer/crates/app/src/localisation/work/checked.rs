@@ -3,6 +3,7 @@ use super::*;
 pub use crate::localisation::presentation::Presentation;
 use crate::localisation::presentation::describe;
 use recite_compiler::authoring::WorkControl;
+use recite_core::markup::DeclaredTags;
 use recite_writer_model::Passage;
 use recite_writer_session::PageIndex;
 use recite_writer_session::localisation::catalogue::Catalogue;
@@ -10,7 +11,11 @@ pub use slot::{Checkout, Owner};
 use std::sync::Arc;
 
 pub enum Action {
-    Open(PathBuf),
+    Open {
+        path: PathBuf,
+        /// The schema's tags, which translations have to keep.
+        tags: DeclaredTags,
+    },
     Query,
     Inspect(PoEntryId),
     Reload,
@@ -148,7 +153,7 @@ impl Checked {
 }
 pub fn perform(checkout: &mut Checkout, action: &Action) -> Result<(), String> {
     match action {
-        Action::Open(path) => {
+        Action::Open { path, tags } => {
             if let Some(owner) = checkout.owner.as_mut() {
                 if owner.catalogue.dirty() {
                     return Err(
@@ -158,7 +163,7 @@ pub fn perform(checkout: &mut Checkout, action: &Action) -> Result<(), String> {
                 }
                 owner.flush_recovery()?;
             }
-            let catalogue = Catalogue::open_recoverable(path)?;
+            let catalogue = Catalogue::open_recoverable_with_tags(path, tags)?;
             checkout
                 .ticket
                 .checkpoint()

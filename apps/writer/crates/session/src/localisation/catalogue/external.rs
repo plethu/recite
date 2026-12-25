@@ -27,7 +27,7 @@ impl Catalogue {
             && self.revision == inspection.revision
     }
     pub fn compare(&self) -> Result<Comparison, String> {
-        let disk = Self::open(&self.path)?;
+        let disk = Self::open_with_tags(&self.path, self.document.tags())?;
         let mut rows = Vec::new();
         for (id, draft) in self.drafts.iter() {
             let Some(entry) = self.document.entry(*id) else {
@@ -68,7 +68,7 @@ impl Catalogue {
                     .into(),
             );
         }
-        let mut next = Self::open(&self.path)?;
+        let mut next = Self::open_with_tags(&self.path, self.document.tags())?;
         if next.baseline != inspection.fingerprint {
             return Err(wording(MsgId::WriterCatalogueChanged));
         }

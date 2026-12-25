@@ -120,6 +120,7 @@ pub enum CompletionSiteKind {
     ArgumentValue,
     AvailabilityReason,
     Input,
+    Markup,
 }
 
 /// Compiler classification of a block reference target at a completion site.

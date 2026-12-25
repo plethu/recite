@@ -37,6 +37,9 @@ impl Site {
             Self::Inputs { token, .. } => {
                 CompletionSite::new(CompletionSiteKind::Input, token.clone(), None)
             }
+            Self::Markup { token, .. } => {
+                CompletionSite::new(CompletionSiteKind::Markup, token.clone(), None)
+            }
         }
     }
 
@@ -51,7 +54,8 @@ impl Site {
             | Self::MetadataValue { .. }
             | Self::Effects(_)
             | Self::AvailabilityReasons { .. }
-            | Self::Inputs { .. } => None,
+            | Self::Inputs { .. }
+            | Self::Markup { .. } => None,
         }
     }
 }

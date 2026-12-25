@@ -77,6 +77,11 @@ impl PoDocument {
     pub fn as_bytes(&self) -> &[u8] {
         self.source.as_bytes()
     }
+    /// The tags its translations have to keep, as given to [`Self::parse_with_tags`].
+    #[must_use]
+    pub fn tags(&self) -> &DeclaredTags {
+        &self.tags
+    }
     #[must_use]
     pub fn entries(&self) -> &[PoEntry] {
         &self.entries

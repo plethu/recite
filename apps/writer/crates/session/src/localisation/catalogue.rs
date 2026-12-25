@@ -10,6 +10,7 @@ pub use refresh::{RefreshApplied, RefreshPreview};
 mod recovery;
 mod save;
 use super::messages::{MsgId, text as wording};
+use recite_core::markup::DeclaredTags;
 use recite_core::po::{PoDocument, PoDocumentFingerprint, PoEntryId};
 use recite_writer_model::CatalogueRevision;
 pub use save::{CatalogueDurability, CatalogueSave, CatalogueSaved};
@@ -44,9 +45,13 @@ pub struct Catalogue {
 }
 impl Catalogue {
     pub fn open(path: &Path) -> Result<Self, String> {
+        Self::open_with_tags(path, &DeclaredTags::default())
+    }
+    /// Opens a catalogue whose translations have to keep `tags`.
+    fn open_with_tags(path: &Path, tags: &DeclaredTags) -> Result<Self, String> {
         let text = crate::project::read_regular(path).map_err(|e| e.to_string())?;
-        let document =
-            PoDocument::parse_with_path(path.to_string_lossy(), text).map_err(|e| e.to_string())?;
+        let document = PoDocument::parse_with_tags(path.to_string_lossy(), text, tags.clone())
+            .map_err(|e| e.to_string())?;
         Ok(Self::from_document(path, document))
     }
     fn from_document(path: &Path, document: PoDocument) -> Self {
@@ -169,7 +174,7 @@ impl Catalogue {
         if self.dirty() {
             return Err(wording(MsgId::WriterReloadDrafts));
         }
-        self.adopt(Self::open(&self.path)?)
+        self.adopt(Self::open_with_tags(&self.path, self.document.tags())?)
     }
     pub fn replace_refreshed(
         &mut self,
