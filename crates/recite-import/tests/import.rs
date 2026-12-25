@@ -1,7 +1,8 @@
 #![cfg(test)]
 
 use recite_import::{
-    FieldMapping, ImportFile, ImportReport, ImportRequest, ImportStatus, SourceFamily, import,
+    FieldMapping, ImportFile, ImportReport, ImportRequest, ImportStatus, OriginalNames,
+    SourceFamily, import,
 };
 
 fn run(
@@ -282,4 +283,58 @@ fn migration_never_turns_record_text_into_native_statements() {
         assert_ne!(report.status, ImportStatus::Complete);
         assert!(!report.files[0].source.contains(text));
     }
+}
+
+#[test]
+fn original_names_lead_back_to_the_source_tool() {
+    let source = concat!(
+        "title: Start\n---\n",
+        "One. #line:Abc\n",
+        "Two. #line:abc\n",
+        "Three. #line:7f\n",
+        "Four. #line:a.b\n",
+        "Five. #line:ffee6p8\n",
+        "Six.\n",
+        "===\n",
+    );
+    let report = run(SourceFamily::Yarn, "a.yarn", source, None);
+    assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
+    let names = OriginalNames::from(&report);
+    assert_eq!(names.family(), SourceFamily::Yarn);
+    let lines = report.files[0]
+        .mappings
+        .iter()
+        .filter(|mapping| mapping.construct == "line")
+        .map(|mapping| mapping.generated_id.as_str())
+        .collect::<Vec<_>>();
+    let originals = lines.iter().map(|id| names.id(id)).collect::<Vec<_>>();
+    assert_eq!(
+        originals,
+        ["Abc", "abc", "7f", "a.b", "ffee6p8", lines[5]],
+        "{lines:?}"
+    );
+    let written = names.to_toml_string();
+    assert!(!written.contains("ffee6p8"), "{written}");
+    assert_eq!(OriginalNames::parse(&written).expect("reads back"), names);
+
+    let twee = run(
+        SourceFamily::Twee,
+        "a.twee",
+        ":: The Cellar\nDark.\n[[Up->The_Cellar]]\n\n:: The_Cellar\nLight.\n",
+        None,
+    );
+    let names = OriginalNames::from(&twee);
+    let blocks = twee.files[0]
+        .block_names()
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    assert_eq!(blocks, ["The Cellar", "The_Cellar"]);
+    assert_eq!(names.block("The_Cellar_2"), "The Cellar");
+    assert_eq!(names.block("The_Cellar"), "The_Cellar");
+}
+
+#[test]
+fn original_names_from_a_newer_format_are_refused() {
+    let error = OriginalNames::parse("format_version = 2\nfrom = \"yarn\"\n").expect_err("refused");
+    assert!(error.to_string().contains("format_version 2"), "{error}");
 }

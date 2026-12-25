@@ -1,4 +1,5 @@
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
 
 use recite_core::{StableId, StableIdGenerator};
 
@@ -9,11 +10,13 @@ use crate::Provenance;
 /// Source-tool IDs are kept when they fit Recite's grammar after lowercasing
 /// (or prefixing `_` to a leading digit, as in Yarn's hex `#line:` tags), even
 /// when duplicated, so validation reports the source's own collision. Other
-/// records get a generated ID seeded from their provenance, so re-importing the
-/// same file reproduces the same IDs, and generation skips IDs already taken.
+/// records, and an ID that only matches an earlier one once lowercased, get a
+/// generated ID seeded from their provenance, so re-importing the same file
+/// reproduces the same IDs. Generation skips IDs already taken.
 #[derive(Default)]
 pub(crate) struct ImportedIds {
-    occupied: BTreeSet<StableId>,
+    /// Each assigned ID with the source tool's own, when it had one.
+    occupied: BTreeMap<StableId, Option<String>>,
 }
 
 impl ImportedIds {
@@ -24,13 +27,19 @@ impl ImportedIds {
         provenance: &Provenance,
     ) -> StableId {
         if let Some(id) = original.and_then(normalised_original) {
-            self.occupied.insert(id.clone());
-            return id;
+            let holder = self
+                .occupied
+                .entry(id.clone())
+                .or_insert_with(|| original.map(str::to_owned));
+            if holder.as_deref() == original {
+                return id;
+            }
         }
         let mut ids = StableIdGenerator::seeded(record_seed(file, original, provenance));
         loop {
             let id = ids.next_id();
-            if self.occupied.insert(id.clone()) {
+            if let Entry::Vacant(free) = self.occupied.entry(id.clone()) {
+                free.insert(original.map(str::to_owned));
                 return id;
             }
         }
