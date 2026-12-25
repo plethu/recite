@@ -56,6 +56,7 @@ extend-ignore-re = [
     "@[a-z_][a-z0-9_.-]*",
     "\"(?:generated|original)_id\": \"[^\"]*\"",
     "[0-9a-f]{20}",
+    "\\\\u\\{[0-9a-f]+\\}",
 ]
 
 [workspace.metadata.typos.default.extend-words]
@@ -70,6 +71,9 @@ sav = "sav"
 reste = "reste"
 cours = "cours"
 courrier = "courrier"
+
+# French text in the export fixture.
+maintenant = "maintenant"
 
 # French text in the team workflow project.
 abord = "abord"

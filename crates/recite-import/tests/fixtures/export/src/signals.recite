@@ -1,0 +1,14 @@
+# What the harbour master signals.
+# Heard from every berth.
+
+:: Variables
+> speaker=bell @berth
+  Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: {berth_open}, not \{0\}.
+> speaker=bell @chart
+  Look in C:\: it's not on [slow]the chart[/slow].
+> plural=crates_left @slips
+  One slip in C:\
+  | {crates_left} slips in C:\
+:if visited("the \"Gull\"") and visited("c:\\x") or deeper(20000001)
+  ! blocking stop("say \"all > hands\" {now} in c:\\d")
+-> END

@@ -1,0 +1,191 @@
+---
+source: crates/recite-import/tests/export.rs
+expression: files
+---
+--- harbour.yarn
+title: quay
+weather: light rain
+---
+// The captain never looks up.
+Captain Hale: [slow]Morning[/slow], {$player_name}. [pause/]Mind the ropes: they're wet. #line:intro #tone:gruff #tone:low
+Captain Hale: [plural value={$crates_left} one="One crate left, \\"the heavy one\\"." other="{$crates_left} crates left."/] #line:crates
+<<give lantern 2>>
+<<if tide() == "low">>
+  orla: Too shallow \[again\] \#1 /\/ not today. #line:low
+  -> Row out anyway\: now. <<if has_item("player", "boat_key") and (wanted() or not visited_2("the 'Gull'"))>> #line:row #tone:bold
+    <<jump town_market>>
+  -> Wait. <<if wanted()>> #line:wait
+    <<stop>>
+<<elseif tide() == "turning">>
+  <<jump town_market>>
+<<elseif tide() == "high">>
+  <<stop_2 "all {">"} hands">>
+  <<stop>>
+<<endif>>
+===
+
+title: 市場
+---
+You're lost. Again. #line:lost
+<<give boat_key 1>>
+<<jump quay>>
+===
+--- signals.yarn
+// What the harbour master signals.
+// Heard from every berth.
+
+title: Variables
+---
+Bell \[2\]: Wait[pause trimwhitespace=false/] for it, [pulse="big_slow" width="5px"]now[/pulse]: {$berth_open}, not \{0\}. #line:berth
+Bell \[2\]: Look in C:\\\: it's not on [slow]the chart[/slow]. #line:chart
+[plural value={$crates_left} one="One slip in C\:" other="{$crates_left} slips in C\:"/] #line:slips
+<<if (visited_2("the 'Gull'") and visited_2("c:\\x")) or deeper(20000001)>>
+  <<stop_2 "say \"all {">"} hands\" {"{"}now} in c:\\d">>
+<<endif>>
+===
+--- town/market.yarn
+title: town_market
+---
+<<if wanted() or (has_item("player", "lantern") and not wanted())>>
+  {"="}> A guard\: he's [強調]seen[/強調] you \{really\} \\ 50%. #line:seen
+  <<stop>>
+<<else>>
+  Quiet. #line:quiet
+<<endif>>
+<<jump 市場>>
+===
+--- Variables.yarn
+title: Variables_2
+---
+<<declare $berth_open = false>>
+<<declare $crates_left = 0>>
+<<declare $player_name = "">>
+===
+--- harbour.ysls.json
+{
+  "version": 2,
+  "functions": [
+    {
+      "yarnName": "deeper",
+      "parameters": [
+        {
+          "name": "than",
+          "type": "number"
+        }
+      ],
+      "return": {
+        "type": "bool"
+      }
+    },
+    {
+      "yarnName": "has_item",
+      "parameters": [
+        {
+          "name": "who",
+          "type": "string"
+        },
+        {
+          "name": "item",
+          "type": "string"
+        }
+      ],
+      "return": {
+        "type": "bool"
+      }
+    },
+    {
+      "yarnName": "tide",
+      "parameters": [],
+      "return": {
+        "type": "string"
+      }
+    },
+    {
+      "yarnName": "visited_2",
+      "parameters": [
+        {
+          "name": "place",
+          "type": "string"
+        }
+      ],
+      "return": {
+        "type": "bool"
+      }
+    },
+    {
+      "yarnName": "wanted",
+      "parameters": [],
+      "return": {
+        "type": "bool"
+      }
+    }
+  ],
+  "commands": [
+    {
+      "yarnName": "give",
+      "parameters": [
+        {
+          "name": "item",
+          "type": "string"
+        },
+        {
+          "name": "count",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "yarnName": "stop_2",
+      "parameters": [
+        {
+          "name": "note",
+          "type": "string"
+        }
+      ]
+    }
+  ]
+}
+--- locales/fr.csv
+language,id,text,file,node,lineNumber,lock,comment
+fr-FR,line:intro,"Capitaine Hale: {0}, [slow]bonjour[/slow]. [pause/]Attention aux cordages : ils sont mouillés.",harbour.yarn,quay,5,a2e0d254,
+fr-FR,line:crates,"Capitaine Hale: [plural value={0} one=""Il reste une caisse, « la lourde »."" many=""Il reste {0} caisses. 100%"" other=""Il reste {0} caisses. 100%""/]",harbour.yarn,quay,6,0788e2b9,
+fr-FR,line:low,orla: - Trop bas \[encore\] #1 // pas {ici}.,harbour.yarn,quay,9,8d8247bd,
+fr-FR,line:row,-> Ramer quand même \: maintenant.,harbour.yarn,quay,10,bd482699,
+fr-FR,line:wait,Wait.,harbour.yarn,quay,12,b0c879ab,
+fr-FR,line:lost,You're lost. Again.,harbour.yarn,市場,24,fb2a1a97,
+fr-FR,line:berth,"Bell \[2\]: Wait[pause trimwhitespace=false/] for it, [pulse=""big_slow"" width=""5px""]now[/pulse]: {0}, not {0}.",signals.yarn,Variables,6,2e4aec15,
+fr-FR,line:chart,Bell \[2\]: Look in C:\\: it's not on [slow]the chart[/slow].,signals.yarn,Variables,7,9d9727db,
+fr-FR,line:slips,"[plural value={0} one=""One slip in C\:"" many=""{0} slips in C\:"" other=""{0} slips in C\:""/]",signals.yarn,Variables,8,8839c89f,
+fr-FR,line:seen,{0}> A guard\: he's [強調]seen[/強調] you {really} \ 50%.,town/market.yarn,town_market,4,1d849d62,
+fr-FR,line:quiet,Quiet.,town/market.yarn,town_market,7,c26fbe7f,
+--- locales/pl.csv
+language,id,text,file,node,lineNumber,lock,comment
+pl,line:intro,"Captain Hale: [slow]Morning[/slow], {0}. [pause/]Mind the ropes: they're wet.",harbour.yarn,quay,5,a2e0d254,
+pl,line:crates,"Captain Hale: [plural value={0} one=""Została jedna skrzynia, „ta ciężka”."" few=""Zostały {0} skrzynie."" many=""Zostało {0} skrzyń."" other=""Zostało {0} skrzyń.""/]",harbour.yarn,quay,6,0788e2b9,
+pl,line:low,orla: Too shallow \[again\] #1 // not today.,harbour.yarn,quay,9,8d8247bd,
+pl,line:row,Row out anyway\: now.,harbour.yarn,quay,10,bd482699,
+pl,line:wait,Wait.,harbour.yarn,quay,12,b0c879ab,
+pl,line:lost,You're lost. Again.,harbour.yarn,市場,24,fb2a1a97,
+pl,line:berth,"Bell \[2\]: Wait[pause trimwhitespace=false/] for it, [pulse=""big_slow"" width=""5px""]now[/pulse]: {0}, not {0}.",signals.yarn,Variables,6,2e4aec15,
+pl,line:chart,Bell \[2\]: Look in C:\\: it's not on [slow]the chart[/slow].,signals.yarn,Variables,7,9d9727db,
+pl,line:slips,"[plural value={0} one=""One slip in C\:"" few=""{0} slips in C\:"" many=""{0} slips in C\:"" other=""{0} slips in C\:""/]",signals.yarn,Variables,8,8839c89f,
+pl,line:seen,{0}> A guard\: he's [強調]seen[/強調] you {really} \ 50%.,town/market.yarn,town_market,4,1d849d62,
+pl,line:quiet,Quiet.,town/market.yarn,town_market,7,c26fbe7f,
+--- harbour.yarnproject
+{
+  "projectFileVersion": 3,
+  "sourceFiles": [
+    "**/*.yarn"
+  ],
+  "excludeFiles": [],
+  "baseLanguage": "en",
+  "localisation": {
+    "fr-FR": {
+      "strings": "locales/fr.csv"
+    },
+    "pl": {
+      "strings": "locales/pl.csv"
+    }
+  },
+  "definitions": "harbour.ysls.json"
+}

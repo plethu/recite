@@ -133,3 +133,5 @@ mod watch_build_publisher_safety;
 mod watch_schema_containment;
 #[path = "watch_stress.rs"]
 mod watch_stress;
+#[path = "yarn_export.rs"]
+mod yarn_export;

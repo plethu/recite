@@ -5,6 +5,7 @@ use crate::{
     DiagnosticPresentationId,
 };
 
+mod export;
 mod freshness;
 mod identifiers;
 mod import;
@@ -147,6 +148,7 @@ fn detail_presentation_id(
 const GROUPS: &[&[DiagnosticExplanation]] = &[
     freshness::EXPLANATIONS,
     identifiers::EXPLANATIONS,
+    export::EXPLANATIONS,
     import::EXPLANATIONS,
     parse::EXPLANATIONS,
     project::EXPLANATIONS,

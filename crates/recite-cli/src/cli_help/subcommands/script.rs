@@ -10,6 +10,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, path: &
             &[
                 ("format", MsgId::CliHelpArgExportFormat),
                 ("output", MsgId::CliHelpArgExportOutput),
+                ("accept_partial", MsgId::CliHelpArgExportAcceptPartial),
             ],
         )
     } else {

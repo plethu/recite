@@ -1238,6 +1238,14 @@ diagnostic-validate-062-meaning = Brackets that look like a tag are plain text.
 diagnostic-validate-062-cause-001 = The schema doesn't declare the tag. Accented and non-Latin names are tags only when they're declared.
 diagnostic-validate-062-remediation-001 = Declare the tag in the schema, or write `\[` if the brackets are part of the text.
 
+diagnostic-export-001 = Changed on export: {$detail}
+diagnostic-export-002 = Not exported: {$detail}
+diagnostic-export-001-meaning = Something in the dialogue works differently in the exported project.
+diagnostic-export-001-cause-001 = The other tool has something similar, but not the same.
+diagnostic-export-001-remediation-001 = Check how it plays in the exported project.
+diagnostic-export-002-meaning = Something in the dialogue isn't in the exported project.
+diagnostic-export-002-cause-001 = The other tool has nowhere to put it.
+diagnostic-export-002-remediation-001 = If your game needs it, add it to the exported project.
 diagnostic-import-001 = Invalid import input: {$detail}
 diagnostic-import-002 = Not imported: {$detail}
 diagnostic-import-003 = Changed on import: {$detail}

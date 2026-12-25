@@ -14,6 +14,7 @@ mod entry;
 mod escape;
 mod parser;
 mod placeholder_rename;
+mod playable;
 mod plural_arm;
 mod pot;
 mod refresh;
@@ -29,8 +30,9 @@ pub use document::PoEditError;
 pub use parser::{PluralRule, PluralRuleError, evaluate_plural_form, validate_plural_rule};
 pub use parser::{
     PoComment, PoCommentKind, PoDiagnosticKind, PoHeader, PoParseError, PoParseReport,
-    PoPreviousField, PoPreviousValue, PoUnknownField,
+    PoPreviousField, PoPreviousValue, PoUnknownField, speaker_context,
 };
+pub use playable::{PlayableTranslation, PlayableTranslations};
 pub use plural_arm::PluralArm;
 pub use pot::{PotDocument, PotEntry, PotReference};
 pub use refresh::PoRefreshError;

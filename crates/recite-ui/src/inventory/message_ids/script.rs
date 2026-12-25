@@ -33,6 +33,9 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliStatsMinutes => Some("cli-stats-minutes"),
         super::MsgId::CliStatsSeconds => Some("cli-stats-seconds"),
         super::MsgId::CliErrorBlockUnknown => Some("cli-error-block-unknown"),
+        super::MsgId::CliHelpArgExportAcceptPartial => Some("cli-help-arg-export-accept-partial"),
+        super::MsgId::CliExportStarts => Some("cli-export-starts"),
+        super::MsgId::CliErrorExportOption => Some("cli-error-export-option"),
         super::MsgId::CliErrorExportOutput => Some("cli-error-export-output"),
         _ => None,
     }

@@ -1,0 +1,9 @@
+:: town.market
+:if wanted() or has_item("player", lantern) and not wanted()
+  > @seen
+    => A guard: he's [強調]seen[/強調] you \{really\} \ 50%.
+  -> END
+:else
+  > @quiet
+    Quiet.
+-> src/harbour.recite::市場

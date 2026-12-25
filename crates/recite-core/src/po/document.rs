@@ -108,6 +108,23 @@ impl PoDocument {
     pub fn headers(&self) -> &[parser::PoHeader] {
         &self.headers
     }
+    /// The language the catalogue translates into, as its header has it.
+    #[must_use]
+    pub fn language(&self) -> Option<&str> {
+        self.header("Language")
+    }
+    /// The gettext rule that picks between a translation's plural forms.
+    #[must_use]
+    pub fn plural_forms(&self) -> Option<&str> {
+        self.header("Plural-Forms")
+    }
+    fn header(&self, key: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|header| header.key().eq_ignore_ascii_case(key))
+            .map(|header| header.value().trim())
+            .filter(|value| !value.is_empty())
+    }
     #[must_use]
     pub fn fingerprint(&self) -> super::PoDocumentFingerprint {
         super::PoDocumentFingerprint::from_source(&self.source)

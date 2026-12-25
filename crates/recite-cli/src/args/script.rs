@@ -28,11 +28,14 @@ pub(crate) struct ExportArgs {
     pub(crate) format: ExportFormat,
     #[arg(short, long, value_name = "PATH")]
     pub(crate) output: Option<PathBuf>,
+    #[arg(long, requires = "output")]
+    pub(crate) accept_partial: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
 pub(crate) enum ExportFormat {
     Script,
+    Yarn,
 }
 
 #[derive(Debug, Args)]

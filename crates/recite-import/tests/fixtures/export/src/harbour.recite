@@ -1,0 +1,31 @@
+:: quay default speaker=captain weather="light rain"
+# The captain never looks up.
+> tone="gruff" tone="low" @intro
+  [slow]Morning[/slow], {player_name}. [pause]Mind the ropes: they're wet.
+> tone="out of breath" plural=crates_left @crates
+  One crate left, "the heavy one".
+  | {crates_left} crates left.
+! immediate give(count=2, item=lantern)
+:match tide()
+  :case low
+    > speaker=orla @low
+      Too shallow \[again\] #1 // not today.
+    ? requires=(has_item("player", boat_key) and (wanted() or not visited("the \"Gull\""))) tone="bold" @row
+      Row out anyway: now.
+      -> src/town/market.recite::town.market
+    ? reason=missing_item requires=(wanted()) @wait
+      Wait.
+      -> END
+  :case turning
+    -> src/town/market.recite::town.market
+  :case high
+    ! blocking stop("all > hands")
+    -> END
+-> END
+
+:: 市場
+> @lost
+  You're lost.
+  Again.
+! deferred give(boat_key, 1)
+-> quay

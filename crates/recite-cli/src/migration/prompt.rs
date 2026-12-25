@@ -9,7 +9,7 @@ use crate::i18n::{Messages, MsgId};
 use crate::ink::Ink;
 use crate::item_number::ItemNumber;
 
-pub(super) struct Prompt<'a> {
+pub(crate) struct Prompt<'a> {
     input: &'a mut dyn BufRead,
     pub(super) output: &'a mut dyn Write,
     pub(super) messages: &'a Messages,
@@ -17,7 +17,7 @@ pub(super) struct Prompt<'a> {
 }
 
 impl<'a> Prompt<'a> {
-    pub(super) fn new(
+    pub(crate) fn new(
         input: &'a mut dyn BufRead,
         output: &'a mut dyn Write,
         messages: &'a Messages,
@@ -63,7 +63,7 @@ impl<'a> Prompt<'a> {
         Ok(())
     }
 
-    pub(super) fn confirm(
+    pub(crate) fn confirm(
         &mut self,
         question: &str,
         default: bool,

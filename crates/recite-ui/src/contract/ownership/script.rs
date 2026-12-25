@@ -33,6 +33,9 @@ macro_rules! script_message_ids {
         | MsgId::CliStatsMinutes
         | MsgId::CliStatsSeconds
         | MsgId::CliErrorBlockUnknown
+        | MsgId::CliHelpArgExportAcceptPartial
+        | MsgId::CliExportStarts
+        | MsgId::CliErrorExportOption
         | MsgId::CliErrorExportOutput
     };
 }

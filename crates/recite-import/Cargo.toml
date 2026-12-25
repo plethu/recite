@@ -3,7 +3,7 @@ name = "recite-import"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Bounded migration assistants for editable Recite source. Internal to Recite's tools, with no API stability promise."
+description = "Converts dialogue between Recite and other tools. Internal to Recite's tools, with no API stability promise."
 readme = "README.md"
 repository.workspace = true
 license.workspace = true
@@ -15,10 +15,15 @@ autotests = false
 [dependencies]
 blake3.workspace = true
 csv = "1.4.0"
+icu_locale_core = "2"
+icu_plurals = "2"
+icu_properties = "2"
 recite-compiler.workspace = true
 recite-core.workspace = true
+recite-parser.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2 = "0.11.3"
 thiserror.workspace = true
 toml.workspace = true
 

@@ -1,7 +1,7 @@
 # recite-import
 
-Migration helpers that return editable Recite source, source mappings and structured reports. Native
-Recite validation gates generated output. See the
+Imports dialogue from other tools into editable Recite source, and exports Recite projects to other
+tools. Both report what changes. See the
 [migration guide](https://github.com/plethu/recite/blob/main/docs-site/src/content/docs/migration/importer-boundaries.md)
 for the supported subsets and review workflow.
 

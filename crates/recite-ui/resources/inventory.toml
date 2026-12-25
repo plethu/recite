@@ -513,6 +513,9 @@ resource_ids = [
     "cli-stats-minutes",
     "cli-stats-seconds",
     "cli-error-block-unknown",
+    "cli-help-arg-export-accept-partial",
+    "cli-export-starts",
+    "cli-error-export-option",
     "cli-error-export-output",
     "cli-help-command-recording",
     "cli-help-command-recording-status",
@@ -1259,6 +1262,8 @@ resource_ids = [
 # contracts; other diagnostic default IDs remain future entries until their
 # producers migrate.
 diagnostic_presentation_ids = [
+    "diagnostic-export-001",
+    "diagnostic-export-002",
     "diagnostic-fresh-001",
     "diagnostic-fresh-002",
     "diagnostic-fresh-003",

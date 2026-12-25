@@ -235,9 +235,10 @@ cli-report-catalog = {$catalog}: {$count ->
     [one] {$count} entry
    *[other] {$count} entries
 } to translate or review
-cli-help-command-export = Write the dialogue as a script to read
-cli-help-arg-export-format = What to write: a script, for table reads and recording sessions
-cli-help-arg-export-output = Write here; a .md or .html name picks the format. Without it, Markdown goes to standard output
+cli-help-command-export = Write the dialogue as a script to read, or as a project for another tool
+cli-help-arg-export-format = What to write: script (for table reads and recording sessions) or yarn (for a Yarn Spinner project)
+cli-help-arg-export-output = Where to write: a .md or .html file for a script, or a new folder for a Yarn Spinner project. Without it, a script prints as Markdown and a project shows what would change
+cli-help-arg-export-accept-partial = Write the project even though some things change or are left out, once you've reviewed them
 cli-help-arg-script-locale = Dialogue locale to write in; omit it for the source language
 cli-help-arg-script-scene = Only the blocks this scene can reach. Repeatable
 cli-help-arg-script-block = Only this block. Repeatable
@@ -255,6 +256,7 @@ cli-script-requires = needs {$condition}
 cli-script-end = End
 cli-script-effect = {$mode} effect {$call}
 cli-export-written = wrote {$output}
+cli-export-starts = scenes start at: {$starts}
 cli-stats-total = {$words ->
     [one] {$words} word
    *[other] {$words} words
@@ -290,6 +292,7 @@ cli-stats-no-stretches = {"  "}none: every conversation starts with a choice
 cli-stats-minutes = {$minutes} min {$seconds} s
 cli-stats-seconds = {$seconds} s
 cli-error-block-unknown = the project has no block {$block}
+cli-error-export-option = {$option} only works with --format {$format}
 cli-error-export-output = can't tell what to write from {$output}; name it .md or .html
 cli-help-command-recording = Report, export and import recording handoffs
 cli-help-command-recording-status = Report which lines need recording, are recorded, or changed since they were recorded

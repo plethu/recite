@@ -338,6 +338,11 @@ print the HTML from a browser.
 `--scene` limits the script to blocks a scene can reach, and `--block` to single blocks. Both can be
 repeated.
 
+### `recite export [PROJECT_ROOT] --format yarn [-o <OUTPUT>] [--accept-partial]`
+
+Writes a Yarn Spinner project to a new folder. Without `-o`, it shows what would change. See
+[exporting to Yarn Spinner](/migration/exporting/).
+
 ### `recite stats [PROJECT_ROOT] [--locale <LOCALE>] [--scene <SCENE>]... [--block <BLOCK>]... [OPTIONS]`
 
 Counts words per speaker and in the player's choices, estimates reading time and lists the longest

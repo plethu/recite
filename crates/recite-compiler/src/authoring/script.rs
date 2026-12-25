@@ -6,7 +6,6 @@
 mod builder;
 pub(super) mod conditions;
 mod stats;
-mod translations;
 
 use std::collections::{BTreeMap, BTreeSet};
 

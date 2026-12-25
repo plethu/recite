@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "types": { "tide": { "kind": "enum", "values": ["high", "low", "turning"] } },
+  "registries": { "item": { "values": ["boat_key", "lantern"] } },
+  "speakers": {
+    "captain": { "display_name": "Captain Hale" },
+    "orla": {},
+    "bell": { "display_name": "Bell [2]" }
+  },
+  "inputs": {
+    "player_name": { "type": "string" },
+    "crates_left": { "type": "int" },
+    "berth_open": { "type": "bool" }
+  },
+  "conditions": {
+    "tide": { "params": [], "returns": "enum:tide" },
+    "has_item": {
+      "params": [
+        { "name": "who", "type": "string" },
+        { "name": "item", "type": "registry:item" }
+      ],
+      "availability_reason": { "reason": "missing_item" }
+    },
+    "wanted": { "params": [] },
+    "deeper": { "params": [{ "name": "than", "type": "int" }] },
+    "visited": { "params": [{ "name": "place", "type": "string" }] }
+  },
+  "availability_reasons": { "missing_item": { "template": "You need something first." } },
+  "effects": {
+    "give": {
+      "modes": ["immediate", "deferred"],
+      "params": [
+        { "name": "item", "type": "registry:item" },
+        { "name": "count", "type": "int" }
+      ]
+    },
+    "stop": { "modes": ["blocking"], "params": [{ "name": "note", "type": "string" }] }
+  },
+  "metadata": {
+    "tone": { "targets": ["line", "choice"], "type": "string", "repeatable": true },
+    "weather": { "targets": ["block"], "type": "string" }
+  },
+  "markup": {
+    "slow": { "requires_closing": true, "translatable": true },
+    "pulse": { "requires_closing": true, "translatable": true },
+    "pause": { "requires_closing": false, "translatable": false },
+    "強調": { "requires_closing": true, "translatable": true }
+  }
+}

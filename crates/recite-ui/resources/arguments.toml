@@ -1395,6 +1395,13 @@ seconds = "integer"
 [arguments."cli-error-block-unknown"]
 block = "string"
 
+[arguments."cli-export-starts"]
+starts = "string"
+
+[arguments."cli-error-export-option"]
+option = "string"
+format = "string"
+
 [arguments."cli-error-export-output"]
 output = "string"
 

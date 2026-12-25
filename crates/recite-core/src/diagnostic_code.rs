@@ -8,6 +8,7 @@ use crate::CoreValueError;
 /// A stable diagnostic category used by CLI and editor tooling.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum DiagnosticCategory {
+    Export,
     Freshness,
     Identifier,
     Import,
@@ -27,6 +28,7 @@ impl DiagnosticCategory {
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::Export => "export",
             Self::Freshness => "freshness",
             Self::Identifier => "identifier",
             Self::Import => "import",
@@ -169,6 +171,8 @@ const fn is_namespaced_diagnostic_code_const(value: &str) -> bool {
 const fn diagnostic_category(value: &[u8]) -> DiagnosticCategory {
     if starts_with(value, b"RECITE_ID") {
         DiagnosticCategory::Identifier
+    } else if starts_with(value, b"RECITE_EXPORT") {
+        DiagnosticCategory::Export
     } else if starts_with(value, b"RECITE_IMPORT") {
         DiagnosticCategory::Import
     } else if starts_with(value, b"RECITE_PARSE") {

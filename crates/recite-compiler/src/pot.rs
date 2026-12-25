@@ -2,7 +2,7 @@ use recite_core::{
     Diagnostic, SourceSpan, SpeakerId,
     ast::{Block, SourceFile, Statement},
     has_errors,
-    po::{PotDocument, PotEntry, PotReference},
+    po::{PotDocument, PotEntry, PotReference, speaker_context},
     schema::ProjectSchema,
 };
 use recite_parser::lower_source_file;
@@ -133,7 +133,7 @@ pub(crate) fn collect_pot<'a>(
         for (speaker_id, speaker) in &schema.speakers {
             if let Some(display_name) = &speaker.display_name {
                 entries.push(PotEntry {
-                    context: format!("dialogue_speaker:{speaker_id}"),
+                    context: speaker_context(speaker_id),
                     source_text: display_name.clone(),
                     plural_source_text: None,
                     comments: vec!["speaker display name".to_owned()],

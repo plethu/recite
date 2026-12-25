@@ -22,7 +22,7 @@ mod summary;
 
 pub(crate) use family::Family;
 pub(crate) use inputs::Inputs;
-use prompt::Prompt;
+pub(crate) use prompt::Prompt;
 
 #[derive(Debug, Args)]
 pub(crate) struct ImportArgs {

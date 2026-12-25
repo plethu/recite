@@ -1,6 +1,6 @@
 use super::{
     DiagnosticAuxiliaryPresentationContract, DiagnosticPresentationContract, compiler, config,
-    freshness, import, parser, po, project, prose, save, schema, translation,
+    export, freshness, import, parser, po, project, prose, save, schema, translation,
 };
 
 mod lookup;
@@ -28,6 +28,7 @@ pub fn migrated_diagnostic_presentation_contracts()
         .chain(project::contracts())
         .chain(freshness::contracts())
         .chain(schema::contracts())
+        .chain(export::contracts())
         .chain(import::contracts())
         .chain(prose::contracts())
         .chain(save::contracts())

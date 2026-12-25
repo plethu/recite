@@ -1,15 +1,18 @@
-//! `recite export --format script`: the dialogue as a script for table reads and recording
-//! sessions, in Markdown or HTML.
+//! `recite export`: the dialogue as a script for table reads and recording sessions, in Markdown
+//! or HTML, or as a project for another tool.
 
 mod html;
 mod markdown;
+mod project;
 mod rows;
 
 use std::io::Write;
 use std::path::Path;
 
+use recite_import::ExportFamily;
+
 use crate::args::{ExportArgs, ExportFormat};
-use crate::error::CliError;
+use crate::error::{CliError, ProjectExportError};
 use crate::fs::{display_path, write_staged};
 use crate::i18n::{Messages, MsgId};
 
@@ -44,7 +47,25 @@ pub(super) fn run(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let ExportFormat::Script = args.format;
+    match args.format {
+        ExportFormat::Script => script(args, stdout, stderr, messages),
+        ExportFormat::Yarn => project::run(args, ExportFamily::Yarn, stderr, messages),
+    }
+}
+
+fn script(
+    args: &ExportArgs,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<(), CliError> {
+    if args.accept_partial {
+        return Err(ProjectExportError::Option {
+            option: "--accept-partial",
+            format: "yarn",
+        }
+        .into());
+    }
     let destination = args
         .output
         .as_deref()
