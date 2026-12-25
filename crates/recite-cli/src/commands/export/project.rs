@@ -136,10 +136,11 @@ fn review(
     if !records.is_empty() {
         report_records(stderr, messages, &records)?;
     }
-    for file in &report.files {
-        let Some(origin) = &file.origin else {
-            continue;
-        };
+    let origins = report
+        .files
+        .iter()
+        .flat_map(|file| file.origins.iter().map(move |origin| (file, origin)));
+    for (file, origin) in origins {
         let line = messages.format(
             MsgId::CliImportFile,
             [

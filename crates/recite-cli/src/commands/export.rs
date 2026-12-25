@@ -50,6 +50,7 @@ pub(super) fn run(
     match args.format {
         ExportFormat::Script => script(args, stdout, stderr, messages),
         ExportFormat::Ink => project::run(args, ExportFamily::Ink, stderr, messages),
+        ExportFormat::Twee => project::run(args, ExportFamily::Twee, stderr, messages),
         ExportFormat::Yarn => project::run(args, ExportFamily::Yarn, stderr, messages),
     }
 }
@@ -63,7 +64,7 @@ fn script(
     if args.accept_partial {
         return Err(ProjectExportError::Option {
             option: "--accept-partial",
-            format: "ink or yarn",
+            format: "ink, twee or yarn",
         }
         .into());
     }

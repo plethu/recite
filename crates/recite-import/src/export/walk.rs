@@ -105,6 +105,7 @@ impl<S: Sink> Walker<'_, S> {
                             .all(|later| matches!(later, Statement::Comment(_)));
                     self.sink.jump(&Jump {
                         target: target(&divert.target),
+                        span: &divert.span,
                         closes_block,
                     });
                 }

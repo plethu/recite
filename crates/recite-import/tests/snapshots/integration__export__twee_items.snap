@@ -1,0 +1,45 @@
+---
+source: crates/recite-import/tests/export.rs
+expression: items
+---
+locales/fr.po:11:1 Changed Twee can't count, so this always uses the plural text.
+locales/fr.po:21:1 Changed Twee links can't hold this text, so it's `→ Ramer quand même : maintenant.`.
+locales/pl.po:7:1 Changed Twee can't count, so this always uses the plural text.
+src/ferry.recite:4:5 LeftOut Twee can't check conditions, so this always shows.
+src/ferry.recite:7:5 LeftOut Twee can't repeat what the player picks.
+src/ferry.recite:7:26 LeftOut Twee has no place for `tone` here.
+src/ferry.recite:8:7 Changed `{player_name}` is now `$player_name`, for your story to set.
+src/ferry.recite:8:7 Changed Twee treats the markup tag `[slow]` as plain text.
+src/ferry.recite:8:7 Changed SugarCube doesn't fill in variables inside this link's text.
+src/ferry.recite:8:7 Changed Twee links can't hold this text, so it's `$player_name runs (slow)past(/slow).`.
+src/ferry.recite:10:5 LeftOut Twee can't repeat what the player picks.
+src/ferry.recite:11:7 Changed Twee links can't hold this text, so it's `Pay → go.`.
+src/ferry.recite:13:5 LeftOut Twee can't check conditions, so this always shows.
+src/ferry.recite:16:10 LeftOut Twee can't check conditions, so this always shows.
+src/ferry.recite:18:7 LeftOut Twee can't check conditions, so this always shows.
+src/harbour.recite:1:33 LeftOut Twee has no place for `weather` here.
+src/harbour.recite:3:3 LeftOut Twee has no place for `tone` here.
+src/harbour.recite:3:16 LeftOut Twee has no place for `tone` here.
+src/harbour.recite:4:3 Changed Twee treats the markup tag `[pause]` as plain text.
+src/harbour.recite:5:3 LeftOut Twee has no place for `tone` here.
+src/harbour.recite:7:5 Changed `{crates_left}` is now `$crates_left`, for your story to set.
+src/harbour.recite:7:5 Changed Twee can't count, so this always uses the plural text.
+src/harbour.recite:8:1 LeftOut Twee has no effects. This is a comment.
+src/harbour.recite:9:8 LeftOut Twee can't check conditions, so this always shows.
+src/harbour.recite:13:5 LeftOut Twee can't check conditions, so this always shows.
+src/harbour.recite:13:93 LeftOut Twee has no place for `tone` here.
+src/harbour.recite:16:5 LeftOut Twee can't check conditions, so this always shows.
+src/harbour.recite:20:5 Changed Twee can't jump by itself, so this is a link.
+src/harbour.recite:22:5 LeftOut Twee has no effects. This is a comment.
+src/harbour.recite:23:5 LeftOut Twee can't end partway through a passage, so what follows still shows.
+src/harbour.recite:30:1 LeftOut Twee has no effects. This is a comment.
+src/harbour.recite:31:1 Changed Twee can't jump by itself, so this is a link.
+src/signals.recite:6:3 Changed Twee treats the markup tag `[pulse]` as plain text.
+src/signals.recite:6:3 Changed `{berth_open}` is now `$berth_open`, for your story to set.
+src/signals.recite:11:5 Changed Twee can't count, so this always uses the plural text.
+src/signals.recite:12:5 LeftOut Twee can't check conditions, so this always shows.
+src/signals.recite:13:3 LeftOut Twee has no effects. This is a comment.
+src/town/market.recite:2:5 LeftOut Twee can't check conditions, so this always shows.
+src/town/market.recite:4:5 Changed Twee treats the markup tag `[強調]` as plain text.
+src/town/market.recite:5:3 LeftOut Twee can't end partway through a passage, so what follows still shows.
+src/town/market.recite:9:1 Changed Twee can't jump by itself, so this is a link.

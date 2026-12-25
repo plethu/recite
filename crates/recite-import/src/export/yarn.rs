@@ -56,7 +56,7 @@ pub(super) fn write(
         files.push(ExportedFile {
             contents: yarn.finish_file(&path),
             path,
-            origin: Some(origin(source)),
+            origins: vec![origin(source)],
         });
     }
     let vocabulary = &mut yarn.vocabulary;

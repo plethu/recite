@@ -6,6 +6,7 @@ mod metadata;
 mod names;
 mod pieces;
 mod sink;
+mod twee;
 mod walk;
 mod yarn;
 
@@ -25,6 +26,7 @@ use crate::{OriginalNames, SourceFamily};
 #[non_exhaustive]
 pub enum ExportFamily {
     Ink,
+    Twee,
     Yarn,
 }
 
@@ -96,10 +98,26 @@ impl<'a> ExportRequest<'a> {
     fn originals(&self) -> Option<&'a OriginalNames> {
         let family = match self.family {
             ExportFamily::Ink => SourceFamily::Ink,
+            ExportFamily::Twee => SourceFamily::Twee,
             ExportFamily::Yarn => SourceFamily::Yarn,
         };
         self.originals
             .filter(|originals| originals.family() == family)
+    }
+
+    /// The block the project opens with, for a game that doesn't choose one.
+    fn start<'s>(&self, sources: &'s [SourceFile]) -> Option<&'s str>
+    where
+        'a: 's,
+    {
+        if let [start, ..] = self.starts {
+            return Some(start);
+        }
+        let blocks = || sources.iter().flat_map(|source| &source.blocks);
+        blocks()
+            .find(|block| block.is_default)
+            .or(blocks().next())
+            .map(|block| block.id.as_str())
     }
 
     /// The name the block was imported with, or its own.
@@ -152,8 +170,8 @@ pub struct ExportedFile {
     /// Relative to the exported project.
     pub path: String,
     pub contents: String,
-    /// The source it was written from, unless it belongs to the whole project.
-    pub origin: Option<ExportOrigin>,
+    /// The sources it was written from, or none when it isn't dialogue or is a translation.
+    pub origins: Vec<ExportOrigin>,
 }
 
 /// A Recite source and how much of it there was to export.
@@ -171,7 +189,7 @@ impl ExportedFile {
         Self {
             path,
             contents,
-            origin: None,
+            origins: Vec::new(),
         }
     }
 }
@@ -213,6 +231,7 @@ pub fn export(request: &ExportRequest<'_>) -> Result<ExportReport, ExportError> 
         .collect::<Result<Vec<SourceFile>, _>>()?;
     let exported = match request.family {
         ExportFamily::Ink => ink::write(request, &sources)?,
+        ExportFamily::Twee => twee::write(request, &sources)?,
         ExportFamily::Yarn => yarn::write(request, &sources)?,
     };
     let mut findings = exported.findings;

@@ -104,6 +104,7 @@ fn assert_exports(family: ExportFamily, name: &str) {
 fn a_project_exports_every_construct() {
     assert_exports(ExportFamily::Yarn, "yarn");
     assert_exports(ExportFamily::Ink, "ink");
+    assert_exports(ExportFamily::Twee, "twee");
 }
 
 #[test]

@@ -14,6 +14,7 @@ check part="all":
         just engines unity
         just engines yarn
         just engines ink
+        just engines twee
     fi
     if [[ "{{ part }}" == all || "{{ part }}" == rust ]]; then
         just engines godot
@@ -55,6 +56,10 @@ unity:
 # Compile and play exported projects with Ink.
 ink:
     scripts/engines/check-ink-export.sh
+
+# Compile exported stories with Tweego.
+twee:
+    scripts/engines/check-twee-export.sh
 
 # Compile exported projects with Yarn Spinner.
 yarn:

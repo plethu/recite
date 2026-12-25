@@ -140,7 +140,7 @@ fn an_option_of_another_format_is_refused() {
     script.assert_failure();
     let shown = stderr(&script);
     assert!(
-        shown.contains("--accept-partial only works with --format ink or yarn"),
+        shown.contains("--accept-partial only works with --format ink, twee or yarn"),
         "{shown}"
     );
 }

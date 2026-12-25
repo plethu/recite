@@ -1,0 +1,262 @@
+---
+source: crates/recite-import/tests/export.rs
+expression: files
+---
+--- harbour.twee
+:: StoryTitle
+harbour
+
+:: StoryData
+{
+  "ifid": "A6FC23F7-0F34-4AC3-B4F0-5C5DB2687B92",
+  "start": "quay"
+}
+
+:: ferry
+&#45; Tickets, &#42;please&#42;. &#60;>
+
+<!-- if wanted() -->
+TODO: hide.
+
+[[$player_name runs (slow)past(/slow).->Variables]]
+[[Pay → go.->END]]
+<!-- end if -->
+<!-- if has_item("player", lantern) -->
+<!-- Nothing to say yet. -->
+<!-- else -->
+<!-- if tide() is low -->
+<!-- needs deeper(3000000000) -->
+[[Wade.->END]]
+<!-- else -->
+We sail  at dawn.
+
+<!-- end if -->
+<!-- end if -->
+[[~ Again?->ferry]]
+<!-- Nobody gets this far. -->
+[[Never.->END]]
+
+:: quay
+<!-- The captain never looks up. -->
+Captain Hale: &#91;slow]Morning&#91;/slow], $player_name. &#91;pause]Mind the ropes: they're wet.
+
+Captain Hale: $crates_left crates left.
+
+<!-- give(lantern, 2) -->
+<!-- if tide() is low -->
+orla: Too shallow &#91;again] #1 &#47;&#47; not today.
+
+<!-- needs has_item("player", boat_key) and (wanted() or not visited("the \"Gull\"")) -->
+[[Row out anyway: now.->town.market]]
+<!-- needs wanted() -->
+[[Wait.->END]]
+<!-- else if tide() is turning -->
+[[→->town.market]]
+<!-- else if tide() is high -->
+<!-- stop("all > hands") -->
+<!-- end -->
+<!-- end if -->
+
+:: 市場
+You're lost.<br>Again.
+
+<!-- give(boat_key, 1) -->
+[[→->quay]]
+
+:: Variables
+<!-- What the harbour master signals. -->
+<!-- Heard from every berth. -->
+Bell &#91;2]: Wait&#91;pause] for it, &#91;pulse=big&#95;slow width=5px]now&#91;/pulse]: $berth_open, not &#123;0&#125;.
+
+Bell &#91;2]: Look in C:&#92;: it's not on &#91;slow]the chart&#91;/slow].
+
+$crates_left slips in C:&#92;
+
+<!-- if (visited("the \"Gull\"") and visited("c:\\x")) or deeper(20000001) -->
+<!-- stop("say \"all > hands\" {now} in c:\\d") -->
+<!-- end if -->
+
+:: town.market
+<!-- if wanted() or (has_item("player", lantern) and not wanted()) -->
+&#61;> A guard: he's &#91;強調]seen&#91;/強調] you &#123;really&#125; &#92; 50%.
+
+<!-- end -->
+<!-- else -->
+Quiet.
+
+<!-- end if -->
+[[→->市場]]
+
+:: END
+--- harbour.fr-FR.twee
+:: StoryTitle
+harbour (fr-FR)
+
+:: StoryData
+{
+  "ifid": "21271DBD-7835-410F-B5DF-A6C0889E07E9",
+  "start": "quay"
+}
+
+:: ferry
+&#32;&#45; Billets, &#42;merci&#42;. &#60;>
+
+<!-- if wanted() -->
+TODO: hide.
+
+[[$player_name runs (slow)past(/slow).->Variables]]
+[[Pay → go.->END]]
+<!-- end if -->
+<!-- if has_item("player", lantern) -->
+<!-- Nothing to say yet. -->
+<!-- else -->
+<!-- if tide() is low -->
+<!-- needs deeper(3000000000) -->
+[[Wade.->END]]
+<!-- else -->
+We sail  at dawn.
+
+<!-- end if -->
+<!-- end if -->
+[[~ Again?->ferry]]
+<!-- Nobody gets this far. -->
+[[Never.->END]]
+
+:: quay
+<!-- The captain never looks up. -->
+Capitaine Hale: $player_name, &#91;slow]bonjour&#91;/slow]. &#91;pause]Attention aux cordages : ils sont mouillés.
+
+Capitaine Hale: Il reste $crates_left caisses. 100%
+
+<!-- give(lantern, 2) -->
+<!-- if tide() is low -->
+orla: - Trop bas &#91;encore] #1 &#47;&#47; pas &#123;ici&#125;.
+
+<!-- needs has_item("player", boat_key) and (wanted() or not visited("the \"Gull\"")) -->
+[[→ Ramer quand même : maintenant.->town.market]]
+<!-- needs wanted() -->
+[[Wait.->END]]
+<!-- else if tide() is turning -->
+[[→->town.market]]
+<!-- else if tide() is high -->
+<!-- stop("all > hands") -->
+<!-- end -->
+<!-- end if -->
+
+:: 市場
+You're lost.<br>Again.
+
+<!-- give(boat_key, 1) -->
+[[→->quay]]
+
+:: Variables
+<!-- What the harbour master signals. -->
+<!-- Heard from every berth. -->
+Bell &#91;2]: Wait&#91;pause] for it, &#91;pulse=big&#95;slow width=5px]now&#91;/pulse]: $berth_open, not &#123;0&#125;.
+
+Bell &#91;2]: Look in C:&#92;: it's not on &#91;slow]the chart&#91;/slow].
+
+$crates_left slips in C:&#92;
+
+<!-- if (visited("the \"Gull\"") and visited("c:\\x")) or deeper(20000001) -->
+<!-- stop("say \"all > hands\" {now} in c:\\d") -->
+<!-- end if -->
+
+:: town.market
+<!-- if wanted() or (has_item("player", lantern) and not wanted()) -->
+&#61;> A guard: he's &#91;強調]seen&#91;/強調] you &#123;really&#125; &#92; 50%.
+
+<!-- end -->
+<!-- else -->
+Quiet.
+
+<!-- end if -->
+[[→->市場]]
+
+:: END
+--- harbour.pl.twee
+:: StoryTitle
+harbour (pl)
+
+:: StoryData
+{
+  "ifid": "C77820D0-F5B1-46DA-82C7-8D58F9202C64",
+  "start": "quay"
+}
+
+:: ferry
+&#45; Tickets, &#42;please&#42;. &#60;>
+
+<!-- if wanted() -->
+TODO: hide.
+
+[[$player_name runs (slow)past(/slow).->Variables]]
+[[Pay → go.->END]]
+<!-- end if -->
+<!-- if has_item("player", lantern) -->
+<!-- Nothing to say yet. -->
+<!-- else -->
+<!-- if tide() is low -->
+<!-- needs deeper(3000000000) -->
+[[Wade.->END]]
+<!-- else -->
+We sail  at dawn.
+
+<!-- end if -->
+<!-- end if -->
+[[~ Again?->ferry]]
+<!-- Nobody gets this far. -->
+[[Never.->END]]
+
+:: quay
+<!-- The captain never looks up. -->
+Captain Hale: &#91;slow]Morning&#91;/slow], $player_name. &#91;pause]Mind the ropes: they're wet.
+
+Captain Hale: Zostało $crates_left skrzyń.
+
+<!-- give(lantern, 2) -->
+<!-- if tide() is low -->
+orla: Too shallow &#91;again] #1 &#47;&#47; not today.
+
+<!-- needs has_item("player", boat_key) and (wanted() or not visited("the \"Gull\"")) -->
+[[Row out anyway: now.->town.market]]
+<!-- needs wanted() -->
+[[Wait.->END]]
+<!-- else if tide() is turning -->
+[[→->town.market]]
+<!-- else if tide() is high -->
+<!-- stop("all > hands") -->
+<!-- end -->
+<!-- end if -->
+
+:: 市場
+You're lost.<br>Again.
+
+<!-- give(boat_key, 1) -->
+[[→->quay]]
+
+:: Variables
+<!-- What the harbour master signals. -->
+<!-- Heard from every berth. -->
+Bell &#91;2]: Wait&#91;pause] for it, &#91;pulse=big&#95;slow width=5px]now&#91;/pulse]: $berth_open, not &#123;0&#125;.
+
+Bell &#91;2]: Look in C:&#92;: it's not on &#91;slow]the chart&#91;/slow].
+
+$crates_left slips in C:&#92;
+
+<!-- if (visited("the \"Gull\"") and visited("c:\\x")) or deeper(20000001) -->
+<!-- stop("say \"all > hands\" {now} in c:\\d") -->
+<!-- end if -->
+
+:: town.market
+<!-- if wanted() or (has_item("player", lantern) and not wanted()) -->
+&#61;> A guard: he's &#91;強調]seen&#91;/強調] you &#123;really&#125; &#92; 50%.
+
+<!-- end -->
+<!-- else -->
+Quiet.
+
+<!-- end if -->
+[[→->市場]]
+
+:: END

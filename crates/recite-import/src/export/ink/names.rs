@@ -57,6 +57,7 @@ pub(super) fn names() -> Names {
             starts: |character| is_letter(character) || character == '_',
             continues: is_name_character,
             start: '_',
+            filler: '_',
         },
     )
 }

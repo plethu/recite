@@ -61,6 +61,7 @@ pub(super) enum Target<'a> {
 
 pub(super) struct Jump<'a> {
     pub(super) target: Target<'a>,
+    pub(super) span: &'a SourceSpan,
     /// Whether nothing in the block comes after it.
     pub(super) closes_block: bool,
 }
