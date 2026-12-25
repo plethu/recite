@@ -7,7 +7,7 @@ import init, {
   Session,
   type OutputBatch,
   type OutputEvent,
-} from "./dist/recite_wasm.js";
+} from "./dist/index.js";
 
 const assets = new URL("./test-assets/", import.meta.url);
 const scenarios = new URL(
@@ -208,6 +208,33 @@ describe("saves", () => {
       session.restore(runtimeSurface, new Uint8Array(), "close_enough" as "exact"),
     );
     expect(error.code).toBe("validation_error");
+  });
+});
+
+describe("reloading", () => {
+  test("continues from the same line with the new text", async () => {
+    const session = trusting(new Session(), true);
+    const opening = session.start(await dialogue("runtime_surface"), "", "");
+    const patched = await dialogue("runtime_surface_text_edited");
+
+    const reloaded = session.reload(patched, [only(opening, "line").id]);
+    expect(reloaded.report).toMatchObject({ outcome: "reloaded", block_id: "start" });
+    const shown = reloaded.output!;
+    expect(kinds(shown)).toEqual(["line", "prompt"]);
+    expect(only(shown, "line").id).toBe(only(opening, "line").id);
+    expect(only(shown, "line").text).not.toBe(only(opening, "line").text);
+    expect(kinds(session.choose("mkkr74x"))).toEqual(["effect"]);
+
+    expect(session.reload(patched)).toMatchObject({ report: { outcome: "unchanged" } });
+  });
+
+  test("keeps playing the old scene when the new one has lost its place", async () => {
+    const session = trusting(new Session(), true);
+    session.start(await dialogue("runtime_surface"), "", "");
+    const { report, output } = session.reload(await dialogue("runtime_surface_changed"));
+    expect(report.outcome).toBe("fallback");
+    expect(output).toBeUndefined();
+    expect(kinds(session.choose("mkkr74x"))).toEqual(["effect"]);
   });
 });
 

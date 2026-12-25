@@ -26,6 +26,20 @@ pub(super) fn pascal_case(name: &str) -> String {
     as_identifier(&cased)
 }
 
+/// `give_item`, `give-item` and `GiveItem` as `giveItem`, and `HTTPGet` as `httpGet`.
+pub(super) fn camel_case(name: &str) -> String {
+    let cased = pascal_case(name);
+    let capitals = cased
+        .chars()
+        .take_while(|letter| letter.is_uppercase() && !has_unused_capitals(*letter))
+        .count();
+    let starts_next_word =
+        capitals > 1 && cased.chars().nth(capitals).is_some_and(char::is_lowercase);
+    let lowered = capitals - usize::from(starts_next_word);
+    let first = cased.chars().take(lowered).flat_map(char::to_lowercase);
+    first.chain(cased.chars().skip(lowered)).collect()
+}
+
 /// `giveItem`, `give-item` and `GiveItem` as `give_item`.
 pub(super) fn snake_case(name: &str) -> String {
     let mut cased = String::with_capacity(name.len());
@@ -70,7 +84,7 @@ fn as_identifier(cased: &str) -> String {
     start.chars().chain(cased.nfc()).collect()
 }
 
-/// Whether both languages take `letter` as part of a word. `_`, `.` and `-` separate words, and C#
+/// Whether every language takes `letter` as part of a word. `_`, `.` and `-` separate words, and C#
 /// refuses the other characters listed here although Unicode allows them in identifiers.
 fn is_in_word(letter: char) -> bool {
     is_name_continue(letter)
@@ -104,7 +118,7 @@ pub(super) fn stable_number(value: &str) -> i32 {
         .cast_signed()
 }
 
-/// A string literal, as both C# and GDScript write it.
+/// A string literal, as C#, GDScript and TypeScript all write it.
 pub(super) fn quoted(text: &str) -> String {
     let mut quoted = String::from("\"");
     for letter in text.chars() {
@@ -123,6 +137,7 @@ pub(super) fn quoted(text: &str) -> String {
 pub(super) enum Language {
     CSharp,
     GdScript,
+    TypeScript,
 }
 
 impl Language {

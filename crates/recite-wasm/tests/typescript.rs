@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use recite_adapter::host_output::{HostOutputBatch, HostRestoreReport};
+use recite_adapter::host_output::{
+    HostCalls, HostOutputBatch, HostReloadReport, HostRestoreReport,
+};
 use ts_rs::{Config, TS, TypeVisitor};
 
 const DECLARATIONS: &str = "types/output.d.ts";
@@ -37,6 +39,8 @@ fn typescript_declarations_match_the_output_model() {
     };
     declarations.visit::<HostOutputBatch>();
     declarations.visit::<HostRestoreReport<'static>>();
+    declarations.visit::<HostReloadReport<'static>>();
+    declarations.visit::<HostCalls<'static>>();
     let rendered = format!(
         "// Generated from recite-adapter's host output model by `cargo test -p recite-wasm`.\n\n{}\n",
         declarations

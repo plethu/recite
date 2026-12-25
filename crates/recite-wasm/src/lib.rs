@@ -10,12 +10,14 @@ mod error;
 mod session;
 
 use recite_adapter::LoadedDialogue;
+use recite_adapter::host_output::HostCalls;
 use wasm_bindgen::prelude::*;
 
 pub use catalog::Catalog;
 pub use session::Session;
 
-use error::adapter_error;
+use error::{adapter_error, output_error};
+use session::to_js;
 
 #[wasm_bindgen(typescript_custom_section)]
 const OUTPUT_TYPES: &str = include_str!("../types/output.d.ts");
@@ -24,6 +26,8 @@ const OUTPUT_TYPES: &str = include_str!("../types/output.d.ts");
 const SESSION_TYPES: &str = r#"
 /** A restored save's report, and its output when it resumed. */
 export type Restored = { report: RestoreReport, output?: OutputBatch };
+/** How a reload went, and what the game is showing as it reads now when it reloaded. */
+export type Reloaded = { report: ReloadReport, output?: OutputBatch };
 /** Evaluates a condition: a boolean, or the name of a schema enum variant. Throw to fail it. */
 export type ConditionHandler = (args: Array<TaggedValue>) => boolean | string;
 /** Values `{name}` placeholders read. Whole numbers read as integers. */
@@ -59,5 +63,11 @@ impl Dialogue {
         self.loaded
             .content_identity()
             .map_err(|error| adapter_error(&error))
+    }
+
+    /// Every use of an effect or condition in the dialogue.
+    #[wasm_bindgen(unchecked_return_type = "DialogueCalls")]
+    pub fn calls(&self) -> Result<JsValue, JsValue> {
+        to_js(&HostCalls::new(self.loaded.dialogue())).map_err(|error| output_error(&error))
     }
 }

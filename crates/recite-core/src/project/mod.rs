@@ -37,12 +37,13 @@ pub struct ProjectFormat {
     pub indent: crate::Indent,
 }
 
-/// `[bindings]`: the source files `recite schema bindings` writes for the game's engine.
+/// `[bindings]`: the source files `recite schema bindings` writes for the game.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 #[non_exhaustive]
 pub struct ProjectBindings {
     pub unity: Option<UnityBindings>,
     pub godot: Option<GodotBindings>,
+    pub typescript: Option<TypeScriptBindings>,
 }
 
 /// `[bindings.unity]`: a C# file with a type for each effect and condition in the schema.
@@ -59,6 +60,14 @@ pub struct UnityBindings {
 #[non_exhaustive]
 pub struct GodotBindings {
     /// Project-relative path of the file to write. Its name gives the script's class name.
+    pub path: String,
+}
+
+/// `[bindings.typescript]`: a module with a type for each effect and condition in the schema.
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct TypeScriptBindings {
+    /// Project-relative path of the file to write.
     pub path: String,
 }
 

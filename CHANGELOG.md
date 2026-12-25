@@ -21,6 +21,10 @@ versions before 1.0.
   schema and `recite watch` update the file, and `recite project validate` fails when it is out of
   date. If your writers and programmers work in different languages, use `code_name` to give a
   schema entry a second name for code.
+- In TypeScript, a missing handler or a wrong argument is now an error when you compile your game,
+  not when the line plays. `recite schema bindings` writes a type for each effect and condition. In
+  `@plethu/recite-runtime`, `Session` can now check a scene for calls it can't handle, and reload a
+  rebuilt scene without restarting the conversation.
 - You can name condition and effect arguments, as in `transfer(from=bay_two, to=bay_four)`. Passing
   two arguments of the same type without names now warns, because reordering the schema would swap
   them without an error. The dialogue still compiles, and `recite project upgrade` adds the names.

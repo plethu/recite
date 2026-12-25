@@ -6,6 +6,7 @@ mod names;
 mod output;
 #[cfg(test)]
 mod tests;
+mod typescript;
 
 use std::fmt;
 
@@ -23,6 +24,7 @@ use crate::i18n::{Messages, MsgId};
 use csharp::unity;
 use gdscript::godot;
 pub(crate) use output::{BindingsFile, files, paths};
+use typescript::typescript;
 
 /// Why a schema has no bindings.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -201,8 +203,8 @@ impl fmt::Display for BindingsError {
             Self::NoSchema => formatter
                 .write_str("recite.project.toml declares no [project].schema to write types for"),
             Self::NoSettings => formatter.write_str(
-                "recite.project.toml doesn't say where to write; set path under [bindings.unity] or \
-                 [bindings.godot]",
+                "recite.project.toml doesn't say where to write; set path under [bindings.unity], \
+                 [bindings.godot] or [bindings.typescript]",
             ),
         }
     }

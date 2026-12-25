@@ -1,7 +1,7 @@
 // One playthrough every runtime smoke test runs: it crosses each boundary between JavaScript and
 // the WebAssembly (bytes in and out, condition callbacks, output objects and thrown errors).
 
-/** @param {typeof import("../dist/recite_wasm.js")} recite @param {Uint8Array} sceneBytes */
+/** @param {typeof import("../dist/index.js")} recite @param {Uint8Array} sceneBytes */
 export function play({ Dialogue, Session }, sceneBytes) {
   const scene = Dialogue.fromBytes(sceneBytes);
   const session = new Session();

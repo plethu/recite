@@ -1,0 +1,7 @@
+format_version = 1
+
+[project]
+schema = "schema.json"
+
+[bindings.typescript]
+path = "dialogue-calls.ts"

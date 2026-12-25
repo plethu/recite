@@ -803,7 +803,7 @@ cli-error-schema-bindings-array = {$item} is an array, which dialogue can't pass
 cli-error-schema-bindings-namespace = `{$namespace}` isn't a C# namespace
 cli-error-schema-bindings-path = bindings path `{$path}` has to be a .{$extension} file inside the project
 cli-error-schema-bindings-no-schema = recite.project.toml declares no [project].schema to write types for
-cli-error-schema-bindings-no-settings = recite.project.toml doesn't say where to write; set path under [bindings.unity] or [bindings.godot]
+cli-error-schema-bindings-no-settings = recite.project.toml doesn't say where to write; set path under [bindings.unity], [bindings.godot] or [bindings.typescript]
 cli-error-unknown-prompt = runtime emitted an unknown prompt line={$line} choices=[{$choices}]
 cli-error-read = failed to read {$path}: {$source}
 cli-error-read-dir = failed to read directory {$path}: {$source}

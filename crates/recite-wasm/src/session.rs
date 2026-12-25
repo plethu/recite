@@ -2,12 +2,13 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use js_sys::{Function, Object};
-use recite_adapter::host_output::{HostOutputBatch, HostRestoreReport};
+use recite_adapter::host_output::{HostOutputBatch, HostReloadReport, HostRestoreReport};
 use recite_adapter::resume_names::parse_resume_level;
 use recite_adapter::{
-    AdapterResult, ReciteDialogueCatalog, RestoreOutcome, SessionDriver, StartRequest,
+    AdapterResult, ReciteDialogueCatalog, ReloadOutcome, ReloadRequest, RestoreOutcome,
+    SessionDriver, StartRequest,
 };
-use recite_core::{ChoiceId, EffectId, LocaleId, ScalarValue};
+use recite_core::{ChoiceId, EffectId, LineId, LocaleId, ScalarValue};
 use recite_runtime::localisation::{InterpolationValues, LocaleProvider};
 use recite_runtime::resume::ResumeOptions;
 use recite_runtime::{DialogueEvent, DialogueSessionOptions, EffectAck, LocaleResolution};
@@ -60,6 +61,13 @@ impl HostContext {
 #[derive(Serialize)]
 struct Restored<'a> {
     report: HostRestoreReport<'a>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    output: Option<HostOutputBatch>,
+}
+
+#[derive(Serialize)]
+struct Reloaded<'a> {
+    report: HostReloadReport<'a>,
     #[serde(skip_serializing_if = "Option::is_none")]
     output: Option<HostOutputBatch>,
 }
@@ -227,6 +235,36 @@ impl Session {
             }
         };
         restored.map_err(|error| output_error(&error))
+    }
+
+    /// Continues from the same line using `dialogue`, a rebuilt revision of the one playing.
+    /// `shown_lines` holds the IDs of the lines on screen. When it reloads, the output has those
+    /// lines and the waiting prompt as they read now, so replace the text of the same IDs.
+    /// Otherwise the session keeps playing the revision it had. Effects are never sent again.
+    #[wasm_bindgen(unchecked_return_type = "Reloaded")]
+    pub fn reload(
+        &mut self,
+        dialogue: &Dialogue,
+        shown_lines: Option<Vec<String>>,
+    ) -> Result<JsValue, JsValue> {
+        let shown_lines = shown_lines
+            .unwrap_or_default()
+            .into_iter()
+            .map(LineId::new)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| recite_error("validation_error", &error.to_string()))?;
+        let mut request = ReloadRequest::new(&dialogue.loaded);
+        request.shown_lines = &shown_lines;
+        let outcome = self
+            .driver
+            .reload(request, &self.host.conditions(), self.host.resolution())
+            .map_err(|error| adapter_error(&error))?;
+        let report = HostReloadReport::new(&outcome);
+        let output = match &outcome {
+            ReloadOutcome::Reloaded { output, .. } => Some(HostOutputBatch::new(output.clone())),
+            _ => None,
+        };
+        to_js(&Reloaded { report, output }).map_err(|error| output_error(&error))
     }
 
     /// Ends the playthrough, so the session can start another.

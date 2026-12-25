@@ -16,6 +16,7 @@ setup:
 build:
     mise -E site exec -- cargo build --locked -p recite-wasm --target wasm32-unknown-unknown --profile wasm
     mise -E site exec -- wasm-bindgen target/wasm32-unknown-unknown/wasm/recite_wasm.wasm --target web --out-dir {{ package }}/dist
+    node_modules/.bin/tsc -p {{ package }}/tsconfig.build.json
 
 # Compile the fixture scenes the package's tests play.
 assets:
@@ -25,11 +26,21 @@ assets:
     mkdir -p "$assets"
     compile() { cargo run --locked --quiet -p recite --bin recite -- compile "fixtures/recite/valid/adapter_conformance/$1.recite" -o "$assets/$2.recitec"; }
     # A compiled asset is named after its output path, so a patch rebuilds to the same path; the
-    # edited scene is built there first and kept as the patched revision.
-    compile runtime_surface_text_edited runtime_surface
-    mv "$assets/runtime_surface.recitec" "$assets/runtime_surface_text_edited.recitec"
+    # edited scenes are built there first and kept as the patched revisions.
+    for patch in runtime_surface_text_edited runtime_surface_changed; do
+        compile "$patch" runtime_surface
+        mv "$assets/runtime_surface.recitec" "$assets/$patch.recitec"
+    done
     compile runtime_surface runtime_surface
     compile plural_runtime plural_runtime
+    # The typed calls the tests use have to match their schema.
+    calls="{{ package }}/calls"
+    cargo run --locked --quiet -p recite --bin recite -- project validate --fresh "$calls"
+    compile_calls() { cargo run --locked --quiet -p recite --bin recite -- compile --schema "$calls/schema.json" "$1" -o "$assets/calls.recitec"; }
+    sed 's/Awake\./Wide awake./' "$calls/calls.recite" > "$assets/calls_reworded.recite"
+    compile_calls "$assets/calls_reworded.recite"
+    mv "$assets/calls.recitec" "$assets/calls_reworded.recitec"
+    compile_calls "$calls/calls.recite"
 
 # Type-check and run the package tests in Bun, then play a scene in Node, workerd and browsers.
 test: setup build assets && smoke

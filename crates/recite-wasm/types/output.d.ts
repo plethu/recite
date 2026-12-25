@@ -8,6 +8,10 @@ export type ChoiceAvailability = { is_available: boolean, primary_reason: Availa
 
 export type ChoiceEcho = { kind: string, explicit_line_id: string | null, };
 
+export type DialogueCall = { function: string, args: Array<TaggedValue>, };
+
+export type DialogueCalls = { effects: Array<DialogueCall>, conditions: Array<DialogueCall>, };
+
 export type Effect = { id: string, mode: string, function: string, args: Array<TaggedValue>, source_file: string, source_line: number, source_col: number, };
 
 export type Landmark = { kind: string, line: string | null, choices: Array<string>, };
@@ -33,6 +37,8 @@ export type ReasonArgument = { name: string, value: TaggedValue, };
 export type ReasonOrigin = { "kind": "condition_call", function: string, args: Array<TaggedValue>, } | { "kind": "requirement_expression", source_text: string, };
 
 export type ReasonTree = { "kind": "all", children: Array<ReasonTree>, } | { "kind": "any", children: Array<ReasonTree>, } | { "kind": "reason" } & AvailabilityReason | { "kind": "requirement_source_text", text: string, };
+
+export type ReloadReport = { "outcome": "unchanged", report_format_version: number, } | { "outcome": "reloaded", report_format_version: number, level: string, block_id: string, prompt: string, } | { "outcome": "fallback", report_format_version: number, reason: string, block_id: string, block_available: boolean, };
 
 export type RestoreFallback = { report_format_version: number, reason: string, required_level: string | null, allowed_level: string | null, reason_landmark: Landmark | null, block_id: string, block_available: boolean, landmark: Landmark | null, deferred_effects: Array<Effect>, pending_effect: Effect | null, selected_choice_history: Array<string>, locale: string | null, };
 

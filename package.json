@@ -79,10 +79,15 @@
       "crates/recite-wasm/package": {
         "entry": [
           "*.test.ts",
+          "src/index.ts",
           "smoke/browser.js"
         ],
         "ignore": [
+          "calls/dialogue-calls.ts",
           "smoke/worker.js"
+        ],
+        "ignoreUnresolved": [
+          "./recite_wasm.js"
         ],
         "ignoreDependencies": [
           "workerd"

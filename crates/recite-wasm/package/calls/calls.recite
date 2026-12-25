@@ -1,0 +1,17 @@
+:: start default
+! immediate ring(true, 1.5)
+! deferred ring(false, 0.5)
+! immediate 開ける(金)
+! blocking give_item(lamp, 2)
+:if feels(wide_awake) and at_sea()
+  > @c1
+    Awake.
+:match mood_of(ferry-man)
+  :case calm
+    > @c2
+      Calm.
+  :case _
+    > @c3
+      Other.
+! blocking fade_out()
+-> END

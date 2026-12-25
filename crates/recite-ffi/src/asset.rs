@@ -1,6 +1,4 @@
-use recite_adapter::host_output::TaggedValue;
-use recite_core::compiled::CompiledArgument;
-use recite_runtime::DialogueArgument;
+use recite_adapter::host_output::HostCalls;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
@@ -171,28 +169,6 @@ pub unsafe extern "C" fn recite_asset_info(
     })
 }
 
-#[derive(serde::Serialize)]
-struct AssetCalls<'a> {
-    effects: Vec<AssetCall<'a>>,
-    conditions: Vec<AssetCall<'a>>,
-}
-
-#[derive(serde::Serialize)]
-struct AssetCall<'a> {
-    function: &'a str,
-    args: Vec<TaggedValue>,
-}
-
-impl<'a> AssetCall<'a> {
-    fn new(function: &'a str, args: &[CompiledArgument]) -> Self {
-        let args = args.iter().map(DialogueArgument::from);
-        Self {
-            function,
-            args: args.map(TaggedValue::from).collect(),
-        }
-    }
-}
-
 /// Lists the effects and conditions a compiled asset uses, so a host can check it handles them.
 ///
 /// On success, `calls_out` owns a MessagePack map of `effects` and `conditions`, each an array of
@@ -217,17 +193,7 @@ pub unsafe extern "C" fn recite_asset_calls(
             set_last_error("unknown asset handle");
             return crate::ReciteStatus::InvalidHandle;
         };
-        let effects = dialogue.effects.iter();
-        let conditions = dialogue.condition_calls().into_iter();
-        let calls = AssetCalls {
-            effects: effects
-                .map(|effect| AssetCall::new(&effect.function, &effect.args))
-                .collect(),
-            conditions: conditions
-                .map(|call| AssetCall::new(&call.function, &call.args))
-                .collect(),
-        };
-        match rmp_serde::to_vec_named(&calls) {
+        match rmp_serde::to_vec_named(&HostCalls::new(dialogue)) {
             Ok(bytes) => {
                 unsafe { *calls_out = crate::buffer::ReciteBuffer::from_bytes(bytes) };
                 crate::ReciteStatus::Ok

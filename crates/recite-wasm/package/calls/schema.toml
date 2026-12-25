@@ -1,0 +1,46 @@
+schema_version = 1
+
+[producer]
+id = "javascript-calls"
+
+[types.mood]
+kind = "enum"
+values = ["calm", "wide_awake"]
+
+[types."鍵"]
+kind = "enum"
+values = ["金", "銀"]
+code_name = "key_kind"
+value_code_names = { "金" = "gold", "銀" = "silver" }
+
+[registries.item]
+values = ["lamp", "rope"]
+
+[speakers.ferry-man]
+
+[effects.give_item]
+modes = ["blocking"]
+params = [{ name = "item", type = "registry:item" }, { name = "how-many", type = "int" }]
+
+[effects.ring]
+modes = ["immediate", "deferred"]
+params = [{ name = "loud", type = "bool" }, { name = "pitch", type = "float" }]
+
+[effects.fade_out]
+modes = ["blocking"]
+
+[effects."開ける"]
+modes = ["immediate"]
+code_name = "open"
+params = [{ name = "鍵", type = "enum:鍵", code_name = "key" }]
+
+[conditions.mood_of]
+returns = "enum:mood"
+params = [{ name = "who", type = "speaker" }]
+
+[conditions.feels]
+returns = "bool"
+params = [{ name = "mood", type = "enum:mood" }]
+
+[conditions.at_sea]
+returns = "bool"

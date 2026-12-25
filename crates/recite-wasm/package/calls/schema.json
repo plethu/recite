@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "producer": {
+    "kind": "standalone",
+    "id": "javascript-calls"
+  },
+  "producer_fingerprints": [
+    {
+      "id": "javascript-calls",
+      "kind": "standalone",
+      "algorithm": "blake3",
+      "value": "cd9f870bb86cf59cc37925aceabdb88fc5133b1cfcf523fc3cd93131697a5491"
+    }
+  ],
+  "types": {
+    "mood": {
+      "kind": "enum",
+      "values": [
+        "calm",
+        "wide_awake"
+      ]
+    },
+    "鍵": {
+      "kind": "enum",
+      "values": [
+        "金",
+        "銀"
+      ],
+      "code_name": "key_kind",
+      "value_code_names": {
+        "金": "gold",
+        "銀": "silver"
+      }
+    }
+  },
+  "registries": {
+    "item": {
+      "values": [
+        "lamp",
+        "rope"
+      ]
+    }
+  },
+  "speakers": {
+    "ferry-man": {}
+  },
+  "conditions": {
+    "at_sea": {
+      "params": [],
+      "returns": "bool"
+    },
+    "feels": {
+      "params": [
+        {
+          "name": "mood",
+          "type": "enum:mood"
+        }
+      ],
+      "returns": "bool"
+    },
+    "mood_of": {
+      "params": [
+        {
+          "name": "who",
+          "type": "speaker"
+        }
+      ],
+      "returns": "enum:mood"
+    }
+  },
+  "availability_reasons": {},
+  "effects": {
+    "fade_out": {
+      "modes": [
+        "blocking"
+      ],
+      "params": []
+    },
+    "give_item": {
+      "modes": [
+        "blocking"
+      ],
+      "params": [
+        {
+          "name": "item",
+          "type": "registry:item"
+        },
+        {
+          "name": "how-many",
+          "type": "int"
+        }
+      ]
+    },
+    "ring": {
+      "modes": [
+        "deferred",
+        "immediate"
+      ],
+      "params": [
+        {
+          "name": "loud",
+          "type": "bool"
+        },
+        {
+          "name": "pitch",
+          "type": "float"
+        }
+      ]
+    },
+    "開ける": {
+      "modes": [
+        "immediate"
+      ],
+      "params": [
+        {
+          "name": "鍵",
+          "type": "enum:鍵",
+          "code_name": "key"
+        }
+      ],
+      "code_name": "open"
+    }
+  },
+  "metadata_domains": {},
+  "metadata": {},
+  "markup": {},
+  "projection_queries": {},
+  "presentation_projectors": {}
+}

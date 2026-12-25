@@ -5,13 +5,14 @@ use std::path::{Component, Path, PathBuf};
 use recite_config::ProjectManifest;
 use recite_core::schema::ProjectSchema;
 
-use super::{BindingsError, godot, unity};
+use super::{BindingsError, godot, typescript, unity};
 use crate::error::CliError;
 use crate::fs::write_staged;
 
 /// A bindings file as the schema says it should be.
 pub(crate) struct BindingsFile {
-    engine: &'static str,
+    /// The table under `[bindings]` that asks for this file.
+    target: &'static str,
     declared: String,
     path: PathBuf,
     text: String,
@@ -24,7 +25,7 @@ impl BindingsFile {
 
     /// The setting in recite.project.toml that gives this file's path.
     pub(crate) const fn setting(&self) -> [&'static str; 3] {
-        ["bindings", self.engine, "path"]
+        ["bindings", self.target, "path"]
     }
 
     /// The path as recite.project.toml gives it.
@@ -53,8 +54,10 @@ pub(crate) fn paths(manifest: &ProjectManifest) -> Vec<PathBuf> {
     let bindings = &manifest.source().manifest().bindings;
     let unity = bindings.unity.iter().map(|unity| &unity.path);
     let godot = bindings.godot.iter().map(|godot| &godot.path);
+    let typescript = bindings.typescript.iter().map(|module| &module.path);
     unity
         .chain(godot)
+        .chain(typescript)
         .map(|path| manifest.project_root().join(path))
         .collect()
 }
@@ -67,7 +70,7 @@ pub(crate) fn files(
     let mut files = Vec::new();
     if let Some(settings) = &bindings.unity {
         files.push(BindingsFile {
-            engine: "unity",
+            target: "unity",
             declared: settings.path.clone(),
             path: resolve(manifest.project_root(), &settings.path, "cs")?,
             text: unity(schema, settings.namespace.as_deref())?,
@@ -75,10 +78,18 @@ pub(crate) fn files(
     }
     if let Some(settings) = &bindings.godot {
         files.push(BindingsFile {
-            engine: "godot",
+            target: "godot",
             declared: settings.path.clone(),
             path: resolve(manifest.project_root(), &settings.path, "gd")?,
             text: godot(schema, &settings.path)?,
+        });
+    }
+    if let Some(settings) = &bindings.typescript {
+        files.push(BindingsFile {
+            target: "typescript",
+            declared: settings.path.clone(),
+            path: resolve(manifest.project_root(), &settings.path, "ts")?,
+            text: typescript(schema)?,
         });
     }
     Ok(files)
@@ -89,7 +100,9 @@ fn resolve(root: &Path, declared: &str, extension: &'static str) -> Result<PathB
     let inside = path
         .components()
         .all(|component| matches!(component, Component::Normal(_) | Component::CurDir));
-    if inside && path.extension().is_some_and(|found| found == extension) {
+    // `calls.d.ts` could only declare the types, and the module has code too.
+    let declares_only = declared.ends_with(".d.ts");
+    if inside && !declares_only && path.extension().is_some_and(|found| found == extension) {
         return Ok(root.join(path));
     }
     Err(BindingsError::Path {
