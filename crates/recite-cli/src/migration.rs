@@ -43,7 +43,7 @@ pub(crate) struct ImportArgs {
     #[arg(long)]
     pub(crate) output: Option<PathBuf>,
     #[arg(long, value_name = "PROJECT", requires = "inputs",
-        conflicts_with_all = ["output", "game", "accept_partial", "format"])]
+        conflicts_with_all = ["output", "mapping", "game", "accept_partial", "format"])]
     pub(crate) check: Option<PathBuf>,
     #[arg(long, requires = "output")]
     pub(crate) accept_partial: bool,

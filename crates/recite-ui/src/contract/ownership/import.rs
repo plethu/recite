@@ -17,7 +17,9 @@ macro_rules! import_message_ids {
         | MsgId::CliImportCheckMissing
         | MsgId::CliImportCheckMissingId
         | MsgId::CliImportCheckChanged
-        | MsgId::CliImportCheckUnknown
+        | MsgId::CliImportCheckSpeaker
+        | MsgId::CliImportCheckUnread
+        | MsgId::CliImportCheckRest
         | MsgId::CliImportCheckSame
         | MsgId::CliImportPreview
         | MsgId::CliImportPreviewPartial
@@ -70,6 +72,7 @@ macro_rules! import_message_ids {
         | MsgId::CliImportGuideNo
         | MsgId::CliErrorImportNoInputs
         | MsgId::CliErrorImportFormatUnknown
+        | MsgId::CliErrorImportCheckUnsupported
         | MsgId::CliErrorImportFormatsMixed
     };
 }

@@ -88,22 +88,81 @@ fn what_is_left_stays_where_it_was() {
     insta::assert_snapshot!(report.files[0].source);
 }
 
+/// Yarn Spinner doesn't always play the lines of a node with a `when:`.
 #[test]
-fn nodes_that_share_a_title_each_become_a_block() {
+fn a_node_with_a_condition_waits_for_the_author_to_jump_to_it() {
     let report = read(concat!(
         "title: Start\n---\n<<jump Nadia>>\n===\n",
         "title: Nadia\nwhen: $met\n---\nYou again.\n===\n",
         "title: Nadia\nwhen: always\n---\nHello.\n===\n",
+        "title: Rain\nwhen: always\n---\nWet.\n===\n",
+        "title: Sun\nwhen: once\n---\n<<if calm()>>\n===\n",
     ));
     assert_eq!(report.status, ImportStatus::Partial, "{report:#?}");
     let source = &report.files[0].source;
     for expected in [
         ":: Start default\n-> Nadia\n",
-        ":: Nadia\n# TODO: when: $met\n",
-        ":: Nadia_2\n# TODO: when: always\n",
+        ":: Nadia\n# TODO: when: $met\n# -> Nadia_2\n# TODO: when: always\n# -> Nadia_3\n-> END\n",
+        ":: Rain\n> @",
+        ":: Sun\n# TODO: when: once\n# -> Sun_2\n-> END\n",
+        ":: Sun_2\n# TODO: <<if calm()>>\n-> END\n",
     ] {
         assert!(source.contains(expected), "{expected}\n{source}");
     }
+}
+
+#[test]
+fn an_option_that_is_left_says_where_it_goes_next() {
+    let report = node("-> A <<if visited(\"X\")>>\n    Hi.\n-> B\nBye.");
+    assert!(
+        body(&report)
+            .starts_with("# TODO: -> A <<if visited(\"X\")>>\n#           Hi.\n# -> Start_2\n? @"),
+        "{report:#?}"
+    );
+}
+
+/// Yarn Spinner goes on to `Bye.` when no option is available.
+#[test]
+fn what_follows_options_that_can_all_be_unavailable_is_kept() {
+    let report = node("-> A <<if calm()>>\n    <<stop>>\nBye.");
+    assert!(report.files[0].source.contains("  Bye.\n"), "{report:#?}");
+    assert_reason(
+        &report,
+        "options",
+        "without a condition that jumps to `Start_2`",
+    );
+}
+
+#[test]
+fn every_line_that_nothing_leads_to_is_reported() {
+    for (yarn, reason) in [
+        ("<<stop>>\nOne.", "Nothing leads here"),
+        ("<<stop>>\nOne.\n// Two.\nThree.", "lines 4 to 6"),
+        ("-> A\n    <<stop>>\n    One.\n    Two.", "lines 5 to 6"),
+        ("-> A\n    <<jump Start>>\n    One.", "Nothing leads here"),
+    ] {
+        assert_reason(&node(yarn), yarn, reason);
+    }
+}
+
+#[test]
+fn a_variable_in_what_is_left_keeps_its_starting_value() {
+    let script = "title: Start\n---\n<<declare $price = 5>>\n<<declare $spare = 1>>\nHi.\n<<if $gold > $price>>\n<<endif>>\n===\n";
+    let files = [ImportFile::new("a.yarn", "src/a.recite", script)];
+    let mut request = ImportRequest::new(SourceFamily::Yarn, &files);
+    request.writes_game_code = true;
+    let report = import(&request).expect("import");
+    let names = report
+        .variables
+        .iter()
+        .map(|variable| variable.name.as_str());
+    assert_eq!(names.collect::<Vec<_>>(), ["price"]);
+}
+
+#[test]
+fn a_line_with_wide_spaces_is_kept_whole() {
+    let report = node("  <<once>>\n\u{3000}\u{3000}雨だ。\n  <<endonce>>");
+    assert!(body(&report).contains("雨だ。\n"), "{report:#?}");
 }
 
 /// A choice that's left could be the one without a condition.
@@ -143,16 +202,20 @@ fn what_is_left_says_what_the_script_says() {
     );
     let files = [ImportFile::new("a.yarn", "src/a.recite", script)];
     let report = import(&ImportRequest::new(SourceFamily::Yarn, &files)).expect("import");
-    let said = unconverted_text(&report, &files).expect("text");
-    let said = said
-        .iter()
-        .map(|said| (said.id.as_deref(), said.text.as_deref()));
+    let said = unconverted_text(&report, &files, None).expect("text");
+    let said = said.iter().map(|said| {
+        (
+            said.id.as_deref(),
+            said.speaker.as_deref(),
+            said.text.as_deref(),
+        )
+    });
     assert_eq!(
         said.collect::<Vec<_>>(),
         [
-            (Some("rye"), Some("Rye, {value}.")),
-            (None, Some("Go \\{on\\}.")),
-            (None, None),
+            (Some("rye"), Some("Nadia"), Some("Rye, {value}.")),
+            (None, None, Some("Go \\{on\\}.")),
+            (None, None, None),
         ]
     );
 }

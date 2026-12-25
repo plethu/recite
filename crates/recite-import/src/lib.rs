@@ -199,7 +199,8 @@ impl Reader {
     }
 }
 
-/// What's said in the passages that `report`, which came from importing `files`, leaves to convert.
+/// What's said in the passages that `report`, which came from importing `files` with `schema`,
+/// leaves to convert.
 ///
 /// # Errors
 ///
@@ -207,9 +208,10 @@ impl Reader {
 pub fn unconverted_text(
     report: &ImportReport,
     files: &[ImportFile<'_>],
+    schema: Option<&ProjectSchema>,
 ) -> Result<Vec<UnconvertedText>, ImportError> {
     match report.family {
-        SourceFamily::Yarn => yarn::unconverted::unconverted_text(report, files),
+        SourceFamily::Yarn => yarn::unconverted::unconverted_text(report, files, schema),
         SourceFamily::Json | SourceFamily::Csv | SourceFamily::Twee | SourceFamily::Ink => {
             Ok(Vec::new())
         }

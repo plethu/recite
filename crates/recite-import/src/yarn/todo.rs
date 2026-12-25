@@ -14,7 +14,8 @@ pub(super) fn todo(
     let start = lines.iter().position(|line| !is_blank(line)).unwrap_or(0);
     let end = lines.iter().rposition(|line| !is_blank(line));
     let lines = &lines[start..end.map_or(start, |end| end + 1)];
-    let indent = |line: &SourceLine<'_>| line.text.len() - line.text.trim_start().len();
+    let indent =
+        |line: &SourceLine<'_>| line.text.len() - line.text.trim_start_matches([' ', '\t']).len();
     let written = lines.iter().filter(|line| !is_blank(line));
     let shared = written.map(indent).min().unwrap_or(0);
     let text = |line: &SourceLine<'_>| {
@@ -34,10 +35,13 @@ impl<'s> Lowering<'_, '_, 's> {
         at: SourceLine<'s>,
         last: SourceLine<'s>,
     ) -> Result<Record<'static>, ImportError> {
-        let passage = at.line_number..=last.line_number;
-        let lines = self.lines.iter();
-        let lines = lines.filter(|line| passage.contains(&line.line_number));
-        todo(self.place, &lines.copied().collect::<Vec<_>>())
+        let first = self.lines.first().map_or(0, |line| line.line_number);
+        let lines = at.line_number.checked_sub(first).and_then(|start| {
+            let end = last.line_number.checked_sub(first)?;
+            self.lines.get(start..=end)
+        });
+        // A comment before the node has no lines in it.
+        todo(self.place, lines.unwrap_or(&[at]))
     }
 
     /// What `convert` gives, or none when it finds a problem. What it reports besides the problem

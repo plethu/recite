@@ -56,8 +56,8 @@ versions before 1.0.
   from Yarn Spinner. Variables become conditions and effects: `<<if $gold >= 3>>` becomes `:if
   gold_at_least(3)`. Add `--game unity`, `godot` or `typescript` to get the game code for them.
 - When `recite import` can't convert part of a Yarn Spinner script, such as `<<once>>`, it leaves a
-  `# TODO:` comment there and imports the rest. `MIGRATION.md` shows how to write each one in
-  Recite. Follow it yourself or give it to a coding agent, then run `recite import --check` to find
+  `# TODO:` comment there and imports the rest. The new project includes `MIGRATION.md`, with an
+  example of each in Recite for you or a coding agent to follow. Then `recite import --check` lists
   any line that's missing or has changed.
 - `recite stats` counts words per speaker and in the player's choices, estimates reading time and
   lists the longest stretches without a choice.

@@ -42,7 +42,9 @@ pub(crate) fn structured_error(
         CliError::ImportInput(refusal) => input(
             match refusal {
                 ImportInputError::NoInputs => ErrorCode::ImportInputsMissing,
-                ImportInputError::FormatUnknown { .. } => ErrorCode::ImportFormatUnknown,
+                ImportInputError::FormatUnknown { .. } | ImportInputError::CheckUnsupported => {
+                    ErrorCode::ImportFormatUnknown
+                }
                 ImportInputError::FormatsMixed { .. } => ErrorCode::ImportFormatsMixed,
                 ImportInputError::NonUtf8Path { .. } => ErrorCode::ImportPathNotUtf8,
                 ImportInputError::Repeated { .. } => ErrorCode::ImportInputRepeated,

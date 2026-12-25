@@ -1,79 +1,57 @@
 //! What to write in Recite for something it doesn't have.
 
+/// Each has a section in the instructions, in this order.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(super) enum Pattern {
     Visited,
     Once,
-    Detour,
     Calculation,
+    Option,
     LineGroup,
     When,
+    Detour,
     ComputedJump,
 }
 
 impl Pattern {
-    /// The one for the Yarn Spinner statement in `line`, if there's one.
-    pub(super) fn of(line: &str) -> Option<Self> {
+    /// The ones for a line of a Yarn Spinner script. `is_problem` is whether the line itself can't
+    /// be converted, and isn't only part of something that can't.
+    pub(super) fn of(line: &str, is_problem: bool) -> impl Iterator<Item = Self> {
         let command = line.strip_prefix("<<").map(str::trim_start);
         let is = |name: &str| command.is_some_and(|command| command.starts_with(name));
-        if line.contains("visited(") || line.contains("visited_count(") {
-            Some(Self::Visited)
-        } else if is("once") || line.contains("<<once") {
-            Some(Self::Once)
-        } else if is("detour") || is("return") {
-            Some(Self::Detour)
-        } else if line.starts_with("=>") {
-            Some(Self::LineGroup)
-        } else if line.starts_with("when:") {
-            Some(Self::When)
-        } else if is("jump") {
-            line.contains('{').then_some(Self::ComputedJump)
-        } else if is("set")
-            || is("if")
-            || is("elseif")
-            || line.contains("<<if")
-            || line.contains('{')
-        {
-            Some(Self::Calculation)
-        } else {
-            None
-        }
+        let is_visited = line.contains("visited(") || line.contains("visited_count(");
+        let is_group = line.starts_with("=>");
+        let is_once = !is_group && line.contains("<<once");
+        let is_when = is_problem && line.starts_with("when:");
+        let is_computed_jump = is("jump") && line.contains('{');
+        let is_calculation = is_problem
+            && !(is_visited || is_group || is_once || is_when || is("jump"))
+            && (is("set") || line.contains("<<if") || is("elseif") || line.contains('{'));
+        [
+            (is_visited, Self::Visited),
+            (is_once, Self::Once),
+            (is_calculation, Self::Calculation),
+            (line.starts_with("->"), Self::Option),
+            (is_group, Self::LineGroup),
+            (is_when, Self::When),
+            (is("detour") || is("return"), Self::Detour),
+            (is_computed_jump, Self::ComputedJump),
+        ]
+        .into_iter()
+        .filter_map(|(is_used, pattern)| is_used.then_some(pattern))
     }
 
-    pub(super) const fn example(self) -> &'static str {
-        match self {
-            Self::Visited => include_str!("patterns/visited.md"),
-            Self::Once => include_str!("patterns/once.md"),
-            Self::Detour => include_str!("patterns/detour.md"),
-            Self::Calculation => include_str!("patterns/calculation.md"),
-            Self::LineGroup => include_str!("patterns/line-group.md"),
-            Self::When => include_str!("patterns/when.md"),
-            Self::ComputedJump => include_str!("patterns/computed-jump.md"),
-        }
-    }
-
+    /// The heading of its section.
     pub(super) const fn title(self) -> &'static str {
         match self {
             Self::Visited => "Visited nodes",
             Self::Once => "Once",
-            Self::Detour => "Detours",
             Self::Calculation => "Calculations",
+            Self::Option => "Options",
             Self::LineGroup => "Line groups",
             Self::When => "When",
+            Self::Detour => "Detours",
             Self::ComputedJump => "Computed jumps",
-        }
-    }
-
-    /// Where Markdown links to its title.
-    pub(super) const fn anchor(self) -> &'static str {
-        match self {
-            Self::Visited => "visited-nodes",
-            Self::Once => "once",
-            Self::Detour => "detours",
-            Self::Calculation => "calculations",
-            Self::LineGroup => "line-groups",
-            Self::When => "when",
-            Self::ComputedJump => "computed-jumps",
         }
     }
 }

@@ -3,6 +3,7 @@ mod body;
 mod branches;
 mod content;
 mod expression;
+mod groups;
 mod layout;
 mod lower;
 mod reader;
@@ -23,7 +24,7 @@ mod values;
 mod variables;
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use recite_core::schema::{ProjectSchema, export_schema_manifest_json};
 use recite_core::{SourcePosition, SourceSpan};
@@ -36,6 +37,7 @@ use crate::{
     ExportError, ImportError, ImportItem, ImportReport, ImportRequest, Location, Provenance,
     SourceFamily, validate,
 };
+use groups::Groups;
 use lower::{Lowered, Place};
 use schema::Known;
 use speakers::Speakers;
@@ -217,7 +219,7 @@ fn dialogue<'r>(
 
 impl Dialogue<'_> {
     fn report(
-        self,
+        mut self,
         request: &ImportRequest<'_>,
         schema: Option<&ProjectSchema>,
     ) -> Result<ImportReport, ImportError> {
@@ -265,7 +267,14 @@ struct Importer<'r, 'a> {
     reported: BTreeSet<Cow<'static, str>>,
 }
 
-impl Importer<'_, '_> {
+impl<'r> Importer<'r, '_> {
+    fn place(&self, file: FileIndex) -> Place<'r> {
+        Place {
+            file,
+            source_id: self.request.files[file.get()].source_id,
+        }
+    }
+
     fn report(
         &mut self,
         issue: ImportIssue,
@@ -292,26 +301,26 @@ impl Importer<'_, '_> {
             self.report(ImportIssue::Invalid, index, "node", problem)?;
         }
         let mut blocks = Vec::with_capacity(script.nodes.len());
-        let mut titles = BTreeMap::new();
+        let mut titles = BTreeSet::new();
+        let mut groups = Groups::new(script);
         for node in &script.nodes {
-            let detail = match titles.insert(node.title, node.is_grouped()) {
-                _ if node.title.is_empty() => "This node's title is empty.".to_owned(),
-                None => {
-                    let id = self.project.blocks.local(index, node.title);
-                    blocks.extend(self.node(index, id, node)?);
-                    continue;
-                }
-                Some(true) if node.is_grouped() => {
-                    let first = self.project.blocks.local(index, node.title);
-                    let id = self.project.blocks.unused(&first);
-                    blocks.extend(self.node(index, id, node)?);
-                    continue;
-                }
-                Some(_) => format!("Another node is called `{}`.", node.title),
+            let detail = if node.title.is_empty() {
+                "This node's title is empty.".to_owned()
+            } else if groups.has(node) {
+                let place = self.place(index);
+                groups.add(self, place, node, &mut blocks)?;
+                continue;
+            } else if titles.insert(node.title) {
+                let id = self.project.blocks.local(index, node.title);
+                blocks.extend(self.node(index, id, node)?);
+                continue;
+            } else {
+                format!("Another node is called `{}`.", node.title)
             };
             let problem = Problem::new(node.at, detail);
             self.report(ImportIssue::Invalid, index, "block", &problem)?;
         }
+        groups.finish(&mut blocks);
         Ok(File {
             path: self.request.files[index.get()]
                 .recite_path
@@ -332,10 +341,7 @@ impl Importer<'_, '_> {
         id: String,
         node: &Node<'_>,
     ) -> Result<Vec<BlockRecord<'static>>, ImportError> {
-        let place = Place {
-            file,
-            source_id: self.request.files[file.get()].source_id,
-        };
+        let place = self.place(file);
         if !node.problems.is_empty() {
             for problem in &node.problems {
                 self.report(ImportIssue::Unsupported, file, "unread", problem)?;

@@ -87,11 +87,15 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             group.extend(self.choice(choice, next, &mut notes)?);
         }
         if !group.is_empty() && group.iter().all(|choice| choice.requires.is_some()) {
-            self.loss(
-                at,
+            let target = match next {
+                Next::To(Some(target)) => format!(" that jumps to `{target}`"),
+                _ => String::new(),
+            };
+            let detail = format!(
                 "If no option here is available, Yarn Spinner carries on. Recite waits for a \
-                 choice, so add one without a condition.",
+                 choice, so add one without a condition{target}."
             );
+            self.loss(at, detail);
         }
         let is_converted = !group.is_empty();
         let group = group.into_iter().map(Record::Choice).collect();

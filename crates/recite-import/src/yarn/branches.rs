@@ -131,7 +131,8 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 .iter()
                 .any(|case| case.value.as_deref() == Some(&value))
             {
-                self.unreachable(branch.at);
+                let last = branch.body.last().map_or(branch.at, |last| last.last);
+                self.unreachable_lines(branch.at, last);
                 continue;
             }
             cases.push(Case {

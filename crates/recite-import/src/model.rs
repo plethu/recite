@@ -167,6 +167,9 @@ impl ImportReport {
 pub struct UnconvertedText {
     pub provenance: Provenance,
     pub id: Option<String>,
+    pub speaker: Option<String>,
+    /// As it's written in the original, with its speaker.
+    pub original: String,
     /// As Recite writes it, with a line's plural after `| `. Unknown when Recite can't read it.
     pub text: Option<String>,
 }

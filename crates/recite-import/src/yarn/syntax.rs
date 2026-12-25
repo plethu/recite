@@ -98,11 +98,6 @@ impl<'a> Said<'a> {
 }
 
 impl Node<'_> {
-    /// Whether Yarn Spinner chooses between this and the other nodes with its title.
-    pub(super) fn is_grouped(&self) -> bool {
-        self.headers.iter().any(|header| header.key == "when")
-    }
-
     /// Whether this does nothing but declare variables.
     pub(super) fn only_declares(&self) -> bool {
         let is_declaration =
@@ -152,6 +147,13 @@ impl<'a> Statement<'a> {
     }
 }
 
+impl Choice<'_> {
+    /// Whether the dialogue can carry on after this option.
+    pub(super) fn completes(&self) -> bool {
+        all_complete(&self.body)
+    }
+}
+
 impl Statement<'_> {
     pub(super) const fn is_comment(&self) -> bool {
         matches!(self.kind, StatementKind::Comment(_))
@@ -162,8 +164,10 @@ impl Statement<'_> {
         match &self.kind {
             StatementKind::Jump(_) | StatementKind::Stop => false,
             StatementKind::Unsupported { ends, .. } => !ends,
+            // With no option to offer, Yarn Spinner carries on.
             StatementKind::Options(choices) => {
-                choices.iter().any(|choice| all_complete(&choice.body))
+                choices.iter().all(|choice| choice.said.condition.is_some())
+                    || choices.iter().any(Choice::completes)
             }
             StatementKind::If(branches) => {
                 branches.iter().all(|branch| branch.condition.is_some())

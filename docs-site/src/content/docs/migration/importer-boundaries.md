@@ -46,7 +46,7 @@ The written project plays and validates straight away:
 | `schema.json`         | A copy of `--schema`, or a new one when you import from Yarn Spinner. |
 | `game/`               | Code for your game, when you add `--game`.                            |
 | `locales/`            | Translations from a project exported as JSON.                         |
-| `MIGRATION.md`        | How to convert what's left of a Yarn Spinner script, if anything is.  |
+| `MIGRATION.md`        | How to convert the passages that Recite couldn't.                     |
 | `original-names.toml` | The original of each block name and ID that changed, if any did.      |
 | `build/main.recitec`  | The compiled scene, built when the sources compile.                   |
 

@@ -1,5 +1,11 @@
 //! What's said in the passages that are left to convert.
+use std::collections::BTreeSet;
+use std::ops::RangeInclusive;
+
+use recite_core::schema::ProjectSchema;
+
 use super::scan::{expression_len, text_end};
+use super::speakers::Speakers;
 use super::text::{self, Tags};
 use super::{provenance, reader};
 use crate::ids::normalised_original;
@@ -9,48 +15,63 @@ use crate::{SourceMapping, UnconvertedText};
 pub(crate) fn unconverted_text(
     report: &ImportReport,
     files: &[ImportFile<'_>],
+    schema: Option<&ProjectSchema>,
 ) -> Result<Vec<UnconvertedText>, ImportError> {
+    let mut speakers = Speakers::new(false);
+    let tags = Tags::default();
     let mut said = Vec::new();
     for file in files {
         let imported = report.files.iter();
         let imported = imported.filter(|imported| imported.file == file.source_id);
-        let left = imported.flat_map(passages).collect::<Vec<_>>();
-        for node in reader::parse(file.source).nodes {
-            for line in node.lines {
-                let provenance = provenance(file.source_id, &[line])?;
-                if left.iter().any(|passage| contains(passage, &provenance))
-                    && let Some((id, text)) = spoken(line.text)
-                {
-                    said.push(UnconvertedText {
-                        provenance,
-                        id,
-                        text,
-                    });
-                }
+        let left = imported.flat_map(left_lines).collect::<BTreeSet<_>>();
+        for line in reader::parse(file.source)
+            .nodes
+            .iter()
+            .flat_map(|node| &node.lines)
+        {
+            let provenance = provenance(file.source_id, &[*line])?;
+            if !lines(&provenance).is_some_and(|lines| left.contains(lines.start())) {
+                continue;
             }
+            let Some((id, source)) = spoken(line.text) else {
+                continue;
+            };
+            let read = text::read(source, &tags)
+                .or_else(|_| text::read(&with_variables(source), &tags))
+                .ok();
+            let speaker = read.as_ref().and_then(|read| read.speaker.as_deref());
+            said.push(UnconvertedText {
+                provenance,
+                id,
+                speaker: speaker.map(|name| speakers.id(name, schema).0),
+                text: read.map(|read| match read.plural {
+                    Some(plural) => format!("{}\n| {}", read.text, plural.text),
+                    None => read.text,
+                }),
+                original: source.to_owned(),
+            });
         }
     }
     Ok(said)
 }
 
-fn passages(file: &ImportedSource) -> impl Iterator<Item = &Provenance> {
+/// The lines of a file that are left to convert.
+fn left_lines(file: &ImportedSource) -> impl Iterator<Item = u32> {
     let mappings = file.mappings.iter();
     let left = mappings.filter(|mapping| mapping.construct == SourceMapping::TODO);
-    left.map(|mapping| &mapping.provenance)
+    left.filter_map(|mapping| lines(&mapping.provenance))
+        .flatten()
 }
 
-fn contains(passage: &Provenance, line: &Provenance) -> bool {
-    let (Location::Text { span: passage }, Location::Text { span: line }) =
-        (&passage.location, &line.location)
-    else {
-        return false;
-    };
-    let last = passage.end.unwrap_or(passage.start);
-    (passage.start.line()..=last.line()).contains(&line.start.line())
+fn lines(provenance: &Provenance) -> Option<RangeInclusive<u32>> {
+    match &provenance.location {
+        Location::Text { span } => Some(span.start.line()..=span.end.unwrap_or(span.start).line()),
+        _ => None,
+    }
 }
 
 /// The ID and text of a line that says something.
-fn spoken(line: &str) -> Option<(Option<String>, Option<String>)> {
+fn spoken(line: &str) -> Option<(Option<String>, &str)> {
     let line = line.trim();
     if line.is_empty() || line.starts_with("//") || line.starts_with("<<") {
         return None;
@@ -63,14 +84,7 @@ fn spoken(line: &str) -> Option<(Option<String>, Option<String>)> {
         .split(|character: char| character == '#' || character.is_whitespace())
         .find_map(|tag| tag.strip_prefix("line:"))
         .and_then(normalised_original);
-    let tags = Tags::default();
-    let read = text::read(text.trim_end(), &tags)
-        .or_else(|_| text::read(&with_variables(text.trim_end()), &tags));
-    let text = read.ok().map(|read| match read.plural {
-        Some(plural) => format!("{}\n| {}", read.text, plural.text),
-        None => read.text,
-    });
-    Some((id.map(|id| id.as_str().to_owned()), text))
+    Some((id.map(|id| id.as_str().to_owned()), text.trim_end()))
 }
 
 /// `text` with a variable for each expression, which Recite can read wherever it can't work the

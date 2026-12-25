@@ -19,6 +19,7 @@ expression: "report.files[0].source"
 # TODO: -> Gossip <<if visited("Weather")>>
 #           Nadia: So I heard.
 #           Nadia: Well.
+# -> Shop_2
 > speaker=Nadia @what
   What'll it be?
   ? @loaf
@@ -59,6 +60,10 @@ expression: "report.files[0].source"
 
 :: Weather
 # TODO: when: $met
+# -> Weather_2
+-> END
+
+:: Weather_2
 > speaker=Nadia @rain
   Terrible rain.
 # TODO: <<return>>

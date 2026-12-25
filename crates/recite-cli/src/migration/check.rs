@@ -1,6 +1,6 @@
-//! `recite import --check`: whether a project still has every line and choice of the files it was
+//! `recite import --check`: whether a project still has every line and choice of the script it was
 //! imported from, for once its `# TODO:` comments have been converted by hand.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::Path;
 
@@ -11,9 +11,9 @@ use recite_import::{ImportStatus, Location, Provenance, unconverted_text};
 use recite_parser::parse;
 use recite_ui::UiArg;
 
-use super::{Converted, Family, ImportArgs, Inputs, convert, read_mapping, summary};
+use super::{Converted, Family, ImportArgs, Inputs, convert, summary};
 use crate::diagnostics::{Subject, report_success};
-use crate::error::CliError;
+use crate::error::{CliError, ImportInputError};
 use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
 
@@ -21,16 +21,30 @@ use crate::i18n::{Messages, MsgId};
 struct Spoken {
     place: String,
     id: Option<String>,
+    speaker: Option<String>,
     /// With a line's plural after `| `.
     text: String,
 }
 
-/// A line or choice in the files that were imported.
+/// A line or choice in the script.
 struct Original {
-    place: String,
+    /// Its file and line.
+    at: (String, u32),
     id: Option<String>,
-    /// Unknown when Recite can't read it.
+    /// Whether the script gives it the ID. Any other ID can change until translations use it.
+    is_tagged: bool,
+    speaker: Option<String>,
+    /// As Recite writes it. Unknown when Recite can't read it.
     text: Option<String>,
+    /// As it's shown to the author.
+    shown: String,
+}
+
+impl Original {
+    fn place(&self) -> String {
+        let (file, line) = &self.at;
+        format!("{file}:{line}")
+    }
 }
 
 pub(super) fn run(
@@ -41,133 +55,172 @@ pub(super) fn run(
     messages: &Messages,
 ) -> Result<(), CliError> {
     let family = Family::resolve(args.from, &args.inputs)?;
-    let mapping = args.mapping.as_deref().map(read_mapping).transpose()?;
-    // The same files give the same IDs each time.
-    let converted = convert(&args.inputs, family, mapping.as_ref(), schema, None)?;
+    if family != Family::Yarn {
+        return Err(ImportInputError::CheckUnsupported.into());
+    }
+    let converted = convert(&args.inputs, family, None, schema, None)?;
     if converted.report.status == ImportStatus::Invalid {
         let Converted { report, inputs } = &converted;
         summary::review(stderr, messages, report, inputs, None)?;
         return Err(CliError::Diagnostics);
     }
-    let originals = originals(&converted)?;
+    let originals = originals(&converted, schema)?;
     let mut project = Project::read(project)?;
+    let mut problems = BTreeSet::new();
     let mut is_same = true;
+    let mut unread: usize = 0;
     for original in &originals {
-        let (line, is_problem) = match project.find(original) {
+        let found = project.find(original);
+        match found {
             Found::Same => continue,
-            Found::Missing => (missing(messages, original), true),
-            Found::Changed(spoken) => {
-                let args = [
-                    ("place", UiArg::from(spoken.place.as_str())),
-                    ("text", UiArg::from(spoken.text.as_str())),
-                    ("original", UiArg::from(original.place.as_str())),
-                    (
-                        "original_text",
-                        UiArg::from(original.text.as_deref().unwrap_or_default()),
-                    ),
-                ];
-                (messages.format(MsgId::CliImportCheckChanged, args), true)
-            }
-            Found::Unknown => {
-                let args = [("place", original.place.as_str())];
-                (messages.format(MsgId::CliImportCheckUnknown, args), false)
-            }
-        };
-        writeln!(stderr, "{line}")?;
-        is_same &= !is_problem;
+            Found::Unread => unread += 1,
+            Found::Missing | Found::Changed(_) | Found::OtherSpeaker(_) => is_same = false,
+        }
+        problems.insert((&original.at, describe(messages, original, &found)));
+    }
+    for (_, problem) in &problems {
+        writeln!(stderr, "{problem}")?;
     }
     if !is_same {
         return Err(CliError::Diagnostics);
     }
-    let same = messages.format(MsgId::CliImportCheckSame, [("count", originals.len())]);
+    let count = originals.len() - unread;
+    if unread > 0 {
+        let rest = messages.format(MsgId::CliImportCheckRest, [("count", count)]);
+        writeln!(stderr, "{rest}")?;
+        return Ok(());
+    }
+    let same = messages.format(MsgId::CliImportCheckSame, [("count", count)]);
     report_success(stderr, messages, Subject::Message(same))
 }
 
-fn missing(messages: &Messages, original: &Original) -> String {
-    let place = UiArg::from(original.place.as_str());
-    let text = UiArg::from(original.text.as_deref().unwrap_or_default());
-    match &original.id {
-        Some(id) => messages.format(
-            MsgId::CliImportCheckMissingId,
-            [
-                ("place", place),
-                ("id", UiArg::from(id.as_str())),
-                ("text", text),
+fn describe(messages: &Messages, original: &Original, found: &Found<'_>) -> String {
+    let place = original.place();
+    let nobody = messages.text(MsgId::CliStatsNoSpeaker);
+    let speaker = |speaker: &Option<String>| speaker.clone().unwrap_or_else(|| nobody.clone());
+    let (message, arguments) = match found {
+        Found::Same => return String::new(),
+        Found::Unread => (MsgId::CliImportCheckUnread, vec![("place", place)]),
+        Found::Missing => match &original.id {
+            Some(id) if original.is_tagged => (
+                MsgId::CliImportCheckMissingId,
+                vec![
+                    ("place", place),
+                    ("id", id.clone()),
+                    ("text", original.shown.clone()),
+                ],
+            ),
+            _ => (
+                MsgId::CliImportCheckMissing,
+                vec![("place", place), ("text", original.shown.clone())],
+            ),
+        },
+        Found::Changed(spoken) => (
+            MsgId::CliImportCheckChanged,
+            vec![
+                ("place", spoken.place.clone()),
+                ("text", spoken.text.clone()),
+                ("original", place),
+                ("original_text", original.shown.clone()),
             ],
         ),
-        None => messages.format(
-            MsgId::CliImportCheckMissing,
-            [("place", place), ("text", text)],
+        Found::OtherSpeaker(spoken) => (
+            MsgId::CliImportCheckSpeaker,
+            vec![
+                ("place", spoken.place.clone()),
+                ("text", spoken.text.clone()),
+                ("speaker", speaker(&spoken.speaker)),
+                ("original", place),
+                ("original_speaker", speaker(&original.speaker)),
+            ],
         ),
-    }
+    };
+    let arguments = arguments.into_iter();
+    messages.format(
+        message,
+        arguments.map(|(name, text)| (name, UiArg::from(text))),
+    )
 }
 
-/// Every line and choice of the files, with the ones that Recite converted first.
-fn originals(converted: &Converted) -> Result<Vec<Original>, CliError> {
+/// Every line and choice of the script, with the ones that Recite converted first.
+fn originals(
+    converted: &Converted,
+    schema: Option<&ProjectSchema>,
+) -> Result<Vec<Original>, CliError> {
     let Converted { report, inputs } = converted;
     let mut originals = Vec::new();
     for file in &report.files {
         let mappings = file.mappings.iter();
-        let places = mappings
+        let mappings = mappings
             .filter(|mapping| matches!(mapping.construct.as_str(), "line" | "choice"))
-            .map(|mapping| (mapping.generated_id.as_str(), &mapping.provenance))
+            .map(|mapping| (mapping.generated_id.as_str(), mapping))
             .collect::<BTreeMap<_, _>>();
         for spoken in spoken(&file.path, &file.source) {
-            let provenance = spoken.id.as_deref().and_then(|id| places.get(id));
+            let mapping = spoken.id.as_deref().and_then(|id| mappings.get(id));
+            let Some(mapping) = mapping else {
+                continue;
+            };
             originals.push(Original {
-                place: provenance.map_or(spoken.place, |provenance| place(inputs, provenance)),
+                at: at(inputs, &mapping.provenance),
+                is_tagged: mapping.original_id.is_some(),
                 id: spoken.id,
+                speaker: spoken.speaker,
+                shown: spoken.text.clone(),
                 text: Some(spoken.text),
             });
         }
     }
-    let left = unconverted_text(report, &inputs.files()).map_err(CliError::Import)?;
+    let left = unconverted_text(report, &inputs.files(), schema).map_err(CliError::Import)?;
     originals.extend(left.into_iter().map(|left| Original {
-        place: place(inputs, &left.provenance),
+        at: at(inputs, &left.provenance),
+        is_tagged: left.id.is_some(),
         id: left.id,
+        speaker: left.speaker,
+        shown: left.original,
         text: left.text,
     }));
     Ok(originals)
 }
 
-fn place(inputs: &Inputs, provenance: &Provenance) -> String {
+fn at(inputs: &Inputs, provenance: &Provenance) -> (String, u32) {
     let file = &provenance.file;
     let path = inputs
         .path_of(file)
         .map_or_else(|| file.clone(), display_path);
     match &provenance.location {
-        Location::Text { span } => format!("{path}:{}", span.start.line()),
-        Location::Json { pointer } => format!("{path}#{pointer}"),
-        Location::Csv { row, .. } => format!("{path}:{row}"),
-        _ => path,
+        Location::Text { span } => (path, span.start.line()),
+        _ => (path, 1),
     }
 }
 
 fn spoken(path: &str, source: &str) -> Vec<Spoken> {
     let mut found = Vec::new();
-    let file = parse(path, source).lower_source_file().source_file;
-    file.visit_statements_depth_first(&mut |statement| {
-        let (id, text, span) = match statement {
-            Statement::Line(line) => {
-                let text = match &line.plural_source_text {
-                    Some(plural) => format!("{}\n| {}", line.source_text.text, plural.text),
-                    None => line.source_text.text.clone(),
-                };
-                (line.id.as_ref().map(ToString::to_string), text, &line.span)
-            }
-            Statement::Choice(choice) => (
-                choice.id.as_ref().map(ToString::to_string),
-                choice.source_text.text.clone(),
-                &choice.span,
-            ),
-            _ => return,
-        };
-        found.push(Spoken {
-            place: format!("{path}:{}", span.start.line()),
-            id,
-            text,
+    for block in parse(path, source).lower_source_file().source_file.blocks {
+        block.visit_statements_depth_first(&mut |statement| {
+            let (id, speaker, text, span) = match statement {
+                Statement::Line(line) => {
+                    let text = match &line.plural_source_text {
+                        Some(plural) => format!("{}\n| {}", line.source_text.text, plural.text),
+                        None => line.source_text.text.clone(),
+                    };
+                    let speaker = line.speaker.as_ref().or(block.default_speaker.as_ref());
+                    let id = line.id.as_ref().map(ToString::to_string);
+                    (id, speaker.map(ToString::to_string), text, &line.span)
+                }
+                Statement::Choice(choice) => {
+                    let id = choice.id.as_ref().map(ToString::to_string);
+                    (id, None, choice.source_text.text.clone(), &choice.span)
+                }
+                _ => return,
+            };
+            found.push(Spoken {
+                place: format!("{path}:{}", span.start.line()),
+                id,
+                speaker,
+                text,
+            });
         });
-    });
+    }
     found
 }
 
@@ -176,13 +229,19 @@ enum Found<'a> {
     Missing,
     /// The line with the same ID says something else.
     Changed(&'a Spoken),
-    Unknown,
+    OtherSpeaker(&'a Spoken),
+    /// Recite can't read the original.
+    Unread,
 }
 
 struct Project {
     spoken: Vec<Spoken>,
     /// Which of `spoken` stand for an original already.
     is_found: Vec<bool>,
+    ids: BTreeMap<String, usize>,
+    /// The lines with each text, from last to first, and with each speaker as well.
+    texts: BTreeMap<String, Vec<usize>>,
+    said: BTreeMap<(Option<String>, String), Vec<usize>>,
 }
 
 impl Project {
@@ -198,34 +257,70 @@ impl Project {
                 spoken(&display_path(&path), document.text())
             })
             .collect::<Vec<_>>();
+        let mut ids = BTreeMap::new();
+        let mut texts = BTreeMap::<_, Vec<_>>::new();
+        let mut said = BTreeMap::<_, Vec<_>>::new();
+        for (index, line) in spoken.iter().enumerate().rev() {
+            if let Some(id) = &line.id {
+                ids.insert(id.clone(), index);
+            }
+            let text = shape(&line.text);
+            let speaker = line.speaker.clone();
+            said.entry((speaker, text.clone())).or_default().push(index);
+            texts.entry(text).or_default().push(index);
+        }
         Ok(Self {
             is_found: vec![false; spoken.len()],
             spoken,
+            ids,
+            texts,
+            said,
         })
     }
 
     fn find(&mut self, original: &Original) -> Found<'_> {
-        let Some(text) = original.text.as_deref().map(shape) else {
-            return Found::Unknown;
-        };
-        let has_id = |spoken: &Spoken| original.id.is_some() && spoken.id == original.id;
-        let found = match self.spoken.iter().position(has_id) {
+        let text = original.text.as_deref().map(shape);
+        let with_id = original
+            .id
+            .as_ref()
+            .and_then(|id| self.ids.get(id))
+            .copied();
+        let index = match with_id {
             Some(index) if !self.is_found[index] => Some(index),
-            None if original.id.is_some() => None,
-            // Two of the original lines can have one ID.
-            _ => (0..self.spoken.len())
-                .find(|index| !self.is_found[*index] && shape(&self.spoken[*index].text) == text),
+            None if original.is_tagged => return Found::Missing,
+            // Two lines of a script can have one ID, and an ID it doesn't have can change.
+            _ => {
+                let Some(text) = &text else {
+                    return Found::Unread;
+                };
+                self.with_text(&original.speaker, text)
+            }
         };
-        let Some(index) = found else {
+        let Some(index) = index else {
             return Found::Missing;
         };
         self.is_found[index] = true;
         let spoken = &self.spoken[index];
-        if shape(&spoken.text) == text {
-            Found::Same
-        } else {
-            Found::Changed(spoken)
+        match text {
+            None => Found::Unread,
+            Some(text) if shape(&spoken.text) != text => Found::Changed(spoken),
+            Some(_) if spoken.speaker != original.speaker => Found::OtherSpeaker(spoken),
+            Some(_) => Found::Same,
         }
+    }
+
+    /// The first line that says `text` and doesn't stand for an original yet, by `speaker` if they
+    /// have one.
+    fn with_text(&mut self, speaker: &Option<String>, text: &str) -> Option<usize> {
+        let said = self.said.get_mut(&(speaker.clone(), text.to_owned()));
+        for lines in said.into_iter().chain(self.texts.get_mut(text)) {
+            while let Some(index) = lines.pop() {
+                if !self.is_found[index] {
+                    return Some(index);
+                }
+            }
+        }
+        None
     }
 }
 

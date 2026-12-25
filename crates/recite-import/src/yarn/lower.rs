@@ -57,22 +57,20 @@ pub(super) fn node<'n, 's>(
         lowered: Lowered::default(),
     };
     let mut metadata = Metadata::new();
-    let mut notes = Vec::new();
     for header in &node.headers {
         if header.value.is_empty() || EDITOR_HEADERS.contains(&header.key) {
             continue;
         }
         let schema = lowering.project.types;
-        if header.key == "when" {
-            lowering.problem(header.at, "Recite can't choose between nodes with `when:`.");
-            notes.push(todo(place, &[header.at])?);
-        } else if !values::add_metadata(&mut metadata, header.key, header.value, schema) {
+        if header.key != "when"
+            && !values::add_metadata(&mut metadata, header.key, header.value, schema)
+        {
             let detail = format!("The header `{}` is left out.", header.at.text.trim());
             lowering.loss(header.at, detail);
         }
     }
-    notes.extend(lowering.statements(&node.body, &Next::To(None))?);
-    let mut block = block_of(id, place, node, notes)?;
+    let statements = lowering.statements(&node.body, &Next::To(None))?;
+    let mut block = block_of(id, place, node, statements)?;
     block.metadata = metadata;
     lowering.lowered.blocks.push(block);
     while let Some(Waiting {
@@ -105,7 +103,7 @@ pub(super) fn unread(
     block_of(id, place, node, vec![todo, end])
 }
 
-fn block_of(
+pub(super) fn block_of(
     id: String,
     place: Place<'_>,
     node: &Node<'_>,
@@ -142,8 +140,25 @@ pub(super) struct Lowering<'n, 'p, 's> {
 }
 
 impl<'n, 's> Lowering<'n, '_, 's> {
-    pub(super) fn unreachable(&mut self, at: SourceLine<'s>) {
-        self.loss(at, "Nothing leads here, so it's left out.");
+    /// Reports `statements`, which come after the dialogue has gone somewhere else.
+    pub(super) fn unreachable(&mut self, statements: &[Statement<'s>]) {
+        let mut left_out = statements
+            .iter()
+            .filter(|statement| !statement.is_comment());
+        if let Some(first) = left_out.next() {
+            let last = left_out.next_back().unwrap_or(first).last;
+            self.unreachable_lines(first.at, last);
+        }
+    }
+
+    pub(super) fn unreachable_lines(&mut self, first: SourceLine<'s>, last: SourceLine<'s>) {
+        let (start, end) = (first.line_number, last.line_number);
+        if start == end {
+            self.loss(first, "Nothing leads here, so it's left out.");
+        } else {
+            let detail = format!("Nothing leads to lines {start} to {end}, so they're left out.");
+            self.loss(first, detail);
+        }
     }
 
     pub(super) fn problem(&mut self, at: SourceLine<'s>, detail: impl Into<Cow<'static, str>>) {
@@ -194,9 +209,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 if !is_converted {
                     records.push(Record::Jump { target: None });
                 }
-                if let Some(unreachable) = rest.iter().find(|statement| !statement.is_comment()) {
-                    self.unreachable(unreachable.at);
-                }
+                self.unreachable(rest);
                 records.extend(comments(rest));
                 return Ok(records);
             }

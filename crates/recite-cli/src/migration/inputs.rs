@@ -108,7 +108,7 @@ pub(crate) fn project_name(paths: &[PathBuf]) -> Option<String> {
 
 /// Resolves `.` and `..` without touching the filesystem, so a symlinked folder keeps the name
 /// it was given.
-pub(super) fn lexical(path: &Path) -> PathBuf {
+fn lexical(path: &Path) -> PathBuf {
     let mut resolved = PathBuf::new();
     for component in path.components() {
         match component {

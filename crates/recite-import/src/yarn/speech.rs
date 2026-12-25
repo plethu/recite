@@ -65,13 +65,18 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         notes.extend(choice.comments.iter().copied().map(comment));
         let Some(mut record) = self.attempt(|lowering| lowering.offered(choice))? else {
             notes.push(self.todo(choice.at, choice.last)?);
+            if let Next::To(Some(target)) = next
+                && choice.completes()
+            {
+                notes.push(comment(&format!("-> {target}")));
+            }
             return Ok(None);
         };
-        let mut spoken = choice
+        let first = choice
             .body
             .iter()
-            .filter(|statement| !statement.is_comment());
-        let direct = match (spoken.next(), next) {
+            .position(|statement| !statement.is_comment());
+        let direct = match (first.map(|first| &choice.body[first]), next) {
             (None, Next::To(target)) => Some(target.clone()),
             (Some(statement), _) => match statement.kind {
                 // A block of its own can say what's wrong with any other jump.
@@ -86,6 +91,9 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         };
         record.target = match direct {
             Some(target) => {
+                if let Some(first) = first {
+                    self.unreachable(&choice.body[first + 1..]);
+                }
                 let comments = choice.body.iter().filter_map(Statement::comment);
                 notes.extend(comments.map(comment));
                 target

@@ -1585,7 +1585,12 @@ cli-import-left = { $count ->
 cli-import-check-missing = {$place}: "{$text}" isn't in the project
 cli-import-check-missing-id = {$place}: `@{$id}` isn't in the project: "{$text}"
 cli-import-check-changed = {$place}: "{$text}" was "{$original_text}" in {$original}
-cli-import-check-unknown = {$place}: Recite can't read this line, so check it yourself
+cli-import-check-speaker = {$place}: "{$text}" is said by {$speaker}, but by {$original_speaker} in {$original}
+cli-import-check-unread = {$place}: Recite can't read this line, so check it yourself
+cli-import-check-rest = the project has the same text for the other { $count ->
+        [one] {$count} line or choice
+       *[other] {$count} lines and choices
+    }
 cli-import-check-same = the project has the same text for { $count ->
         [one] {$count} line or choice
        *[other] all {$count} lines and choices
@@ -1649,6 +1654,7 @@ cli-import-guide-yes = [yes]
 cli-import-guide-no = [no]
 cli-error-import-no-inputs = name the files to import, or run recite import in a terminal to be guided
 cli-error-import-format-unknown = can't tell which tool {$path} was written for; add --from with json, csv, twee, ink or yarn
+cli-error-import-check-unsupported = --check only compares .yarn files
 cli-error-import-formats-mixed = {$first} and {$second} were written for different tools; import them separately
 cli-help-command-import = Bring dialogue from another tool into a new Recite project. Run it without files to be asked what to import; with files, nothing is written until --output
 cli-help-arg-import-input = Files to import, all in one format; the first file's first block is where the dialogue starts. They are never edited. Leave them out to be guided
@@ -1656,7 +1662,7 @@ cli-help-arg-import-from = Format of the files: json, csv, twee, ink or yarn. Ta
 cli-help-arg-import-mapping = JSON field mapping file, required for JSON and CSV inputs
 cli-help-arg-import-game = Also write the game code for variables, conditions and effects: unity, godot or typescript
 cli-help-arg-import-output-dir = New folder to write the project into
-cli-help-arg-import-check = Compare the files with the project you imported them into, and list each line and choice that's missing or has changed
+cli-help-arg-import-check = List each line or choice of .yarn files that's missing or changed in the project you imported them into
 cli-help-arg-import-accept-partial = Write the project even though some items were skipped or changed, once you've reviewed them
 
 writer-preparing-script = Preparing Script… You can keep editing.

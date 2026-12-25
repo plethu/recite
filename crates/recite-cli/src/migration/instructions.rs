@@ -1,12 +1,14 @@
 //! `MIGRATION.md`, which says how to convert what an import left, for a person or a coding agent.
-use std::collections::BTreeSet;
-use std::fmt;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::{self, Write};
+use std::fs;
+use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 
-use recite_import::{ImportReport, ImportedSource, Location, Provenance, SourceMapping};
+use recite_import::{ImportItem, ImportReport, ImportedSource};
+use recite_import::{Location, Provenance, SourceMapping};
 
 use super::Inputs;
-use super::inputs::lexical;
 use crate::error::CliError;
 use crate::fs::{display_path, relative_to};
 use crate::shell;
@@ -15,15 +17,20 @@ mod patterns;
 
 use patterns::Pattern;
 
-const INTRODUCTION: &str = include_str!("instructions/introduction.md");
-const SCHEMA: &str = include_str!("instructions/schema.md");
+/// The whole file, with every pattern.
+const TEMPLATE: &str = include_str!("instructions.md");
+const PATTERNS: &str = "## Patterns\n\n";
+const SCHEMA: &str = "## Add to the schema\n";
+
+/// What's wrong with each line of the files that were imported.
+type Problems<'a> = BTreeMap<(&'a str, u32), Vec<&'a ImportItem>>;
 
 /// A passage that's left as a `# TODO:` comment.
 struct Passage<'a> {
     file: &'a ImportedSource,
     mapping: &'a SourceMapping,
     /// Its first line.
-    text: String,
+    text: &'a str,
     reasons: Vec<String>,
     patterns: BTreeSet<Pattern>,
 }
@@ -45,16 +52,23 @@ impl<'a> Instructions<'a> {
         inputs: &Inputs,
         has_own_schema: bool,
     ) -> Result<Option<Self>, CliError> {
-        let passages = report
-            .files
-            .iter()
-            .flat_map(|file| {
-                let written = file.source.lines().collect::<Vec<_>>();
-                let mappings = file.mappings.iter();
-                let left = mappings.filter(|mapping| mapping.construct == SourceMapping::TODO);
-                left.map(move |mapping| Passage::new(report, file, &written, mapping))
-            })
-            .collect::<Vec<_>>();
+        let mut problems = Problems::new();
+        for item in &report.items {
+            if matches!(item.construct.as_str(), "held_back" | "unread") {
+                let line = *lines(&item.provenance).start();
+                let at = (item.provenance.file.as_str(), line);
+                problems.entry(at).or_default().push(item);
+            }
+        }
+        let mut passages = Vec::new();
+        for file in &report.files {
+            let written = file.source.lines().collect::<Vec<_>>();
+            for mapping in &file.mappings {
+                if mapping.construct == SourceMapping::TODO {
+                    passages.push(Passage::new(file, &written, mapping, &problems));
+                }
+            }
+        }
         if passages.is_empty() {
             return Ok(None);
         }
@@ -71,56 +85,51 @@ impl<'a> Instructions<'a> {
 
 impl<'a> Passage<'a> {
     fn new(
-        report: &'a ImportReport,
         file: &'a ImportedSource,
-        written: &[&str],
+        written: &[&'a str],
         mapping: &'a SourceMapping,
+        problems: &Problems<'_>,
     ) -> Self {
-        let lines = lines(&mapping.provenance);
-        let items = report.items.iter().filter(|item| {
-            matches!(item.construct.as_str(), "held_back" | "unread")
-                && item.provenance.file == mapping.provenance.file
-                && lines.contains(self::lines(&item.provenance).start())
-        });
-        // The comment has a line for each of the passage's.
-        let line = |line: u32| {
-            let after = usize::try_from(line - lines.start()).unwrap_or(usize::MAX);
-            let line = written.get((mapping.generated_line - 1).saturating_add(after));
-            let line = line.map_or("", |line| line.trim_start().trim_prefix('#').trim_start());
-            line.trim_prefix("TODO:").trim()
-        };
         let mut reasons = Vec::new();
         let mut patterns = BTreeSet::new();
-        for item in items {
-            let at = *self::lines(&item.provenance).start();
-            let mut reason = item
-                .diagnostic
-                .compatibility_message()
-                .unwrap_or_default()
-                .to_owned();
-            if at != *lines.start() {
-                reason = format!("`{}`: {reason}", line(at));
-            }
-            if item.construct == "held_back" {
-                patterns.extend(Pattern::of(line(at)));
-            } else {
-                reason.push_str(" You can also fix the script and import it again.");
-            }
-            if !reasons.contains(&reason) {
+        // The comment has a line for each of the passage's.
+        let comment = written.iter().skip(mapping.generated_line - 1);
+        let mut first = None;
+        for (at, line) in lines(&mapping.provenance).zip(comment) {
+            let text = line.trim_start().trim_prefix('#').trim_start();
+            let text = text.trim_prefix("TODO:").trim();
+            let is_first = first.is_none();
+            first.get_or_insert(text);
+            let problems = problems.get(&(mapping.provenance.file.as_str(), at));
+            let problems = problems.map_or(&[][..], Vec::as_slice);
+            for problem in problems {
+                let mut reason = problem
+                    .diagnostic
+                    .compatibility_message()
+                    .unwrap_or_default()
+                    .to_owned();
+                if !is_first {
+                    reason = format!("{}: {reason}", code(text));
+                }
+                if problem.construct == "unread" {
+                    reason.push_str(" You can also fix the script and import it again.");
+                }
                 reasons.push(reason);
             }
+            let is_problem = problems.iter().any(|item| item.construct == "held_back");
+            patterns.extend(Pattern::of(text, is_problem));
         }
         Self {
             file,
             mapping,
-            text: line(*lines.start()).to_owned(),
+            text: first.unwrap_or_default(),
             reasons,
             patterns,
         }
     }
 }
 
-fn lines(provenance: &Provenance) -> std::ops::RangeInclusive<u32> {
+fn lines(provenance: &Provenance) -> RangeInclusive<u32> {
     match &provenance.location {
         Location::Text { span } => span.start.line()..=span.end.unwrap_or(span.start).line(),
         _ => 0..=0,
@@ -129,19 +138,17 @@ fn lines(provenance: &Provenance) -> std::ops::RangeInclusive<u32> {
 
 /// `recite import --check`, to run in the project's folder.
 fn check(root: &Path, inputs: &Inputs, has_own_schema: bool) -> Result<String, CliError> {
-    let cwd = std::env::current_dir()?;
-    let root = lexical(&cwd.join(root));
-    let paths = inputs
-        .paths()
-        .map(|path| relative_to(&root, &lexical(&cwd.join(path))))
-        .collect::<Vec<PathBuf>>();
+    let root = absolute(root)?;
     let mut words = vec!["recite import".to_owned()];
-    words.extend(paths.iter().map(|path| shell::word(&display_path(path))));
-    let is_yarn = |path: &PathBuf| {
-        path.extension()
-            .is_some_and(|extension| extension == "yarn")
-    };
-    if !paths.iter().all(is_yarn) {
+    let mut is_yarn = true;
+    for path in inputs.paths() {
+        is_yarn &= path
+            .extension()
+            .is_some_and(|extension| extension == "yarn");
+        let path = relative_to(&root, &absolute(path)?);
+        words.push(shell::word(&display_path(&path)));
+    }
+    if !is_yarn {
         words.push("--from yarn".to_owned());
     }
     if has_own_schema {
@@ -151,48 +158,82 @@ fn check(root: &Path, inputs: &Inputs, has_own_schema: bool) -> Result<String, C
     Ok(words.join(" "))
 }
 
+/// `path` with its folder's real place, so `..` from it leads where a shell would go. The file or
+/// folder itself keeps its name, and might not exist yet.
+fn absolute(path: &Path) -> Result<PathBuf, CliError> {
+    let folder = match path.parent() {
+        Some(folder) if !folder.as_os_str().is_empty() => folder,
+        _ => Path::new("."),
+    };
+    let real = fs::canonicalize(folder).map_err(|source| CliError::Read {
+        path: folder.to_owned(),
+        source,
+    })?;
+    Ok(match path.file_name() {
+        Some(name) => real.join(name),
+        None => real,
+    })
+}
+
 impl fmt::Display for Instructions<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (introduction, rest) = TEMPLATE.split_once(PATTERNS).ok_or(fmt::Error)?;
+        let (patterns, schema) = rest.split_once(SCHEMA).ok_or(fmt::Error)?;
         let count = match self.count() {
             1 => "1 passage".to_owned(),
             count => format!("{count} passages"),
         };
-        let introduction = INTRODUCTION.replace("{count}", &count);
+        let introduction = introduction.replace("{count}", &count);
         formatter.write_str(&introduction.replace("{check}", &self.check))?;
         let mut file = None;
         for passage in &self.passages {
             if file != Some(&passage.file.path) {
+                if file.is_some() {
+                    formatter.write_char('\n')?;
+                }
                 file = Some(&passage.file.path);
-                write!(formatter, "\n### `{}`\n\n", passage.file.path)?;
+                write!(formatter, "### `{}`\n\n", passage.file.path)?;
             }
-            writeln!(
-                formatter,
-                "- [ ] Line {}, in `{}`: {}",
-                passage.mapping.generated_line,
-                passage.mapping.generated_id,
-                code(&passage.text),
-            )?;
-            for reason in &passage.reasons {
-                writeln!(formatter, "  - {reason}")?;
-            }
-            for pattern in &passage.patterns {
-                writeln!(
-                    formatter,
-                    "  - See [{0}](#{1})",
-                    pattern.title(),
-                    pattern.anchor()
-                )?;
+            passage.fmt(formatter)?;
+        }
+        let used = self.passages.iter().flat_map(|passage| &passage.patterns);
+        let used = used.map(|pattern| pattern.title()).collect::<BTreeSet<_>>();
+        if !used.is_empty() {
+            write!(formatter, "\n{PATTERNS}")?;
+        } else {
+            formatter.write_char('\n')?;
+        }
+        for section in patterns.split("### ").skip(1) {
+            if section
+                .lines()
+                .next()
+                .is_some_and(|title| used.contains(title))
+            {
+                write!(formatter, "### {section}")?;
             }
         }
-        let patterns = self.passages.iter().flat_map(|passage| &passage.patterns);
-        let patterns = patterns.collect::<BTreeSet<_>>();
-        if !patterns.is_empty() {
-            formatter.write_str("\n## Patterns\n")?;
+        write!(formatter, "{SCHEMA}{schema}")
+    }
+}
+
+impl fmt::Display for Passage<'_> {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(
+            formatter,
+            "- [ ] Line {}, in `{}`: {}",
+            self.mapping.generated_line,
+            self.mapping.generated_id,
+            code(self.text),
+        )?;
+        for reason in &self.reasons {
+            writeln!(formatter, "  - {reason}")?;
         }
-        for pattern in patterns {
-            write!(formatter, "\n{}", pattern.example())?;
+        for pattern in &self.patterns {
+            let title = pattern.title();
+            let anchor = title.to_lowercase().replace(' ', "-");
+            writeln!(formatter, "  - See [{title}](#{anchor})")?;
         }
-        write!(formatter, "\n{SCHEMA}")
+        Ok(())
     }
 }
 

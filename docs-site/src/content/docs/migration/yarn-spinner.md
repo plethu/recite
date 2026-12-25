@@ -159,9 +159,9 @@ Nadia: Mind the step. #line:step
   Mind the step.
 ```
 
-You can play the dialogue before you convert them. It skips the comments. The project's
-`MIGRATION.md` lists each one, with an example of how to write it in Recite. Follow it yourself or
-give it to a coding agent. When you finish, check that no line is missing or has changed:
+You can already play the dialogue, without those passages. `MIGRATION.md` in the new project lists
+each one, with an example of how to write it in Recite. Follow it yourself or give it to a coding
+agent. When you finish, check that no line is missing or has changed:
 
 ```sh
 recite import ../square.yarn --check .
@@ -169,6 +169,9 @@ recite import ../square.yarn --check .
 
 If an `<<if>>` has no `<<endif>>`, or a command has no `>>`, the whole node is left as a comment.
 Fix the script and import it again.
+
+The lines of a node with a `when:` condition go in a new block. They don't play until you add a jump
+to it.
 
 These import with a warning:
 

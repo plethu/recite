@@ -15,6 +15,8 @@ pub(crate) enum Part<'r, 'a> {
     Metadata(MetadataTarget, &'r Metadata<'a>),
     Speaker(&'r str),
     Text(&'r str),
+    /// A passage that's left for the author.
+    Todo(&'r [String]),
     Placeholder(&'r Placeholder<'a>),
     /// The input that has a plural line's count.
     Count(&'r str),
@@ -73,7 +75,8 @@ fn statements<'a>(items: &[Statement<'a>], visitor: &mut impl FnMut(Part<'_, 'a>
                 }
             }
             Statement::Effect { call, .. } => visitor(Part::Effect(call)),
-            Statement::Jump { .. } | Statement::Comment { .. } | Statement::Todo { .. } => {}
+            Statement::Todo { passage, .. } => visitor(Part::Todo(passage)),
+            Statement::Jump { .. } | Statement::Comment { .. } => {}
         }
     }
 }

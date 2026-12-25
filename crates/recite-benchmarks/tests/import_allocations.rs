@@ -1,7 +1,9 @@
 use std::error::Error;
 
 use allocation_counter::measure;
-use recite_import::{ImportFile, ImportRequest, ImportStatus, SourceFamily, import};
+use recite_import::{
+    ImportFile, ImportRequest, ImportStatus, SourceFamily, import, unconverted_text,
+};
 
 const OPTIONS: u64 = 250;
 const GROWTH: u64 = 4;
@@ -19,6 +21,36 @@ fn a_yarn_import_costs_the_same_for_each_option_and_node() -> Result<(), Box<dyn
         );
     }
     Ok(())
+}
+
+/// Each line that can't be converted is found among all the others.
+#[test]
+fn what_an_import_leaves_costs_the_same_for_each_line() -> Result<(), Box<dyn Error>> {
+    let small = cost_of_unconverted(OPTIONS)?;
+    let large = cost_of_unconverted(OPTIONS * GROWTH)?;
+    eprintln!("small={small} large={large}");
+    assert!(
+        large * 10 <= small * GROWTH * 11,
+        "{GROWTH} times the script took {small} allocations to {large}"
+    );
+    Ok(())
+}
+
+fn cost_of_unconverted(lines: u64) -> Result<u64, Box<dyn Error>> {
+    let script = node(&each(lines, |line| {
+        format!("Yes {line}.\n<<once>>\n    No {line}.\n<<endonce>>\n")
+    }));
+    let files = [ImportFile::new("story.yarn", "story.recite", &script)];
+    let mut left = None;
+    let cost = measure(|| {
+        left = Some(
+            import(&ImportRequest::new(SourceFamily::Yarn, &files))
+                .and_then(|report| unconverted_text(&report, &files, None)),
+        );
+    });
+    let left = left.ok_or("the import did not run")??;
+    assert_eq!(u64::try_from(left.len())?, lines);
+    Ok(cost.count_total)
 }
 
 fn cost(script: &str) -> Result<u64, Box<dyn Error>> {
