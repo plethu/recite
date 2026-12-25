@@ -1581,7 +1581,7 @@ cli-import-no-game-schema = wrote no game code: the project has no schema
 cli-import-left = { $count ->
         [one] {$count} passage is
        *[other] {$count} passages are
-    } marked TODO for you to convert: follow {$path}, or give it to your coding agent
+    } marked TODO for you to convert: follow {$path}, or give it to an LLM
 cli-import-check-missing = {$place}: "{$text}" isn't in the project
 cli-import-check-missing-id = {$place}: `@{$id}` isn't in the project: "{$text}"
 cli-import-check-changed = {$place}: "{$text}" was "{$original_text}" in {$original}

@@ -1,4 +1,4 @@
-//! `MIGRATION.md`, which says how to convert what an import left, for a person or a coding agent.
+//! `MIGRATION.md`, which says how to convert what an import left, for a person or an LLM.
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Write};
 use std::fs;

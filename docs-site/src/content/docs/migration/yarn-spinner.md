@@ -160,8 +160,8 @@ Nadia: Mind the step. #line:step
 ```
 
 You can already play the dialogue, without those passages. `MIGRATION.md` in the new project lists
-each one, with an example of how to write it in Recite. Follow it yourself or give it to a coding
-agent. When you finish, check that no line is missing or has changed:
+each one, with an example of how to write it in Recite. Follow it yourself or give it to an LLM.
+When you finish, check that no line is missing or has changed:
 
 ```sh
 recite import ../square.yarn --check .
