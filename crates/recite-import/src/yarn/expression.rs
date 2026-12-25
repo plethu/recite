@@ -1,6 +1,7 @@
 //! Conditions in Yarn's expressions.
 use super::MAX_NESTING;
-use super::scan::string_len;
+use super::state::Access;
+use super::token::{Token, tokens};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Expression<'a> {
@@ -10,6 +11,43 @@ pub(super) enum Expression<'a> {
     Any(Vec<Self>),
     /// A function's answer compared with text.
     Equals(Call<'a>, &'a str),
+    Variable(Question<'a>),
+}
+
+/// What a condition asks about a variable.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Question<'a> {
+    pub(super) variable: &'a str,
+    pub(super) asks: Asks<'a>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Asks<'a> {
+    IsTrue,
+    Compares(Access, Literal<'a>),
+}
+
+impl<'a> Expression<'a> {
+    /// Calls `visitor` with this and each condition inside it.
+    pub(super) fn visit(&self, visitor: &mut impl FnMut(&Self)) {
+        visitor(self);
+        match self {
+            Self::Not(inner) => inner.visit(visitor),
+            Self::All(parts) | Self::Any(parts) => {
+                for part in parts {
+                    part.visit(visitor);
+                }
+            }
+            Self::Call(_) | Self::Equals(..) | Self::Variable(_) => {}
+        }
+    }
+
+    const fn is_true(variable: &'a str) -> Self {
+        Self::Variable(Question {
+            variable,
+            asks: Asks::IsTrue,
+        })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -25,18 +63,49 @@ pub(super) enum Literal<'a> {
     Boolean(bool),
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Token<'a> {
-    Name(&'a str),
-    Variable(&'a str),
-    Text(&'a str),
-    Number(&'a str),
-    Symbol(&'a str),
-}
-
 enum Operand<'a> {
     Expression(Expression<'a>),
+    Variable(&'a str),
     Literal(Literal<'a>),
+}
+
+impl<'a> Operand<'a> {
+    fn into_condition(self) -> Result<Expression<'a>, String> {
+        match self {
+            Self::Expression(expression) => Ok(expression),
+            Self::Variable(variable) => Ok(Expression::is_true(variable)),
+            Self::Literal(_) => Err(NOT_A_FUNCTION.to_owned()),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Order {
+    Over,
+    AtLeast,
+    Under,
+    AtMost,
+}
+
+impl Order {
+    const fn access(self) -> Access {
+        match self {
+            Self::Over => Access::Over,
+            Self::AtLeast => Access::AtLeast,
+            Self::Under => Access::Under,
+            Self::AtMost => Access::AtMost,
+        }
+    }
+
+    /// The same comparison with its sides swapped.
+    const fn reversed(self) -> Self {
+        match self {
+            Self::Over => Self::Under,
+            Self::AtLeast => Self::AtMost,
+            Self::Under => Self::Over,
+            Self::AtMost => Self::AtLeast,
+        }
+    }
 }
 
 pub(super) fn parse(source: &str) -> Result<Expression<'_>, String> {
@@ -49,6 +118,28 @@ pub(super) fn parse(source: &str) -> Result<Expression<'_>, String> {
     match parser.tokens.get(parser.at) {
         None => Ok(expression),
         Some(token) => Err(unexpected(*token)),
+    }
+}
+
+/// How much `source` adds to `variable`, when that's all it does.
+pub(super) fn change(variable: &str, source: &str) -> Option<String> {
+    match tokens(source).ok()?.as_slice() {
+        [
+            Token::Variable(name),
+            Token::Symbol("+"),
+            Token::Number(amount),
+        ]
+        | [
+            Token::Number(amount),
+            Token::Symbol("+"),
+            Token::Variable(name),
+        ] if *name == variable => Some((*amount).to_owned()),
+        [
+            Token::Variable(name),
+            Token::Symbol("-"),
+            Token::Number(amount),
+        ] if *name == variable => Some(format!("-{amount}")),
+        _ => None,
     }
 }
 
@@ -130,18 +221,49 @@ impl<'a> Parser<'a> {
 
     fn comparison(&mut self) -> Result<Expression<'a>, String> {
         let left = self.operand()?;
+        if let Some(order) = self.order() {
+            let (variable, access, value) = match (left, self.operand()?) {
+                (Operand::Variable(variable), Operand::Literal(value)) => {
+                    (variable, order.access(), value)
+                }
+                (Operand::Literal(value), Operand::Variable(variable)) => {
+                    (variable, order.reversed().access(), value)
+                }
+                _ => return Err(NOT_A_VALUE.to_owned()),
+            };
+            return match value {
+                Literal::Number(_) => Ok(Expression::Variable(Question {
+                    variable,
+                    asks: Asks::Compares(access, value),
+                })),
+                Literal::Text(_) | Literal::Boolean(_) => Err(NOT_A_VALUE.to_owned()),
+            };
+        }
         let is_equal = if self.take(&["==", "is", "eq"]) {
             true
         } else if self.take(&["!=", "neq"]) {
             false
         } else {
-            return match left {
-                Operand::Expression(expression) => Ok(expression),
-                Operand::Literal(_) => Err(NOT_A_FUNCTION.to_owned()),
-            };
+            return left.into_condition();
         };
         let right = self.operand()?;
         match (left, right) {
+            (Operand::Variable(variable), Operand::Literal(value))
+            | (Operand::Literal(value), Operand::Variable(variable)) => {
+                let (expression, is_asked) = match value {
+                    Literal::Boolean(value) => (Expression::is_true(variable), value),
+                    value => {
+                        let asks = Asks::Compares(Access::Is, value);
+                        (Expression::Variable(Question { variable, asks }), true)
+                    }
+                };
+                Ok(if is_asked == is_equal {
+                    expression
+                } else {
+                    Expression::Not(expression.into())
+                })
+            }
+            (Operand::Variable(_), _) | (_, Operand::Variable(_)) => Err(NOT_A_VALUE.to_owned()),
             (Operand::Expression(expression), Operand::Literal(Literal::Boolean(value)))
             | (Operand::Literal(Literal::Boolean(value)), Operand::Expression(expression)) => {
                 Ok(if value == is_equal {
@@ -162,15 +284,23 @@ impl<'a> Parser<'a> {
         }
     }
 
+    fn order(&mut self) -> Option<Order> {
+        const ORDERS: [(&[&str], Order); 4] = [
+            (&[">", "gt"], Order::Over),
+            (&[">=", "gte"], Order::AtLeast),
+            (&["<", "lt"], Order::Under),
+            (&["<=", "lte"], Order::AtMost),
+        ];
+        ORDERS
+            .into_iter()
+            .find_map(|(spellings, order)| self.take(spellings).then_some(order))
+    }
+
     fn operand(&mut self) -> Result<Operand<'a>, String> {
         if self.take(&["not", "!"]) {
             self.nest()?;
-            return match self.operand()? {
-                Operand::Expression(expression) => {
-                    Ok(Operand::Expression(Expression::Not(expression.into())))
-                }
-                Operand::Literal(_) => Err(NOT_A_FUNCTION.to_owned()),
-            };
+            let expression = self.operand()?.into_condition()?;
+            return Ok(Operand::Expression(Expression::Not(expression.into())));
         }
         if self.take(&["("]) {
             self.nest()?;
@@ -192,6 +322,7 @@ impl<'a> Parser<'a> {
                     args,
                 })))
             }
+            Some(Token::Variable(variable)) => Ok(Operand::Variable(variable)),
             Some(token) => Err(unexpected(token)),
             None => Err("This condition is unfinished.".to_owned()),
         }
@@ -235,53 +366,17 @@ impl<'a> Parser<'a> {
 const NOT_A_FUNCTION: &str =
     "A condition in Recite asks your game a question. Use a function that answers yes or no.";
 
+const NOT_A_VALUE: &str =
+    "Recite can only compare a variable with a value, such as `$gold > 3`. Use a function instead.";
+
 fn unexpected(token: Token<'_>) -> String {
     match token {
         Token::Variable(name) => format!(
-            "A condition in Recite can't use a variable. Replace `${name}` with a function."
+            "A function in Recite can't be given a variable. Your game can look up `${name}`."
         ),
         Token::Name(text) | Token::Number(text) | Token::Symbol(text) => {
             format!("A condition in Recite can't have `{text}` here.")
         }
         Token::Text(text) => format!("A condition in Recite can't have `\"{text}\"` here."),
     }
-}
-
-fn tokens(source: &str) -> Result<Vec<Token<'_>>, String> {
-    const PAIRS: [&str; 7] = ["==", "!=", "&&", "||", "<=", ">=", "^"];
-    let mut tokens = Vec::new();
-    let mut rest = source.trim_start();
-    while let Some(first) = rest.chars().next() {
-        let word = |text: &str| {
-            text.find(|character: char| !(character == '_' || character.is_alphanumeric()))
-                .unwrap_or(text.len())
-        };
-        let (token, len) = if first == '"' {
-            let len = string_len(rest);
-            if len < 2 || !rest[..len].ends_with('"') {
-                return Err("This text has no closing `\"`.".to_owned());
-            }
-            (Token::Text(&rest[1..len - 1]), len)
-        } else if first == '$' {
-            let len = 1 + word(&rest[1..]);
-            (Token::Variable(&rest[1..len]), len)
-        } else if first.is_ascii_digit() {
-            let len = rest
-                .find(|character: char| !(character == '.' || character.is_ascii_digit()))
-                .unwrap_or(rest.len());
-            (Token::Number(&rest[..len]), len)
-        } else if first == '_' || first.is_alphabetic() {
-            let len = word(rest);
-            (Token::Name(&rest[..len]), len)
-        } else {
-            let len = PAIRS
-                .iter()
-                .find(|pair| rest.starts_with(**pair))
-                .map_or(first.len_utf8(), |pair| pair.len());
-            (Token::Symbol(&rest[..len]), len)
-        };
-        tokens.push(token);
-        rest = rest[len..].trim_start();
-    }
-    Ok(tokens)
 }

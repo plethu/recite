@@ -89,7 +89,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             None => None,
             Some(source) => {
                 let condition = expression::parse(source)
-                    .and_then(|expression| values::condition(&expression, self.project.schema));
+                    .and_then(|expression| values::condition(&expression, self.project));
                 match condition {
                     Ok(condition) => Some(condition),
                     Err(detail) => {
@@ -166,7 +166,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 let value_type = if count == Some(variable) {
                     Some(InterpolationType::Integer)
                 } else {
-                    self.project.variable_types.get(variable).copied()
+                    self.project.state.shown_type(variable)
                 };
                 let name = self.name(at, variable);
                 Placeholder {
@@ -180,7 +180,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
 
     /// What `variable` is called in Recite.
     fn name(&mut self, at: SourceLine<'s>, variable: &str) -> String {
-        match self.project.variables.name(variable) {
+        match self.project.state.name(variable) {
             Ok(name) => {
                 if name != variable {
                     self.change(

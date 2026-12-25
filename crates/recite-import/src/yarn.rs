@@ -7,17 +7,18 @@ mod reader;
 mod scan;
 mod speakers;
 mod speech;
+mod state;
 mod syntax;
 mod tags;
 mod text;
+mod token;
 mod units;
 mod values;
 mod variables;
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use recite_core::ast::InterpolationType;
 use recite_core::schema::ProjectSchema;
 use recite_core::{SourcePosition, SourceSpan};
 
@@ -31,9 +32,9 @@ use crate::{
 };
 use lower::{Lowered, Place};
 use speakers::Speakers;
+use state::State;
 use syntax::{Node, Script, SourceLine, Statement, StatementKind};
 use text::Tags;
-use variables::Names;
 
 /// How deep options, branches and conditions can go. Recite's own parser follows them with the
 /// stack.
@@ -79,9 +80,7 @@ fn provenance(source_id: &str, at: SourceLine<'_>) -> Result<Provenance, ImportE
 struct Project<'a> {
     schema: Option<&'a ProjectSchema>,
     tags: Tags<'a>,
-    /// The type of each variable that isn't text.
-    variable_types: BTreeMap<String, InterpolationType>,
-    variables: Names,
+    state: State,
     blocks: BlockNames,
     speakers: Speakers,
     ids: ImportedIds,
@@ -113,8 +112,7 @@ pub(crate) fn read(request: &ImportRequest<'_>) -> Result<ImportReport, ImportEr
         project: Project {
             schema: request.schema,
             tags: Tags::new(request.schema),
-            variable_types: variables::types(&scripts),
-            variables: Names::default(),
+            state: State::new(&scripts),
             blocks: BlockNames::new(request.files, &titles),
             speakers: Speakers::default(),
             ids: ImportedIds::default(),

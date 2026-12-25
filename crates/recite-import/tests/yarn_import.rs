@@ -176,11 +176,6 @@ fn a_command_waits_for_the_game_when_the_schema_allows_it() {
 #[test]
 fn a_node_that_cannot_be_written_is_held_back_whole() {
     for (yarn, reason) in [
-        ("<<set $gold = 1>>", "Dialogue can't set variables"),
-        (
-            "<<if $gold > 1>>\nRich.\n<<endif>>",
-            "Replace `$gold` with a function",
-        ),
         (
             "<<if visited(\"Start\")>>\nAgain.\n<<endif>>",
             "`visited` is built into Yarn Spinner",
@@ -254,8 +249,8 @@ fn a_jump_to_a_node_that_is_not_imported_still_works() {
     let report = read(concat!(
         "title: Start\n---\n-> Buy\n    Bought.\n-> Leave\nBye.\n===\n",
         "title: Other\n---\n<<jump Start_2>>\n===\n",
-        "title: Start_2\n---\n<<set $gold = 1>>\n===\n",
-        "title: Start_3\n---\n<<set $gold = 1>>\n===\n",
+        "title: Start_2\n---\n<<set $gold = $gold * 2>>\n===\n",
+        "title: Start_3\n---\n<<set $gold = $gold * 2>>\n===\n",
     ));
     assert_eq!(report.status, ImportStatus::Partial, "{report:#?}");
     let source = &report.files[0].source;

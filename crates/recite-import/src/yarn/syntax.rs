@@ -44,6 +44,7 @@ pub(super) enum StatementKind<'a> {
     Jump(&'a str),
     Stop,
     Declare(&'a str),
+    Set(&'a str),
     /// A command for the game.
     Command(&'a str),
     Comment(&'a str),
@@ -140,6 +141,7 @@ impl Statement<'_> {
             }
             StatementKind::Line(_)
             | StatementKind::Declare(_)
+            | StatementKind::Set(_)
             | StatementKind::Command(_)
             | StatementKind::Comment(_) => true,
         }

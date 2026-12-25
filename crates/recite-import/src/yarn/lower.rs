@@ -12,7 +12,7 @@ use super::syntax::{Node, SourceLine, Statement, StatementKind};
 use super::{Problem, Project, provenance, values, variables};
 use crate::ImportError;
 use crate::dialogue::statements::{Statement as Record, Target};
-use crate::dialogue::values::Metadata;
+use crate::dialogue::values::{Call, Metadata};
 use crate::dialogue::{BlockRecord, Origin};
 use crate::names::FileIndex;
 
@@ -255,19 +255,34 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                     self.loss(at, detail);
                 }
             }
+            StatementKind::Set(source) => {
+                let call = values::assignment(source, self.project);
+                self.effect(at, call, records);
+            }
             StatementKind::Command(command) => {
-                let schema = self.project.schema;
-                match values::command(command, schema) {
-                    Ok(call) => records.push(Record::Effect {
-                        mode: effect_mode(schema, &call.function).to_string().into(),
-                        call,
-                    }),
-                    Err(detail) => self.problem(at, detail),
-                }
+                let call = values::command(command, self.project.schema);
+                self.effect(at, call, records);
             }
             StatementKind::Comment(text) => records.push(comment(text)),
         }
         Ok(())
+    }
+
+    fn effect(
+        &mut self,
+        at: SourceLine<'s>,
+        call: Result<Call<'static>, String>,
+        records: &mut Vec<Record<'static>>,
+    ) {
+        match call {
+            Ok(call) => records.push(Record::Effect {
+                mode: effect_mode(self.project.schema, &call.function)
+                    .to_string()
+                    .into(),
+                call,
+            }),
+            Err(detail) => self.problem(at, detail),
+        }
     }
 
     pub(super) fn target(&mut self, at: SourceLine<'s>, title: &str) -> Target<'static> {

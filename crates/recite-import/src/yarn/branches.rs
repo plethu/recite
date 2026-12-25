@@ -1,5 +1,6 @@
 //! `<<if>>` as `:if` or `:match`.
 use recite_core::lexical::{is_name, is_symbol};
+use recite_core::schema::{ConditionReturnType, ProjectSchema, SchemaTypeDefinition};
 
 use super::expression::{self, Expression};
 use super::lower::{Lowering, Next};
@@ -12,6 +13,25 @@ pub(super) struct Conditional<'b, 's> {
     /// `None` for `<<else>>`.
     condition: Option<Expression<'s>>,
     branch: &'b Branch<'s>,
+}
+
+/// Whether the schema allows no answer from `function` but `cases`. An answer with no case is an
+/// error in Recite, where Yarn Spinner carries on.
+fn covers_every_answer(cases: &[Case<'_>], function: &str, schema: Option<&ProjectSchema>) -> bool {
+    let answers = schema.and_then(|schema| {
+        let ConditionReturnType::Enum(name) = &schema.conditions.get(function)?.returns else {
+            return None;
+        };
+        let SchemaTypeDefinition::Enum(definition) = schema.types.get(name)?;
+        Some(&definition.values)
+    });
+    answers.is_some_and(|answers| {
+        answers.iter().all(|answer| {
+            cases
+                .iter()
+                .any(|case| case.value.as_deref() == Some(answer.as_str()))
+        })
+    })
 }
 
 impl<'n, 's> Lowering<'n, '_, 's> {
@@ -49,7 +69,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             return self.statements(&first.branch.body, next);
         };
         let Expression::Equals(call, _) = condition else {
-            let condition = match values::condition(condition, schema) {
+            let condition = match values::condition(condition, self.project) {
                 Ok(condition) => condition,
                 Err(detail) => {
                     self.problem(first.branch.at, detail);
@@ -88,7 +108,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 statements: self.statements(&branch.branch.body, next)?,
             });
         }
-        if !rest.is_empty() {
+        if !rest.is_empty() || !covers_every_answer(&cases, call.function, schema) {
             cases.push(Case {
                 value: None,
                 statements: self.branches(rest, next)?,

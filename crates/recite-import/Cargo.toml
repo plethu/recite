@@ -30,6 +30,7 @@ toml.workspace = true
 
 [dev-dependencies]
 insta = { workspace = true, features = ["json"] }
+recite-runtime.workspace = true
 
 [lints]
 workspace = true

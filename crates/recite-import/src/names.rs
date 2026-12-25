@@ -165,19 +165,19 @@ fn name_files(defined: &[Vec<String>]) -> (Vec<BTreeMap<String, String>>, TakenN
 
 /// Every name in use.
 #[derive(Default)]
-struct TakenNames {
+pub(crate) struct TakenNames {
     names: BTreeSet<String>,
     /// The last suffix each name was given, so that the next search starts there.
     suffixes: BTreeMap<String, usize>,
 }
 
 impl TakenNames {
-    fn claim(&mut self, name: &str) -> bool {
+    pub(crate) fn claim(&mut self, name: &str) -> bool {
         self.names.insert(name.to_owned())
     }
 
     /// Claims `base`, or the first of `base_2`, `base_3`... that's free.
-    fn claim_like(&mut self, base: &str) -> String {
+    pub(crate) fn claim_like(&mut self, base: &str) -> String {
         if self.claim(base) {
             return base.to_owned();
         }
