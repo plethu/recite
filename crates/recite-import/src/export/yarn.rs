@@ -93,7 +93,7 @@ pub(super) fn write(
     Ok(Exported {
         files,
         starts: request
-            .starts
+            .starts()
             .iter()
             .map(|block| yarn.vocabulary.nodes.of(block))
             .collect(),

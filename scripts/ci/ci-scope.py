@@ -182,6 +182,9 @@ def lanes_for_path(path, *, base=None, head=None):
         if not path.startswith("crates/recite-config/"):
             lanes |= {"workflow-performance"}
         return lanes
+    if path == "crates/recite-import/tests/snapshots/integration__export__json_project.snap":
+        # The docs check validates it against the published JSON Schema.
+        return RUST | {"docs"}
     if path.startswith("crates/"):
         if path.startswith("crates/recite-adapter/"):
             return RUST | {"workflow-performance"}

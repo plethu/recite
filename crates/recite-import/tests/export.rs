@@ -3,12 +3,14 @@
 use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::markup::DeclaredTags;
 use recite_core::po::PoDocument;
+use recite_core::project::ProjectManifest;
 use recite_core::schema::load_schema_manifest_str;
 use recite_import::{
     ExportCatalog, ExportFamily, ExportReport, ExportRequest, ExportSource, ImportFile,
     ImportRequest, ImportStatus, OriginalNames, SourceFamily, export, import,
 };
 
+const MANIFEST: &str = include_str!("fixtures/export/recite.project.toml");
 const SCHEMA: &str = include_str!("fixtures/export/schema.json");
 const HARBOUR: &str = include_str!("fixtures/export/src/harbour.recite");
 const MARKET: &str = include_str!("fixtures/export/src/town/market.recite");
@@ -35,10 +37,13 @@ fn harbour(family: ExportFamily) -> ExportReport {
         ExportCatalog::new("locales/fr.po", &french),
         ExportCatalog::new("locales/pl.po", &polish),
     ];
+    let manifest = ProjectManifest::load_str("recite.project.toml", MANIFEST)
+        .manifest
+        .expect("manifest");
     let mut request = ExportRequest::new(family, "harbour", &sources);
     request.schema = Some(&schema);
     request.catalogs = &catalogs;
-    request.starts = &["quay"];
+    request.scenes = &manifest.scenes;
     export(&request).expect("export")
 }
 
@@ -104,6 +109,7 @@ fn assert_exports(family: ExportFamily, name: &str) {
 fn a_project_exports_every_construct() {
     assert_exports(ExportFamily::Yarn, "yarn");
     assert_exports(ExportFamily::Ink, "ink");
+    assert_exports(ExportFamily::Json, "json");
     assert_exports(ExportFamily::Twee, "twee");
 }
 

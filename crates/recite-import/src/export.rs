@@ -1,6 +1,7 @@
 //! Writes a Recite project as a project for another tool.
 mod expression;
 mod ink;
+mod json;
 mod languages;
 mod metadata;
 mod names;
@@ -15,6 +16,7 @@ use std::collections::BTreeSet;
 use recite_core::ast::{SourceFile, StatementKind};
 use recite_core::diagnostic_contracts::{arguments, export as export_contracts};
 use recite_core::po::PoDocument;
+use recite_core::project::ProjectScene;
 use recite_core::schema::ProjectSchema;
 use recite_core::{DiagnosticRecord, DiagnosticSeverity, SourceSpan};
 use serde::Serialize;
@@ -26,6 +28,8 @@ use crate::{OriginalNames, SourceFamily};
 #[non_exhaustive]
 pub enum ExportFamily {
     Ink,
+    /// The whole project, for tools with no format of their own here.
+    Json,
     Twee,
     Yarn,
 }
@@ -74,13 +78,13 @@ pub struct ExportRequest<'a> {
     pub originals: Option<&'a OriginalNames>,
     /// The language the sources are written in, as a BCP 47 tag.
     pub language: &'a str,
-    /// The blocks a conversation can start at.
-    pub starts: &'a [&'a str],
+    /// Where conversations start, in the project's order.
+    pub scenes: &'a [ProjectScene],
     pub catalogs: &'a [ExportCatalog<'a>],
 }
 
 impl<'a> ExportRequest<'a> {
-    /// A request with no schema, original names or starting blocks, for sources in English.
+    /// A request with no schema, original names or scenes, for sources in English.
     #[must_use]
     pub const fn new(family: ExportFamily, name: &'a str, sources: &'a [ExportSource<'a>]) -> Self {
         Self {
@@ -90,7 +94,7 @@ impl<'a> ExportRequest<'a> {
             schema: None,
             originals: None,
             language: "en",
-            starts: &[],
+            scenes: &[],
             catalogs: &[],
         }
     }
@@ -98,6 +102,8 @@ impl<'a> ExportRequest<'a> {
     fn originals(&self) -> Option<&'a OriginalNames> {
         let family = match self.family {
             ExportFamily::Ink => SourceFamily::Ink,
+            // Its IDs are the ones its translations have.
+            ExportFamily::Json => return None,
             ExportFamily::Twee => SourceFamily::Twee,
             ExportFamily::Yarn => SourceFamily::Yarn,
         };
@@ -105,13 +111,23 @@ impl<'a> ExportRequest<'a> {
             .filter(|originals| originals.family() == family)
     }
 
+    /// The blocks that scenes start at, once each.
+    fn starts(&self) -> Vec<&'a str> {
+        let mut seen = BTreeSet::new();
+        self.scenes
+            .iter()
+            .map(|scene| scene.block.as_str())
+            .filter(|block| seen.insert(*block))
+            .collect()
+    }
+
     /// The block the project opens with, for a game that doesn't choose one.
     fn start<'s>(&self, sources: &'s [SourceFile]) -> Option<&'s str>
     where
         'a: 's,
     {
-        if let [start, ..] = self.starts {
-            return Some(start);
+        if let [scene, ..] = self.scenes {
+            return Some(&scene.block);
         }
         let blocks = || sources.iter().flat_map(|source| &source.blocks);
         blocks()
@@ -146,6 +162,10 @@ pub enum ExportError {
     MissingId(SourceSpan),
     #[error("a choice has no target: {0:?}")]
     MissingTarget(SourceSpan),
+    #[error("the project has errors")]
+    Invalid,
+    #[error("the project's schema can't be written as a manifest")]
+    Schema,
     #[error("a table of translations can't be written")]
     Table(#[from] csv::Error),
     #[error(transparent)]
@@ -231,6 +251,7 @@ pub fn export(request: &ExportRequest<'_>) -> Result<ExportReport, ExportError> 
         .collect::<Result<Vec<SourceFile>, _>>()?;
     let exported = match request.family {
         ExportFamily::Ink => ink::write(request, &sources)?,
+        ExportFamily::Json => json::write(request, &sources)?,
         ExportFamily::Twee => twee::write(request, &sources)?,
         ExportFamily::Yarn => yarn::write(request, &sources)?,
     };

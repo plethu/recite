@@ -53,7 +53,7 @@ pub(super) fn write(
     Ok(Exported {
         files,
         starts: request
-            .starts
+            .starts()
             .iter()
             .map(|block| vocabulary.knots.of(block))
             .collect(),

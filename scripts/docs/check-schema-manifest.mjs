@@ -45,3 +45,19 @@ console.log(
     (await documents(join(repoRoot, "fixtures/schema/valid"))).length
   } valid and ${shapeInvalid.length} shape-invalid fixtures`,
 );
+
+const dialogue = JSON.parse(
+  await readFile(join(repoRoot, "schemas/recite-dialogue-v1.schema.json"), "utf8"),
+);
+const validateDialogue = ajv.compile(dialogue);
+// The export of a project with every construct, which a Rust test keeps current.
+const snapshot = await readFile(
+  join(repoRoot, "crates/recite-import/tests/snapshots/integration__export__json_project.snap"),
+  "utf8",
+);
+const heading = "--- harbour.json\n";
+const exported = JSON.parse(snapshot.slice(snapshot.indexOf(heading) + heading.length));
+if (!validateDialogue(exported)) {
+  throw new Error(`exported dialogue rejected\n${ajv.errorsText(validateDialogue.errors)}`);
+}
+console.log("JSON Schema validated the exported dialogue");

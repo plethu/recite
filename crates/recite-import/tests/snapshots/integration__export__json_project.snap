@@ -1,0 +1,782 @@
+---
+source: crates/recite-import/tests/export.rs
+expression: files
+---
+--- harbour.json
+{
+  "format": "recite-dialogue",
+  "format_version": 1,
+  "name": "harbour",
+  "language": "en",
+  "scenes": [
+    {
+      "id": "harbour",
+      "block": "quay",
+      "participants": [
+        "captain",
+        "orla"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "src/ferry.recite",
+      "blocks": [
+        {
+          "id": "ferry",
+          "statements": [
+            {
+              "type": "line",
+              "id": "board",
+              "text": "- Tickets, *please*. <>"
+            },
+            {
+              "type": "if",
+              "condition": {
+                "call": {
+                  "function": "wanted"
+                }
+              },
+              "then": [
+                {
+                  "type": "line",
+                  "id": "stopped",
+                  "text": "TODO: hide.",
+                  "choices": [
+                    {
+                      "type": "choice",
+                      "id": "run",
+                      "text": "{player_name} runs [slow]past[/slow].",
+                      "placeholders": [
+                        {
+                          "name": "player_name",
+                          "input": "player_name",
+                          "type": "string"
+                        }
+                      ],
+                      "metadata": [
+                        {
+                          "key": "tone",
+                          "value": "quick"
+                        }
+                      ],
+                      "echo": "selected_text",
+                      "target": "Variables"
+                    },
+                    {
+                      "type": "choice",
+                      "id": "pay",
+                      "text": "Pay -> go.",
+                      "echo": {
+                        "line": "board"
+                      },
+                      "target": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "if",
+              "condition": {
+                "call": {
+                  "function": "has_item",
+                  "args": [
+                    {
+                      "parameter": "who",
+                      "value": "player"
+                    },
+                    {
+                      "parameter": "item",
+                      "value": {
+                        "identifier": "lantern"
+                      }
+                    }
+                  ]
+                }
+              },
+              "then": [
+                {
+                  "type": "comment",
+                  "text": "Nothing to say yet."
+                }
+              ],
+              "else": [
+                {
+                  "type": "match",
+                  "function": "tide",
+                  "cases": [
+                    {
+                      "value": "low",
+                      "statements": [
+                        {
+                          "type": "choice",
+                          "id": "wade",
+                          "text": "Wade.",
+                          "requires": {
+                            "call": {
+                              "function": "deeper",
+                              "args": [
+                                {
+                                  "parameter": "than",
+                                  "value": 3000000000
+                                }
+                              ]
+                            }
+                          },
+                          "target": null
+                        }
+                      ]
+                    },
+                    {
+                      "value": null,
+                      "statements": [
+                        {
+                          "type": "line",
+                          "id": "sail",
+                          "text": "We sail  at dawn."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "choice",
+              "id": "again",
+              "text": "~ Again?",
+              "target": "ferry"
+            },
+            {
+              "type": "comment",
+              "text": "Nobody gets this far."
+            },
+            {
+              "type": "choice",
+              "id": "never",
+              "text": "Never.",
+              "target": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/harbour.recite",
+      "blocks": [
+        {
+          "id": "quay",
+          "default": true,
+          "speaker": "captain",
+          "metadata": [
+            {
+              "key": "weather",
+              "value": "light rain"
+            }
+          ],
+          "statements": [
+            {
+              "type": "comment",
+              "text": "The captain never looks up."
+            },
+            {
+              "type": "line",
+              "id": "intro",
+              "speaker": "captain",
+              "text": "[slow]Morning[/slow], {player_name}. [pause]Mind the ropes: they're wet.",
+              "placeholders": [
+                {
+                  "name": "player_name",
+                  "input": "player_name",
+                  "type": "string"
+                }
+              ],
+              "metadata": [
+                {
+                  "key": "tone",
+                  "value": "gruff"
+                },
+                {
+                  "key": "tone",
+                  "value": "low"
+                }
+              ]
+            },
+            {
+              "type": "line",
+              "id": "crates",
+              "speaker": "captain",
+              "text": "One crate left, \"the heavy one\".",
+              "plural": {
+                "text": "{crates_left} crates left.",
+                "input": "crates_left"
+              },
+              "placeholders": [
+                {
+                  "name": "crates_left",
+                  "input": "crates_left",
+                  "type": "int"
+                }
+              ],
+              "metadata": [
+                {
+                  "key": "tone",
+                  "value": "out of breath"
+                }
+              ]
+            },
+            {
+              "type": "effect",
+              "mode": "immediate",
+              "function": "give",
+              "args": [
+                {
+                  "parameter": "item",
+                  "value": {
+                    "identifier": "lantern"
+                  }
+                },
+                {
+                  "parameter": "count",
+                  "value": 2
+                }
+              ]
+            },
+            {
+              "type": "match",
+              "function": "tide",
+              "cases": [
+                {
+                  "value": "low",
+                  "statements": [
+                    {
+                      "type": "line",
+                      "id": "low",
+                      "speaker": "orla",
+                      "text": "Too shallow \\[again\\] #1 // not today."
+                    },
+                    {
+                      "type": "choice",
+                      "id": "row",
+                      "text": "Row out anyway: now.",
+                      "metadata": [
+                        {
+                          "key": "tone",
+                          "value": "bold"
+                        }
+                      ],
+                      "requires": {
+                        "all": [
+                          {
+                            "call": {
+                              "function": "has_item",
+                              "args": [
+                                {
+                                  "parameter": "who",
+                                  "value": "player"
+                                },
+                                {
+                                  "parameter": "item",
+                                  "value": {
+                                    "identifier": "boat_key"
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "any": [
+                              {
+                                "call": {
+                                  "function": "wanted"
+                                }
+                              },
+                              {
+                                "not": {
+                                  "call": {
+                                    "function": "visited",
+                                    "args": [
+                                      {
+                                        "parameter": "place",
+                                        "value": "the \"Gull\""
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "target": "town.market"
+                    },
+                    {
+                      "type": "choice",
+                      "id": "wait",
+                      "text": "Wait.",
+                      "requires": {
+                        "call": {
+                          "function": "wanted"
+                        }
+                      },
+                      "reason": "missing_item",
+                      "target": null
+                    }
+                  ]
+                },
+                {
+                  "value": "turning",
+                  "statements": [
+                    {
+                      "type": "jump",
+                      "target": "town.market"
+                    }
+                  ]
+                },
+                {
+                  "value": "high",
+                  "statements": [
+                    {
+                      "type": "effect",
+                      "mode": "blocking",
+                      "function": "stop",
+                      "args": [
+                        {
+                          "parameter": "note",
+                          "value": "all > hands"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "jump",
+                      "target": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "jump",
+              "target": null
+            }
+          ]
+        },
+        {
+          "id": "市場",
+          "statements": [
+            {
+              "type": "line",
+              "id": "lost",
+              "text": "You're lost.\nAgain."
+            },
+            {
+              "type": "effect",
+              "mode": "deferred",
+              "function": "give",
+              "args": [
+                {
+                  "parameter": "item",
+                  "value": {
+                    "identifier": "boat_key"
+                  }
+                },
+                {
+                  "parameter": "count",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "type": "jump",
+              "target": "quay"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/signals.recite",
+      "comments": [
+        "What the harbour master signals.",
+        "Heard from every berth."
+      ],
+      "blocks": [
+        {
+          "id": "Variables",
+          "statements": [
+            {
+              "type": "line",
+              "id": "berth",
+              "speaker": "bell",
+              "text": "Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: {berth_open}, not \\{0\\}.",
+              "placeholders": [
+                {
+                  "name": "berth_open",
+                  "input": "berth_open",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "type": "line",
+              "id": "chart",
+              "speaker": "bell",
+              "text": "Look in C:\\: it's not on [slow]the chart[/slow]."
+            },
+            {
+              "type": "line",
+              "id": "slips",
+              "text": "One slip in C:\\",
+              "plural": {
+                "text": "{crates_left} slips in C:\\",
+                "input": "crates_left"
+              },
+              "placeholders": [
+                {
+                  "name": "crates_left",
+                  "input": "crates_left",
+                  "type": "int"
+                }
+              ]
+            },
+            {
+              "type": "if",
+              "condition": {
+                "any": [
+                  {
+                    "all": [
+                      {
+                        "call": {
+                          "function": "visited",
+                          "args": [
+                            {
+                              "parameter": "place",
+                              "value": "the \"Gull\""
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "call": {
+                          "function": "visited",
+                          "args": [
+                            {
+                              "parameter": "place",
+                              "value": "c:\\x"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "call": {
+                      "function": "deeper",
+                      "args": [
+                        {
+                          "parameter": "than",
+                          "value": 20000001
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "type": "effect",
+                  "mode": "blocking",
+                  "function": "stop",
+                  "args": [
+                    {
+                      "parameter": "note",
+                      "value": "say \"all > hands\" {now} in c:\\d"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "jump",
+              "target": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "src/town/market.recite",
+      "blocks": [
+        {
+          "id": "town.market",
+          "statements": [
+            {
+              "type": "if",
+              "condition": {
+                "any": [
+                  {
+                    "call": {
+                      "function": "wanted"
+                    }
+                  },
+                  {
+                    "all": [
+                      {
+                        "call": {
+                          "function": "has_item",
+                          "args": [
+                            {
+                              "parameter": "who",
+                              "value": "player"
+                            },
+                            {
+                              "parameter": "item",
+                              "value": {
+                                "identifier": "lantern"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "not": {
+                          "call": {
+                            "function": "wanted"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "then": [
+                {
+                  "type": "line",
+                  "id": "seen",
+                  "text": "=> A guard: he's [強調]seen[/強調] you \\{really\\} \\ 50%."
+                },
+                {
+                  "type": "jump",
+                  "target": null
+                }
+              ],
+              "else": [
+                {
+                  "type": "line",
+                  "id": "quiet",
+                  "text": "Quiet."
+                }
+              ]
+            },
+            {
+              "type": "jump",
+              "target": "市場"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "translations": [
+    {
+      "language": "fr-FR",
+      "plural_forms": "nplurals=2; plural=(n != 1);",
+      "texts": {
+        "board": [
+          " - Billets, *merci*. <>"
+        ],
+        "crates": [
+          "Il reste une caisse, « la lourde ».",
+          "Il reste {crates_left} caisses. 100%"
+        ],
+        "dialogue_speaker:captain": [
+          "Capitaine Hale"
+        ],
+        "intro": [
+          "{player_name}, [slow]bonjour[/slow]. [pause]Attention aux cordages : ils sont mouillés."
+        ],
+        "low": [
+          "- Trop bas \\[encore\\] #1 // pas \\{ici\\}."
+        ],
+        "row": [
+          "-> Ramer quand même : maintenant."
+        ]
+      }
+    },
+    {
+      "language": "pl",
+      "plural_forms": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);",
+      "texts": {
+        "crates": [
+          "Została jedna skrzynia, „ta ciężka”.",
+          "Zostały {crates_left} skrzynie.",
+          "Zostało {crates_left} skrzyń."
+        ]
+      }
+    }
+  ],
+  "schema": {
+    "schema_version": 1,
+    "types": {
+      "tide": {
+        "kind": "enum",
+        "values": [
+          "high",
+          "low",
+          "turning"
+        ]
+      }
+    },
+    "registries": {
+      "item": {
+        "values": [
+          "boat_key",
+          "lantern"
+        ]
+      }
+    },
+    "speakers": {
+      "bell": {
+        "display_name": "Bell [2]"
+      },
+      "captain": {
+        "display_name": "Captain Hale"
+      },
+      "orla": {}
+    },
+    "inputs": {
+      "berth_open": {
+        "type": "bool"
+      },
+      "crates_left": {
+        "type": "int"
+      },
+      "player_name": {
+        "type": "string"
+      }
+    },
+    "conditions": {
+      "deeper": {
+        "params": [
+          {
+            "name": "than",
+            "type": "int"
+          }
+        ],
+        "returns": "bool"
+      },
+      "has_item": {
+        "params": [
+          {
+            "name": "who",
+            "type": "string"
+          },
+          {
+            "name": "item",
+            "type": "registry:item"
+          }
+        ],
+        "returns": "bool",
+        "availability_reason": {
+          "reason": "missing_item",
+          "args": {}
+        }
+      },
+      "tide": {
+        "params": [],
+        "returns": "enum:tide"
+      },
+      "visited": {
+        "params": [
+          {
+            "name": "place",
+            "type": "string"
+          }
+        ],
+        "returns": "bool"
+      },
+      "wanted": {
+        "params": [],
+        "returns": "bool"
+      }
+    },
+    "availability_reasons": {
+      "missing_item": {
+        "template": "You need something first.",
+        "params": []
+      }
+    },
+    "effects": {
+      "give": {
+        "modes": [
+          "deferred",
+          "immediate"
+        ],
+        "params": [
+          {
+            "name": "item",
+            "type": "registry:item"
+          },
+          {
+            "name": "count",
+            "type": "int"
+          }
+        ]
+      },
+      "stop": {
+        "modes": [
+          "blocking"
+        ],
+        "params": [
+          {
+            "name": "note",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "metadata_domains": {},
+    "metadata": {
+      "tone": {
+        "targets": [
+          "choice",
+          "line"
+        ],
+        "type": "string",
+        "repeatable": true
+      },
+      "weather": {
+        "targets": [
+          "block"
+        ],
+        "type": "string",
+        "repeatable": false
+      }
+    },
+    "markup": {
+      "pause": {
+        "requires_closing": false,
+        "translatable": false,
+        "allows_nesting": true
+      },
+      "pulse": {
+        "requires_closing": true,
+        "translatable": true,
+        "allows_nesting": true
+      },
+      "slow": {
+        "requires_closing": true,
+        "translatable": true,
+        "allows_nesting": true
+      },
+      "強調": {
+        "requires_closing": true,
+        "translatable": true,
+        "allows_nesting": true
+      }
+    },
+    "projection_queries": {},
+    "presentation_projectors": {}
+  }
+}

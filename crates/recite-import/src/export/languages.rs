@@ -1,8 +1,8 @@
 //! A project's translations, by language.
-use recite_core::po::{PlayableTranslations, PluralRule, speaker_context};
+use recite_core::po::{PlayableTranslation, PlayableTranslations, PluralRule, speaker_context};
 use recite_core::{SourcePosition, SourceSpan};
 
-use super::{ExportCatalog, ExportIssue, ExportRequest, Finding};
+use super::{ExportCatalog, ExportFamily, ExportIssue, ExportRequest, Finding};
 
 pub(super) struct Language<'a> {
     /// A BCP 47 tag.
@@ -13,6 +13,8 @@ pub(super) struct Language<'a> {
 pub(super) struct Catalog<'a> {
     pub(super) path: &'a str,
     pub(super) playable: PlayableTranslations<'a>,
+    /// Its header's rule for `rule`.
+    pub(super) plural_forms: Option<&'a str>,
     /// How it picks a plural's text, unless its header doesn't say.
     pub(super) rule: Option<PluralRule>,
 }
@@ -39,9 +41,25 @@ pub(super) fn languages<'a>(
             continue;
         };
         let tag = tag.replace('_', "-");
+        let playable = PlayableTranslations::of(document);
+        if request.family != ExportFamily::Json {
+            for (base, translation) in playable.iter() {
+                let context = translation.entry().context().unwrap_or_default();
+                if context != base {
+                    findings.push(Finding {
+                        issue: ExportIssue::LeftOut,
+                        span: position(path, translation),
+                        detail: format!(
+                            "`{context}`. Only one translation of `{base}` can be exported."
+                        ),
+                    });
+                }
+            }
+        }
         let catalog = Catalog {
             path,
-            playable: PlayableTranslations::of(document),
+            playable,
+            plural_forms: document.plural_forms(),
             rule: document
                 .plural_forms()
                 .and_then(|forms| PluralRule::parse(forms).ok()),
@@ -58,6 +76,14 @@ pub(super) fn languages<'a>(
         }
     }
     languages
+}
+
+fn position(path: &str, translation: &PlayableTranslation<'_>) -> SourceSpan {
+    let position = u32::try_from(translation.entry().line())
+        .ok()
+        .and_then(|line| SourcePosition::new(line, 1).ok())
+        .unwrap_or(SourcePosition::START);
+    SourceSpan::point(path, position)
 }
 
 impl<'a> Language<'a> {
@@ -82,14 +108,10 @@ impl<'a> Language<'a> {
     ) -> impl Iterator<Item = Translated<'c, 'a>> {
         self.catalogs.iter().filter_map(move |catalog| {
             let translation = catalog.playable.get(id, source.iter().copied())?;
-            let position = u32::try_from(translation.entry().line())
-                .ok()
-                .and_then(|line| SourcePosition::new(line, 1).ok())
-                .unwrap_or(SourcePosition::START);
             Some(Translated {
                 forms: translation.forms(),
                 catalog,
-                span: SourceSpan::point(catalog.path, position),
+                span: position(catalog.path, translation),
             })
         })
     }

@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::{PoDocument, PoEntry};
+use super::{PoDocument, PoEntry, refresh::base_context};
 
 /// The translations a catalogue holds that the game would play, by context.
 #[derive(Clone, Debug, Default)]
@@ -32,16 +32,28 @@ impl<'a> PlayableTranslations<'a> {
         context: &str,
         source: impl IntoIterator<Item = &'s str>,
     ) -> Option<&PlayableTranslation<'a>> {
-        self.by_context.get(context).filter(|translation| {
-            let entry = translation.entry;
-            std::iter::once(entry.source_text())
-                .chain(entry.plural_source_text())
-                .eq(source)
-        })
+        self.by_context
+            .get(context)
+            .filter(|translation| translation.is_of(source))
+    }
+
+    /// Every translation with the context it's for, which a variant such as `id&formal` shares with
+    /// `id`.
+    pub fn iter(&self) -> impl Iterator<Item = (&'a str, &PlayableTranslation<'a>)> {
+        self.by_context
+            .iter()
+            .map(|(&context, translation)| (base_context(context), translation))
     }
 }
 
 impl<'a> PlayableTranslation<'a> {
+    /// Whether it translates `source`, which is the text and then any plural text.
+    pub fn is_of<'s>(&self, source: impl IntoIterator<Item = &'s str>) -> bool {
+        std::iter::once(self.entry.source_text())
+            .chain(self.entry.plural_source_text())
+            .eq(source)
+    }
+
     fn of(entry: &'a PoEntry) -> Option<Self> {
         // A fuzzy entry is a translation of earlier source, which the game doesn't play.
         if entry.is_header()

@@ -36,6 +36,7 @@ pub(crate) struct ExportArgs {
 pub(crate) enum ExportFormat {
     Script,
     Ink,
+    Json,
     Twee,
     Yarn,
 }

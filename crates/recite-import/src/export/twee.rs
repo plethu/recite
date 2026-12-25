@@ -42,7 +42,7 @@ pub(super) fn write(
     Ok(Exported {
         files,
         starts: request
-            .starts
+            .starts()
             .iter()
             .map(|block| vocabulary.passages.of(block))
             .collect(),
@@ -69,7 +69,7 @@ fn story<'a>(
         None => request.name.to_owned(),
     };
     let data = json(&StoryData {
-        ifid: ifid(&title, request.starts),
+        ifid: ifid(&title, &request.starts()),
         start: start.as_deref(),
     });
     Ok(format!(
