@@ -39,7 +39,7 @@ pub(in crate::migration) fn add_code_names(
 
 struct CodeName {
     word: String,
-    number: usize,
+    number: u32,
 }
 
 impl CodeName {

@@ -39,15 +39,15 @@ recite import intro.yarn market.yarn docks.yarn --output harbour
 
 The written project plays and validates straight away:
 
-| Path                  | What it holds                                                      |
-| --------------------- | ------------------------------------------------------------------ |
-| `recite.project.toml` | One scene, `main`, with where it starts and the speakers it found. |
-| `src/`                | One `.recite` file per input, in the inputs' own folder layout.    |
-| `schema.json`         | A copy of `--schema`. A Yarn Spinner import writes its own.        |
-| `game/`               | Code for your game, when you add `--game`.                         |
-| `locales/`            | Translations from a project exported as JSON.                      |
-| `original-names.toml` | The original of each block name and ID that changed, if any did.   |
-| `build/main.recitec`  | The compiled scene, built when the sources compile.                |
+| Path                  | What it holds                                                         |
+| --------------------- | --------------------------------------------------------------------- |
+| `recite.project.toml` | One scene, `main`, with where it starts and the speakers it found.    |
+| `src/`                | One `.recite` file per input, in the inputs' own folder layout.       |
+| `schema.json`         | A copy of `--schema`, or a new one when you import from Yarn Spinner. |
+| `game/`               | Code for your game, when you add `--game`.                            |
+| `locales/`            | Translations from a project exported as JSON.                         |
+| `original-names.toml` | The original of each block name and ID that changed, if any did.      |
+| `build/main.recitec`  | The compiled scene, built when the sources compile.                   |
 
 Once you adopt the project, edit the `.recite` files directly and keep their IDs. Import is a
 one-way conversion, not a sync.

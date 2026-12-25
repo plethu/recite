@@ -53,9 +53,9 @@ versions before 1.0.
   documented in
   [`recite-dialogue-v1.schema.json`](https://github.com/plethu/recite/blob/main/schemas/recite-dialogue-v1.schema.json).
 - `recite import` now reads options, conditions, commands, hashtags, headers, markup and plurals
-  from Yarn Spinner. Variables become conditions and effects, so `<<if $gold >= 3>>` is now `:if
-  gold_at_least(3)`. Add `--game unity`, `godot` or `typescript` to get the code that stores the
-  variables and answers the conditions. The report lists any line you still need to change.
+  from Yarn Spinner. Variables become conditions and effects: `<<if $gold >= 3>>` becomes `:if
+  gold_at_least(3)`. Add `--game unity`, `godot` or `typescript` to get the game code for them. The
+  report lists any line you still need to change.
 - `recite stats` counts words per speaker and in the player's choices, estimates reading time and
   lists the longest stretches without a choice.
 - `recite report --since REF` shows a reviewer what a change does to the dialogue, in one place:
