@@ -14,11 +14,14 @@ mod vocabulary;
 
 use std::collections::BTreeMap;
 
-use recite_core::ast::{SourceFile, StatementKind};
+use recite_core::ast::SourceFile;
 use serde::Serialize;
 
 use super::walk::walk;
-use super::{ExportError, ExportOrigin, ExportRequest, ExportedFile, Finding};
+use super::{
+    ExportError, ExportRequest, Exported, ExportedFile, exported_path, free_path,
+    has_source_folder, origin,
+};
 use nodes::Yarn;
 
 const PROJECT_FILE_VERSION: u32 = 3;
@@ -40,24 +43,16 @@ struct Localisation<'a> {
     strings: &'a str,
 }
 
-pub(super) struct Exported {
-    pub(super) files: Vec<ExportedFile>,
-    pub(super) starts: Vec<String>,
-    pub(super) findings: Vec<Finding>,
-}
-
 pub(super) fn write(
     request: &ExportRequest<'_>,
     sources: &[SourceFile],
 ) -> Result<Exported, ExportError> {
     let mut yarn = Yarn::new(request, sources);
     let mut files = Vec::with_capacity(sources.len() + 3);
-    let strip = sources
-        .iter()
-        .all(|source| source.path.starts_with(SOURCE_FOLDER));
+    let strip = has_source_folder(sources);
     for (source, text) in sources.iter().zip(request.sources) {
         walk(source, text.source, request.schema, &mut yarn)?;
-        let path = yarn_path(&source.path, strip);
+        let path = exported_path(&source.path, strip, ".yarn");
         files.push(ExportedFile {
             contents: yarn.finish_file(&path),
             path,
@@ -104,41 +99,4 @@ pub(super) fn write(
             .collect(),
         findings: yarn.vocabulary.findings,
     })
-}
-
-fn origin(source: &SourceFile) -> ExportOrigin {
-    let mut origin = ExportOrigin {
-        path: source.path.clone(),
-        blocks: source.blocks.len(),
-        ..ExportOrigin::default()
-    };
-    source.visit_statements_depth_first(&mut |statement| match statement.kind() {
-        StatementKind::Line => origin.lines += 1,
-        StatementKind::Choice => origin.choices += 1,
-        _ => {}
-    });
-    origin
-}
-
-const SOURCE_FOLDER: &str = "src/";
-
-fn yarn_path(path: &str, strip: bool) -> String {
-    let path = if strip {
-        path.trim_prefix(SOURCE_FOLDER)
-    } else {
-        path
-    };
-    format!("{}.yarn", path.trim_suffix(".recite"))
-}
-
-/// A path at the project's root that no exported file has, whatever its case.
-fn free_path(stem: &str, extension: &str, files: &[ExportedFile]) -> String {
-    let mut path = format!("{stem}{extension}");
-    while files
-        .iter()
-        .any(|file| file.path.eq_ignore_ascii_case(&path))
-    {
-        path.insert(0, '_');
-    }
-    path
 }

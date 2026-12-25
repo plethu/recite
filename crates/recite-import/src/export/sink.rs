@@ -11,11 +11,19 @@ pub(super) trait Sink {
     fn block(&mut self, block: &Block<'_>);
     fn line(&mut self, line: &Line<'_>);
     fn choice(&mut self, choice: &Choice<'_>);
+    /// After the last of the choices offered together.
+    fn end_prompt(&mut self);
     fn jump(&mut self, jump: &Jump<'_>);
     fn effect(&mut self, effect: &Effect<'_>);
     fn branch(&mut self, branch: &Branch<'_>);
+    /// One line of a comment.
     fn comment(&mut self, text: &str);
+    /// Where statements start that nothing reaches, before they're written as comments.
+    fn unreachable(&mut self, span: &SourceSpan);
 }
+
+pub(super) const UNREACHABLE: &str = "This never plays, because the choices before it all lead \
+                                      somewhere else. It's now a comment.";
 
 pub(super) struct Block<'a> {
     pub(super) id: &'a str,

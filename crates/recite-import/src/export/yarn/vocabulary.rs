@@ -8,11 +8,11 @@ use recite_core::markup::DeclaredTags;
 use recite_core::schema::{ParameterDefinition, ProjectSchema};
 
 use super::definitions::{Call, Definitions, YarnType};
-use super::names::{self, Names};
+use super::names::{self, names, tag_names};
 use super::{expression, text};
+use crate::export::names::Names;
 use crate::export::walk::{condition_parameters, ordered};
 use crate::export::{ExportIssue, ExportRequest, Finding};
-use crate::{OriginalNames, SourceFamily};
 
 /// The project's names, as Yarn has them.
 pub(super) struct Vocabulary<'a> {
@@ -33,11 +33,11 @@ impl<'a> Vocabulary<'a> {
         Self {
             schema: request.schema,
             declared_tags: request.schema.map(DeclaredTags::from).unwrap_or_default(),
-            nodes: node_names(request, sources),
-            functions: Names::new(names::FUNCTIONS),
-            commands: Names::new(names::COMMANDS),
-            variables: Names::new(&[]),
-            tags: Names::for_tags(),
+            nodes: names(&[]).with_blocks(request, sources),
+            functions: names(names::FUNCTIONS),
+            commands: names(names::COMMANDS),
+            variables: names(&[]),
+            tags: tag_names(),
             definitions: Definitions::default(),
             findings: Vec::new(),
         }
@@ -68,7 +68,7 @@ impl<'a> Vocabulary<'a> {
     }
 
     pub(super) fn condition(&mut self, condition: &ConditionExpression) -> String {
-        expression::condition(condition, &mut |call: &ConditionCall| {
+        crate::export::expression::condition(condition, &mut |call: &ConditionCall| {
             let params = condition_parameters(self.schema, &call.function);
             self.call(
                 &call.function,
@@ -150,39 +150,4 @@ impl text::Project for Wording<'_, '_> {
     fn placeholder(&mut self, name: &str) -> String {
         self.binding(name)
     }
-}
-
-pub(super) fn originals<'a>(request: &ExportRequest<'a>) -> Option<&'a OriginalNames> {
-    request
-        .originals
-        .filter(|originals| originals.family() == SourceFamily::Yarn)
-}
-
-/// Nodes get back the names they were imported with, then the names Yarn accepts as they are,
-/// and the rest take what's free.
-fn node_names(request: &ExportRequest<'_>, sources: &[SourceFile]) -> Names {
-    let mut nodes = Names::new(&[]);
-    let blocks = || {
-        sources
-            .iter()
-            .flat_map(|source| &source.blocks)
-            .map(|block| block.id.as_str())
-    };
-    if let Some(originals) = originals(request) {
-        for block in blocks() {
-            let original = originals.block(block);
-            if original != block {
-                nodes.prefer(block, original);
-            }
-        }
-    }
-    for block in blocks() {
-        if nodes.is_free(block) {
-            nodes.of(block);
-        }
-    }
-    for block in blocks() {
-        nodes.of(block);
-    }
-    nodes
 }

@@ -1,7 +1,7 @@
 //! Names Yarn Spinner accepts for the nodes, functions, commands, variables and tags of an export.
-use std::collections::{BTreeMap, BTreeSet};
-
 use icu_properties::props::{EnumeratedProperty, GeneralCategory, GeneralCategoryGroup};
+
+use crate::export::names::{Grammar, Names};
 
 /// Words Yarn's expressions read as something other than a function's name, and the functions it
 /// defines itself.
@@ -56,103 +56,27 @@ pub(super) const COMMANDS: &[&str] = &[
 /// Tags Yarn gives a meaning of its own.
 pub(super) const TAGS: &[&str] = &["character", "nomarkup", "ordinal", "plural", "select"];
 
-/// Gives each Recite name its Yarn name: the same one where Yarn accepts it and it's free.
-pub(super) struct Names {
-    taken: BTreeSet<String>,
-    given: BTreeMap<String, String>,
-    /// The names whose change has been reported.
-    reported: BTreeSet<String>,
-    grammar: Grammar,
+/// The names of nodes, functions, commands and variables.
+pub(super) fn names(reserved: &[&str]) -> Names {
+    Names::new(
+        reserved,
+        Grammar {
+            starts: is_name_start,
+            continues: is_name_continue,
+            start: '_',
+        },
+    )
 }
 
-/// The characters a name can have.
-struct Grammar {
-    starts: fn(char) -> bool,
-    continues: fn(char) -> bool,
-    /// Goes before a name whose first character can't start one.
-    start: char,
-}
-
-impl Names {
-    pub(super) fn new(reserved: &[&str]) -> Self {
-        Self::with_grammar(
-            reserved,
-            Grammar {
-                starts: is_name_start,
-                continues: is_name_continue,
-                start: '_',
-            },
-        )
-    }
-
-    pub(super) fn for_tags() -> Self {
-        Self::with_grammar(
-            TAGS,
-            Grammar {
-                starts: is_letter_or_digit,
-                continues: |character| character == '_' || is_letter_or_digit(character),
-                start: 't',
-            },
-        )
-    }
-
-    fn with_grammar(reserved: &[&str], grammar: Grammar) -> Self {
-        Self {
-            taken: reserved.iter().map(|&name| name.to_owned()).collect(),
-            given: BTreeMap::new(),
-            reported: BTreeSet::new(),
-            grammar,
-        }
-    }
-
-    pub(super) fn of(&mut self, name: &str) -> String {
-        self.prefer(name, name)
-    }
-
-    /// The Yarn name for `name`, as close to `wanted` as Yarn allows.
-    pub(super) fn prefer(&mut self, name: &str, wanted: &str) -> String {
-        if let Some(given) = self.given.get(name) {
-            return given.clone();
-        }
-        let free = self.take(wanted);
-        self.given.insert(name.to_owned(), free.clone());
-        free
-    }
-
-    /// A name nothing else has, for something the project doesn't name.
-    pub(super) fn take(&mut self, wanted: &str) -> String {
-        let base = self.accepted(wanted);
-        let free = std::iter::once(base.clone())
-            .chain((2..).map(|suffix| format!("{base}_{suffix}")))
-            .find(|candidate| !self.taken.contains(candidate))
-            .unwrap_or(base);
-        self.taken.insert(free.clone());
-        free
-    }
-
-    /// The Yarn name for `name` the first time it's asked about, if it had to change.
-    pub(super) fn new_change(&mut self, name: &str) -> Option<String> {
-        let given = self.of(name);
-        (given != name && self.reported.insert(name.to_owned())).then_some(given)
-    }
-
-    pub(super) fn is_free(&self, name: &str) -> bool {
-        self.accepted(name) == name && !self.taken.contains(name)
-    }
-
-    fn accepted(&self, name: &str) -> String {
-        let mut accepted = name
-            .chars()
-            .map(|character| match (self.grammar.continues)(character) {
-                true => character,
-                false => '_',
-            })
-            .collect::<String>();
-        if !accepted.starts_with(self.grammar.starts) {
-            accepted.insert(0, self.grammar.start);
-        }
-        accepted
-    }
+pub(super) fn tag_names() -> Names {
+    Names::new(
+        TAGS,
+        Grammar {
+            starts: is_letter_or_digit,
+            continues: |character| character == '_' || is_letter_or_digit(character),
+            start: 't',
+        },
+    )
 }
 
 /// `IDENTIFIER_HEAD` in Yarn Spinner's `YarnSpinnerLexer.g4`.

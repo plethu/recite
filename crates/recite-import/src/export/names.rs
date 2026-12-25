@@ -1,0 +1,116 @@
+//! Names a tool accepts for what a project calls something else.
+use std::collections::{BTreeMap, BTreeSet};
+
+use recite_core::ast::SourceFile;
+
+use super::ExportRequest;
+
+/// Gives each Recite name its name in the tool: the same one where the tool accepts it and it's
+/// free.
+#[derive(Clone)]
+pub(super) struct Names {
+    taken: BTreeSet<String>,
+    given: BTreeMap<String, String>,
+    /// The names whose change has been reported.
+    reported: BTreeSet<String>,
+    grammar: Grammar,
+}
+
+/// The characters a name can have.
+#[derive(Clone, Copy)]
+pub(super) struct Grammar {
+    pub(super) starts: fn(char) -> bool,
+    pub(super) continues: fn(char) -> bool,
+    /// Goes before a name whose first character can't start one.
+    pub(super) start: char,
+}
+
+impl Names {
+    pub(super) fn new(reserved: &[&str], grammar: Grammar) -> Self {
+        Self {
+            taken: reserved.iter().map(|&name| name.to_owned()).collect(),
+            given: BTreeMap::new(),
+            reported: BTreeSet::new(),
+            grammar,
+        }
+    }
+
+    pub(super) fn of(&mut self, name: &str) -> String {
+        self.prefer(name, name)
+    }
+
+    /// The tool's name for `name`, as close to `wanted` as the tool allows.
+    pub(super) fn prefer(&mut self, name: &str, wanted: &str) -> String {
+        if let Some(given) = self.given.get(name) {
+            return given.clone();
+        }
+        let free = self.take(wanted);
+        self.given.insert(name.to_owned(), free.clone());
+        free
+    }
+
+    /// A name nothing else has, for something the project doesn't name.
+    pub(super) fn take(&mut self, wanted: &str) -> String {
+        let base = self.accepted(wanted);
+        let free = std::iter::once(base.clone())
+            .chain((2..).map(|suffix| format!("{base}_{suffix}")))
+            .find(|candidate| !self.taken.contains(candidate))
+            .unwrap_or(base);
+        self.taken.insert(free.clone());
+        free
+    }
+
+    /// The tool's name for `name` the first time it's asked about, if it had to change.
+    pub(super) fn new_change(&mut self, name: &str) -> Option<String> {
+        let given = self.of(name);
+        (given != name && self.reported.insert(name.to_owned())).then_some(given)
+    }
+
+    /// Gives blocks back the names they were imported with, then the names the tool accepts as they
+    /// are, and the rest what's free.
+    pub(super) fn with_blocks(
+        mut self,
+        request: &ExportRequest<'_>,
+        sources: &[SourceFile],
+    ) -> Self {
+        let blocks = || {
+            sources
+                .iter()
+                .flat_map(|source| &source.blocks)
+                .map(|block| block.id.as_str())
+        };
+        for block in blocks() {
+            let original = request.original_block(block);
+            if original != block {
+                self.prefer(block, original);
+            }
+        }
+        for block in blocks() {
+            if self.is_free(block) {
+                self.of(block);
+            }
+        }
+        for block in blocks() {
+            self.of(block);
+        }
+        self
+    }
+
+    pub(super) fn is_free(&self, name: &str) -> bool {
+        self.accepted(name) == name && !self.taken.contains(name)
+    }
+
+    fn accepted(&self, name: &str) -> String {
+        let mut accepted = name
+            .chars()
+            .map(|character| match (self.grammar.continues)(character) {
+                true => character,
+                false => '_',
+            })
+            .collect::<String>();
+        if !accepted.starts_with(self.grammar.starts) {
+            accepted.insert(0, self.grammar.start);
+        }
+        accepted
+    }
+}

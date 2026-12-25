@@ -222,3 +222,24 @@ fn details(report: &ExportReport) -> Vec<&str> {
         .filter_map(|item| item.diagnostic.compatibility_message())
         .collect()
 }
+
+#[test]
+fn what_follows_a_prompt_is_kept_as_a_comment() {
+    let report = one(concat!(
+        ":: a\n> @one\n  One.\n  ? @go\n    Go.\n    -> END\n",
+        "# Later.\n",
+        "? @stay\n  Stay.\n  -> a\n",
+        ":if has(key)\n  > @two\n    Two\n    lines.\n",
+        ":: b\n> @three\n  Three.\n",
+    ));
+    let source = &report.files[0].contents;
+    let expected = concat!(
+        "One. #line:one\n-> Go. #line:go\n  <<stop>>\n",
+        "// Later.\n",
+        "// ? @stay\n//   Stay.\n//   -> a\n",
+        "// :if has(key)\n//   > @two\n//     Two\n//     lines.\n===\n",
+    );
+    assert!(source.contains(expected), "{source}");
+    assert_eq!(report.items.len(), 1, "{:#?}", report.items);
+    assert_eq!(report.items[0].diagnostic.span.start.line(), 8);
+}
