@@ -56,7 +56,7 @@ pub(super) fn write(
     written.map(|game| Written {
         root: root.to_owned(),
         game,
-        left: instructions.map_or(0, |instructions| instructions.count()),
+        unconverted_passages: instructions.map_or(0, |instructions| instructions.count()),
     })
 }
 

@@ -75,8 +75,7 @@ pub(crate) struct Written {
     /// The project's folder.
     pub(crate) root: PathBuf,
     pub(crate) game: GameOutcome,
-    /// How many passages are left to convert.
-    pub(crate) left: usize,
+    pub(crate) unconverted_passages: usize,
 }
 
 impl Outcome {

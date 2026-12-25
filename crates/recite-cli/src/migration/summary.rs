@@ -128,12 +128,12 @@ pub(super) fn created(
         }
         GameOutcome::NotAsked => {}
     }
-    if written.left > 0 {
+    if written.unconverted_passages > 0 {
         let path = display_path(&root.join(Instructions::FILE_NAME));
         let line = messages.format(
             MsgId::CliImportLeft,
             [
-                ("count", UiArg::from(written.left)),
+                ("count", UiArg::from(written.unconverted_passages)),
                 ("path", UiArg::from(path)),
             ],
         );

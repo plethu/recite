@@ -2,6 +2,8 @@
 //! What `recite import` says about the passages it leaves to convert, and `--check` once they are.
 
 use std::fs;
+#[cfg(unix)]
+use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
@@ -189,7 +191,7 @@ fn the_command_in_the_instructions_works_from_a_linked_folder() {
     let temp = TempDir::new().expect("tempdir");
     let elsewhere = temp.path().join("deep/elsewhere");
     fs::create_dir_all(&elsewhere).expect("folder");
-    std::os::unix::fs::symlink(&elsewhere, temp.path().join("link")).expect("link");
+    symlink(&elsewhere, temp.path().join("link")).expect("link");
     write_file(temp.path(), "shop.yarn", SCRIPT);
     run(recite().current_dir(temp.path()).args([
         "import",
