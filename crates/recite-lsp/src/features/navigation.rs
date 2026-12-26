@@ -1,11 +1,11 @@
-use lsp_types::{GotoDefinitionResponse, Location, PrepareRenameResponse, WorkspaceEdit};
+use lsp_types::{GotoDefinitionResponse, Location, PrepareRenameResponse};
 use recite_compiler::authoring::{
     AuthoringQuery, NavigationResult, QueryResult, SymbolIdentity, SymbolLocation,
     SymbolQueryOptions, SymbolRole,
 };
 use recite_core::{DocumentKey, SourcePosition};
 
-use crate::edit_projection::{EditDocument, project_plan};
+use crate::edit_projection::EditDocument;
 use crate::position::{PositionEncoding, document_span_to_range};
 
 pub(crate) type NavigationDocument<'a> = EditDocument<'a>;
@@ -107,17 +107,6 @@ fn symbol_at(
     });
     let symbol = matches.next()?;
     matches.next().is_none().then_some(symbol)
-}
-
-pub(crate) fn rename(
-    key: &DocumentKey,
-    position: SourcePosition,
-    new_name: &str,
-    snapshot: &AuthoringQuery<'_>,
-    documents: &[NavigationDocument<'_>],
-) -> Option<WorkspaceEdit> {
-    let plan = snapshot.plan_rename_block(key, position, new_name).ok()?;
-    project_plan(&plan, snapshot, documents)
 }
 
 fn unique_navigation(

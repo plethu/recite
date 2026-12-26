@@ -3,13 +3,14 @@ use super::{FileError, ProjectFiles, manifest::Checkpoint, read_regular};
 mod applying;
 mod history;
 mod reviewing;
-use recite_writer_model::{ProjectRename, Workbench};
+use recite_compiler::authoring::{BlockFile, BlockFileKind};
+use recite_config::PROJECT_MANIFEST_FILE;
+use recite_core::DocumentKey;
+use recite_writer_model::{ProjectRename, RenameChange, Workbench};
 use std::{collections::BTreeMap, path::PathBuf};
 
 pub struct RenameReview {
     pub plan: ProjectRename,
-    pub manifest_before: String,
-    pub manifest_after: String,
     baseline: BTreeMap<PathBuf, String>,
     block: String,
     name: String,
@@ -17,10 +18,39 @@ pub struct RenameReview {
 pub(super) struct RenameUndo {
     models: BTreeMap<PathBuf, Workbench>,
     expected: BTreeMap<PathBuf, String>,
-    manifest: String,
-    expected_manifest: String,
+    /// The manifest and fixtures, from what they must hold now to what this restores.
+    files: Vec<RenameChange>,
 }
+
+fn reversed(change: RenameChange) -> RenameChange {
+    RenameChange {
+        document: change.document,
+        before: change.after,
+        after: change.before,
+    }
+}
+
 impl ProjectFiles {
+    /// The project's manifest and fixtures as Writer has them.
+    fn block_files(&self) -> Result<Vec<BlockFile<DocumentKey>>, FileError> {
+        let read = |file: DocumentKey, kind| {
+            self.manifest.current(file.as_str()).map(|text| BlockFile {
+                file,
+                kind,
+                text: text.into(),
+            })
+        };
+        let report = recite_config::discover_project(&self.root)?;
+        let manifest = DocumentKey::new(PROJECT_MANIFEST_FILE)
+            .map_err(recite_writer_model::EditError::from)
+            .map_err(recite_writer_model::WorkbenchError::from)?;
+        let mut files = vec![read(manifest, BlockFileKind::Manifest)?];
+        for fixture in report.manifest().find_fixtures()? {
+            files.push(read(fixture.key().clone(), BlockFileKind::Fixture)?);
+        }
+        Ok(files)
+    }
+
     pub(super) fn project_edit_includes(&self, path: &std::path::Path) -> bool {
         self.names
             .get(path)
@@ -71,7 +101,7 @@ impl ProjectFiles {
 impl ProjectFiles {
     fn checkpoint_project_edit(
         &mut self,
-        text: String,
+        files: &[RenameChange],
         models: &BTreeMap<PathBuf, Workbench>,
     ) -> Result<Checkpoint, FileError> {
         let snapshots = models
@@ -92,7 +122,7 @@ impl ProjectFiles {
         affected.extend(snapshots.keys().cloned());
         affected.sort();
         affected.dedup();
-        self.manifest.checkpoint(text, snapshots, affected)
+        self.manifest.checkpoint_files(files, snapshots, affected)
     }
 
     pub fn project_edit_recovery_pending(&self) -> bool {

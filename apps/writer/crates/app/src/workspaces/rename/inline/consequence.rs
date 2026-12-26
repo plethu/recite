@@ -6,7 +6,7 @@ use super::*;
 pub struct Consequence {
     /// Changed source lines, the beat's own heading among them.
     pub references: usize,
-    /// Changed files, the project manifest among them when its entry points move.
+    /// Changed files, the manifest and fixtures that name the beat among them.
     pub files: usize,
 }
 impl Consequence {
@@ -31,11 +31,8 @@ impl Writer {
             .plan
             .changes
             .iter()
+            .chain(&review.plan.files)
             .map(|change| changed_lines(&change.before, &change.after))
-            .chain(std::iter::once(changed_lines(
-                &review.manifest_before,
-                &review.manifest_after,
-            )))
             .filter(|lines| *lines > 0)
             .collect::<Vec<_>>();
         Some(Consequence {

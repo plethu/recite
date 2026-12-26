@@ -20,6 +20,15 @@ struct Draft {
     affected: Vec<String>,
     baseline: String,
     text: String,
+    /// Fixtures a rename has changed and no save has written, by project-relative path.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    fixtures: std::collections::BTreeMap<String, FixtureDraft>,
+}
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FixtureDraft {
+    baseline: String,
+    text: String,
 }
 pub(super) struct ManifestDraft {
     path: PathBuf,
@@ -65,6 +74,7 @@ impl ManifestDraft {
                 affected: Vec::new(),
                 baseline: text.clone(),
                 text,
+                fixtures: Default::default(),
             }
         };
         if draft.version != 1 {
@@ -82,13 +92,21 @@ impl ManifestDraft {
             },
         })
     }
-    pub fn text(&self) -> &str {
-        &self.draft.text
-    }
     pub fn dirty(&self) -> bool {
         self.draft.text != self.draft.baseline
             || !self.draft.affected.is_empty()
+            || !self.draft.fixtures.is_empty()
             || self.state != PersistenceState::Editable
+    }
+    /// A project file as Writer has it: the unsaved text, or what is on disk.
+    pub fn current(&self, name: &str) -> Result<String, FileError> {
+        if name == recite_config::PROJECT_MANIFEST_FILE {
+            return Ok(self.draft.text.clone());
+        }
+        match self.draft.fixtures.get(name) {
+            Some(fixture) => Ok(fixture.text.clone()),
+            None => read_regular(&self.path.parent().ok_or(FileError::Selection)?.join(name)),
+        }
     }
     pub fn affected(&self) -> &[String] {
         &self.draft.affected
@@ -122,6 +140,7 @@ impl ManifestDraft {
                 affected: Vec::new(),
                 baseline: text.clone(),
                 text,
+                fixtures: Default::default(),
             };
         }
     }
@@ -132,9 +151,13 @@ impl ManifestDraft {
             recovery: self.recovery.clone(),
             baseline: self.draft.baseline.clone(),
             text: self.draft.text.clone(),
+            fixtures: self.draft.fixtures.clone(),
         }
     }
     pub fn accept_save(&mut self, outcome: ManifestOutcome) -> Result<(), FileError> {
+        for name in &outcome.fixtures {
+            self.draft.fixtures.remove(name);
+        }
         if outcome.replaced {
             self.draft.baseline = self.draft.text.clone();
             self.draft.affected.clear();
@@ -156,9 +179,12 @@ pub struct ManifestSave {
     recovery: PathBuf,
     baseline: String,
     text: String,
+    fixtures: std::collections::BTreeMap<String, FixtureDraft>,
 }
 pub struct ManifestOutcome {
     replaced: bool,
+    /// The fixtures written, even when a later file failed.
+    fixtures: Vec<String>,
     result: Result<(), FileError>,
 }
 impl ManifestSave {
@@ -167,7 +193,19 @@ impl ManifestSave {
     }
     fn execute_with_sync(self, sync: impl FnOnce(&Path) -> io::Result<()>) -> ManifestOutcome {
         let mut replaced = false;
+        let mut fixtures = Vec::new();
         let result = (|| {
+            let root = self.path.parent().ok_or(FileError::Selection)?;
+            for (name, fixture) in &self.fixtures {
+                let path = root.join(name);
+                replace_checked(&path, &fixture.baseline, &fixture.text).map_err(|error| {
+                    FileError::Saving {
+                        path,
+                        error: Box::new(error),
+                    }
+                })?;
+                fixtures.push(name.clone());
+            }
             replace_checked(&self.path, &self.baseline, &self.text)?;
             replaced = true;
             match std::fs::remove_file(&self.recovery) {
@@ -175,9 +213,13 @@ impl ManifestSave {
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {}
                 Err(error) => return Err(error.into()),
             }
-            sync(self.path.parent().ok_or(FileError::Selection)?)?;
+            sync(root)?;
             Ok(())
         })();
-        ManifestOutcome { replaced, result }
+        ManifestOutcome {
+            replaced,
+            fixtures,
+            result,
+        }
     }
 }

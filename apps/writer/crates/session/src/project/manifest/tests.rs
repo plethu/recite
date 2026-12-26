@@ -104,6 +104,19 @@ fn manifest_owner_releases_lease_even_with_a_duplicate_descriptor() {
 }
 
 impl ManifestDraft {
+    pub(in crate::project) fn text(&self) -> &str {
+        &self.draft.text
+    }
+
+    pub(super) fn checkpoint(
+        &mut self,
+        text: String,
+        documents: std::collections::BTreeMap<String, crate::recovery::Recovery>,
+        affected: Vec<String>,
+    ) -> Result<super::Checkpoint, FileError> {
+        self.checkpoint_with_sync(text, documents, affected, super::sync_directory)
+    }
+
     pub(in crate::project) fn set(
         &mut self,
         text: String,

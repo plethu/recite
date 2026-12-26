@@ -219,14 +219,13 @@ impl LspWorkspace {
         ) {
             return result;
         }
-        let documents = self.navigation_documents(&partition);
-        Ok(features::rename(
+        self.block_rename(
+            &partition,
             &key,
             position,
             new_name,
             &partition_state.kernel.snapshot().query(control),
-            &documents,
-        ))
+        )
     }
 
     pub(crate) fn code_action_with_control(

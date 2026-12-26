@@ -373,3 +373,97 @@ fn an_open_manifest_keeps_its_own_diagnostics() {
     assert_eq!(harness.diagnostics(&manifest)["diagnostics"], reported);
     harness.finish();
 }
+
+#[test]
+fn renaming_a_block_edits_the_manifest_and_the_fixtures_that_name_it() {
+    let keyed = "[choices]\nstart = \"wait\"\n";
+    let mut project = Project::start(&[
+        ("tests/saved.toml", keyed),
+        ("tests/other.toml", "[dialogue]\nchoices = [\"wait\"]\n"),
+    ]);
+    project.open("tests/open.toml", &format!("# Unsaved.\n{keyed}"));
+    project.open("desk.recite", SCENE);
+    let rename = |project: &mut Project| {
+        project.request(
+            "textDocument/rename",
+            "desk.recite",
+            0,
+            4,
+            &json!({ "newName": "arrival" }),
+        )
+    };
+    let edits_to = |renamed: &Value, uri: &str| {
+        renamed["documentChanges"]
+            .as_array()
+            .expect("document changes")
+            .iter()
+            .find(|change| change["textDocument"]["uri"] == uri)
+            .map(|change| {
+                (
+                    change["textDocument"]["version"].clone(),
+                    change["edits"].clone(),
+                )
+            })
+    };
+    let edit = |range: Value, text: &str| json!([{ "range": range, "newText": text }]);
+
+    let renamed = rename(&mut project);
+    for (path, version, expected) in [
+        (
+            "recite.project.toml",
+            Value::Null,
+            edit(range(8, 8, 15), "\"arrival\""),
+        ),
+        (
+            "tests/saved.toml",
+            Value::Null,
+            edit(range(1, 0, 5), "arrival"),
+        ),
+        ("tests/open.toml", json!(1), edit(range(2, 0, 5), "arrival")),
+    ] {
+        assert_eq!(
+            edits_to(&renamed, &project.uri(path)),
+            Some((version, expected)),
+            "{path}"
+        );
+    }
+    assert_eq!(edits_to(&renamed, &project.uri("tests/other.toml")), None);
+
+    project.open("recite.project.toml", &format!("# Unsaved.\n{MANIFEST}"));
+    let renamed = rename(&mut project);
+    assert_eq!(
+        edits_to(&renamed, &project.uri("recite.project.toml")),
+        Some((json!(1), edit(range(9, 8, 15), "\"arrival\"")))
+    );
+    project.harness.finish();
+}
+
+#[test]
+fn a_block_rename_that_would_break_a_project_file_says_which() {
+    for (fixture, elsewhere, reason) in [
+        (
+            "",
+            ":: start speaker=mara\n-> END\n",
+            "which one is used in recite.project.toml",
+        ),
+        (
+            "[choices]\nstart = \"wait\"\narrival = \"wait\"\n",
+            ELSEWHERE,
+            "to `arrival`: tests/desk.toml already lists a choice",
+        ),
+    ] {
+        let mut project = Project::start(&[("tests/desk.toml", fixture)]);
+        project.open("desk.recite", SCENE);
+        project.open("elsewhere.recite", elsewhere);
+        let params = json!({
+            "textDocument": { "uri": project.uri("desk.recite") },
+            "position": { "line": 0, "character": 4 },
+            "newName": "arrival"
+        });
+        let id = project.harness.request("textDocument/rename", &params);
+        let refused = project.harness.response_message(id);
+        let message = refused["error"]["message"].as_str().expect("a refusal");
+        assert!(message.contains(reason), "{message}");
+        project.harness.finish();
+    }
+}

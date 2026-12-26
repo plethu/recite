@@ -6,6 +6,7 @@ pub use recite_compiler::authoring::DocumentVersion;
 mod coverage;
 mod document;
 mod draft_snapshot;
+mod edit_error;
 mod edits;
 mod examples;
 mod flow;
@@ -20,10 +21,11 @@ pub use coverage::{
     CoverageFailure, CoverageRequest, FixtureCoverage, FixtureProblem, Gap, Inside, ProjectFixture,
 };
 pub use document::{
-    AnalysisStamp, CompletionSnapshot, DiagnosticSnapshot, Document, EditError, EditOperation,
+    AnalysisStamp, CompletionSnapshot, DiagnosticSnapshot, Document, EditOperation,
     PreparedPreview, PreviewRequest, ProjectContext,
 };
 pub use draft_snapshot::DraftSnapshot;
+pub use edit_error::EditError;
 pub use examples::{WRITER_EXAMPLES, WriterExample};
 pub use flow::{SceneLink, scene_endings, scene_links};
 pub use preview::{
@@ -75,4 +77,4 @@ pub use rules::{
 };
 
 mod rename;
-pub use rename::{ProjectRename, RenameChange, rename_manifest_source};
+pub use rename::{ProjectRename, RenameChange};

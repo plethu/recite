@@ -57,11 +57,11 @@ impl ProjectFiles {
             return Ok(false);
         }
         self.require_idle_save()?;
-        if self.manifest.text() != journal.expected_manifest {
-            return Err(FileError::StaleRename);
+        for change in &journal.files {
+            if self.manifest.current(change.document.as_str())? != change.before {
+                return Err(FileError::StaleRename);
+            }
         }
-        let previous_manifest = self.manifest.text().to_owned();
-        let next_manifest = journal.manifest.clone();
         for (path, source) in &journal.expected {
             let model = if path == &self.current {
                 &*current
@@ -94,7 +94,7 @@ impl ProjectFiles {
         control.checkpoint()?;
         let checkpoint = self
             .manifest
-            .checkpoint(next_manifest, snapshots, affected)?;
+            .checkpoint_files(&journal.files, snapshots, affected)?;
         let mut journal = (if redo {
             self.rename_redo.pop()
         } else {
@@ -116,10 +116,7 @@ impl ProjectFiles {
                 .expected
                 .insert(path.clone(), model.document().source().into());
         }
-        journal.manifest = previous_manifest;
-        self.manifest
-            .text()
-            .clone_into(&mut journal.expected_manifest);
+        journal.files = journal.files.into_iter().map(reversed).collect();
         if redo {
             self.rename_undo.push(journal);
         } else {

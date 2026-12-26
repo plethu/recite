@@ -1,5 +1,6 @@
 //! Rename's commit point is an observed atomic replacement, before directory durability.
 use super::*;
+use recite_writer_model::RenameChange;
 use std::io::Write;
 
 pub(in crate::project) enum Checkpoint {
@@ -15,13 +16,43 @@ impl Checkpoint {
     }
 }
 impl ManifestDraft {
-    pub(in crate::project) fn checkpoint(
+    /// Checkpoint a rename's documents with the manifest and fixtures it changes. A fixture back at
+    /// its saved text is no longer unsaved.
+    pub(in crate::project) fn checkpoint_files(
         &mut self,
-        text: String,
+        files: &[RenameChange],
         documents: std::collections::BTreeMap<String, crate::recovery::Recovery>,
         affected: Vec<String>,
     ) -> Result<Checkpoint, FileError> {
-        self.checkpoint_with_sync(text, documents, affected, sync_directory)
+        let mut text = self.draft.text.clone();
+        let mut fixtures = self.draft.fixtures.clone();
+        for change in files {
+            let name = change.document.as_str();
+            if name == recite_config::PROJECT_MANIFEST_FILE {
+                text.clone_from(&change.after);
+                continue;
+            }
+            fixtures
+                .entry(name.to_owned())
+                .or_insert_with(|| FixtureDraft {
+                    baseline: change.before.clone(),
+                    text: String::new(),
+                })
+                .text
+                .clone_from(&change.after);
+        }
+        fixtures.retain(|_, fixture| fixture.text != fixture.baseline);
+        self.commit(
+            Draft {
+                version: 1,
+                documents,
+                affected,
+                baseline: self.draft.baseline.clone(),
+                text,
+                fixtures,
+            },
+            sync_directory,
+        )
     }
     pub(in crate::project) fn checkpoint_with_sync(
         &mut self,
@@ -30,15 +61,25 @@ impl ManifestDraft {
         affected: Vec<String>,
         sync: impl FnOnce(&Path) -> io::Result<()>,
     ) -> Result<Checkpoint, FileError> {
-        let draft = Draft {
-            version: 1,
-            documents,
-            affected,
-            baseline: self.draft.baseline.clone(),
-            text,
-        };
+        self.commit(
+            Draft {
+                version: 1,
+                documents,
+                affected,
+                baseline: self.draft.baseline.clone(),
+                text,
+                fixtures: self.draft.fixtures.clone(),
+            },
+            sync,
+        )
+    }
+    fn commit(
+        &mut self,
+        draft: Draft,
+        sync: impl FnOnce(&Path) -> io::Result<()>,
+    ) -> Result<Checkpoint, FileError> {
         let parent = self.recovery.parent().ok_or(FileError::Selection)?;
-        if draft.text == draft.baseline && draft.affected.is_empty() {
+        if draft.text == draft.baseline && draft.affected.is_empty() && draft.fixtures.is_empty() {
             match std::fs::remove_file(&self.recovery) {
                 Ok(()) => (),
                 Err(error) if error.kind() == io::ErrorKind::NotFound => (),

@@ -1026,6 +1026,14 @@ id = "string"
 id = "string"
 catalog = "string"
 
+[arguments."lsp-rename-block-shared"]
+block = "string"
+files = "string"
+
+[arguments."lsp-rename-block-taken"]
+file = "string"
+block = "string"
+
 [arguments."lsp-rename-id-catalog-malformed"]
 catalog = "string"
 
