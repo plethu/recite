@@ -239,6 +239,7 @@ cli-help-command-export = Write the dialogue as a script to read, or as a projec
 cli-help-arg-export-format = What to write: a script (for table reads and recording sessions), or a project for ink, twee (Twine) or yarn, or as json for any other tool
 cli-help-arg-export-output = Where to write: a .md or .html file for a script, or a new folder for a project. Without it, a script prints as Markdown and a project shows what would change
 cli-help-arg-export-accept-partial = Write the project even though some things change or are left out, once you've reviewed them
+cli-help-arg-export-game = Also write game code: unity for Ink or Yarn Spinner, typescript for Ink
 cli-help-arg-script-locale = Dialogue locale to write in; omit it for the source language
 cli-help-arg-script-scene = Only the blocks this scene can reach. Repeatable
 cli-help-arg-script-block = Only this block. Repeatable
@@ -256,6 +257,10 @@ cli-script-requires = needs {$condition}
 cli-script-end = End
 cli-script-effect = {$mode} effect {$call}
 cli-export-written = wrote {$output}
+cli-export-game-handlers = { $count ->
+        [one] {$count} handler
+       *[other] {$count} handlers
+    } to finish in {$path}
 cli-export-starts = scenes start at: {$starts}
 cli-stats-total = {$words ->
     [one] {$words} word

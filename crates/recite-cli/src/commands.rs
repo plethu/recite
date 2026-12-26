@@ -1,3 +1,4 @@
+pub(crate) use export::ExportGame;
 use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 

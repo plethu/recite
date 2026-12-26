@@ -20,8 +20,9 @@ mod yarn;
 
 pub use dialogue::read::is_exported_project;
 pub use export::{
-    DEFAULT_LANGUAGE, ExportCatalog, ExportError, ExportFamily, ExportIssue, ExportItem,
-    ExportOrigin, ExportReport, ExportRequest, ExportSource, ExportedFile, export,
+    CallKind, DEFAULT_LANGUAGE, ExportCatalog, ExportError, ExportFamily, ExportIssue, ExportItem,
+    ExportOrigin, ExportReport, ExportRequest, ExportSource, ExportedCall, ExportedFile,
+    ExportedValue, export,
 };
 pub use model::{
     Action, FieldMapping, ImportItem, ImportReport, ImportStatus, ImportedCatalog, ImportedProject,

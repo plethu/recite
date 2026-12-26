@@ -43,6 +43,8 @@ mod dialogue_private_locale;
 mod documented_examples;
 #[path = "explain.rs"]
 mod explain;
+#[path = "export_game_code.rs"]
+mod export_game_code;
 #[path = "fixture_lists.rs"]
 mod fixture_lists;
 #[path = "fmt.rs"]

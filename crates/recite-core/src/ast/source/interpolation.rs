@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 
+use serde::{Serialize, Serializer};
+
 use crate::SourceExtent;
 use crate::extract_placeholder_names;
 use crate::schema::ProjectSchema;
@@ -56,6 +58,12 @@ impl InterpolationType {
         [Self::String, Self::Integer, Self::Float, Self::Boolean]
             .into_iter()
             .find(|value_type| value_type.spelling() == spelling)
+    }
+}
+
+impl Serialize for InterpolationType {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.spelling())
     }
 }
 

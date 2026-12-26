@@ -15,6 +15,7 @@ use crate::export::metadata::scalars;
 use crate::export::sink::{
     Block, Branch, CasePosition, Choice, Effect, Jump, Line, Sink, Target, UNREACHABLE,
 };
+use crate::export::supplied::CallKind;
 use crate::export::walk::condition_parameters;
 use crate::export::{ExportIssue, ExportRequest};
 
@@ -320,6 +321,9 @@ impl Sink for Yarn<'_> {
         }
         let name = self.vocabulary.commands.of(effect.function);
         let args = &effect.args;
+        self.vocabulary
+            .supplied
+            .call(CallKind::Effect, effect.function, &name);
         self.vocabulary
             .definitions
             .command(&name, &Call { args, params });

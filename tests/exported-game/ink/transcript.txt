@@ -1,0 +1,16 @@
+No handler for StopEffect. No handler for DeeperCondition. No handler for TideCondition. No handler for VisitedCondition. No handler for WantedCondition.
+More than one handler for DeeperCondition. More than one handler for TideCondition.
+[slow]Morning[/slow], Ada. [pause]Mind the ropes: they're wet.
+3 crates left.
+Too shallow [again] #1 // not today.
+  asked about the "Gull"
+
+> Wait.
+Wait[pause] for it, [pulse=big_slow width=5px]now[/pulse]: true, not {0}.
+Look in C:\: it's not on [slow]the chart[/slow].
+3 slips in C:\
+  asked about the "Gull"
+  asked about c:\x
+  stopped: say "all > hands" {now} in c:\d
+
+[lantern, 2]

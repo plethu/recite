@@ -57,6 +57,7 @@ pub(super) fn write(
             .iter()
             .map(|block| vocabulary.knots.of(block))
             .collect(),
+        supplied: vocabulary.supplied,
         findings: vocabulary.findings,
     })
 }

@@ -12,6 +12,7 @@ use recite_import::{
 };
 use recite_ui::UiArg;
 
+use super::game::{self, ExportGame, GameCode, Runtime};
 use crate::args::{ExportArgs, ExportFormat};
 use crate::commands::project_files::ProjectFiles;
 use crate::diagnostics::{Subject, report_records, report_success};
@@ -21,6 +22,9 @@ use crate::i18n::{Messages, MsgId};
 use crate::migration::Prompt;
 use crate::shell;
 
+/// The formats of the tools that call the game.
+pub(super) const GAME_FORMATS: &str = "ink or yarn";
+
 pub(super) fn run(
     args: &ExportArgs,
     family: ExportFamily,
@@ -28,10 +32,15 @@ pub(super) fn run(
     messages: &Messages,
 ) -> Result<(), CliError> {
     refuse_script_options(args)?;
+    let runtime = args.game.map(|game| runtime(game, family)).transpose()?;
     let files = ProjectFiles::load(&args.selection.project_root, &[], stderr, messages)?;
     files.compile("export.recitec", stderr, messages)?;
     let name = project_name(&files);
     let report = convert(&files, family, &name)?;
+    let code = match (runtime, &files.schema) {
+        (Some(runtime), Some(schema)) => game::code(runtime, schema, &report)?,
+        _ => None,
+    };
     review(stderr, messages, &files.root, &report)?;
 
     let partial = !report.items.is_empty();
@@ -43,9 +52,60 @@ pub(super) fn run(
         not_written(stderr, messages, args, output, true)?;
         return Err(CliError::Diagnostics);
     }
-    write(output, &report)?;
+    write(output, &report, code.as_ref())?;
     let created = messages.format(MsgId::CliProjectCreated, [("path", display_path(output))]);
-    report_success(stderr, messages, Subject::Message(created))
+    report_success(stderr, messages, Subject::Message(created))?;
+    if runtime.is_some() {
+        describe_code(stderr, messages, output, &files, code.as_ref())?;
+    }
+    Ok(())
+}
+
+/// What plays `family`'s dialogue in the game.
+fn runtime(game: ExportGame, family: ExportFamily) -> Result<Runtime, ProjectExportError> {
+    let (option, format) = match (game, family) {
+        (ExportGame::Unity, ExportFamily::Ink) => return Ok(Runtime::Ink),
+        (ExportGame::Unity, ExportFamily::Yarn) => return Ok(Runtime::YarnSpinner),
+        (ExportGame::TypeScript, ExportFamily::Ink) => return Ok(Runtime::Inkjs),
+        (ExportGame::TypeScript, ExportFamily::Yarn) => ("--game typescript", "ink"),
+        (ExportGame::Unity | ExportGame::TypeScript, _) => ("--game", GAME_FORMATS),
+    };
+    Err(ProjectExportError::Option { option, format })
+}
+
+fn describe_code(
+    stderr: &mut dyn Write,
+    messages: &Messages,
+    output: &Path,
+    files: &ProjectFiles,
+    code: Option<&GameCode>,
+) -> Result<(), CliError> {
+    let Some(code) = code else {
+        let reason = match files.schema {
+            Some(_) => MsgId::CliImportNoGameCode,
+            None => MsgId::CliImportNoGameSchema,
+        };
+        writeln!(stderr, "{}", messages.text(reason))?;
+        return Ok(());
+    };
+    let path = display_path(&output.join(&code.bindings.path));
+    let line = messages.format(MsgId::CliImportGameCode, [("path", path)]);
+    writeln!(stderr, "{line}")?;
+    if let Some(folder) = code
+        .handlers
+        .first()
+        .and_then(|file| Path::new(&file.path).parent())
+    {
+        let line = messages.format(
+            MsgId::CliExportGameHandlers,
+            [
+                ("count", UiArg::from(code.handlers.len())),
+                ("path", UiArg::from(display_path(&output.join(folder)))),
+            ],
+        );
+        writeln!(stderr, "{line}")?;
+    }
+    Ok(())
 }
 
 fn refuse_script_options(args: &ExportArgs) -> Result<(), CliError> {
@@ -173,13 +233,19 @@ fn confirmed(
     Ok(answer == Some(true))
 }
 
-fn write(output: &Path, report: &ExportReport) -> Result<(), CliError> {
+fn write(output: &Path, report: &ExportReport, code: Option<&GameCode>) -> Result<(), CliError> {
     // create_dir is exclusive, so an existing folder, file or symlink is never written into.
     fs::create_dir(output).map_err(|source| CliError::Write {
         path: output.to_owned(),
         source,
     })?;
     for file in &report.files {
+        write_new(&output.join(&file.path), file.contents.as_bytes())?;
+    }
+    let code = code
+        .into_iter()
+        .flat_map(|code| code.handlers.iter().chain([&code.bindings]));
+    for file in code {
         write_new(&output.join(&file.path), file.contents.as_bytes())?;
     }
     Ok(())
@@ -205,6 +271,9 @@ fn not_written(
         words.push(shell::word(&display_path(root)));
     }
     words.push(format!("--format {}", format_name(args.format)));
+    if let Some(game) = args.game.and_then(|game| game.to_possible_value()) {
+        words.push(format!("--game {}", game.get_name()));
+    }
     if partial {
         words.push("--accept-partial".to_owned());
     }

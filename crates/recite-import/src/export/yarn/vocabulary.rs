@@ -12,6 +12,7 @@ use super::names::{self, names, tag_names};
 use super::{expression, text};
 use crate::export::expression::condition as write_condition;
 use crate::export::names::Names;
+use crate::export::supplied::{CallKind, Supplied};
 use crate::export::walk::{condition_parameters, ordered};
 use crate::export::{ExportIssue, ExportRequest, Finding};
 
@@ -25,6 +26,7 @@ pub(super) struct Vocabulary<'a> {
     variables: Names,
     tags: Names,
     pub(super) definitions: Definitions,
+    pub(super) supplied: Supplied,
     /// What Yarn can't hold as it was, in source order.
     pub(super) findings: Vec<Finding>,
 }
@@ -40,6 +42,7 @@ impl<'a> Vocabulary<'a> {
             variables: names(&[]),
             tags: tag_names(),
             definitions: Definitions::default(),
+            supplied: Supplied::default(),
             findings: Vec::new(),
         }
     }
@@ -56,6 +59,7 @@ impl<'a> Vocabulary<'a> {
             self.changed(span, "condition", function, &name);
         }
         let name = self.functions.of(function);
+        self.supplied.call(CallKind::Condition, function, &name);
         self.definitions
             .function(&name, &Call { args, params }, returns);
         for detail in args.iter().flat_map(|arg| expression::value_losses(arg)) {
@@ -117,7 +121,7 @@ impl Wording<'_, '_> {
             self.vocabulary.changed(self.span, "variable", value, &name);
         }
         let name = self.vocabulary.variables.of(value);
-        let is_new = self.vocabulary.definitions.variable(&name, value_type);
+        let is_new = self.vocabulary.supplied.value(value, &name, value_type);
         if is_new && value_type == InterpolationType::Boolean {
             self.vocabulary.report(
                 ExportIssue::Changed,

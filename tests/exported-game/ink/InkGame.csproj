@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- What Unity compiles. -->
+    <LangVersion>9.0</LangVersion>
+    <OutputType>Exe</OutputType>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Harbour.cs" />
+    <Compile Include="$(ExportFolder)/game/**/*.cs" />
+    <Reference Include="ink_compiler" HintPath="$(InkFolder)/ink_compiler.dll" />
+    <Reference Include="ink-engine-runtime" HintPath="$(InkFolder)/ink-engine-runtime.dll" />
+  </ItemGroup>
+</Project>

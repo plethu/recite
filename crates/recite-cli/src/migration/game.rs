@@ -192,25 +192,12 @@ impl<'a> Calls<'a> {
         mut scope: Scope,
         cased: impl Fn(&str) -> String,
     ) -> Result<Vec<String>, BindingsError> {
+        let fallback = cased("variable");
         self.variables
             .iter()
             .map(|variable| {
-                let mut name = cased(&variable.name);
                 let source = Item::Other(format!("variable `{}`", variable.original_name));
-                let mut number = 1;
-                loop {
-                    let candidate = match number {
-                        1 => name.clone(),
-                        _ => format!("{name}_{number}"),
-                    };
-                    match scope.claim(candidate, source.clone()) {
-                        Err(BindingsError::Clash { .. }) => number += 1,
-                        Err(BindingsError::NoName { .. } | BindingsError::Letter { .. }) => {
-                            name = cased("variable");
-                        }
-                        claimed => return claimed,
-                    }
-                }
+                scope.claim_like(&cased(&variable.name), &fallback, &source)
             })
             .collect()
     }

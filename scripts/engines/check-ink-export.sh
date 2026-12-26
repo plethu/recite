@@ -30,3 +30,16 @@ done
 # old one when a difference is meant.
 diff -u "$repo_root/tests/ink-export/transcript.txt" \
   "$check_dir/crates-recite-import-tests-fixtures-export.transcript"
+
+# The code that --game writes, compiled as Unity would and used by a small game.
+exported="$check_dir/exported-game"
+"$cli" export "$repo_root/crates/recite-import/tests/fixtures/export" --format ink --game unity \
+  --accept-partial --output "$exported" 2>"$check_dir/export.log" || {
+  cat "$check_dir/export.log" >&2
+  exit 1
+}
+dotnet build "$repo_root/tests/exported-game/ink/InkGame.csproj" -p:InkFolder="$check_dir/ink" \
+  -p:ExportFolder="$exported" --artifacts-path "$check_dir/game" --disable-build-servers --nologo \
+  -v:quiet
+dotnet "$check_dir/game/bin/InkGame/debug/InkGame.dll" "$exported/main.ink" "$exported/transcript.txt"
+diff -u "$repo_root/tests/exported-game/ink/transcript.txt" "$exported/transcript.txt"

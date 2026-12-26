@@ -1,6 +1,7 @@
 //! Source files that give a game one type for each effect and condition in its schema.
 
 pub(crate) mod csharp;
+pub(crate) mod fields;
 pub(crate) mod gdscript;
 pub(crate) mod item;
 pub(crate) mod names;

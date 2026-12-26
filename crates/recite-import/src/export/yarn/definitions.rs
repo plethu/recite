@@ -3,9 +3,11 @@
 use std::collections::BTreeMap;
 
 use recite_core::ScalarValue;
-use recite_core::ast::{Argument, InterpolationType};
+use recite_core::ast::Argument;
 use recite_core::schema::{ParameterDefinition, SchemaTypeRef};
 use serde::Serialize;
+
+use crate::export::supplied::Supplied;
 
 const DEFINITIONS_VERSION: u32 = 2;
 
@@ -93,7 +95,6 @@ impl Call<'_> {
 pub(super) struct Definitions {
     functions: BTreeMap<String, (Vec<Parameter>, YarnType)>,
     commands: BTreeMap<String, Vec<Parameter>>,
-    variables: BTreeMap<String, InterpolationType>,
 }
 
 #[derive(Serialize)]
@@ -142,22 +143,6 @@ impl Definitions {
             .or_insert(seen);
     }
 
-    /// Whether this is the first use to show the variable's type. Another type wins over the string
-    /// that a placeholder without a schema is read as.
-    pub(super) fn variable(&mut self, name: &str, value_type: InterpolationType) -> bool {
-        match self.variables.get_mut(name) {
-            Some(known) if *known == InterpolationType::String && *known != value_type => {
-                *known = value_type;
-                true
-            }
-            Some(_) => false,
-            None => {
-                self.variables.insert(name.to_owned(), value_type);
-                true
-            }
-        }
-    }
-
     /// The `.ysls.json` file Yarn's compiler and editors read, when anything is defined.
     pub(super) fn to_json(&self) -> Option<String> {
         if self.functions.is_empty() && self.commands.is_empty() {
@@ -186,24 +171,27 @@ impl Definitions {
                 .collect(),
         }))
     }
+}
 
-    /// A node that declares every variable, with an empty value for the game to replace.
-    pub(super) fn variables_node(&self, title: impl FnOnce() -> String) -> Option<String> {
-        if self.variables.is_empty() {
-            return None;
-        }
-        let mut declarations = String::new();
-        for (name, value_type) in &self.variables {
-            let value = match value_type {
-                InterpolationType::String => "\"\"",
-                InterpolationType::Integer => "0",
-                InterpolationType::Float => "0.0",
-                InterpolationType::Boolean => "false",
-            };
-            declarations.extend(["<<declare $", name, " = ", value, ">>\n"]);
-        }
-        Some(format!("title: {}\n---\n{declarations}===\n", title()))
+/// A node that declares every variable, with an empty value for the game to replace.
+pub(super) fn variables_node(
+    supplied: &Supplied,
+    title: impl FnOnce() -> String,
+) -> Option<String> {
+    let mut declarations = String::new();
+    for value in supplied.values() {
+        declarations.extend([
+            "<<declare $",
+            &value.exported_name,
+            " = ",
+            value.empty(),
+            ">>\n",
+        ]);
     }
+    if declarations.is_empty() {
+        return None;
+    }
+    Some(format!("title: {}\n---\n{declarations}===\n", title()))
 }
 
 /// Keeps what calls to one function agree on: `any` for a parameter they give different types, and

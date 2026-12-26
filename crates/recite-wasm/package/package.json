@@ -34,6 +34,7 @@
   ],
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "inkjs": "2.4.1",
     "workerd": "1.20261210.1"
   }
 }

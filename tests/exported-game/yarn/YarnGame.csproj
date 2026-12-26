@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- What Unity compiles. -->
+    <LangVersion>9.0</LangVersion>
+    <OutputType>Exe</OutputType>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Harbour.cs" />
+    <Compile Include="$(ExportFolder)/game/**/*.cs" />
+    <!-- Yarn Spinner's own, which isn't on NuGet. check-yarn-export.sh downloads it. -->
+    <Compile Include="$(YarnUnityFolder)/*.cs" />
+    <PackageReference Include="YarnSpinner.Compiler" Version="3.3.2" />
+  </ItemGroup>
+</Project>

@@ -39,15 +39,52 @@ Morning, {player_name}. Take this lantern. #id:morning #speaker:hale #mood:gruff
 
 ## In your game
 
-Set your placeholders, and bind your effects and conditions:
+Add `--game unity` to get a class for each effect and condition:
 
-```csharp
-story.variablesState["player_name"] = "Ada";
-story.BindExternalFunction("give", (string item) => inventory.Add(item));
-story.BindExternalFunction("has_item", (string item) => inventory.Has(item));
+```sh
+recite export --format ink --game unity --output harbour-ink
 ```
 
-Leave `lookaheadSafe` off, or effects can run twice. Skip any empty lines you get from `Continue()`.
+Copy the `game` folder into your project and fill in the classes in `Handlers`:
+
+```csharp
+public sealed class GiveHandler : IEffectHandler<GiveEffect>
+{
+    private readonly Inventory inventory;
+
+    public GiveHandler(Inventory inventory) => this.inventory = inventory;
+
+    public void Handle(GiveEffect effect) => inventory.Add(effect.Item);
+}
+```
+
+Bind them and set your placeholders before you start the story:
+
+```csharp
+var handlers = new IDialogueHandler[] { new GiveHandler(inventory), new HasItemHandler(inventory) };
+new DialogueBindings(handlers).Bind(story);
+new DialogueValues { PlayerName = "Ada" }.ApplyTo(story);
+```
+
+Call `ApplyTo` again when a placeholder changes.
+
+If you use VContainer, register `DialogueBindings`, and each handler with
+`AsImplementedInterfaces()`.
+
+For inkjs, use `--game typescript` and fill in the functions in `handlers`:
+
+```ts
+bindDialogue(story, {
+  effects: { ...giveHandler(inventory) },
+  conditions: { ...hasItemHandler(inventory) },
+});
+setDialogueValues(story, { playerName: "Ada" });
+```
+
+After another export, copy over `DialogueBindings.cs` or `dialogue-bindings.ts` and any new
+handlers.
+
+Skip any empty lines you get from `Continue()`.
 
 A knot's tags also turn up on the next line. Use `TagsForContentAtPath` to read only those.
 

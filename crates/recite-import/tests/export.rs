@@ -6,7 +6,7 @@ use recite_core::po::PoDocument;
 use recite_core::project::ProjectManifest;
 use recite_core::schema::load_schema_manifest_str;
 use recite_import::{
-    ExportCatalog, ExportFamily, ExportReport, ExportRequest, ExportSource, ImportFile,
+    CallKind, ExportCatalog, ExportFamily, ExportReport, ExportRequest, ExportSource, ImportFile,
     ImportRequest, ImportStatus, OriginalNames, SourceFamily, export, import,
 };
 
@@ -340,5 +340,31 @@ fn ink_sources_keep_clear_of_the_files_an_export_adds() {
     assert_eq!(
         paths.collect::<Vec<_>>(),
         ["_Main.ink", "_locales/fr/b.ink", "main.ink"]
+    );
+}
+
+#[test]
+fn the_report_names_what_the_game_supplies() {
+    let report = harbour(ExportFamily::Yarn);
+    let effects = report
+        .calls
+        .iter()
+        .filter(|call| call.kind == CallKind::Effect)
+        .map(|call| (call.name.as_str(), call.exported_name.as_str()))
+        .collect::<Vec<_>>();
+    // `stop` is Yarn Spinner's own command.
+    assert_eq!(effects, [("give", "give"), ("stop", "stop_2")]);
+    let values = report
+        .values
+        .iter()
+        .map(|value| (value.name.as_str(), value.value_type.spelling()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        values,
+        [
+            ("berth_open", "bool"),
+            ("crates_left", "int"),
+            ("player_name", "string")
+        ]
     );
 }

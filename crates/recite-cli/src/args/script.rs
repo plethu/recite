@@ -6,6 +6,7 @@ use clap::Args;
 use recite_compiler::authoring::READ_ALOUD_WORDS_PER_MINUTE;
 
 use super::ReportFormat;
+use crate::commands::ExportGame;
 
 /// Which of a project's blocks a script holds, and in which language.
 #[derive(Debug, Args)]
@@ -30,6 +31,8 @@ pub(crate) struct ExportArgs {
     pub(crate) output: Option<PathBuf>,
     #[arg(long, requires = "output")]
     pub(crate) accept_partial: bool,
+    #[arg(long, value_enum)]
+    pub(crate) game: Option<ExportGame>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]

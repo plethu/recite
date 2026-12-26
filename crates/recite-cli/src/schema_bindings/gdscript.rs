@@ -5,10 +5,11 @@ use std::fmt::Write;
 use std::path::Path;
 
 use recite_core::schema::{
-    ConditionReturnType, ParameterDefinition, ProjectSchema, SchemaTypeDefinition, SchemaTypeRef,
+    ConditionReturnType, ParameterDefinition, ProjectSchema, SchemaTypeDefinition,
 };
 
 use super::BindingsError;
+use super::fields::{self, FieldType};
 use super::item::Item;
 use super::names::{
     Language, Scope, condition_type, constant_case, effect_type, pascal_case, quoted, snake_case,
@@ -121,41 +122,33 @@ fn fields<'a>(
     parameters: &[ParameterDefinition],
     enums: &'a BTreeMap<&str, Enum>,
 ) -> Result<Vec<Field<'a>>, BindingsError> {
-    let mut scope = Scope::reserving(
+    let scope = Scope::reserving(
         Language::GdScript,
         RESERVED_FIELDS.split_whitespace(),
         "a word GDScript reserves",
     );
-    let mut fields = Vec::new();
-    for parameter in parameters {
-        let source = Item::Other(format!("parameter `{}` of {owner}", parameter.name));
-        let (type_name, accepts) = match &parameter.type_ref {
-            SchemaTypeRef::String
-            | SchemaTypeRef::Symbol
-            | SchemaTypeRef::Speaker
-            | SchemaTypeRef::Registry(_) => ("String", "TYPE_STRING"),
-            SchemaTypeRef::Int => (GDSCRIPT_INT, "TYPE_INT"),
-            SchemaTypeRef::Float => (GDSCRIPT_FLOAT, "TYPE_FLOAT"),
-            SchemaTypeRef::Bool => (GDSCRIPT_BOOL, "TYPE_BOOL"),
-            SchemaTypeRef::Enum(name) => {
-                let definition = &enums[name.as_str()];
+    let fields = fields::fields(scope, owner, parameters, snake_case)?;
+    let fields = fields.into_iter().map(|field| {
+        let (type_name, accepts) = match field.field_type {
+            FieldType::Text => ("String", "TYPE_STRING"),
+            FieldType::Int => (GDSCRIPT_INT, "TYPE_INT"),
+            FieldType::Float => (GDSCRIPT_FLOAT, "TYPE_FLOAT"),
+            FieldType::Bool => (GDSCRIPT_BOOL, "TYPE_BOOL"),
+            FieldType::Enum(name) => {
+                let definition = &enums[name];
                 (
                     definition.type_name.as_str(),
                     definition.names_constant.as_str(),
                 )
             }
-            SchemaTypeRef::Array(_) => return Err(BindingsError::Array { item: source }),
         };
-        fields.push(Field {
-            name: scope.claim(
-                snake_case(parameter.code_name.as_deref().unwrap_or(&parameter.name)),
-                source,
-            )?,
+        Field {
+            name: field.name,
             type_name,
             accepts,
-        });
-    }
-    Ok(fields)
+        }
+    });
+    Ok(fields.collect())
 }
 
 /// A class for one effect or condition.
