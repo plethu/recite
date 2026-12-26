@@ -118,10 +118,12 @@ impl State {
             .collect()
     }
 
-    /// The variables that `files` show or ask about.
-    pub(super) fn variables(&self, files: &[File<'_>]) -> Vec<ImportedVariable> {
+    /// The variables that `files` show or ask about, and those with a starting value that passages
+    /// left for the author mention.
+    pub(super) fn variables(&mut self, files: &[File<'_>]) -> Vec<ImportedVariable> {
         let mut functions = BTreeSet::new();
         let mut inputs = BTreeSet::new();
+        let mut left = BTreeSet::new();
         visit(files, &mut |part| match part {
             Part::Condition(call) | Part::Match(call, _) | Part::Effect(call) => {
                 functions.insert(call.function.to_string());
@@ -132,8 +134,15 @@ impl State {
             Part::Count(input) => {
                 inputs.insert(input.to_owned());
             }
+            Part::Todo(passage) => {
+                let lines = passage.iter();
+                left.extend(lines.flat_map(|line| mentioned(line)).map(str::to_owned));
+            }
             Part::Metadata(..) | Part::Speaker(_) | Part::Text(_) => {}
         });
+        left.retain(|variable| self.starts.contains_key(variable));
+        // A name that Recite can't have was reported where it was used.
+        left.retain(|variable| self.names.name(variable).is_ok());
         self.names
             .iter()
             .map(|(name, original)| ImportedVariable {
@@ -153,7 +162,11 @@ impl State {
                     })
                     .collect(),
             })
-            .filter(|variable| variable.is_shown || !variable.functions.is_empty())
+            .filter(|variable| {
+                variable.is_shown
+                    || !variable.functions.is_empty()
+                    || left.contains(&variable.original_name)
+            })
             .collect()
     }
 
@@ -206,6 +219,14 @@ impl State {
             .clone();
         Ok(Stated { function, value })
     }
+}
+
+/// The variables in a line of a script.
+fn mentioned(line: &str) -> impl Iterator<Item = &str> {
+    line.split('$').skip(1).map(|rest| {
+        let end = rest.find(|character: char| !(character.is_alphanumeric() || character == '_'));
+        &rest[..end.unwrap_or(rest.len())]
+    })
 }
 
 fn fits(value: &Literal<'_>, value_type: InterpolationType) -> bool {

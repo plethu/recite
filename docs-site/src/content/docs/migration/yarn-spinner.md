@@ -132,14 +132,46 @@ You can edit `DialogueState` freely. Recite only writes it once.
 
 ## What to change by hand
 
-A node with any of these isn't imported, and the report lists each line to change. If another node
-jumps to it, you get an empty block to fill in.
+Recite can't convert these. The rest of the node is imported, and each one is left where it was as a
+`# TODO:` comment:
 
 - `visited()`, `dice()` and Yarn Spinner's other built-in functions
 - `<<once>>`, `<<detour>>`, `<<return>>`, `<<enum>>`, `when:` and `=>` line groups
 - calculations, such as `{$gold + 1}` or `<<set $gold = $price * 2>>`, and comparisons between two
   variables
 - `[select]` and `[ordinal]`, and a `[plural]` whose count can be a fraction
+
+```text title="square.yarn"
+Nadia: Back again? #line:again
+<<if visited("Market")>>
+    Nadia: How was the market? #line:market
+<<endif>>
+Nadia: Mind the step. #line:step
+```
+
+```recite title="src/square.recite"
+> speaker=Nadia @again
+  Back again?
+# TODO: <<if visited("Market")>>
+#           Nadia: How was the market? #line:market
+#       <<endif>>
+> speaker=Nadia @step
+  Mind the step.
+```
+
+You can already play the dialogue, without those passages. `MIGRATION.md` in the new project lists
+each one, with an example of how to write it in Recite. Follow it yourself or give it to an LLM.
+When you finish, check that no line is missing or has changed:
+
+```sh
+recite import ../square.yarn --check .
+```
+
+If an `<<if>>` has no `<<endif>>`, or a command has no `>>`, the whole node is left as a comment.
+Fix the script and import it again.
+
+The lines of a node with a `when:` condition go in a new block. They don't play until you add a jump
+to it.
 
 These import with a warning:
 

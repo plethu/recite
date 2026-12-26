@@ -54,8 +54,11 @@ versions before 1.0.
   [`recite-dialogue-v1.schema.json`](https://github.com/plethu/recite/blob/main/schemas/recite-dialogue-v1.schema.json).
 - `recite import` now reads options, conditions, commands, hashtags, headers, markup and plurals
   from Yarn Spinner. Variables become conditions and effects: `<<if $gold >= 3>>` becomes `:if
-  gold_at_least(3)`. Add `--game unity`, `godot` or `typescript` to get the game code for them. The
-  report lists any line you still need to change.
+  gold_at_least(3)`. Add `--game unity`, `godot` or `typescript` to get the game code for them.
+- When `recite import` can't convert part of a Yarn Spinner script, such as `<<once>>`, it leaves a
+  `# TODO:` comment there and imports the rest. The new project includes `MIGRATION.md`, with an
+  example of each in Recite for you or an LLM to follow. Then `recite import --check` lists any line
+  that's missing or has changed.
 - `recite stats` counts words per speaker and in the player's choices, estimates reading time and
   lists the longest stretches without a choice.
 - `recite report --since REF` shows a reviewer what a change does to the dialogue, in one place:

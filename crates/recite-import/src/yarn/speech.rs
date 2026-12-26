@@ -3,13 +3,15 @@ use std::borrow::Cow;
 
 use recite_core::ast::InterpolationType;
 
-use super::lower::{Lowering, Next};
-use super::syntax::{Choice, Said, SourceLine, StatementKind};
+use super::lower::{Lowering, Next, comment};
+use super::syntax::{Choice, Said, SourceLine, Statement, StatementKind};
 use super::text::{self, Text};
 use super::{expression, provenance, values};
 use crate::ImportError;
 use crate::dialogue::Origin;
-use crate::dialogue::statements::{ChoiceRecord, LineRecord, Placeholder, Plural};
+use crate::dialogue::statements::{
+    ChoiceRecord, LineRecord, Placeholder, Plural, Statement as Record,
+};
 use crate::dialogue::values::Metadata;
 
 impl<'n, 's> Lowering<'n, '_, 's> {
@@ -53,41 +55,63 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         }))
     }
 
+    /// The choice for an option, or none when it can't be converted. Comments go in `notes`.
     pub(super) fn choice(
         &mut self,
         choice: &'n Choice<'s>,
         next: &Next,
-        comments: &mut Vec<&'s str>,
+        notes: &mut Vec<Record<'static>>,
     ) -> Result<Option<ChoiceRecord<'static>>, ImportError> {
-        comments.extend(&choice.comments);
-        let mut spoken = choice
+        notes.extend(choice.comments.iter().copied().map(comment));
+        let Some(mut record) = self.attempt(|lowering| lowering.offered(choice))? else {
+            notes.push(self.todo(choice.at, choice.last)?);
+            if let Next::To(Some(target)) = next
+                && choice.completes()
+            {
+                notes.push(comment(&format!("-> {target}")));
+            }
+            return Ok(None);
+        };
+        let first = choice
             .body
             .iter()
-            .filter(|statement| !statement.is_comment());
-        let direct = match (
-            spoken
-                .next()
-                .map(|statement| (statement.at, &statement.kind)),
-            next,
-        ) {
+            .position(|statement| !statement.is_comment());
+        let direct = match (first.map(|first| &choice.body[first]), next) {
             (None, Next::To(target)) => Some(target.clone()),
-            (Some((at, StatementKind::Jump(target))), _) => Some(self.target(at, target)),
-            (Some((_, StatementKind::Stop)), _) => Some(None),
+            (Some(statement), _) => match statement.kind {
+                // A block of its own can say what's wrong with any other jump.
+                StatementKind::Jump(target) => {
+                    let block = self.project.blocks.resolve(self.place.file, target);
+                    block.ok().flatten().map(|block| Some(block.into()))
+                }
+                StatementKind::Stop => Some(None),
+                _ => None,
+            },
             _ => None,
         };
-        let target =
-            match direct {
-                Some(target) => {
-                    comments.extend(choice.body.iter().filter_map(
-                        |statement| match statement.kind {
-                            StatementKind::Comment(comment) => Some(comment),
-                            _ => None,
-                        },
-                    ));
-                    target
+        record.target = match direct {
+            Some(target) => {
+                if let Some(first) = first {
+                    self.unreachable(&choice.body[first + 1..]);
                 }
-                None => Some(self.block(&choice.body, next).into()),
-            };
+                let comments = choice.body.iter().filter_map(Statement::comment);
+                notes.extend(comments.map(comment));
+                target
+            }
+            None => Some(self.block(&choice.body, next).into()),
+        };
+        Ok(Some(record))
+    }
+
+    /// The choice for an option, with nowhere to go yet.
+    fn offered(
+        &mut self,
+        choice: &Choice<'s>,
+    ) -> Result<Option<ChoiceRecord<'static>>, ImportError> {
+        if let Some(problem) = &choice.problem {
+            self.problem(choice.at, problem.clone());
+            return Ok(None);
+        }
         let requires = match choice.said.condition {
             None => None,
             Some(source) => {
@@ -122,7 +146,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             requires,
             reason: None,
             echo: None,
-            target,
+            target: None,
             origin,
         }))
     }
@@ -216,7 +240,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
 
     fn id(&mut self, at: SourceLine<'s>, said: &Said<'s>) -> Result<(String, Origin), ImportError> {
         let source_id = self.place.source_id;
-        let provenance = provenance(source_id, at)?;
+        let provenance = provenance(source_id, &[at])?;
         let original = said.line_id();
         if let Some(id) = original
             && !self.project.line_ids.insert(id.to_owned())

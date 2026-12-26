@@ -152,6 +152,7 @@ impl Uses {
                 Ok(())
             }
             Part::Text(text) => self.text(text),
+            Part::Todo(_) => Ok(()),
             Part::Placeholder(placeholder) => {
                 let value_type = placeholder
                     .value_type

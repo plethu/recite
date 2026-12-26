@@ -12,11 +12,13 @@ use crate::error::{CliError, ImportInputError};
 use crate::fs::load_optional_schema;
 use crate::i18n::{Messages, MsgId};
 
+mod check;
 mod discover;
 mod family;
 mod game;
 mod guide;
 mod inputs;
+mod instructions;
 mod project;
 mod prompt;
 mod summary;
@@ -40,6 +42,9 @@ pub(crate) struct ImportArgs {
     pub(crate) game: Option<Game>,
     #[arg(long)]
     pub(crate) output: Option<PathBuf>,
+    #[arg(long, value_name = "PROJECT", requires = "inputs",
+        conflicts_with_all = ["output", "mapping", "game", "accept_partial", "format"])]
+    pub(crate) check: Option<PathBuf>,
     #[arg(long, requires = "output")]
     pub(crate) accept_partial: bool,
     /// Print readable text, or one JSON record per line for editors and CI.
@@ -70,6 +75,7 @@ pub(crate) struct Written {
     /// The project's folder.
     pub(crate) root: PathBuf,
     pub(crate) game: GameOutcome,
+    pub(crate) unconverted_passages: usize,
 }
 
 impl Outcome {
@@ -97,6 +103,9 @@ pub(crate) fn run(
         );
     }
     let schema = load_optional_schema(args.schema.as_deref(), stderr, messages)?;
+    if let Some(project) = &args.check {
+        return check::run(args, project, schema.as_ref(), stderr, messages);
+    }
     let imported = import(args, schema.as_ref())?;
     if interactive
         && matches!(imported.outcome, Outcome::AwaitingAcceptance)
@@ -119,7 +128,14 @@ pub(crate) fn run(
             return Err(CliError::Diagnostics);
         }
         let schema = args.schema.as_deref().zip(schema.as_ref());
-        let written = project::write(root, &imported.report, block, schema, args.game)?;
+        let written = project::write(
+            root,
+            &imported.report,
+            &imported.inputs,
+            block,
+            schema,
+            args.game,
+        )?;
         return summary::created(stderr, messages, &written);
     }
     summary::write(stderr, messages, args, &imported)?;
@@ -148,7 +164,9 @@ pub(crate) fn import(
         }
         (Some(block), _, Some(root)) => {
             let schema = args.schema.as_deref().zip(schema);
-            Outcome::Written(project::write(root, &report, block, schema, args.game)?)
+            Outcome::Written(project::write(
+                root, &report, &inputs, block, schema, args.game,
+            )?)
         }
     };
     Ok(Imported {

@@ -18,7 +18,9 @@ mod tests;
 pub(crate) use fixture_scene::{
     fixture_scene, named_scene, warn_keyed_choices, warn_unnamed_scene,
 };
-pub(crate) use here::{paths_or_project_documents, paths_or_project_roots, project_here_or};
+pub(crate) use here::{
+    paths_or_project_documents, paths_or_project_roots, project_here_or, relative_to,
+};
 pub(crate) use inputs::{collect_input_files, compile_options, validate_inputs, validate_sources};
 pub(crate) use paths::{display_path, reject_output_input_alias, resolve_project_path, same_file};
 pub(crate) use project::{check_fresh, validate_project};

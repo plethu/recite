@@ -8,8 +8,9 @@ use recite_compiler::compile::CompileRequest;
 use recite_core::schema::{ProjectSchema, export_schema_manifest_json, load_schema_manifest_str};
 use recite_import::{ImportReport, OriginalNames};
 
-use super::Written;
 use super::game::{self, Game, GameOutcome};
+use super::instructions::Instructions;
+use super::{Inputs, Written};
 use crate::error::CliError;
 use crate::fs::{LooseKeys, SourceSet, compile_options, write_new, write_staged_asset};
 
@@ -29,16 +30,24 @@ const GITIGNORE: &str = "/build/\n";
 pub(super) fn write(
     root: &Path,
     report: &ImportReport,
+    inputs: &Inputs,
     default_block: &str,
     schema: Option<(&Path, &ProjectSchema)>,
     game: Option<Game>,
 ) -> Result<Written, CliError> {
+    let instructions = Instructions::new(root, report, inputs, schema.is_some())?;
     // create_dir is exclusive, so an existing folder, file or symlink is never written into.
     fs::create_dir(root).map_err(|source| CliError::Write {
         path: root.to_owned(),
         source,
     })?;
-    let written = write_files(root, report, default_block, schema, game);
+    let written = write_files(root, report, default_block, schema, game).and_then(|game| {
+        if let Some(instructions) = &instructions {
+            let path = root.join(Instructions::FILE_NAME);
+            write_new(&path, instructions.to_string().as_bytes())?;
+        }
+        Ok(game)
+    });
     if written.is_err() {
         // This run made the folder, and leaving it would stop another try. The first error is the
         // one to report.
@@ -47,6 +56,7 @@ pub(super) fn write(
     written.map(|game| Written {
         root: root.to_owned(),
         game,
+        unconverted_passages: instructions.map_or(0, |instructions| instructions.count()),
     })
 }
 

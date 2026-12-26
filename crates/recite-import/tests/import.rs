@@ -217,7 +217,7 @@ fn native_validation_rejects_unknown_targets_and_duplicate_authored_ids() {
 }
 
 #[test]
-fn conditional_blocks_are_held_back_instead_of_emitting_unconditional_text() {
+fn conditional_text_is_never_emitted_as_unconditional_text() {
     for (family, source) in [
         (
             SourceFamily::Ink,
@@ -235,7 +235,8 @@ fn conditional_blocks_are_held_back_instead_of_emitting_unconditional_text() {
         let report = run(family, "input", source, None);
         assert_eq!(report.status, ImportStatus::Partial);
         assert!(report.files[0].source.contains("Hello."));
-        assert!(!report.files[0].source.contains("Secret."));
+        let mut lines = report.files[0].source.lines();
+        assert!(!lines.any(|line| line.trim() == "Secret."));
         assert!(
             report
                 .items

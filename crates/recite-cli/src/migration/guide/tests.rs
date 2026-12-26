@@ -72,7 +72,7 @@ fn a_partial_import_is_written_only_when_the_writer_agrees() {
     let (result, output) = guided(root.path(), "no\n");
     result.expect("declined");
     assert!(
-        output.contains("2 warnings above. write the project anyway? [yes] > "),
+        output.contains("1 warning above. write the project anyway? [yes] > "),
         "{output}"
     );
     assert!(

@@ -5,6 +5,7 @@ macro_rules! import_message_ids {
         | MsgId::CliHelpArgImportMapping
         | MsgId::CliHelpArgImportGame
         | MsgId::CliHelpArgImportOutputDir
+        | MsgId::CliHelpArgImportCheck
         | MsgId::CliHelpArgImportAcceptPartial
         | MsgId::CliImportFile
         | MsgId::CliImportSpeakers
@@ -12,6 +13,14 @@ macro_rules! import_message_ids {
         | MsgId::CliImportGameCodeLeft
         | MsgId::CliImportNoGameCode
         | MsgId::CliImportNoGameSchema
+        | MsgId::CliImportLeft
+        | MsgId::CliImportCheckMissing
+        | MsgId::CliImportCheckMissingId
+        | MsgId::CliImportCheckChanged
+        | MsgId::CliImportCheckSpeaker
+        | MsgId::CliImportCheckUnread
+        | MsgId::CliImportCheckRest
+        | MsgId::CliImportCheckSame
         | MsgId::CliImportPreview
         | MsgId::CliImportPreviewPartial
         | MsgId::CliImportInvalid
@@ -63,6 +72,7 @@ macro_rules! import_message_ids {
         | MsgId::CliImportGuideNo
         | MsgId::CliErrorImportNoInputs
         | MsgId::CliErrorImportFormatUnknown
+        | MsgId::CliErrorImportCheckUnsupported
         | MsgId::CliErrorImportFormatsMixed
     };
 }

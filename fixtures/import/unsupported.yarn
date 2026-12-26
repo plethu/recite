@@ -1,0 +1,47 @@
+title: Shop
+---
+Nadia: Back again? #line:again
+<<detour Weather>>
+<<once>>
+    Nadia: First time?
+    -> Yes
+        Nadia: Welcome.
+<<else>>
+    Nadia: Hello.
+<<endonce>>
+=> Nadia: Rye's good.
+    <<wave>>
+=> Nadia: Try the bun.
+Nadia: What'll it be? #line:what
+-> A loaf #line:loaf
+    Nadia: Rye, fresh today. #line:rye
+-> Gossip <<if visited("Weather")>>
+    Nadia: So I heard.
+    Nadia: Well.
+-> Street
+    <<jump Nowhere>>
+-> Nothing #line:nothing
+Nadia: Mind the step. #line:step
+<<if $gold > $price>>
+    Nadia: Rich!
+    -> Gloat
+<<else>>
+    Nadia: Poor.
+<<endif>>
+Nadia: You have {$gold + 1}.
+<<set $gold = $gold * 2>>
+<<jump {$place}>>
+===
+title: Weather
+when: $met
+---
+Nadia: Terrible rain. #line:rain
+<<return>>
+===
+title: Broken
+---
+Nadia: One. #line:one
+<<if calm()>>
+
+    Nadia: Two.
+===

@@ -1,4 +1,6 @@
 //! What a Yarn file is made of.
+use std::borrow::Cow;
+
 use super::Problem;
 
 /// One line of a file, for reporting where something is.
@@ -21,8 +23,10 @@ pub(super) struct Node<'a> {
     pub(super) title: &'a str,
     pub(super) at: SourceLine<'a>,
     pub(super) headers: Vec<Header<'a>>,
+    /// The body as it's written.
+    pub(super) lines: Vec<SourceLine<'a>>,
     pub(super) body: Vec<Statement<'a>>,
-    /// Syntax that has no statement.
+    /// What leaves no way to tell where the body's statements start and end.
     pub(super) problems: Vec<Problem<'a>>,
 }
 
@@ -34,6 +38,8 @@ pub(super) struct Header<'a> {
 
 pub(super) struct Statement<'a> {
     pub(super) at: SourceLine<'a>,
+    /// Its last line, such as the `<<endif>>` of an `<<if>>`.
+    pub(super) last: SourceLine<'a>,
     pub(super) kind: StatementKind<'a>,
 }
 
@@ -48,12 +54,22 @@ pub(super) enum StatementKind<'a> {
     /// A command for the game.
     Command(&'a str),
     Comment(&'a str),
+    /// Something Recite doesn't have.
+    Unsupported {
+        detail: Cow<'static, str>,
+        /// Whether the dialogue never carries on after it.
+        ends: bool,
+    },
 }
 
 pub(super) struct Choice<'a> {
     pub(super) comments: Vec<&'a str>,
     pub(super) at: SourceLine<'a>,
+    /// The last line of its body.
+    pub(super) last: SourceLine<'a>,
     pub(super) said: Said<'a>,
+    /// Why `said` can't be read.
+    pub(super) problem: Option<String>,
     pub(super) body: Vec<Statement<'a>>,
 }
 
@@ -95,6 +111,14 @@ impl Node<'_> {
 }
 
 impl<'a> Statement<'a> {
+    pub(super) const fn of_comment(at: SourceLine<'a>, comment: &'a str) -> Self {
+        Self {
+            at,
+            last: at,
+            kind: StatementKind::Comment(comment),
+        }
+    }
+
     /// Calls `visitor` with each statement, and those inside it.
     pub(super) fn visit(statements: &[Self], visitor: &mut impl FnMut(&Self)) {
         for statement in statements {
@@ -123,6 +147,13 @@ impl<'a> Statement<'a> {
     }
 }
 
+impl Choice<'_> {
+    /// Whether the dialogue can carry on after this option.
+    pub(super) fn completes(&self) -> bool {
+        all_complete(&self.body)
+    }
+}
+
 impl Statement<'_> {
     pub(super) const fn is_comment(&self) -> bool {
         matches!(self.kind, StatementKind::Comment(_))
@@ -132,8 +163,11 @@ impl Statement<'_> {
     pub(super) fn completes(&self) -> bool {
         match &self.kind {
             StatementKind::Jump(_) | StatementKind::Stop => false,
+            StatementKind::Unsupported { ends, .. } => !ends,
+            // With no option to offer, Yarn Spinner carries on.
             StatementKind::Options(choices) => {
-                choices.iter().any(|choice| all_complete(&choice.body))
+                choices.iter().all(|choice| choice.said.condition.is_some())
+                    || choices.iter().any(Choice::completes)
             }
             StatementKind::If(branches) => {
                 branches.iter().all(|branch| branch.condition.is_some())

@@ -825,6 +825,41 @@ path = "string"
 [arguments."cli-import-game-code-left"]
 count = "integer"
 
+[arguments."cli-import-left"]
+count = "integer"
+path = "string"
+
+[arguments."cli-import-check-missing"]
+place = "string"
+text = "string"
+
+[arguments."cli-import-check-missing-id"]
+place = "string"
+id = "string"
+text = "string"
+
+[arguments."cli-import-check-changed"]
+place = "string"
+text = "string"
+original_text = "string"
+original = "string"
+
+[arguments."cli-import-check-speaker"]
+place = "string"
+text = "string"
+speaker = "string"
+original = "string"
+original_speaker = "string"
+
+[arguments."cli-import-check-unread"]
+place = "string"
+
+[arguments."cli-import-check-rest"]
+count = "integer"
+
+[arguments."cli-import-check-same"]
+count = "integer"
+
 [arguments."cli-import-guide-schema"]
 path = "string"
 

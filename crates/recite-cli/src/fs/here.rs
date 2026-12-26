@@ -55,7 +55,7 @@ fn current_dir_canonical() -> Result<PathBuf, CliError> {
 
 /// `path` as reached from `base`, both canonical, so output names files as the user would type
 /// them: `src/a.recite` from the project root, `a.recite` or `../other/b.recite` from `src`.
-fn relative_to(base: &Path, path: &Path) -> PathBuf {
+pub(crate) fn relative_to(base: &Path, path: &Path) -> PathBuf {
     let shared = base
         .components()
         .zip(path.components())

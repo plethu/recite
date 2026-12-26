@@ -97,6 +97,12 @@ pub struct SourceMapping {
     pub generated_line: usize,
 }
 
+impl SourceMapping {
+    /// The construct of a passage that's left as a `# TODO:` comment, in the block that
+    /// `generated_id` names.
+    pub const TODO: &'static str = "todo";
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
@@ -153,6 +159,19 @@ impl ImportReport {
             project: None,
         }
     }
+}
+
+/// Something said in a passage that's left to convert.
+#[derive(Clone, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub struct UnconvertedText {
+    pub provenance: Provenance,
+    pub id: Option<String>,
+    pub speaker: Option<String>,
+    /// As it's written in the original, with its speaker.
+    pub original: String,
+    /// As Recite writes it, with a line's plural after `| `. Unknown when Recite can't read it.
+    pub text: Option<String>,
 }
 
 /// A variable of the other tool's, which Recite's dialogue asks the game about instead.

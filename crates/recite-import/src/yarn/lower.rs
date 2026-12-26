@@ -5,14 +5,12 @@
 use std::borrow::Cow;
 use std::collections::VecDeque;
 
-use recite_core::ast::EffectMode;
-use recite_core::schema::ProjectSchema;
-
 use super::syntax::{Node, SourceLine, Statement, StatementKind};
-use super::{Problem, Project, provenance, values, variables};
+use super::todo::todo;
+use super::{Problem, Project, provenance, values};
 use crate::ImportError;
 use crate::dialogue::statements::{Statement as Record, Target};
-use crate::dialogue::values::{Call, Metadata};
+use crate::dialogue::values::Metadata;
 use crate::dialogue::{BlockRecord, Origin};
 use crate::names::FileIndex;
 
@@ -29,7 +27,7 @@ pub(super) struct Place<'a> {
 #[derive(Default)]
 pub(super) struct Lowered<'s> {
     pub(super) blocks: Vec<BlockRecord<'static>>,
-    /// What stops the node from being imported.
+    /// What's left to convert.
     pub(super) problems: Vec<Problem<'s>>,
     pub(super) losses: Vec<Problem<'s>>,
     /// Names that change, which can be the same for many lines.
@@ -47,13 +45,14 @@ pub(super) enum Next {
 pub(super) fn node<'n, 's>(
     project: &'n mut Project<'_>,
     place: Place<'n>,
+    id: String,
     node: &'n Node<'s>,
 ) -> Result<Lowered<'s>, ImportError> {
-    let id = project.blocks.local(place.file, node.title);
     let mut lowering = Lowering {
         project,
         place,
         node: id.clone(),
+        lines: &node.lines,
         waiting: VecDeque::new(),
         lowered: Lowered::default(),
     };
@@ -63,9 +62,9 @@ pub(super) fn node<'n, 's>(
             continue;
         }
         let schema = lowering.project.types;
-        if header.key == "when" {
-            lowering.problem(header.at, "Recite can't choose between nodes with `when:`.");
-        } else if !values::add_metadata(&mut metadata, header.key, header.value, schema) {
+        if header.key != "when"
+            && !values::add_metadata(&mut metadata, header.key, header.value, schema)
+        {
             let detail = format!("The header `{}` is left out.", header.at.text.trim());
             lowering.loss(header.at, detail);
         }
@@ -93,20 +92,18 @@ pub(super) fn node<'n, 's>(
     Ok(lowering.lowered)
 }
 
-/// A block for a node that isn't imported, so that what leads to it still can.
-pub(super) fn empty(
+/// A block for a node with no way to tell what's in it, so that what leads to it still can.
+pub(super) fn unread(
     id: String,
     place: Place<'_>,
     node: &Node<'_>,
 ) -> Result<BlockRecord<'static>, ImportError> {
-    let statements = vec![
-        comment("Not imported from Yarn Spinner. Write this block by hand."),
-        Record::Jump { target: None },
-    ];
-    block_of(id, place, node, statements)
+    let todo = todo(place, &node.lines)?;
+    let end = Record::Jump { target: None };
+    block_of(id, place, node, vec![todo, end])
 }
 
-fn block_of(
+pub(super) fn block_of(
     id: String,
     place: Place<'_>,
     node: &Node<'_>,
@@ -119,7 +116,7 @@ fn block_of(
         metadata: Metadata::new(),
         statements,
         origin: Origin::Text {
-            provenance: provenance(place.source_id, node.at)?,
+            provenance: provenance(place.source_id, &[node.at])?,
             original_id: Some(node.title.to_owned()),
         },
     })
@@ -137,13 +134,31 @@ pub(super) struct Lowering<'n, 'p, 's> {
     pub(super) place: Place<'n>,
     /// The node's block.
     node: String,
+    pub(super) lines: &'n [SourceLine<'s>],
     waiting: VecDeque<Waiting<'n, 's>>,
-    lowered: Lowered<'s>,
+    pub(super) lowered: Lowered<'s>,
 }
 
 impl<'n, 's> Lowering<'n, '_, 's> {
-    pub(super) fn unreachable(&mut self, at: SourceLine<'s>) {
-        self.loss(at, "Nothing leads here, so it's left out.");
+    /// Reports `statements`, which come after the dialogue has gone somewhere else.
+    pub(super) fn unreachable(&mut self, statements: &[Statement<'s>]) {
+        let mut left_out = statements
+            .iter()
+            .filter(|statement| !statement.is_comment());
+        if let Some(first) = left_out.next() {
+            let last = left_out.next_back().unwrap_or(first).last;
+            self.unreachable_lines(first.at, last);
+        }
+    }
+
+    pub(super) fn unreachable_lines(&mut self, first: SourceLine<'s>, last: SourceLine<'s>) {
+        let (start, end) = (first.line_number, last.line_number);
+        if start == end {
+            self.loss(first, "Nothing leads here, so it's left out.");
+        } else {
+            let detail = format!("Nothing leads to lines {start} to {end}, so they're left out.");
+            self.loss(first, detail);
+        }
     }
 
     pub(super) fn problem(&mut self, at: SourceLine<'s>, detail: impl Into<Cow<'static, str>>) {
@@ -174,22 +189,27 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 } else {
                     Next::To(Some(self.block(rest, next).into()))
                 };
-                self.statement(statement, &next, &mut records)?;
+                let is_converted = self.statement(statement, &next, &mut records)?;
                 if is_last {
                     records.extend(comments(rest));
                 }
-                if let StatementKind::If(branches) = &statement.kind
-                    && branches.iter().all(|branch| branch.condition.is_some())
-                {
+                let is_passed = match &statement.kind {
+                    StatementKind::If(branches) => {
+                        branches.iter().all(|branch| branch.condition.is_some())
+                    }
+                    _ => false,
+                };
+                if is_passed || !is_converted {
                     go(&mut records, &next);
                 }
                 return Ok(records);
             }
-            self.statement(statement, &Next::Following, &mut records)?;
+            let is_converted = self.statement(statement, &Next::Following, &mut records)?;
             if !statement.completes() {
-                if let Some(unreachable) = rest.iter().find(|statement| !statement.is_comment()) {
-                    self.unreachable(unreachable.at);
+                if !is_converted {
+                    records.push(Record::Jump { target: None });
                 }
+                self.unreachable(rest);
                 records.extend(comments(rest));
                 return Ok(records);
             }
@@ -209,82 +229,6 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         id
     }
 
-    fn statement(
-        &mut self,
-        statement: &'n Statement<'s>,
-        next: &Next,
-        records: &mut Vec<Record<'static>>,
-    ) -> Result<(), ImportError> {
-        let at = statement.at;
-        match &statement.kind {
-            StatementKind::Line(said) => {
-                if said.condition.is_some() {
-                    self.problem(
-                        at,
-                        "In Recite, only an option can have a condition after it.",
-                    );
-                }
-                records.extend(self.line(at, said)?.map(Record::Line));
-            }
-            StatementKind::Options(choices) => {
-                if choices.iter().all(|choice| choice.said.condition.is_some()) {
-                    self.loss(
-                        at,
-                        "If no option here is available, Yarn Spinner carries on. Recite waits for \
-                         a choice, so add one without a condition.",
-                    );
-                }
-                let mut notes = Vec::new();
-                let mut group = Vec::with_capacity(choices.len());
-                for choice in choices {
-                    group.extend(self.choice(choice, next, &mut notes)?.map(Record::Choice));
-                }
-                add_choices(records, group, notes);
-            }
-            StatementKind::If(branches) => {
-                let branches = self.conditions(branches);
-                records.extend(self.branches(&branches, next)?);
-            }
-            StatementKind::Jump(target) => {
-                let target = self.target(at, target);
-                records.push(Record::Jump { target });
-            }
-            StatementKind::Stop => records.push(Record::Jump { target: None }),
-            StatementKind::Declare(declaration) => match variables::starting_value(declaration) {
-                Err(detail) => self.loss(at, detail),
-                Ok(Some(detail)) if !self.project.writes_game_code => self.loss(at, detail),
-                Ok(_) => {}
-            },
-            StatementKind::Set(source) => {
-                let call = values::assignment(source, self.project);
-                self.effect(at, call, records);
-            }
-            StatementKind::Command(command) => {
-                let call = values::command(command, self.project.types);
-                self.effect(at, call, records);
-            }
-            StatementKind::Comment(text) => records.push(comment(text)),
-        }
-        Ok(())
-    }
-
-    fn effect(
-        &mut self,
-        at: SourceLine<'s>,
-        call: Result<Call<'static>, String>,
-        records: &mut Vec<Record<'static>>,
-    ) {
-        match call {
-            Ok(call) => records.push(Record::Effect {
-                mode: effect_mode(self.project.schema, &call.function)
-                    .to_string()
-                    .into(),
-                call,
-            }),
-            Err(detail) => self.problem(at, detail),
-        }
-    }
-
     pub(super) fn target(&mut self, at: SourceLine<'s>, title: &str) -> Target<'static> {
         match self.project.blocks.resolve(self.place.file, title) {
             Ok(Some(block)) => return Some(block.into()),
@@ -292,28 +236,6 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             Err(ambiguous) => self.problem(at, ambiguous.detail(title)),
         }
         None
-    }
-}
-
-/// Puts a group of options in the line just before it. A line's choices can't have comments
-/// between them, so comments go before the line.
-fn add_choices(
-    records: &mut Vec<Record<'static>>,
-    mut group: Vec<Record<'static>>,
-    notes: Vec<&str>,
-) {
-    let line = records
-        .iter()
-        .rposition(|record| !matches!(record, Record::Comment { .. }))
-        .filter(|index| matches!(&records[*index], Record::Line(line) if line.choices.is_empty()));
-    let line = line.map(|index| records.remove(index));
-    records.extend(notes.into_iter().map(comment));
-    match line {
-        Some(Record::Line(mut line)) => {
-            line.choices = group;
-            records.push(Record::Line(line));
-        }
-        _ => records.append(&mut group),
     }
 }
 
@@ -332,24 +254,8 @@ fn go(records: &mut Vec<Record<'static>>, next: &Next) {
     }
 }
 
-fn comment(text: &str) -> Record<'static> {
+pub(super) fn comment(text: &str) -> Record<'static> {
     Record::Comment {
         text: text.to_owned().into(),
     }
-}
-
-/// Yarn Spinner waits for a command to finish, so a condition after it sees what it changed. Only a
-/// blocking effect does the same, unless the schema doesn't allow one.
-fn effect_mode(schema: Option<&ProjectSchema>, function: &str) -> EffectMode {
-    let Some(definition) = schema.and_then(|schema| schema.effects.get(function)) else {
-        return EffectMode::Blocking;
-    };
-    [
-        EffectMode::Blocking,
-        EffectMode::Immediate,
-        EffectMode::Deferred,
-    ]
-    .into_iter()
-    .find(|mode| definition.modes.contains(mode))
-    .unwrap_or(EffectMode::Blocking)
 }

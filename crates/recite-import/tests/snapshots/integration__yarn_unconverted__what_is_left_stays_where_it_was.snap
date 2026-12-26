@@ -1,0 +1,77 @@
+---
+source: crates/recite-import/tests/yarn_unconverted.rs
+expression: "report.files[0].source"
+---
+:: Shop default
+> speaker=Nadia @again
+  Back again?
+# TODO: <<detour Weather>>
+# TODO: <<once>>
+#           Nadia: First time?
+#           -> Yes
+#               Nadia: Welcome.
+#       <<else>>
+#           Nadia: Hello.
+#       <<endonce>>
+# TODO: => Nadia: Rye's good.
+#           <<wave>>
+#       => Nadia: Try the bun.
+# TODO: -> Gossip <<if visited("Weather")>>
+#           Nadia: So I heard.
+#           Nadia: Well.
+# -> Shop_2
+> speaker=Nadia @what
+  What'll it be?
+  ? @loaf
+    A loaf
+    -> Shop_3
+  ? @hyrmqj8
+    Street
+    -> Shop_4
+  ? @nothing
+    Nothing
+    -> Shop_2
+
+:: Shop_2
+> speaker=Nadia @step
+  Mind the step.
+# TODO: <<if $gold > $price>>
+#           Nadia: Rich!
+#           -> Gloat
+#       <<else>>
+#           Nadia: Poor.
+#       <<endif>>
+-> Shop_5
+
+:: Shop_3
+> speaker=Nadia @rye
+  Rye, fresh today.
+-> Shop_2
+
+:: Shop_4
+# TODO: <<jump Nowhere>>
+-> END
+
+:: Shop_5
+# TODO: Nadia: You have {$gold + 1}.
+# TODO: <<set $gold = $gold * 2>>
+# TODO: <<jump {$place}>>
+-> END
+
+:: Weather
+# TODO: when: $met
+# -> Weather_2
+-> END
+
+:: Weather_2
+> speaker=Nadia @rain
+  Terrible rain.
+# TODO: <<return>>
+-> END
+
+:: Broken
+# TODO: Nadia: One. #line:one
+#       <<if calm()>>
+#
+#           Nadia: Two.
+-> END

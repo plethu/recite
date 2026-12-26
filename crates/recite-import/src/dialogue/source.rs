@@ -19,6 +19,7 @@ pub(crate) struct Writer<'a> {
     /// The file each block is in.
     homes: &'a BTreeMap<&'a str, &'a str>,
     path: &'a str,
+    block: &'a str,
     /// The speaker lines have without naming one.
     speaker: Option<&'a str>,
     /// Whether the project's schema gives placeholders their types.
@@ -54,6 +55,7 @@ impl<'a> Writer<'a> {
             indent,
             homes,
             path: "",
+            block: "",
             speaker: None,
             has_schema,
             lines: 0,
@@ -91,6 +93,7 @@ impl<'a> Writer<'a> {
 
     fn block(&mut self, block: &'a BlockRecord<'_>, pointer: &str) {
         self.record("block", &block.id, &block.origin, pointer);
+        self.block = &block.id;
         self.speaker = block.speaker.as_deref();
         let mut header = format!(":: {}", block.id);
         if block.default {
@@ -141,6 +144,10 @@ impl<'a> Writer<'a> {
                 self.write(depth, &format!("! {mode} {}", function(call)));
             }
             Statement::Comment { text } => self.comment(depth, text),
+            Statement::Todo {
+                passage,
+                provenance,
+            } => self.todo(depth, passage, provenance),
         }
     }
 
@@ -250,6 +257,21 @@ impl<'a> Writer<'a> {
 
     fn comment(&mut self, depth: usize, text: &str) {
         self.write(depth, format!("# {text}").trim_end());
+    }
+
+    fn todo(&mut self, depth: usize, passage: &[String], provenance: &Provenance) {
+        self.mappings.push(SourceMapping {
+            provenance: provenance.clone(),
+            construct: SourceMapping::TODO.to_owned(),
+            original_id: None,
+            generated_id: self.block.to_owned(),
+            generated_line: self.lines + 1,
+        });
+        let mut label = "TODO:";
+        for line in passage {
+            self.comment(depth, &format!("{label:5} {line}"));
+            label = "";
+        }
     }
 
     fn text(&mut self, depth: usize, text: &str) {

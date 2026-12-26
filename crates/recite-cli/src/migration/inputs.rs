@@ -73,6 +73,10 @@ impl Inputs {
             .collect()
     }
 
+    pub(super) fn paths(&self) -> impl Iterator<Item = &Path> {
+        self.0.iter().map(|input| input.path.as_path())
+    }
+
     /// The path the caller gave for the input with `source_id`.
     pub(crate) fn path_of(&self, source_id: &str) -> Option<&Path> {
         self.0

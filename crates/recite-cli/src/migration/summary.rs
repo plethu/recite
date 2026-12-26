@@ -9,6 +9,7 @@ use recite_import::{ImportReport, ImportStatus};
 use recite_ui::UiArg;
 
 use super::game::GameOutcome;
+use super::instructions::Instructions;
 use super::{Family, Game, ImportArgs, Imported, Inputs, Outcome, Written, suggested_output};
 use crate::diagnostics::{Subject, report_records, report_success};
 use crate::error::CliError;
@@ -126,6 +127,17 @@ pub(super) fn created(
             writeln!(stderr, "{}", messages.text(MsgId::CliImportNoGameSchema))?;
         }
         GameOutcome::NotAsked => {}
+    }
+    if written.unconverted_passages > 0 {
+        let path = display_path(&root.join(Instructions::FILE_NAME));
+        let line = messages.format(
+            MsgId::CliImportLeft,
+            [
+                ("count", UiArg::from(written.unconverted_passages)),
+                ("path", UiArg::from(path)),
+            ],
+        );
+        writeln!(stderr, "{line}")?;
     }
     let next = messages.format(
         MsgId::CliProjectNext,

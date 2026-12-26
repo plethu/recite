@@ -1,6 +1,9 @@
 //! Reads Yarn Spinner's `.yarn` files.
+mod body;
 mod branches;
+mod content;
 mod expression;
+mod groups;
 mod layout;
 mod lower;
 mod reader;
@@ -9,10 +12,13 @@ mod schema;
 mod speakers;
 mod speech;
 mod state;
+mod statement;
 mod syntax;
 mod tags;
 mod text;
+mod todo;
 mod token;
+pub(crate) mod unconverted;
 mod units;
 mod values;
 mod variables;
@@ -31,6 +37,7 @@ use crate::{
     ExportError, ImportError, ImportItem, ImportReport, ImportRequest, Location, Provenance,
     SourceFamily, validate,
 };
+use groups::Groups;
 use lower::{Lowered, Place};
 use schema::Known;
 use speakers::Speakers;
@@ -61,20 +68,22 @@ impl<'a> Problem<'a> {
     }
 }
 
-fn provenance(source_id: &str, at: SourceLine<'_>) -> Result<Provenance, ImportError> {
-    let line = u32::try_from(at.line_number).map_err(|_| ImportError::PositionOverflow)?;
-    let end =
-        u32::try_from(at.text.chars().count() + 1).map_err(|_| ImportError::PositionOverflow)?;
+/// Where `lines` are, which follow each other.
+fn provenance(source_id: &str, lines: &[SourceLine<'_>]) -> Result<Provenance, ImportError> {
+    let (Some(first), Some(last)) = (lines.first(), lines.last()) else {
+        return Err(ImportError::PositionOverflow);
+    };
+    let position = |line: &SourceLine<'_>, column: usize| {
+        let line = u32::try_from(line.line_number).map_err(|_| ImportError::PositionOverflow)?;
+        let column = u32::try_from(column).map_err(|_| ImportError::PositionOverflow)?;
+        Ok::<_, ImportError>(SourcePosition::new(line, column)?)
+    };
+    let end = position(last, last.text.chars().count() + 1)?;
+    let span = SourceSpan::new(source_id, position(first, 1)?, Some(end));
     Ok(Provenance {
         file: source_id.to_owned(),
-        location: Location::Text {
-            span: SourceSpan::new(
-                source_id,
-                SourcePosition::new(line, 1)?,
-                Some(SourcePosition::new(line, end)?),
-            ),
-        },
-        record_key: line.to_string(),
+        location: Location::Text { span },
+        record_key: first.line_number.to_string(),
     })
 }
 
@@ -210,7 +219,7 @@ fn dialogue<'r>(
 
 impl Dialogue<'_> {
     fn report(
-        self,
+        mut self,
         request: &ImportRequest<'_>,
         schema: Option<&ProjectSchema>,
     ) -> Result<ImportReport, ImportError> {
@@ -258,7 +267,14 @@ struct Importer<'r, 'a> {
     reported: BTreeSet<Cow<'static, str>>,
 }
 
-impl Importer<'_, '_> {
+impl<'r> Importer<'r, '_> {
+    fn place(&self, file: FileIndex) -> Place<'r> {
+        Place {
+            file,
+            source_id: self.request.files[file.get()].source_id,
+        }
+    }
+
     fn report(
         &mut self,
         issue: ImportIssue,
@@ -269,7 +285,7 @@ impl Importer<'_, '_> {
         let source_id = self.request.files[file.get()].source_id;
         self.items.push(item(
             issue,
-            provenance(source_id, problem.at)?,
+            provenance(source_id, &[problem.at])?,
             construct,
             problem.detail.clone(),
         )?);
@@ -286,19 +302,25 @@ impl Importer<'_, '_> {
         }
         let mut blocks = Vec::with_capacity(script.nodes.len());
         let mut titles = BTreeSet::new();
+        let mut groups = Groups::new(script);
         for node in &script.nodes {
-            if node.title.is_empty() || !titles.insert(node.title) {
-                let detail = if node.title.is_empty() {
-                    "This node's title is empty.".to_owned()
-                } else {
-                    format!("Another node is called `{}`.", node.title)
-                };
-                let problem = Problem::new(node.at, detail);
-                self.report(ImportIssue::Invalid, index, "block", &problem)?;
+            let detail = if node.title.is_empty() {
+                "This node's title is empty.".to_owned()
+            } else if groups.has(node) {
+                let place = self.place(index);
+                groups.add(self, place, node, &mut blocks)?;
                 continue;
-            }
-            blocks.extend(self.node(index, node)?);
+            } else if titles.insert(node.title) {
+                let id = self.project.blocks.local(index, node.title);
+                blocks.extend(self.node(index, id, node)?);
+                continue;
+            } else {
+                format!("Another node is called `{}`.", node.title)
+            };
+            let problem = Problem::new(node.at, detail);
+            self.report(ImportIssue::Invalid, index, "block", &problem)?;
         }
+        groups.finish(&mut blocks);
         Ok(File {
             path: self.request.files[index.get()]
                 .recite_path
@@ -316,50 +338,36 @@ impl Importer<'_, '_> {
     fn node(
         &mut self,
         file: FileIndex,
+        id: String,
         node: &Node<'_>,
     ) -> Result<Vec<BlockRecord<'static>>, ImportError> {
-        let place = Place {
-            file,
-            source_id: self.request.files[file.get()].source_id,
-        };
+        let place = self.place(file);
+        if !node.problems.is_empty() {
+            for problem in &node.problems {
+                self.report(ImportIssue::Unsupported, file, "unread", problem)?;
+            }
+            return Ok(vec![lower::unread(id, place, node)?]);
+        }
         let Lowered {
             blocks,
-            problems,
+            mut problems,
             losses,
             changes,
-        } = lower::node(&mut self.project, place, node)?;
-        let mut problems = node.problems.iter().chain(&problems).collect::<Vec<_>>();
-        if problems.is_empty() {
-            for loss in losses {
-                self.report(ImportIssue::Loss, file, "node", &loss)?;
-            }
-            for change in changes {
-                if self.reported.insert(change.detail.clone()) {
-                    self.report(ImportIssue::Loss, file, "node", &change)?;
-                }
-            }
-            let is_left_out = node.only_declares() && !self.targets.contains(node.title);
-            return Ok(if is_left_out { Vec::new() } else { blocks });
-        }
-        let is_needed = node.title == START || self.targets.contains(node.title);
-        let mut detail = format!(
-            "`{}` isn't imported, because part of it can't be written in Recite.",
-            node.title
-        );
-        if is_needed {
-            detail.push_str(" Its block is empty for now.");
-        }
-        let whole = Problem::new(node.at, detail);
-        self.report(ImportIssue::Unsupported, file, "block", &whole)?;
+        } = lower::node(&mut self.project, place, id, node)?;
         problems.sort_by_key(|problem| problem.at.line_number);
         for problem in problems {
-            self.report(ImportIssue::Unsupported, file, "held_back", problem)?;
+            self.report(ImportIssue::Unsupported, file, "held_back", &problem)?;
         }
-        if !is_needed {
-            return Ok(Vec::new());
+        for loss in losses {
+            self.report(ImportIssue::Loss, file, "node", &loss)?;
         }
-        let id = self.project.blocks.local(file, node.title);
-        Ok(vec![lower::empty(id, place, node)?])
+        for change in changes {
+            if self.reported.insert(change.detail.clone()) {
+                self.report(ImportIssue::Loss, file, "node", &change)?;
+            }
+        }
+        let is_left_out = node.only_declares() && !self.targets.contains(node.title);
+        Ok(if is_left_out { Vec::new() } else { blocks })
     }
 }
 
