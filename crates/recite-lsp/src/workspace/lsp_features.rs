@@ -235,11 +235,11 @@ impl LspWorkspace {
     ) -> Option<CodeActionResponse> {
         control.checkpoint().ok()?;
         let partition = self.query_partition_for_uri(&params.text_document.uri)?;
-        let partition_state = self.partition(&partition)?;
-        let documents = self.code_action_documents(&partition);
+        let partition_state = self.partition(partition)?;
+        let documents = self.code_action_documents(partition);
         // Schema edits are only safe against an unambiguous, versioned open
         // TOML owner.  Closed/saved evidence has no protocol precondition.
-        let schema = self.effective_schema_for_partition(&partition);
+        let schema = self.effective_schema_for_partition(partition);
         let schema_summary = schema.as_ref().and_then(|schema| schema.summary());
         let schema_document = schema
             .as_ref()
@@ -298,14 +298,14 @@ impl LspWorkspace {
     pub(super) fn source_document(&self, uri: &Uri) -> Option<(String, DocumentKey)> {
         let (partition, key, text) = if let Some(document) = self.documents.document(uri) {
             (
-                self.partition_id_for_open(document)?,
+                document.identity().partition.clone(),
                 document_key_for_open(document)?,
                 document.text(),
             )
         } else {
             let document = self.query_saved_document(uri)?;
             (
-                self.partition_id_for_saved(document)?,
+                document.partition.clone(),
                 document_key_for_saved(document)?,
                 document.text.as_ref(),
             )
@@ -340,7 +340,7 @@ impl LspWorkspace {
             .summaries()
             .iter()
             .filter_map(|summary| {
-                if self.query_partition_for_uri(summary.uri()).as_deref() != Some(partition)
+                if self.query_partition_for_uri(summary.uri()) != Some(partition)
                     || self.query_is_schema(summary.uri())
                 {
                     return None;

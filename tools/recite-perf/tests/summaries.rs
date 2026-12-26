@@ -137,6 +137,10 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
         summary("scene_reach", "scenes_100"),
         summary("session_reload", "files_40"),
         summary("session_reload", "files_400"),
+        summary("lsp_watched_files", "dialogue_40"),
+        summary("lsp_watched_files", "dialogue_400"),
+        summary("lsp_watched_files", "unrelated_40"),
+        summary("lsp_watched_files", "unrelated_400"),
     ])
     .collect::<Vec<_>>();
     check_summaries(

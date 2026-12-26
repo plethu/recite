@@ -109,6 +109,9 @@ versions before 1.0.
   Writer now updates the fixtures too.
 - In long files, prose checking no longer slows down completions and hovers in editors, or delays
   marks in Writer. After an edit, it checks only the text you changed.
+- Switching git branch or importing assets no longer freezes completions and errors in large
+  projects. In VS Code, they also update straight away when you delete, move or rename a folder of
+  dialogue.
 - The `recite play` screen no longer cuts off the latest events when a long one wraps.
 - `recite save impact --since`, `recite report` and the language server check out only the manifest,
   the schema and the `.recite` files of a revision, so a repository that also holds the game's art

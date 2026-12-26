@@ -152,7 +152,7 @@ pub(super) fn explicit_schema_override_survives_manifest_schema_change() {
         "format_version = 1\n[project]\nschema = \"replacement.json\"\n",
     );
     write_file(temp.path(), "replacement.json", "{\"schema_version\":2}\n");
-    workspace.refresh_watched_uri(&manifest_uri);
+    workspace.refresh_files([&manifest_uri]);
 
     assert!(workspace.schema().summary().is_some());
     assert!(workspace.schema_diagnostics_all().is_empty());

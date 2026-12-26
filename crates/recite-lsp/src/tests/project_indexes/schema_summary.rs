@@ -137,7 +137,7 @@ pub(super) fn schema_kind_survives_symlink_reload() {
         "schema.data",
         "schema_version = 1\n[producer]\nid = \"reloaded\"\n",
     );
-    workspace.refresh_watched_uri(&file_uri(&declared));
+    workspace.refresh_files([&file_uri(&declared)]);
     let summary = workspace.schema().summary().expect("reloaded summary");
     assert!(summary.ownership().is_standalone());
     assert_eq!(

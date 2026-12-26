@@ -1,9 +1,10 @@
 use std::fs;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 
 use lsp_types::{TextDocumentContentChangeEvent, Uri};
 
-use super::project_index::{PathScope, SavedProjectIndex};
+use super::project_index::{PathScope, ProjectIdentity, STANDALONE_PARTITION, SavedProjectIndex};
 use super::{DiagnosticRefresh, LspWorkspace, WorkspaceChangeResult};
 use crate::documents::{DocumentChangeResult, OpenDocumentStore};
 use crate::paths::uri_to_file_path;
@@ -24,7 +25,7 @@ impl LspWorkspace {
         let mut documents = self.documents.clone();
         documents.open(identity, version, text);
         if self
-            .rebuild_for_documents(self.saved.clone(), documents)
+            .rebuild_for_documents(Arc::clone(&self.saved), documents)
             .is_err()
         {
             return Vec::new();
@@ -56,7 +57,7 @@ impl LspWorkspace {
         match documents.change(identity, version, changes) {
             DocumentChangeResult::Accepted(_) => {
                 if self
-                    .rebuild_for_documents(self.saved.clone(), documents)
+                    .rebuild_for_documents(Arc::clone(&self.saved), documents)
                     .is_err()
                 {
                     return WorkspaceChangeResult::Rejected;
@@ -122,7 +123,11 @@ impl LspWorkspace {
         // missing buffer too. Resolve its project key regardless of whether
         // the final path exists so opening a draft and saving it later cannot
         // reseed the document as a standalone `~lsp` key.
-        let project_relative_path = saved.project_key_for_open_path(&canonical_path);
+        let (partition, project_relative_path) =
+            match saved.project_identity_for_open_path(&canonical_path) {
+                Some(ProjectIdentity { partition, key }) => (partition, Some(key)),
+                None => (saved.fixture_partition(&canonical_path), None),
+            };
         let scope = match saved.path_scope(&canonical_path) {
             PathScope::Project(_) => crate::summary::OpenFileScope::Project,
             PathScope::Excluded => crate::summary::OpenFileScope::Excluded,
@@ -133,6 +138,7 @@ impl LspWorkspace {
             uri,
             saved_path: Some(canonical_path),
             project_relative_path,
+            partition,
             scope,
         }
     }
@@ -187,6 +193,7 @@ fn uri_keyed_open_identity(uri: Uri) -> OpenFileIdentity {
         uri,
         saved_path: None,
         project_relative_path: None,
+        partition: STANDALONE_PARTITION.to_owned(),
         scope: crate::summary::OpenFileScope::Standalone,
     }
 }

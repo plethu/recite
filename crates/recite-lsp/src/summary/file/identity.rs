@@ -40,6 +40,8 @@ pub(crate) struct OpenFileIdentity {
     pub(crate) uri: Uri,
     pub(crate) saved_path: Option<PathBuf>,
     pub(crate) project_relative_path: Option<String>,
+    /// The project it belongs to.
+    pub(crate) partition: String,
     pub(crate) scope: OpenFileScope,
 }
 

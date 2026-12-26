@@ -89,6 +89,7 @@ fn failure_after_first_partition_candidate_retains_entire_committed_workspace() 
                 uri: saved.identity.uri.clone(),
                 saved_path: Some(saved.identity.canonical_path.clone()),
                 project_relative_path: Some(saved.identity.project_relative_path.clone()),
+                partition: saved.partition.clone(),
                 scope: OpenFileScope::Project,
             },
             1,
@@ -99,7 +100,7 @@ fn failure_after_first_partition_candidate_retains_entire_committed_workspace() 
     let previous = workspace.clone();
 
     let result = workspace.rebuild_for_documents_with_schemas(
-        workspace.saved.clone(),
+        Arc::clone(&workspace.saved),
         documents,
         &workspace.partition_schemas(),
     );

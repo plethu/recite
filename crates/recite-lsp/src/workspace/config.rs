@@ -36,6 +36,16 @@ pub(super) enum WorkspaceDiscoveryState {
     },
 }
 
+impl WorkspaceDiscovery {
+    pub(super) fn manifest_path(&self) -> Option<&Path> {
+        match &self.state {
+            WorkspaceDiscoveryState::Manifest(report) => Some(report.manifest().manifest_path()),
+            WorkspaceDiscoveryState::Failed { manifest_path, .. } => Some(manifest_path),
+            WorkspaceDiscoveryState::Manifestless => None,
+        }
+    }
+}
+
 impl WorkspaceConfig {
     pub(crate) fn from_initialize_params(params: &InitializeParams) -> Self {
         let lexical_roots = fallback_roots(params)
@@ -116,7 +126,7 @@ pub(super) fn schema_paths_for_saved(
     partition_ids
         .into_iter()
         .map(|id| {
-            let path = if id == "standalone" && partition_count > 1 {
+            let path = if id == super::project_index::STANDALONE_PARTITION && partition_count > 1 {
                 None
             } else {
                 override_path.cloned().or_else(|| {

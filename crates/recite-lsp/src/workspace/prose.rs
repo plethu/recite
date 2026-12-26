@@ -46,8 +46,8 @@ impl LspWorkspace {
         if !self.saved.any_prose_enabled() {
             return None;
         }
-        let partition = self.partition_id_for_open(document)?;
-        let manifest = self.saved.manifest_for_partition(&partition)?;
+        let partition = document.identity().partition.as_str();
+        let manifest = self.saved.manifest_for_partition(partition)?;
         let prose = &manifest.source().manifest().prose;
         if !prose.enabled {
             return None;
@@ -60,7 +60,7 @@ impl LspWorkspace {
             Some(DocumentProse::Setup(Box::new(diagnostic)))
         };
         let schema = self
-            .effective_schema_for_partition(&partition)
+            .effective_schema_for_partition(partition)
             .and_then(|schema| schema.schema());
         let settings = match ProseSettings::from_project(root, prose, schema) {
             Ok(settings) => settings,

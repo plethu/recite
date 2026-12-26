@@ -33,6 +33,7 @@ mod ui;
 mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use lsp_types::Uri;
 use recite_core::Diagnostic;
@@ -55,27 +56,26 @@ pub(crate) struct SnapshotGeneration(u64);
 #[derive(Clone)]
 pub(crate) struct LspWorkspace {
     pub(crate) control: recite_compiler::authoring::CancellationToken,
-    saved: SavedProjectIndex,
+    saved: Arc<SavedProjectIndex>,
     documents: OpenDocumentStore,
     partitions: BTreeMap<String, KernelPartition>,
     snapshot: LiveProjectSnapshot,
-    query_index: std::sync::Arc<query_index::QueryIndex>,
+    query_index: Arc<query_index::QueryIndex>,
     schema_override_path: Option<std::path::PathBuf>,
     schema_paths: BTreeMap<String, Option<std::path::PathBuf>>,
     retired_schema_uris: BTreeSet<String>,
     retired_schema_targets: BTreeMap<String, String>,
     generation: SnapshotGeneration,
     next_partition_build_id: PartitionBuildId,
-    pub(crate) ui_catalog: std::sync::Arc<UiCatalog>,
+    pub(crate) ui_catalog: Arc<UiCatalog>,
     /// How positions count characters, agreed with the client at initialize.
     pub(crate) encoding: crate::position::PositionEncoding,
     /// Shared across workspace clones so checkers and findings are reused.
-    prose: std::sync::Arc<prose::ProseService>,
-    translation: std::sync::Arc<translation::TranslationService>,
+    prose: Arc<prose::ProseService>,
+    translation: Arc<translation::TranslationService>,
     /// Save-impact findings by canonical project root, from the save-impact worker.
     #[cfg(feature = "stdio")]
-    save_impact:
-        std::sync::Arc<BTreeMap<std::path::PathBuf, recite_build::save_impact::ProjectImpact>>,
+    save_impact: Arc<BTreeMap<std::path::PathBuf, recite_build::save_impact::ProjectImpact>>,
 }
 
 impl LspWorkspace {
@@ -120,7 +120,7 @@ impl LspWorkspace {
             }
         }
         self.rebuild_for_documents_with_schemas(
-            self.saved.clone(),
+            Arc::clone(&self.saved),
             self.documents.clone(),
             &schemas,
         )
@@ -139,6 +139,11 @@ impl LspWorkspace {
     #[cfg(any(test, feature = "bench-support"))]
     pub(crate) fn generation(&self) -> SnapshotGeneration {
         self.generation
+    }
+
+    #[cfg(any(test, feature = "bench-support"))]
+    pub(crate) fn project_rereads(&self) -> usize {
+        self.saved.rereads()
     }
 
     #[cfg(any(test, feature = "bench-support"))]
@@ -166,7 +171,7 @@ impl LspWorkspace {
 
     pub(in crate::workspace) fn rebuild_for_documents(
         &mut self,
-        saved: SavedProjectIndex,
+        saved: Arc<SavedProjectIndex>,
         documents: OpenDocumentStore,
     ) -> Result<(), recite_compiler::authoring::AuthoringError> {
         let retired: BTreeMap<_, _> = self
@@ -259,7 +264,7 @@ impl DiagnosticRefresh {
 #[derive(Clone, Debug)]
 pub(crate) struct DocumentDiagnostics {
     pub(crate) uri: Uri,
-    pub(crate) text: std::sync::Arc<str>,
+    pub(crate) text: Arc<str>,
     pub(crate) version: Option<i32>,
     pub(crate) diagnostics: Vec<Diagnostic>,
     pub(crate) generation: SnapshotGeneration,

@@ -3,6 +3,13 @@ use crate::diagnostics::{DiagnosticPublishError, clear_diagnostics, publish_diag
 use lsp_types::{PublishDiagnosticsParams, Uri};
 
 impl DiagnosticRefresh {
+    pub(crate) fn uri(&self) -> &Uri {
+        match self {
+            Self::Publish(diagnostics) => &diagnostics.uri,
+            Self::Clear { uri, .. } => uri,
+        }
+    }
+
     pub(crate) fn into_uri(self) -> Uri {
         match self {
             Self::Publish(diagnostics) => diagnostics.uri,

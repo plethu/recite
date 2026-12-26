@@ -2,8 +2,8 @@ use std::path::Path;
 
 use recite_config::ProjectManifest;
 
-use super::{SavedProjectIndex, WorkspaceDiscoveryState};
-use crate::paths::{is_toml_path, project_relative_path, stable_path_identity};
+use super::{STANDALONE_PARTITION, SavedProjectIndex, WorkspaceDiscoveryState};
+use crate::paths::{is_recite_path, is_toml_path, project_relative_path, stable_path_identity};
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) struct ProjectIdentity {
@@ -19,13 +19,6 @@ pub(crate) enum PathScope {
 }
 
 impl SavedProjectIndex {
-    pub(crate) fn project_key_for_path(&self, path: &Path) -> Option<String> {
-        match self.project_identity_for_path(path) {
-            Some(identity) => Some(identity.key),
-            None => None,
-        }
-    }
-
     /// Resolve an open buffer's project identity, including a source-only
     /// identity for a root whose manifest could not be loaded. Failed
     /// manifests deliberately do not contribute saved documents, but an
@@ -45,20 +38,6 @@ impl SavedProjectIndex {
             }
             WorkspaceDiscoveryState::Manifest(_) => None,
         }
-    }
-
-    pub(crate) fn project_key_for_open_path(&self, path: &Path) -> Option<String> {
-        self.project_identity_for_open_path(path)
-            .map(|identity| identity.key)
-    }
-
-    pub(crate) fn partition_for_open_path(&self, path: &Path) -> Option<String> {
-        self.project_identity_for_open_path(path)
-            .map(|identity| identity.partition)
-            .or_else(|| {
-                self.project_identity_for_path(path)
-                    .map(|identity| identity.partition)
-            })
     }
 
     pub(crate) fn project_identity_for_path(&self, path: &Path) -> Option<ProjectIdentity> {
@@ -120,6 +99,14 @@ impl SavedProjectIndex {
             .max_by_key(|(manifest, _)| manifest.project_root().components().count())
     }
 
+    /// The project whose fixtures include `path`, for a file that isn't dialogue.
+    pub(crate) fn fixture_partition(&self, path: &Path) -> String {
+        self.fixture_owner(path).map_or_else(
+            || STANDALONE_PARTITION.to_owned(),
+            |(manifest, _)| stable_path_identity(manifest.project_root()),
+        )
+    }
+
     fn valid_manifest_identity(&self, path: &Path) -> Option<ProjectIdentity> {
         self.discoveries()
             .iter()
@@ -152,11 +139,7 @@ impl SavedProjectIndex {
         let key = self.workspace_relative_path(path)?;
         let key = if let Some(existing) = self.documents.get(path) {
             existing.identity.project_relative_path.clone()
-        } else if self
-            .documents
-            .values()
-            .any(|document| document.identity.project_relative_path == key)
-        {
+        } else if self.keys.contains(&key) {
             stable_path_identity(path)
         } else {
             key
@@ -193,10 +176,4 @@ impl SavedProjectIndex {
             Some(stable_path_identity(path))
         }
     }
-}
-
-fn is_recite_path(path: &Path) -> bool {
-    path.extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension == "recite")
 }

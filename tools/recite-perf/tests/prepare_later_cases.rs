@@ -6,7 +6,7 @@ const AUTHORING: &str = "tools/recite-perf/benches/authoring.rs";
 const PROSE: &str = "tools/recite-perf/benches/prose.rs";
 /// Each later case's benchmark function, support module and owner, in the order `prepare` reports
 /// them.
-const CASES: [(&str, &str, &str); 9] = [
+const CASES: [(&str, &str, &str); 10] = [
     (
         "format_document",
         "format",
@@ -51,6 +51,11 @@ const CASES: [(&str, &str, &str); 9] = [
         "session_reload",
         "session_moves",
         "crates/recite-adapter/src/driver/reload.rs",
+    ),
+    (
+        "lsp_watched_files",
+        "lsp_watch",
+        "crates/recite-lsp/src/workspace/affected_files.rs",
     ),
 ];
 

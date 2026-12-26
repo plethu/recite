@@ -78,6 +78,7 @@ mod paths {
                     r"{drive}:\project\dialogue.recite"
                 ))),
                 project_relative_path: None,
+                partition: "standalone".to_owned(),
                 scope: OpenFileScope::Standalone,
             })
         };

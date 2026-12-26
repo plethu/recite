@@ -57,7 +57,7 @@ fn valid_manifest_open_identity_survives_creation_and_alias_owner_switch() {
         );
 
         write_file(temp.path(), "src/main.recite", source);
-        workspace.save(main_uri.clone());
+        workspace.save(&main_uri);
         assert_eq!(project_key(&workspace, &main_uri), Some("src/main.recite"));
         assert_navigation(
             &mut workspace,
@@ -142,7 +142,7 @@ fn manifestless_drafts_keep_cross_file_identity_per_root() {
     );
 
     write_file(&first, "main.recite", first_source);
-    workspace.save(first_uri.clone());
+    workspace.save(&first_uri);
     assert_eq!(
         project_key(&workspace, &first_uri),
         Some("first/main.recite")

@@ -1,5 +1,6 @@
 use recite_ui::UiCatalog;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use super::SnapshotGeneration;
 use super::config::schema_paths_for_saved;
@@ -18,18 +19,18 @@ impl LspWorkspace {
     ) -> Result<Self, recite_compiler::authoring::AuthoringError> {
         Self::with_control(
             config,
-            std::sync::Arc::new(ui_catalog),
+            Arc::new(ui_catalog),
             recite_compiler::authoring::CancellationToken::new(),
         )
     }
 
     pub(crate) fn with_control(
         config: WorkspaceConfig,
-        ui_catalog: std::sync::Arc<UiCatalog>,
+        ui_catalog: Arc<UiCatalog>,
         control: recite_compiler::authoring::CancellationToken,
     ) -> Result<Self, recite_compiler::authoring::AuthoringError> {
         control.checkpoint()?;
-        let saved = SavedProjectIndex::discover(&config);
+        let saved = Arc::new(SavedProjectIndex::discover(&config));
         let schema_override_path = config.schema_override_path;
         let encoding = config.encoding;
         let documents = OpenDocumentStore::default();
@@ -43,11 +44,11 @@ impl LspWorkspace {
         let generation = SnapshotGeneration(0);
         let mut workspace = LspWorkspace {
             control,
-            saved: saved.clone(),
+            saved: Arc::clone(&saved),
             documents: documents.clone(),
             partitions: BTreeMap::new(),
             snapshot: LiveProjectSnapshot::empty(generation),
-            query_index: std::sync::Arc::default(),
+            query_index: Arc::default(),
             schema_override_path,
             schema_paths,
             retired_schema_uris: BTreeSet::new(),
@@ -56,10 +57,10 @@ impl LspWorkspace {
             next_partition_build_id: super::PartitionBuildId::default(),
             ui_catalog,
             encoding,
-            prose: std::sync::Arc::default(),
-            translation: std::sync::Arc::default(),
+            prose: Arc::default(),
+            translation: Arc::default(),
             #[cfg(feature = "stdio")]
-            save_impact: std::sync::Arc::default(),
+            save_impact: Arc::default(),
         };
         workspace.rebuild_for_documents_with_schemas(saved, documents, &schemas)?;
         Ok(workspace)
@@ -86,7 +87,7 @@ impl LspWorkspace {
         if self.query_is_schema(uri) {
             return self.diagnostic_sources_for_partition(None);
         }
-        self.diagnostic_sources_for_partition(self.query_partition_for_uri(uri).as_deref())
+        self.diagnostic_sources_for_partition(self.query_partition_for_uri(uri))
     }
 
     fn diagnostic_sources_for_partition(
@@ -98,7 +99,7 @@ impl LspWorkspace {
             .iter()
             .filter_map(|summary| {
                 if let Some(partition) = partition
-                    && self.query_partition_for_uri(summary.uri()).as_deref() != Some(partition)
+                    && self.query_partition_for_uri(summary.uri()) != Some(partition)
                 {
                     return None;
                 }

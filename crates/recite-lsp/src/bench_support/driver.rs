@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use lsp_types::{
     CodeActionParams, CodeActionResponse, CompletionResponse, GotoDefinitionResponse, Hover,
-    Location, PublishDiagnosticsParams, TextDocumentContentChangeEvent, WorkspaceEdit,
+    Location, PublishDiagnosticsParams, TextDocumentContentChangeEvent, Uri, WorkspaceEdit,
 };
 use recite_ui::UiCatalog;
 
@@ -133,6 +133,17 @@ impl LspBenchmarkDriver {
             WorkspaceChangeResult::Accepted(refresh) => diagnostic_count(refresh),
             other => panic!("LSP benchmark change was not accepted: {other:?}"),
         }
+    }
+
+    /// Applies one notification that the files at `uris` changed on disk.
+    pub fn watched_files_changed(&mut self, uris: &[Uri]) {
+        self.workspace.refresh_files(uris);
+    }
+
+    /// How many times the project has been read since the workspace opened.
+    #[must_use]
+    pub fn project_rereads(&self) -> usize {
+        self.workspace.project_rereads()
     }
 
     #[must_use]

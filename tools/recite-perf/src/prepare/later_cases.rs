@@ -72,6 +72,12 @@ const LATER_CASES: &[LaterCase] = &[
         owner: "crates/recite-adapter/src/driver/reload.rs",
     },
     LaterCase {
+        bench: AUTHORING,
+        function: "lsp_watched_files",
+        module: "lsp_watch",
+        owner: "crates/recite-lsp/src/workspace/affected_files.rs",
+    },
+    LaterCase {
         bench: PROSE,
         function: "prose_edit",
         module: "edited_prose",

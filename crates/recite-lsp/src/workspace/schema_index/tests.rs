@@ -245,11 +245,9 @@ fn manifest_refresh_reuses_closed_parse_but_rereads_disk_changes_and_failures() 
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("schema.toml");
     fs::write(&path, TOML).unwrap();
-    fs::write(
-        dir.path().join("recite.project.toml"),
-        "format_version = 1\n",
-    )
-    .unwrap();
+    let manifest = dir.path().join("recite.project.toml");
+    fs::write(&manifest, "format_version = 1\n").unwrap();
+    let manifest = crate::paths::file_path_to_uri(&manifest).unwrap();
     fs::write(
         dir.path().join("scene.recite"),
         ":: start default\n-> END\n",
@@ -265,7 +263,7 @@ fn manifest_refresh_reuses_closed_parse_but_rereads_disk_changes_and_failures() 
         .into_values()
         .find(|schema| schema.configured_path() == Some(path.as_path()))
         .unwrap();
-    workspace.refresh_project_manifest();
+    workspace.refresh_files([&manifest]);
     let next = workspace
         .partition_schemas()
         .into_values()
@@ -285,7 +283,7 @@ fn manifest_refresh_reuses_closed_parse_but_rereads_disk_changes_and_failures() 
             Some(text) => fs::write(&path, text).unwrap(),
             None => fs::remove_file(&path).unwrap(),
         }
-        workspace.refresh_project_manifest();
+        workspace.refresh_files([&manifest]);
         let actual = workspace
             .partition_schemas()
             .into_values()

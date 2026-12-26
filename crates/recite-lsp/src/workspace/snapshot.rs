@@ -37,11 +37,8 @@ impl LiveProjectSnapshot {
         let mut identities = BTreeMap::<String, BTreeMap<DocumentKey, FileIdentity>>::new();
         for document in saved.documents.values() {
             if let Some(key) = super::document_key_for_saved(document) {
-                let partition = saved
-                    .partition_for_path(&document.identity.canonical_path)
-                    .unwrap_or_else(|| "standalone".to_owned());
                 identities
-                    .entry(partition)
+                    .entry(document.partition.clone())
                     .or_default()
                     .insert(key, FileIdentity::Saved(document.identity.clone()));
             }
@@ -51,12 +48,10 @@ impl LiveProjectSnapshot {
             let Some(key) = super::document_key_for_open(document) else {
                 continue;
             };
-            let Some(path) = document.identity().saved_path.as_deref() else {
+            if document.identity().saved_path.is_none() {
                 continue;
-            };
-            let partition = saved
-                .partition_for_open_path(path)
-                .unwrap_or_else(|| "standalone".to_owned());
+            }
+            let partition = document.identity().partition.clone();
             // URI iteration is deterministic. Keep the first alias for one
             // canonical key so the kernel and every projection have one
             // effective document.
