@@ -66,8 +66,8 @@ jobs:
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: contracts
-          key: ${{ matrix.part }}
+          # `key` has no effect beside `shared-key`, so the lane and part go here.
+          shared-key: contracts-${{ inputs.lane }}-${{ matrix.part }}
           workspaces: ${{ inputs.lane == 'writer' && 'apps/writer -> target' || '. -> target' }}
       - name: Check selected contracts
         env:
@@ -252,14 +252,14 @@ jobs:
           retention-days: 30
 
   mutations:
-    name: Critical mutations ${{ matrix.shard }}/2
+    name: Critical mutations ${{ matrix.shard }}/${{ strategy.job-total }}
     if: inputs.lane == 'core' && inputs.depth != 'fast'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1]
+        shard: [0, 1, 2, 3]
     env:
       MISE_EXEC_AUTO_INSTALL: "false"
       PROPTEST_CASES: "256"
@@ -273,7 +273,7 @@ jobs:
           install_args: rust just aqua:jqlang/jq cargo:cargo-nextest cargo:cargo-mutants
       - name: Check the complete critical scope
         env:
-          SHARD: ${{ matrix.shard }}/2
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: just mutants --shard "$SHARD" --jobs 2 --build-timeout 600
       - name: Retain mutation evidence
         if: always()
