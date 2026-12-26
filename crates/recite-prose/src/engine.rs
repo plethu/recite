@@ -31,7 +31,8 @@ pub struct EngineFinding {
 
 /// A spelling and grammar engine. Engines receive masked [`ProseText`] and
 /// never see Recite syntax other than placeholders, which they must treat as
-/// opaque. Implementations must be deterministic for the same input.
+/// opaque. Findings must depend only on the text and where its placeholders
+/// are: [`crate::ProseDocuments`] reuses them wherever both are the same.
 pub trait ProseEngine: Send {
     fn check(&mut self, text: &ProseText) -> Vec<EngineFinding>;
 }

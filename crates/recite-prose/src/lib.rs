@@ -35,6 +35,7 @@
 mod cache;
 mod check;
 mod dictionary;
+mod documents;
 mod engine;
 #[cfg(feature = "harper")]
 mod harper;
@@ -44,6 +45,7 @@ mod settings;
 pub use cache::ProseCheckerCache;
 pub use check::{ProseChecker, ProseEdit, ProseFinding};
 pub use dictionary::{dictionary_addition, parse_words};
+pub use documents::ProseDocuments;
 pub use engine::{EngineFinding, ProseEngine, ProseFindingKind};
 #[cfg(feature = "harper")]
 pub use harper::HarperEngine;

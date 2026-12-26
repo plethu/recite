@@ -3,10 +3,10 @@
 
 mod support;
 
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use recite_parser::{ProseRegionKind, prose_regions};
-use recite_prose::{ProseChecker, ProseFinding, ProseFindingKind};
+use recite_prose::{ProseChecker, ProseDocuments, ProseFinding, ProseFindingKind};
 
 use support::{assert_snapshot, fixture, render, settings};
 
@@ -16,15 +16,15 @@ const INCOMPLETE: &str = "fixtures/recite/invalid/prose/incomplete.recite";
 /// The project configuration used by the proof: a dictionary for invented
 /// names and opted-in `caption` metadata. Building Harper is slow in debug
 /// builds, so tests share one checker.
-fn project_checker() -> &'static Mutex<ProseChecker> {
-    static CHECKER: OnceLock<Mutex<ProseChecker>> = OnceLock::new();
+fn project_checker() -> &'static Arc<Mutex<ProseChecker>> {
+    static CHECKER: OnceLock<Arc<Mutex<ProseChecker>>> = OnceLock::new();
     CHECKER.get_or_init(|| {
         let settings = settings(|prose| {
             prose.language = Some("en-GB".to_owned());
             prose.dictionaries = vec!["words.txt".to_owned()];
             prose.metadata_keys = vec!["caption".to_owned()];
         });
-        Mutex::new(ProseChecker::new(settings).expect("checker"))
+        Arc::new(Mutex::new(ProseChecker::new(settings).expect("checker")))
     })
 }
 
@@ -41,6 +41,26 @@ fn check(relative: &str) -> (String, Vec<ProseFinding>) {
 fn harbour_findings_match_snapshot() {
     let (source, findings) = check(HARBOUR);
     assert_snapshot("harbour_findings", &render(&source, &findings));
+}
+
+#[test]
+fn an_edited_document_has_the_findings_of_a_whole_check() {
+    let (source, _) = check(HARBOUR);
+    let mut documents = ProseDocuments::default();
+    let line = "> speaker=rhea @added_line\n  Zoë recieved an lantern from {name}.\n";
+    let headers: Vec<usize> = source.match_indices("\n> ").map(|(at, _)| at + 1).collect();
+    documents.check(HARBOUR, HARBOUR, &source, project_checker());
+    for at in [headers[0], headers[headers.len() / 2]] {
+        let mut edited = source.clone();
+        edited.insert_str(at, line);
+        let found = documents.check(HARBOUR, HARBOUR, &edited, project_checker());
+        let whole = project_checker()
+            .lock()
+            .expect("checker lock")
+            .check(HARBOUR, &edited);
+        assert_eq!(*found, *whole);
+        assert!(found.iter().any(|finding| finding.text == "recieved"));
+    }
 }
 
 #[test]

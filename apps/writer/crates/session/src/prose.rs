@@ -2,19 +2,15 @@
 //!
 //! The shared `recite-prose` crate owns settings, the engine and fix ranges, as it does for the
 //! CLI and the language server. This module captures a project's configuration while its
-//! discovery report is held, keeps one checker per project, caches findings per document text and
-//! appends words to the project dictionary. A project that does not enable prose captures nothing,
-//! so its sessions build no checker and request no work.
+//! discovery report is held, keeps one checker per project and appends words to the project
+//! dictionary. A project that does not enable prose captures nothing, so its sessions build no
+//! checker and request no work.
 use recite_core::{Diagnostic, DiagnosticSeverity};
-use recite_prose::{ProseChecker, ProseCheckerCache, ProseSettings, ProseSetupError};
+use recite_prose::{ProseCheckerCache, ProseDocuments, ProseSettings, ProseSetupError};
 pub use recite_prose::{ProseEdit, ProseFinding, ProseFindingKind};
-use std::collections::BTreeMap;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
-
-/// Documents whose latest findings a checker keeps; reopened text is not checked again.
-const MAX_CACHED_DOCUMENTS: usize = 64;
+use std::sync::Arc;
 
 /// A project's `[prose]` table, captured only when the project enables checking.
 #[derive(Debug, PartialEq)]
@@ -151,26 +147,11 @@ impl Outcome {
     }
 }
 
-struct Cached {
-    text: Arc<str>,
-    checker: Arc<Mutex<ProseChecker>>,
-    findings: Arc<[ProseFinding]>,
-}
-
 /// Checkers per project and the latest findings per document. One worker owns it.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Checker {
     checkers: ProseCheckerCache,
-    results: BTreeMap<String, Cached>,
-}
-
-impl std::fmt::Debug for Checker {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter
-            .debug_struct("ProseChecker")
-            .field("documents", &self.results.len())
-            .finish_non_exhaustive()
-    }
+    documents: ProseDocuments,
 }
 
 impl Checker {
@@ -190,29 +171,7 @@ impl Checker {
             Ok(checker) => checker,
             Err(error) => return setup(&error, key),
         };
-        if let Some(cached) = self.results.get(key)
-            && Arc::ptr_eq(&cached.checker, &checker)
-            && (Arc::ptr_eq(&cached.text, source) || cached.text == *source)
-        {
-            return Outcome::Findings(cached.findings.clone());
-        }
-        let findings: Arc<[ProseFinding]> = checker
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .check(key, source)
-            .into();
-        if self.results.len() >= MAX_CACHED_DOCUMENTS && !self.results.contains_key(key) {
-            self.results.clear();
-        }
-        self.results.insert(
-            key.to_owned(),
-            Cached {
-                text: source.clone(),
-                checker,
-                findings: findings.clone(),
-            },
-        );
-        Outcome::Findings(findings)
+        Outcome::Findings(self.documents.check(key, key, source, &checker))
     }
 }
 

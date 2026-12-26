@@ -76,6 +76,16 @@ impl ProseChecker {
     /// Check every enabled prose region of one source file. `path` labels the
     /// diagnostics. Findings are sorted by source position and code.
     pub fn check(&mut self, path: &str, source: &str) -> Vec<ProseFinding> {
+        self.check_with(path, source, |engine, text| engine.check(text))
+    }
+
+    /// [`Self::check`], with `engine_findings` deciding how to get each region's findings.
+    pub(crate) fn check_with(
+        &mut self,
+        path: &str,
+        source: &str,
+        mut engine_findings: impl FnMut(&mut dyn ProseEngine, &ProseText) -> Vec<EngineFinding>,
+    ) -> Vec<ProseFinding> {
         let index = SourceLineIndex::new(source);
         let mut findings = Vec::new();
         for region in prose_regions(source) {
@@ -83,7 +93,7 @@ impl ProseChecker {
                 continue;
             }
             let text = region.text_with_tags(source, self.settings.tags());
-            for finding in self.engine.check(&text) {
+            for finding in engine_findings(self.engine.as_mut(), &text) {
                 if self.settings.ignores_rule(&finding.rule)
                     || text.overlaps_placeholder(finding.range.clone())
                 {

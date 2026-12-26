@@ -92,10 +92,15 @@ fn expected(scope: Scope) -> BTreeSet<String> {
         .collect();
     }
     if matches!(scope, Scope::Prose) {
-        return ["prose_clean/clean_50", "prose_files/files_4"]
-            .map(str::to_owned)
-            .into_iter()
-            .collect();
+        return [
+            "prose_clean/clean_50",
+            "prose_files/files_4",
+            "prose_edit/lines_200",
+            "prose_edit/lines_1200",
+        ]
+        .map(str::to_owned)
+        .into_iter()
+        .collect();
     }
     if matches!(scope, Scope::BoundText) {
         return ["prompt/authored_64", "prompt/plural_64"]
