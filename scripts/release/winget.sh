@@ -18,8 +18,9 @@ EOF
 }
 
 schema_version=1.28.0
-# The winget-cli commit whose JSON schemas `validate` checks against.
-schema_commit=794d29b57265de6508aae1fefb41839b7e7a1006
+# Copied from schemas/JSON/manifests in microsoft/winget-cli at
+# 794d29b57265de6508aae1fefb41839b7e7a1006.
+schemas="$(dirname "${BASH_SOURCE[0]}")/winget-schemas/$schema_version"
 upstream=microsoft/winget-pkgs
 fork=plethu/winget-pkgs
 release_url=https://github.com/plethu/recite/releases/download
@@ -109,20 +110,14 @@ EOF
 }
 
 validate() {
-  local out="$1" schema_dir file kind
-  schema_dir="$(mktemp -d)"
-  trap 'rm -rf -- "$schema_dir"' RETURN
-  for kind in version installer defaultLocale; do
-    curl -fsSL "https://raw.githubusercontent.com/microsoft/winget-cli/$schema_commit/schemas/JSON/manifests/v$schema_version/manifest.$kind.$schema_version.json" \
-      -o "$schema_dir/$kind.json"
-  done
+  local out="$1" file kind
   while IFS= read -r file; do
     case "$file" in
       *.installer.yaml) kind=installer ;;
       *.locale.*.yaml) kind=defaultLocale ;;
       *) kind=version ;;
     esac
-    uvx --quiet check-jsonschema@0.33.0 --schemafile "$schema_dir/$kind.json" "$file"
+    uvx --quiet check-jsonschema@0.33.0 --schemafile "$schemas/$kind.json" "$file"
   done < <(find "$out" -name '*.yaml' | sort)
 }
 
