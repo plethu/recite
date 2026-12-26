@@ -4,10 +4,11 @@ use std::fmt::Write;
 use recite_core::ast::InterpolationType;
 use recite_core::schema::ConditionReturnType;
 
-use super::{Dialogue, GameCode, GameFile, HandlerNames};
+use super::{Dialogue, GameCode};
+use crate::game_code::{GameFile, HandlerNames, TypeScriptHandler};
 use crate::schema_bindings::BindingsError;
 use crate::schema_bindings::item::Item;
-use crate::schema_bindings::names::{Language, Scope, camel_case, quoted, snake_case};
+use crate::schema_bindings::names::{Language, Scope, camel_case, quoted};
 use crate::schema_bindings::typescript::{
     Member, TYPESCRIPT_BOOLEAN, TYPESCRIPT_NUMBER, TYPESCRIPT_STRING, call, enums, fields, members,
 };
@@ -90,20 +91,13 @@ impl Group {
 
     /// A file for the game's programmers to finish.
     fn handler(&self, name: &str, member: &str) -> GameFile {
-        let file = snake_case(name).replace('_', "-");
-        let function = camel_case(name);
-        let interface = self.interface;
-        GameFile {
-            path: format!("game/handlers/{file}.ts"),
-            contents: format!(
-                "import type {{ {interface} }} from \"../dialogue-bindings\";\n\n\
-                 // TODO: take what this needs as a parameter, such as your inventory.\n\
-                 export function {function}(): Pick<{interface}, {}> {{\n  return {{\n    \
-                 {member}() {{\n      throw new Error({});\n    }},\n  }};\n}}\n",
-                quoted(member),
-                quoted(&format!("{function} isn't written yet")),
-            ),
-        }
+        let handler = TypeScriptHandler {
+            name,
+            member,
+            interface: self.interface,
+            module: "dialogue-bindings",
+        };
+        handler.file(|unwritten| vec![format!("throw new Error({unwritten});")])
     }
 }
 

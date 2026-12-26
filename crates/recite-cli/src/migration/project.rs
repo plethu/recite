@@ -111,9 +111,10 @@ fn write_files(
     let manifest = manifest(&scenes, report.project.as_ref(), used.is_some(), written);
     write_new(&root.join(MANIFEST), manifest.as_bytes())?;
     build(root, report, &scenes, used)?;
-    if let (Some(game), GameOutcome::Written(code)) = (written, &outcome) {
-        write_new(&root.join(game.calls()), code.types.as_bytes())?;
-        write_new(&root.join(code.path), code.text.as_bytes())?;
+    if let GameOutcome::Written(code) = &outcome {
+        for file in &code.files {
+            write_new(&root.join(&file.path), file.contents.as_bytes())?;
+        }
     }
     Ok(outcome)
 }

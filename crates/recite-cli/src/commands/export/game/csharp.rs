@@ -7,7 +7,8 @@ use recite_core::schema::{
     ConditionDefinition, ConditionReturnType, EffectDefinition, ParameterDefinition,
 };
 
-use super::{Call, Dialogue, GameCode, GameFile, HandlerNames};
+use super::{Call, Dialogue, GameCode};
+use crate::game_code::{GameFile, HandlerNames};
 use crate::schema_bindings::BindingsError;
 use crate::schema_bindings::csharp::{
     CSHARP_BOOL, CSHARP_INT, CSHARP_STRING, Enum, NameReader, enums, fields, indented, values,

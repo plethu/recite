@@ -35,7 +35,7 @@ macro_rules! script_message_ids {
         | MsgId::CliErrorBlockUnknown
         | MsgId::CliHelpArgExportAcceptPartial
         | MsgId::CliHelpArgExportGame
-        | MsgId::CliExportGameHandlers
+        | MsgId::CliGameHandlers
         | MsgId::CliExportStarts
         | MsgId::CliErrorExportOption
         | MsgId::CliErrorExportOutput

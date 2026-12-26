@@ -23,39 +23,95 @@ fn import(root: &Path, script: &str, game: &str) -> std::process::Output {
 
 #[test]
 fn each_game_gets_types_and_code_that_the_project_validates_with() {
-    for (game, calls, state, answer) in [
+    for (game, calls, state, answer, handlers) in [
         (
             "unity",
             "DialogueCalls.cs",
             "DialogueState.cs",
             "(DialogueCalls.GoldAtLeastCondition condition) => Gold >= condition.Value",
+            [
+                "Handlers/GiveItemHandler.cs",
+                "Handlers/HasItemHandler.cs",
+                "Handlers/TideHandler.cs",
+            ],
         ),
         (
             "godot",
             "dialogue_calls.gd",
             "dialogue_state.gd",
             "return gold >= condition.value",
+            [
+                "handlers/give_item_handler.gd",
+                "handlers/has_item_handler.gd",
+                "handlers/tide_handler.gd",
+            ],
         ),
         (
             "typescript",
             "dialogue-calls.ts",
             "dialogue-state.ts",
             "goldAtLeast: ({ value }) => this.gold >= value,",
+            [
+                "handlers/give-item-handler.ts",
+                "handlers/has-item-handler.ts",
+                "handlers/tide-handler.ts",
+            ],
         ),
     ] {
         let temp = TempDir::new().expect("tempdir");
         let output = import(temp.path(), MARKET, game);
         output.assert_success();
-        output.assert_stderr_contains("3 parts of it are marked TODO for you to write");
+        output.assert_stderr_contains("3 handlers to finish in ");
         let project = temp.path().join("out");
         assert!(project.join("game").join(calls).is_file());
         let text = fs::read_to_string(project.join("game").join(state)).expect("state");
         assert!(text.contains(answer), "{text}");
-        assert_eq!(text.matches("TODO: ").count(), 3, "{text}");
+        assert!(!text.contains("TODO"), "{text}");
+        for handler in handlers {
+            let path = project.join("game").join(handler);
+            let text = fs::read_to_string(&path).expect("handler");
+            assert_eq!(text.matches("TODO: ").count(), 1, "{text}");
+        }
         run(recite()
             .args(["project", "validate", "--fresh"])
             .arg(&project))
         .assert_success();
+    }
+}
+
+#[test]
+fn a_script_without_variables_gets_only_handlers() {
+    for (game, state, handlers) in [
+        (
+            "unity",
+            "DialogueState.cs",
+            [
+                "Handlers/IDialogueEffectHandler.cs",
+                "Handlers/IDialogueHandler.cs",
+            ],
+        ),
+        (
+            "godot",
+            "dialogue_state.gd",
+            ["handlers/idialogue_handler.gd", "dialogue_calls.gd"],
+        ),
+        (
+            "typescript",
+            "dialogue-state.ts",
+            ["handlers/idialogue-handler.ts", "dialogue-calls.ts"],
+        ),
+    ] {
+        let temp = TempDir::new().expect("tempdir");
+        // Unity's handlers implement an interface with the name this would get.
+        let script = "title: Start\n---\n<<i_dialogue>>\n===\n";
+        let output = import(temp.path(), script, game);
+        output.assert_success();
+        output.assert_stderr_contains("1 handler to finish in ");
+        let folder = temp.path().join("out/game");
+        assert!(!folder.join(state).exists());
+        for handler in handlers {
+            assert!(folder.join(handler).is_file(), "{handler}");
+        }
     }
 }
 

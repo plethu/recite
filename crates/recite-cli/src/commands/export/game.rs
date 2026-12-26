@@ -1,14 +1,15 @@
 //! The code a game needs to play an exported dialogue: a type for each effect and condition, what
 //! connects them to the tool's runtime, and a handler for each that the game's programmers finish.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use clap::ValueEnum;
 use recite_core::schema::{ConditionDefinition, EffectDefinition, ProjectSchema};
 use recite_import::{CallKind, ExportReport, ExportedCall, ExportedValue};
 
+use crate::game_code::GameFile;
 use crate::schema_bindings::BindingsError;
 use crate::schema_bindings::item::Item;
-use crate::schema_bindings::names::{Scope, condition_type, effect_type, pascal_case};
+use crate::schema_bindings::names::{Scope, condition_type, effect_type};
 
 mod csharp;
 mod typescript;
@@ -28,11 +29,6 @@ pub(super) enum Runtime {
     Inkjs,
     /// Yarn Spinner's own, in Unity.
     YarnSpinner,
-}
-
-pub(super) struct GameFile {
-    pub(super) path: String,
-    pub(super) contents: String,
 }
 
 /// The files that connect the dialogue and the ones for the game's programmers.
@@ -148,25 +144,5 @@ impl Call<'_, ConditionDefinition> {
 
     fn item(&self) -> Item {
         Item::Condition(self.name.to_owned())
-    }
-}
-
-/// Names for the handlers, which are files too, so no two can differ only by case.
-#[derive(Default)]
-struct HandlerNames {
-    taken: BTreeSet<String>,
-}
-
-impl HandlerNames {
-    /// `GiveHandler` for `give`, or `GiveEffectHandler` when a condition has that name already.
-    fn claim(&mut self, code_name: &str, type_name: &str) -> String {
-        let full = format!("{type_name}Handler");
-        let short = std::iter::once(format!("{}Handler", pascal_case(code_name)));
-        let mut names = short
-            .chain(std::iter::once(full.clone()))
-            .chain((2..).map(|number| format!("{full}{number}")));
-        names
-            .find(|name| self.taken.insert(name.to_lowercase()))
-            .unwrap_or(full)
     }
 }

@@ -14,6 +14,7 @@ use super::{Family, Game, ImportArgs, Imported, Inputs, Outcome, Written, sugges
 use crate::diagnostics::{Subject, report_records, report_success};
 use crate::error::CliError;
 use crate::fs::display_path;
+use crate::game_code::WrittenGameCode;
 use crate::i18n::{Messages, MsgId};
 use crate::shell;
 
@@ -109,16 +110,12 @@ pub(super) fn created(
     report_success(stderr, messages, Subject::Message(created))?;
     match &written.game {
         GameOutcome::Written(code) => {
-            let path = display_path(&root.join(code.path));
-            let line = messages.format(MsgId::CliImportGameCode, [("path", path)]);
-            writeln!(stderr, "{line}")?;
-            if code.gaps > 0 {
-                let line = messages.format(
-                    MsgId::CliImportGameCodeLeft,
-                    [("count", UiArg::from(code.gaps))],
-                );
-                writeln!(stderr, "{line}")?;
-            }
+            let written = WrittenGameCode {
+                path: &root.join(Game::FOLDER),
+                handlers: &root.join(code.handlers),
+                unfinished_handlers: code.unfinished_handlers,
+            };
+            written.describe(stderr, messages)?;
         }
         GameOutcome::NotNeeded => {
             writeln!(stderr, "{}", messages.text(MsgId::CliImportNoGameCode))?;

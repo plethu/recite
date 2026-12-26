@@ -18,6 +18,7 @@ use crate::commands::project_files::ProjectFiles;
 use crate::diagnostics::{Subject, report_records, report_success};
 use crate::error::{CliError, ProjectExportError};
 use crate::fs::{display_path, write_new};
+use crate::game_code::WrittenGameCode;
 use crate::i18n::{Messages, MsgId};
 use crate::migration::Prompt;
 use crate::shell;
@@ -88,24 +89,14 @@ fn describe_code(
         writeln!(stderr, "{}", messages.text(reason))?;
         return Ok(());
     };
-    let path = display_path(&output.join(&code.bindings.path));
-    let line = messages.format(MsgId::CliImportGameCode, [("path", path)]);
-    writeln!(stderr, "{line}")?;
-    if let Some(folder) = code
-        .handlers
-        .first()
-        .and_then(|file| Path::new(&file.path).parent())
-    {
-        let line = messages.format(
-            MsgId::CliExportGameHandlers,
-            [
-                ("count", UiArg::from(code.handlers.len())),
-                ("path", UiArg::from(display_path(&output.join(folder)))),
-            ],
-        );
-        writeln!(stderr, "{line}")?;
-    }
-    Ok(())
+    let handlers = code.handlers.first();
+    let folder = handlers.and_then(|file| Path::new(&file.path).parent());
+    let written = WrittenGameCode {
+        path: &output.join(&code.bindings.path),
+        handlers: &output.join(folder.unwrap_or(Path::new(""))),
+        unfinished_handlers: code.handlers.len(),
+    };
+    written.describe(stderr, messages)
 }
 
 fn refuse_script_options(args: &ExportArgs) -> Result<(), CliError> {

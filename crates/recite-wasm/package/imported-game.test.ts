@@ -3,6 +3,9 @@ import { readFile } from "node:fs/promises";
 
 import init, { Dialogue, Session, type OutputBatch } from "./dist/index.js";
 import { DialogueState } from "./test-assets/market/game/dialogue-state.js";
+import { giveItemHandler } from "./test-assets/market/game/handlers/give-item-handler.js";
+import { hasItemHandler } from "./test-assets/market/game/handlers/has-item-handler.js";
+import { tideHandler } from "./test-assets/market/game/handlers/tide-handler.js";
 
 beforeAll(async () => {
   await init({
@@ -16,7 +19,10 @@ test("the code an import writes plays the dialogue and remembers its variables",
   const warnings = spyOn(console, "warn").mockImplementation(() => undefined);
   const session = new Session();
   const state = new DialogueState();
-  state.attach(session);
+  state.attach(session, {
+    conditions: { ...hasItemHandler(), ...tideHandler() },
+    effects: { ...giveItemHandler() },
+  });
   expect(session.unhandledCalls(market)).toEqual([]);
 
   const heard: string[] = [];
@@ -39,7 +45,7 @@ test("the code an import writes plays the dialogue and remembers its variables",
     }
   };
   await play(session.start(market, "", ""));
-  const warned = warnings.mock.calls.map(([text]) => /used (\w+)/.exec(String(text))?.[1]);
+  const warned = warnings.mock.calls.map(([text]) => String(text));
   warnings.mockRestore();
 
   expect(heard).toEqual([
@@ -52,5 +58,11 @@ test("the code an import writes plays the dialogue and remembers its variables",
   ]);
   expect(state.gold).toBe(2);
   expect(state.met).toBe(true);
-  expect(new Set(warned)).toEqual(new Set(["tide", "has_item", "give_item"]));
+  expect(new Set(warned)).toEqual(
+    new Set([
+      "tideHandler isn't written yet",
+      "hasItemHandler isn't written yet",
+      "giveItemHandler isn't written yet",
+    ]),
+  );
 });

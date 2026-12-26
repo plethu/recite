@@ -21,7 +21,8 @@ static func run(host: Node) -> Array[String]:
 						recite.select_choice(choice["id"])
 	)
 	var state := DialogueState.new()
-	state.attach(recite)
+	for handler in [state, GiveItemHandler.new(), HasItemHandler.new(), TideHandler.new()]:
+		handler.attach(recite)
 	var asset: ReciteDialogueResource = load("res://market/build/main.recitec")
 	if not recite.unhandled_calls(asset).is_empty():
 		failures.append("the import should handle every call: %s" % [recite.unhandled_calls(asset)])

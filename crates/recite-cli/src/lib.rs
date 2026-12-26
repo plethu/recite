@@ -31,6 +31,7 @@ mod diagnostics;
 mod dialogue_locale;
 mod error;
 mod fs;
+mod game_code;
 mod i18n;
 mod ink;
 mod item_number;

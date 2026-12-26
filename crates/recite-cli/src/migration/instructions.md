@@ -216,5 +216,6 @@ If the project has a `schema.json`, add each new condition, effect and placehold
 }
 ```
 
-If the project has a `game` folder, run `recite schema bindings` too. Then handle the new conditions
-and effects in the `DialogueState` file, next to the ones that are already there.
+If the project has a `game` folder, run `recite schema bindings` too. Then handle conditions and
+effects for a variable in the `DialogueState` file. Add a file to the handlers folder for each of
+the others, like the ones that are already there.

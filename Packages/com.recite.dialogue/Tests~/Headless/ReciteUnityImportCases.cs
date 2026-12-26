@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using DialogueHandlers;
 using Recite.Unity;
 using Recite.Unity.GameObjects;
 using UnityEngine;
@@ -30,7 +31,11 @@ internal static class ReciteUnityImportCases
             runner.SelectChoice(prompt.Choices.Single(choice => choice.Text == pick).Id);
         });
         var state = new DialogueState();
-        state.Attach(runner);
+        var handlers = new IDialogueHandler[]
+        {
+            state, new GiveItemHandler(), new HasItemHandler(), new TideHandler(),
+        };
+        foreach (var handler in handlers) handler.Attach(runner);
         runner.StartDialogue();
 
         var expected = new[]

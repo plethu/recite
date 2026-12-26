@@ -257,7 +257,7 @@ cli-script-requires = needs {$condition}
 cli-script-end = End
 cli-script-effect = {$mode} effect {$call}
 cli-export-written = wrote {$output}
-cli-export-game-handlers = { $count ->
+cli-game-handlers = { $count ->
         [one] {$count} handler
        *[other] {$count} handlers
     } to finish in {$path}
@@ -1577,10 +1577,6 @@ cli-import-file = {$input} becomes {$output}: { $blocks ->
     }
 cli-import-speakers = speakers: {$speakers}
 cli-import-game-code = wrote game code to {$path}
-cli-import-game-code-left = { $count ->
-        [one] {$count} part of it is marked TODO for you to write
-       *[other] {$count} parts of it are marked TODO for you to write
-    }
 cli-import-no-game-code = wrote no game code: this dialogue has no conditions, effects or variables
 cli-import-no-game-schema = wrote no game code: the project has no schema
 cli-import-left = { $count ->

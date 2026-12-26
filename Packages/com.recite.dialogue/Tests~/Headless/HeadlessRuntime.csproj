@@ -11,6 +11,6 @@
     <Compile
       Include="ReciteUnityHeadless.cs;ReciteUnityNativeCases.cs;ReciteUnityCallCases.cs;ReciteUnityImportCases.cs;Calls/GeneratedCalls.cs"
     />
-    <Compile Include="$(ImportedGame)/*.cs" />
+    <Compile Include="$(ImportedGame)/**/*.cs" />
   </ItemGroup>
 </Project>
