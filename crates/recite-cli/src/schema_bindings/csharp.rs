@@ -4,10 +4,11 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use recite_core::schema::{
-    ConditionReturnType, ParameterDefinition, ProjectSchema, SchemaTypeDefinition, SchemaTypeRef,
+    ConditionReturnType, ParameterDefinition, ProjectSchema, SchemaTypeDefinition,
 };
 
 use super::BindingsError;
+use super::fields::{self, Field, FieldType};
 use super::item::Item;
 use super::names::{
     Language, Scope, condition_type, effect_type, pascal_case, quoted, stable_number,
@@ -43,8 +44,9 @@ const USED_TYPES: [&str; 6] = [
     "ReciteConditionValue",
 ];
 
-const CSHARP_BOOL: &str = "bool";
-const CSHARP_STRING: &str = "string";
+pub(crate) const CSHARP_BOOL: &str = "bool";
+pub(crate) const CSHARP_INT: &str = "long";
+pub(crate) const CSHARP_STRING: &str = "string";
 
 const VALUES_CLASS: &str = "ReciteBindingValues";
 const SPEAKERS_CLASS: &str = "Speakers";
@@ -57,6 +59,62 @@ pub(crate) fn unity(
     types.claim(VALUES_CLASS.to_owned(), "Recite's own helper".into())?;
     types.claim(SPEAKERS_CLASS.to_owned(), "the list of speakers".into())?;
 
+    let enums = enums(schema, &mut types)?;
+
+    let mut items = Vec::new();
+    items.extend(enums.values().map(Enum::declaration));
+    if !schema.speakers.is_empty() {
+        items.push(speakers(schema)?);
+    }
+    for (name, effect) in &schema.effects {
+        let source = Item::Effect(name.clone());
+        let type_name = types.claim(effect_type(name, effect), source.clone())?;
+        let fields = members(&type_name, &source, &effect.params, &enums)?;
+        items.push(call(&type_name, name, &fields, "IReciteEffect", ""));
+    }
+    for (name, condition) in &schema.conditions {
+        let source = Item::Condition(name.clone());
+        let type_name = types.claim(condition_type(name, condition), source.clone())?;
+        let fields = members(&type_name, &source, &condition.params, &enums)?;
+        let (answer, value) = match &condition.returns {
+            ConditionReturnType::Bool => (CSHARP_BOOL, "Bool(answer)".to_owned()),
+            ConditionReturnType::Enum(returned) => (
+                enums[returned.as_str()].type_name.as_str(),
+                format!("Enum({VALUES_CLASS}.Name(answer))"),
+            ),
+        };
+        let interface = format!("IReciteCondition<{answer}>");
+        let answer = format!(
+            "\n    ReciteConditionValue {interface}.Answer({answer} answer) => ReciteConditionValue.{value};\n"
+        );
+        items.push(call(&type_name, name, &fields, &interface, &answer));
+    }
+    if !enums.is_empty() {
+        let reader = NameReader {
+            class: VALUES_CLASS,
+            parameters: "ReciteArguments arguments, int index",
+            name: "arguments.String(index)",
+            refusal: |name| format!("ReciteArgumentException(index, {})", quoted(name)),
+        };
+        items.push(values(&reader, enums.values()));
+    }
+
+    let body = items.join("\n");
+    match namespace {
+        None => Ok(format!("{HEADER}\n{body}")),
+        Some(namespace) if is_namespace(namespace) => Ok(format!(
+            "{HEADER}\nnamespace {namespace}\n{{\n{}}}\n",
+            indented(&body)
+        )),
+        Some(namespace) => Err(BindingsError::Namespace(namespace.to_owned())),
+    }
+}
+
+/// A C# enum for each of the schema's types, by its name in the schema.
+pub(crate) fn enums<'schema>(
+    schema: &'schema ProjectSchema,
+    types: &mut Scope,
+) -> Result<BTreeMap<&'schema str, Enum<'schema>>, BindingsError> {
     let mut enums = BTreeMap::new();
     for (name, SchemaTypeDefinition::Enum(definition)) in &schema.types {
         let type_name = types.claim(
@@ -75,57 +133,16 @@ pub(crate) fn unity(
         }
         enums.insert(name.as_str(), Enum { type_name, members });
     }
-
-    let mut items = Vec::new();
-    items.extend(enums.values().map(Enum::declaration));
-    if !schema.speakers.is_empty() {
-        items.push(speakers(schema)?);
-    }
-    for (name, effect) in &schema.effects {
-        let source = Item::Effect(name.clone());
-        let type_name = types.claim(effect_type(name, effect), source.clone())?;
-        let fields = fields(&type_name, &source, &effect.params, &enums)?;
-        items.push(call(&type_name, name, &fields, "IReciteEffect", ""));
-    }
-    for (name, condition) in &schema.conditions {
-        let source = Item::Condition(name.clone());
-        let type_name = types.claim(condition_type(name, condition), source.clone())?;
-        let fields = fields(&type_name, &source, &condition.params, &enums)?;
-        let (answer, value) = match &condition.returns {
-            ConditionReturnType::Bool => (CSHARP_BOOL, "Bool(answer)".to_owned()),
-            ConditionReturnType::Enum(returned) => (
-                enums[returned.as_str()].type_name.as_str(),
-                format!("Enum({VALUES_CLASS}.Name(answer))"),
-            ),
-        };
-        let interface = format!("IReciteCondition<{answer}>");
-        let answer = format!(
-            "\n    ReciteConditionValue {interface}.Answer({answer} answer) => ReciteConditionValue.{value};\n"
-        );
-        items.push(call(&type_name, name, &fields, &interface, &answer));
-    }
-    if !enums.is_empty() {
-        items.push(values(enums.values()));
-    }
-
-    let body = items.join("\n");
-    match namespace {
-        None => Ok(format!("{HEADER}\n{body}")),
-        Some(namespace) if is_namespace(namespace) => Ok(format!(
-            "{HEADER}\nnamespace {namespace}\n{{\n{}}}\n",
-            indented(&body)
-        )),
-        Some(namespace) => Err(BindingsError::Namespace(namespace.to_owned())),
-    }
+    Ok(enums)
 }
 
-struct Enum<'schema> {
-    type_name: String,
+pub(crate) struct Enum<'schema> {
+    pub(crate) type_name: String,
     members: Vec<(String, &'schema str)>,
 }
 
 impl Enum<'_> {
-    fn declaration(&self) -> String {
+    pub(crate) fn declaration(&self) -> String {
         let mut text = format!("public enum {}\n{{\n", self.type_name);
         for (member, value) in &self.members {
             let _ = writeln!(text, "    {member} = {},", stable_number(value));
@@ -134,18 +151,12 @@ impl Enum<'_> {
     }
 }
 
-struct Field {
-    name: String,
-    type_name: String,
-    read: String,
-}
-
-fn fields(
+/// The fields of the type called `type_name`.
+pub(crate) fn fields<'schema>(
     type_name: &str,
     owner: &Item,
-    parameters: &[ParameterDefinition],
-    enums: &BTreeMap<&str, Enum<'_>>,
-) -> Result<Vec<Field>, BindingsError> {
+    parameters: &'schema [ParameterDefinition],
+) -> Result<Vec<Field<'schema>>, BindingsError> {
     let mut scope = Scope::reserving(
         Language::CSharp,
         OBJECT_MEMBERS,
@@ -155,40 +166,56 @@ fn fields(
         type_name.to_owned(),
         Item::Other(format!("the type for {owner}")),
     )?;
-    let mut fields = Vec::new();
-    for (index, parameter) in parameters.iter().enumerate() {
-        let source = Item::Other(format!("parameter `{}` of {owner}", parameter.name));
-        let (field_type, read) = match &parameter.type_ref {
-            SchemaTypeRef::String
-            | SchemaTypeRef::Symbol
-            | SchemaTypeRef::Speaker
-            | SchemaTypeRef::Registry(_) => (CSHARP_STRING, format!("arguments.String({index})")),
-            SchemaTypeRef::Int => ("long", format!("arguments.Int({index})")),
-            SchemaTypeRef::Float => ("double", format!("arguments.Float({index})")),
-            SchemaTypeRef::Bool => (CSHARP_BOOL, format!("arguments.Bool({index})")),
-            SchemaTypeRef::Enum(name) => {
-                let name = enums[name.as_str()].type_name.as_str();
+    fields::fields(scope, owner, parameters, pascal_case)
+}
+
+struct Member<'a> {
+    name: String,
+    type_name: &'a str,
+    read: String,
+}
+
+/// The fields of the type called `type_name`, read from the runtime's arguments.
+fn members<'a>(
+    type_name: &str,
+    owner: &Item,
+    parameters: &[ParameterDefinition],
+    enums: &'a BTreeMap<&str, Enum<'_>>,
+) -> Result<Vec<Member<'a>>, BindingsError> {
+    let fields = fields(type_name, owner, parameters)?
+        .into_iter()
+        .enumerate();
+    let members = fields.map(|(index, field)| {
+        let (type_name, read) = match field.field_type {
+            FieldType::Text => (CSHARP_STRING, format!("arguments.String({index})")),
+            FieldType::Int => (CSHARP_INT, format!("arguments.Int({index})")),
+            FieldType::Float => ("double", format!("arguments.Float({index})")),
+            FieldType::Bool => (CSHARP_BOOL, format!("arguments.Bool({index})")),
+            FieldType::Enum(name) => {
+                let name = enums[name].type_name.as_str();
                 (
                     name,
                     format!("{VALUES_CLASS}.Read{name}(arguments, {index})"),
                 )
             }
-            SchemaTypeRef::Array(_) => return Err(BindingsError::Array { item: source }),
         };
-        fields.push(Field {
-            name: scope.claim(
-                pascal_case(parameter.code_name.as_deref().unwrap_or(&parameter.name)),
-                source,
-            )?,
-            type_name: field_type.to_owned(),
+        Member {
+            name: field.name,
+            type_name,
             read,
-        });
-    }
-    Ok(fields)
+        }
+    });
+    Ok(members.collect())
 }
 
 /// A struct for one effect or condition.
-fn call(type_name: &str, name: &str, fields: &[Field], interface: &str, extra: &str) -> String {
+fn call(
+    type_name: &str,
+    name: &str,
+    fields: &[Member<'_>],
+    interface: &str,
+    extra: &str,
+) -> String {
     let mut text = format!("public struct {type_name} : {interface}\n{{\n");
     for field in fields {
         let _ = writeln!(text, "    public {} {};", field.type_name, field.name);
@@ -231,22 +258,32 @@ fn speakers(schema: &ProjectSchema) -> Result<String, BindingsError> {
     Ok(text + "}\n")
 }
 
+/// How a class that converts enums is given the names that dialogue uses.
+pub(crate) struct NameReader {
+    pub(crate) class: &'static str,
+    pub(crate) parameters: &'static str,
+    /// The name to convert.
+    pub(crate) name: &'static str,
+    /// The exception for a name that isn't one of the type's.
+    pub(crate) refusal: fn(type_name: &str) -> String,
+}
+
 /// Converts each enum to and from the names dialogue uses.
-fn values<'a>(enums: impl Iterator<Item = &'a Enum<'a>>) -> String {
+pub(crate) fn values<'a>(reader: &NameReader, enums: impl Iterator<Item = &'a Enum<'a>>) -> String {
     let conversions = enums.map(|definition| {
         let name = &definition.type_name;
         let mut text = format!(
-            "    internal static {name} Read{name}(ReciteArguments arguments, int index)\n    {{\n        \
-             switch (arguments.String(index))\n        {{\n"
+            "    internal static {name} Read{name}({})\n    {{\n        switch ({})\n        {{\n",
+            reader.parameters, reader.name
         );
         for (member, value) in &definition.members {
             let _ = writeln!(text, "            case {}: return {name}.{member};", quoted(value));
         }
         let _ = write!(
             text,
-            "            default: throw new ReciteArgumentException(index, {});\n        }}\n    }}\n\n    \
+            "            default: throw new {};\n        }}\n    }}\n\n    \
              internal static string Name({name} value)\n    {{\n        switch (value)\n        {{\n",
-            quoted(name)
+            (reader.refusal)(name)
         );
         for (member, value) in &definition.members {
             let _ = writeln!(text, "            case {name}.{member}: return {};", quoted(value));
@@ -254,7 +291,10 @@ fn values<'a>(enums: impl Iterator<Item = &'a Enum<'a>>) -> String {
         text + "            default: throw new ArgumentOutOfRangeException(nameof(value));\n        }\n    }\n"
     });
     let conversions = conversions.collect::<Vec<_>>().join("\n");
-    format!("internal static class {VALUES_CLASS}\n{{\n{conversions}}}\n")
+    format!(
+        "internal static class {}\n{{\n{conversions}}}\n",
+        reader.class
+    )
 }
 
 fn is_namespace(namespace: &str) -> bool {
@@ -263,7 +303,7 @@ fn is_namespace(namespace: &str) -> bool {
         .all(|part| Language::CSharp.is_identifier(part))
 }
 
-fn indented(text: &str) -> String {
+pub(crate) fn indented(text: &str) -> String {
     let lines = text.lines().map(|line| match line {
         "" => "\n".to_owned(),
         line => format!("    {line}\n"),

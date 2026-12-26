@@ -13,6 +13,7 @@ use recite_core::schema::export_schema_manifest_json;
 use serde_json::Value;
 
 use super::languages::{Catalog, languages};
+use super::supplied::Supplied;
 use super::walk::opening_comments;
 use super::{ExportError, ExportRequest, Exported, ExportedFile, json, origin};
 use crate::dialogue::{
@@ -72,6 +73,7 @@ pub(super) fn write(
             origins: sources.iter().map(origin).collect(),
         }],
         starts: request.starts().into_iter().map(str::to_owned).collect(),
+        supplied: Supplied::default(),
         findings,
     })
 }

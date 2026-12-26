@@ -23,4 +23,7 @@ recite export --format ink --output harbour-ink
 
 If anything will change, Recite asks first. `--accept-partial` skips the question.
 
+Add `--game` to get game code too. See [Ink](/migration/exporting-ink/#in-your-game) or
+[Yarn Spinner](/migration/exporting-yarn-spinner/#in-your-game).
+
 Saves and recordings aren't exported.

@@ -62,9 +62,8 @@ pub(super) fn write(
     }
     let vocabulary = &mut yarn.vocabulary;
     let nodes = &mut vocabulary.nodes;
-    if let Some(contents) = vocabulary
-        .definitions
-        .variables_node(|| nodes.take("Variables"))
+    if let Some(contents) =
+        definitions::variables_node(&vocabulary.supplied, || nodes.take("Variables"))
     {
         let path = free_path("Variables", ".yarn", &files);
         files.push(ExportedFile::generated(path, contents));
@@ -98,6 +97,7 @@ pub(super) fn write(
             .iter()
             .map(|block| yarn.vocabulary.nodes.of(block))
             .collect(),
+        supplied: yarn.vocabulary.supplied,
         findings: yarn.vocabulary.findings,
     })
 }

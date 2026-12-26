@@ -1436,6 +1436,10 @@ seconds = "integer"
 [arguments."cli-error-block-unknown"]
 block = "string"
 
+[arguments."cli-export-game-handlers"]
+count = "integer"
+path = "string"
+
 [arguments."cli-export-starts"]
 starts = "string"
 

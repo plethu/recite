@@ -12,6 +12,7 @@ use recite_core::{ScalarValue, SourceSpan};
 use super::names::{names, recognisable};
 use super::text;
 use crate::export::names::Names;
+use crate::export::supplied::{CallKind, Supplied};
 use crate::export::walk::{condition_parameters, ordered};
 use crate::export::{ExportIssue, ExportRequest, Finding, expression};
 
@@ -25,7 +26,7 @@ pub(super) struct Vocabulary<'a> {
     /// its ID, and the rest start with what they are.
     pub(super) knots: Names,
     functions: BTreeMap<String, Function>,
-    variables: BTreeMap<String, InterpolationType>,
+    pub(super) supplied: Supplied,
     shown_tags: BTreeSet<String>,
     /// What Ink can't hold as it was, in source order.
     pub(super) findings: Vec<Finding>,
@@ -45,10 +46,10 @@ pub(super) enum Returns {
 
 impl Returns {
     /// What the project calls a function like this.
-    const fn kind(self) -> &'static str {
+    const fn kind(self) -> CallKind {
         match self {
-            Self::Nothing => "effect",
-            Self::Bool | Self::String => "condition",
+            Self::Nothing => CallKind::Effect,
+            Self::Bool | Self::String => CallKind::Condition,
         }
     }
 }
@@ -68,17 +69,22 @@ impl<'a> Vocabulary<'a> {
             declared_tags: request.schema.map(DeclaredTags::from).unwrap_or_default(),
             knots: names().with_blocks(request, sources, |block| recognisable(block, "knot")),
             functions: BTreeMap::new(),
-            variables: BTreeMap::new(),
+            supplied: Supplied::default(),
             shown_tags: BTreeSet::new(),
             findings: Vec::new(),
         }
     }
 
     pub(super) fn call(&mut self, call: &Call<'_>) -> String {
-        let kind = call.returns.kind();
+        let call_kind = call.returns.kind();
+        let kind = match call_kind {
+            CallKind::Effect => "effect",
+            CallKind::Condition => "condition",
+        };
         // An Ink function always takes the same number of arguments.
         let key = format!("{kind} {}/{}", call.function, call.args.len());
         let name = self.name(&key, kind, call.function, call.span);
+        self.supplied.call(call_kind, call.function, &name);
         self.functions
             .entry(name.clone())
             .or_insert_with(|| Function {
@@ -114,15 +120,7 @@ impl<'a> Vocabulary<'a> {
     ) -> String {
         let name = name.trim_prefix('$');
         let variable = self.name(&format!("variable {name}"), "variable", name, span);
-        self.variables
-            .entry(variable.clone())
-            .and_modify(|known| {
-                // A placeholder without a schema is read as a string.
-                if *known == InterpolationType::String {
-                    *known = value_type;
-                }
-            })
-            .or_insert(value_type);
+        self.supplied.value(name, &variable, value_type);
         variable
     }
 
@@ -189,17 +187,11 @@ impl<'a> Vocabulary<'a> {
     /// The variables and functions the game supplies.
     pub(super) fn declarations(&self) -> String {
         let mut declarations = String::new();
-        if !self.variables.is_empty() {
-            declarations.push('\n');
-        }
-        for (name, value_type) in &self.variables {
-            let value = match value_type {
-                InterpolationType::String => "\"\"",
-                InterpolationType::Integer => "0",
-                InterpolationType::Float => "0.0",
-                InterpolationType::Boolean => "false",
-            };
-            declarations.extend(["VAR ", name, " = ", value, "\n"]);
+        for value in self.supplied.values() {
+            if declarations.is_empty() {
+                declarations.push('\n');
+            }
+            declarations.extend(["VAR ", &value.exported_name, " = ", value.empty(), "\n"]);
         }
         if !self.functions.is_empty() {
             declarations.push('\n');

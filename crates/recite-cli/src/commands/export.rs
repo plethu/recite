@@ -1,6 +1,7 @@
 //! `recite export`: the dialogue as a script for table reads and recording sessions, in Markdown
 //! or HTML, or as a project for another tool.
 
+mod game;
 mod html;
 mod markdown;
 mod project;
@@ -17,6 +18,7 @@ use crate::fs::{display_path, write_staged};
 use crate::i18n::{Messages, MsgId};
 
 use super::script_project::ProjectScript;
+pub(crate) use game::ExportGame;
 
 /// What a script is written as, chosen by the output's extension.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -62,12 +64,16 @@ fn script(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    if args.accept_partial {
-        return Err(ProjectExportError::Option {
-            option: "--accept-partial",
-            format: "ink, json, twee or yarn",
-        }
-        .into());
+    let refused = [
+        (
+            args.accept_partial,
+            "--accept-partial",
+            "ink, json, twee or yarn",
+        ),
+        (args.game.is_some(), "--game", project::GAME_FORMATS),
+    ];
+    if let Some((_, option, format)) = refused.into_iter().find(|(is_given, ..)| *is_given) {
+        return Err(ProjectExportError::Option { option, format }.into());
     }
     let destination = args
         .output

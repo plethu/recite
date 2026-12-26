@@ -338,10 +338,12 @@ print the HTML from a browser.
 `--scene` limits the script to blocks a scene can reach, and `--block` to single blocks. Both can be
 repeated.
 
-### `recite export [PROJECT_ROOT] --format ink|json|twee|yarn [-o <OUTPUT>] [--accept-partial]`
+### `recite export [PROJECT_ROOT] --format ink|json|twee|yarn [-o <OUTPUT>] [OPTIONS]`
 
 Writes a project for Ink, Twine or Yarn Spinner, or as JSON, to a new folder. Without `-o`, it shows
-what would change. See [exporting a project](/migration/exporting/).
+what would change. `--accept-partial` writes it without asking about the changes. `--game` also
+writes game code: `unity` for Ink or Yarn Spinner, `typescript` for Ink. See
+[exporting a project](/migration/exporting/).
 
 ### `recite stats [PROJECT_ROOT] [--locale <LOCALE>] [--scene <SCENE>]... [--block <BLOCK>]... [OPTIONS]`
 

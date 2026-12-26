@@ -47,7 +47,9 @@ versions before 1.0.
 - `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and
   recording sessions. `--locale` writes a translation.
 - You can export a project to Ink, Yarn Spinner or Twine with `recite export --format ink`, `yarn`
-  or `twee`. Translations are included, and line IDs are the same in Ink and Yarn Spinner.
+  or `twee`. Translations are included, and line IDs are the same in Ink and Yarn Spinner. Add
+  `--game unity` (Ink and Yarn Spinner) or `--game typescript` (Ink) to get the game code for your
+  effects, conditions and placeholders.
 - `recite export --format json` writes a project's dialogue, translations and schema as one JSON
   file, for custom engines and tools. `recite import` turns it back into a project. The format is
   documented in

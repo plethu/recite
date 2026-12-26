@@ -10,6 +10,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use super::languages::{Language, languages};
+use super::supplied::Supplied;
 use super::walk::walk;
 use super::{ExportError, ExportRequest, Exported, ExportedFile, json, origin};
 use names::Vocabulary;
@@ -46,6 +47,7 @@ pub(super) fn write(
             .iter()
             .map(|block| vocabulary.passages.of(block))
             .collect(),
+        supplied: Supplied::default(),
         findings: vocabulary.findings,
     })
 }

@@ -7,6 +7,7 @@ mod metadata;
 mod names;
 mod pieces;
 mod sink;
+mod supplied;
 mod twee;
 mod walk;
 mod yarn;
@@ -22,6 +23,8 @@ use recite_core::{DiagnosticRecord, DiagnosticSeverity, SourceSpan};
 use serde::Serialize;
 
 use crate::{OriginalNames, SourceFamily};
+use supplied::Supplied;
+pub use supplied::{CallKind, ExportedCall, ExportedValue};
 pub(crate) use yarn::{COMMANDS as YARN_COMMANDS, FUNCTIONS as YARN_FUNCTIONS};
 
 /// What dialogue is taken to be written in when its project doesn't say.
@@ -184,6 +187,10 @@ pub struct ExportReport {
     pub files: Vec<ExportedFile>,
     /// What the tool calls the blocks a conversation can start at.
     pub starts: Vec<String>,
+    /// The effects and conditions the game handles, for tools that call the game.
+    pub calls: Vec<ExportedCall>,
+    /// The values the game sets, for tools with variables.
+    pub values: Vec<ExportedValue>,
     /// What the tool can't hold as it was, by file and then position.
     pub items: Vec<ExportItem>,
 }
@@ -265,9 +272,12 @@ pub fn export(request: &ExportRequest<'_>) -> Result<ExportReport, ExportError> 
     findings.retain(|Finding { span, detail, .. }| {
         seen.insert((span.file.clone(), span.start, detail.clone()))
     });
+    let (calls, values) = exported.supplied.into_parts();
     Ok(ExportReport {
         files: exported.files,
         starts: exported.starts,
+        calls,
+        values,
         items: findings.into_iter().map(item).collect::<Result<_, _>>()?,
     })
 }
@@ -275,6 +285,7 @@ pub fn export(request: &ExportRequest<'_>) -> Result<ExportReport, ExportError> 
 struct Exported {
     files: Vec<ExportedFile>,
     starts: Vec<String>,
+    supplied: Supplied,
     findings: Vec<Finding>,
 }
 

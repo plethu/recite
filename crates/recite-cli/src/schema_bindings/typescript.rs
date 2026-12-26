@@ -7,10 +7,11 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use recite_core::schema::{
-    ConditionReturnType, ParameterDefinition, ProjectSchema, SchemaTypeDefinition, SchemaTypeRef,
+    ConditionReturnType, ParameterDefinition, ProjectSchema, SchemaTypeDefinition,
 };
 
 use super::BindingsError;
+use super::fields::{self, FieldType};
 use super::item::Item;
 use super::names::{Language, Scope, camel_case, condition_type, effect_type, pascal_case, quoted};
 
@@ -24,7 +25,9 @@ const HANDLERS: &str = "DialogueHandlers";
 const MAKE_HANDLERS: &str = "dialogueHandlers";
 const SPEAKERS: &str = "Speakers";
 
-const TYPESCRIPT_STRING: &str = "string";
+pub(crate) const TYPESCRIPT_BOOLEAN: &str = "boolean";
+pub(crate) const TYPESCRIPT_NUMBER: &str = "number";
+pub(crate) const TYPESCRIPT_STRING: &str = "string";
 
 /// What the module imports from the runtime.
 const IMPORTS: [&str; 4] = ["EffectHandler", "Handlers", "bindCondition", "bindEffect"];
@@ -57,23 +60,7 @@ pub(crate) fn typescript(schema: &ProjectSchema) -> Result<String, BindingsError
     }
 
     let mut items = Vec::new();
-    let mut enums = BTreeMap::new();
-    for (name, SchemaTypeDefinition::Enum(definition)) in &schema.types {
-        let type_name = types.claim(
-            pascal_case(definition.code_name.as_deref().unwrap_or(name)),
-            Item::Type(name.clone()),
-        )?;
-        let values = definition.values.iter().map(|value| {
-            let code_name = definition.value_code_names.get(value).unwrap_or(value);
-            let source = Item::Value {
-                value: value.clone(),
-                type_name: name.clone(),
-            };
-            (value.as_str(), code_name.as_str(), source)
-        });
-        items.push(constants(&type_name, values)? + &union(&type_name));
-        enums.insert(name.as_str(), type_name);
-    }
+    let enums = enums(schema, &mut types, &mut items)?;
     if !schema.speakers.is_empty() {
         let speakers = schema.speakers.iter().map(|(speaker, definition)| {
             let code_name = definition.code_name.as_deref().unwrap_or(speaker);
@@ -90,7 +77,7 @@ pub(crate) fn typescript(schema: &ProjectSchema) -> Result<String, BindingsError
         let type_name = types.claim(condition_type(name, condition), source.clone())?;
         let fields = fields(&source, &condition.params, &enums)?;
         let answer = match &condition.returns {
-            ConditionReturnType::Bool => "boolean",
+            ConditionReturnType::Bool => TYPESCRIPT_BOOLEAN,
             ConditionReturnType::Enum(returned) => &enums[returned.as_str()],
         };
         let handler = match fields.as_slice() {
@@ -125,6 +112,33 @@ pub(crate) fn typescript(schema: &ProjectSchema) -> Result<String, BindingsError
         imports(&used),
         items.join("\n")
     ))
+}
+
+/// The TypeScript type for each of the schema's, by its name in the schema. `items` gets what
+/// declares them.
+pub(crate) fn enums<'schema>(
+    schema: &'schema ProjectSchema,
+    types: &mut Scope,
+    items: &mut Vec<String>,
+) -> Result<BTreeMap<&'schema str, String>, BindingsError> {
+    let mut enums = BTreeMap::new();
+    for (name, SchemaTypeDefinition::Enum(definition)) in &schema.types {
+        let type_name = types.claim(
+            pascal_case(definition.code_name.as_deref().unwrap_or(name)),
+            Item::Type(name.clone()),
+        )?;
+        let values = definition.values.iter().map(|value| {
+            let code_name = definition.value_code_names.get(value).unwrap_or(value);
+            let source = Item::Value {
+                value: value.clone(),
+                type_name: name.clone(),
+            };
+            (value.as_str(), code_name.as_str(), source)
+        });
+        items.push(constants(&type_name, values)? + &union(&type_name));
+        enums.insert(name.as_str(), type_name);
+    }
+    Ok(enums)
 }
 
 /// Only the names the module uses, because TypeScript can be set to refuse the rest.
@@ -200,48 +214,39 @@ fn union(name: &str) -> String {
     line
 }
 
-struct Field {
-    name: String,
-    type_name: String,
+pub(crate) struct Member<'a> {
+    pub(crate) name: String,
+    type_name: &'a str,
     read: String,
 }
 
-fn fields(
+pub(crate) fn fields<'a>(
     owner: &Item,
     parameters: &[ParameterDefinition],
-    enums: &BTreeMap<&str, String>,
-) -> Result<Vec<Field>, BindingsError> {
-    let mut scope = members();
-    let mut fields = Vec::new();
-    for (index, parameter) in parameters.iter().enumerate() {
-        let source = Item::Other(format!("parameter `{}` of {owner}", parameter.name));
-        let (type_name, read) = match &parameter.type_ref {
-            SchemaTypeRef::String
-            | SchemaTypeRef::Symbol
-            | SchemaTypeRef::Speaker
-            | SchemaTypeRef::Registry(_) => (TYPESCRIPT_STRING, format!("args.string({index})")),
-            SchemaTypeRef::Int => ("number", format!("args.int({index})")),
-            SchemaTypeRef::Float => ("number", format!("args.float({index})")),
-            SchemaTypeRef::Bool => ("boolean", format!("args.bool({index})")),
-            SchemaTypeRef::Enum(name) => {
-                let name = enums[name.as_str()].as_str();
+    enums: &'a BTreeMap<&str, String>,
+) -> Result<Vec<Member<'a>>, BindingsError> {
+    let fields = fields::fields(members(), owner, parameters, camel_case)?;
+    let fields = fields.into_iter().enumerate().map(|(index, field)| {
+        let (type_name, read) = match field.field_type {
+            FieldType::Text => (TYPESCRIPT_STRING, format!("args.string({index})")),
+            FieldType::Int => (TYPESCRIPT_NUMBER, format!("args.int({index})")),
+            FieldType::Float => (TYPESCRIPT_NUMBER, format!("args.float({index})")),
+            FieldType::Bool => (TYPESCRIPT_BOOLEAN, format!("args.bool({index})")),
+            FieldType::Enum(name) => {
+                let name = enums[name].as_str();
                 (name, format!("args.oneOf({index}, {name})"))
             }
-            SchemaTypeRef::Array(_) => return Err(BindingsError::Array { item: source }),
         };
-        fields.push(Field {
-            name: scope.claim(
-                camel_case(parameter.code_name.as_deref().unwrap_or(&parameter.name)),
-                source,
-            )?,
-            type_name: type_name.to_owned(),
+        Member {
+            name: field.name,
+            type_name,
             read,
-        });
-    }
-    Ok(fields)
+        }
+    });
+    Ok(fields.collect())
 }
 
-fn members() -> Scope {
+pub(crate) fn members() -> Scope {
     Scope::reserving(
         Language::TypeScript,
         OBJECT_MEMBERS,
@@ -250,7 +255,7 @@ fn members() -> Scope {
 }
 
 /// The type for a call's arguments, if it takes any.
-fn call(type_name: &str, fields: &[Field]) -> Option<String> {
+pub(crate) fn call(type_name: &str, fields: &[Member<'_>]) -> Option<String> {
     if fields.is_empty() {
         return None;
     }
@@ -314,7 +319,7 @@ impl Handlers {
         member: String,
         source: Item,
         handler: &str,
-        fields: &[Field],
+        fields: &[Member<'_>],
     ) -> Result<(), BindingsError> {
         let member = self.scope.claim(member, source)?;
         let _ = writeln!(self.members, "  {member}: {handler};");

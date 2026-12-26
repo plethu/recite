@@ -43,6 +43,8 @@ assets:
     compile_calls "$calls/calls.recite"
     rm -rf "$assets/market"
     cargo run --locked --quiet -p recite --bin recite -- import fixtures/import/market.yarn --game typescript --output "$assets/market"
+    rm -rf "$assets/harbour"
+    cargo run --locked --quiet -p recite --bin recite -- export crates/recite-import/tests/fixtures/export --format ink --game typescript --accept-partial --output "$assets/harbour"
 
 # Type-check and run the package tests in Bun, then play a scene in Node, workerd and browsers.
 test: setup build assets && smoke

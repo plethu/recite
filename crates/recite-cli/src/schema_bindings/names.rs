@@ -215,4 +215,31 @@ impl Scope {
         self.taken.insert(compared, source);
         Ok(name)
     }
+
+    /// Takes `name` for `source`, with a number if it's taken, or `fallback` if the language can't
+    /// have it.
+    pub(crate) fn claim_like(
+        &mut self,
+        name: &str,
+        fallback: &str,
+        source: &Item,
+    ) -> Result<String, BindingsError> {
+        let mut name = name;
+        let mut number = 1;
+        loop {
+            let candidate = match number {
+                1 => name.to_owned(),
+                _ => format!("{name}_{number}"),
+            };
+            match self.claim(candidate, source.clone()) {
+                Err(BindingsError::Clash { .. }) => number += 1,
+                Err(BindingsError::NoName { .. } | BindingsError::Letter { .. })
+                    if name != fallback =>
+                {
+                    name = fallback;
+                }
+                claimed => return claimed,
+            }
+        }
+    }
 }

@@ -15,9 +15,47 @@ description: What a Recite project becomes in Yarn Spinner, and what changes.
 | `Variables.yarn`   | A variable for each placeholder, if your dialogue has any.     |
 | `NAME.ysls.json`   | The functions and commands your game needs to provide, if any. |
 | `locales/*.csv`    | A string table for each language, if you have translations.    |
+| `game/`            | Code for your game, when you add `--game unity`.               |
 
 If you imported the project from Yarn Spinner, nodes and lines get their original names and IDs
 back.
+
+## In your game
+
+Add `--game unity` to get a class for each effect and condition:
+
+```sh
+recite export --format yarn --game unity --output harbour-yarn
+```
+
+Copy the `game` folder into your project and fill in the classes in `Handlers`. The dialogue waits
+for a blocking effect to finish:
+
+```csharp
+public sealed class FadeHandler : IBlockingEffectHandler<FadeEffect>
+{
+    private readonly Curtain curtain;
+
+    public FadeHandler(Curtain curtain) => this.curtain = curtain;
+
+    public async YarnTask Handle(FadeEffect effect) => await curtain.Close(effect.Seconds);
+}
+```
+
+Bind them and set your placeholders before you start the dialogue:
+
+```csharp
+var handlers = new IDialogueHandler[] { new FadeHandler(curtain), new HasItemHandler(inventory) };
+new DialogueBindings(handlers).Bind(dialogueRunner);
+new DialogueValues { PlayerName = "Ada" }.ApplyTo(dialogueRunner.VariableStorage);
+```
+
+Call `ApplyTo` again when a placeholder changes.
+
+If you use VContainer, register `DialogueBindings`, and each handler with
+`AsImplementedInterfaces()`.
+
+After another export, copy over `DialogueBindings.cs` and any new handlers.
 
 ## How it maps
 
