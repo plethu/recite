@@ -23,7 +23,7 @@ fn schema_filesystem_failures_preserve_declared_and_resolved_path_authority() {
                 reason: "parent component".into(),
             },
             json!({"category":"schema","code":"project_schema","operation":"resolve_schema","path":{"encoding":"utf8","value":"declared.json"}}),
-            "schema path declared.json is not project-relative: parent component",
+            "the project's schema must be inside the project folder: declared.json (parent component)",
         ),
         (
             ProjectSchemaError::OutsideProject {
@@ -31,7 +31,7 @@ fn schema_filesystem_failures_preserve_declared_and_resolved_path_authority() {
                 resolved: "external.json".into(),
             },
             json!({"category":"schema","code":"project_schema","operation":"resolve_schema","path":{"encoding":"utf8","value":"alias.json"},"related_path":{"encoding":"utf8","value":"external.json"}}),
-            "schema path alias.json resolves outside the project to external.json",
+            "the project's schema must be inside the project folder: alias.json links to external.json",
         ),
     ];
     let messages = Messages::load(&UiLocale::default()).unwrap();

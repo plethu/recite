@@ -12,20 +12,20 @@ fn shared_schema_owner_transitions_coalesce_and_reactivate() {
         .tempdir()
         .unwrap_or_else(|error| panic!("temporary workspace: {error}"));
     let first = temp.path().join("first");
-    let second = temp.path().join("second");
-    let shared_schema = temp.path().join("shared.json");
+    let second = first.join("second");
+    let shared_schema = second.join("shared.json");
     write_file(
         &shared_schema,
         r#"{"schema_version":"invalid"}
 "#,
     );
-    for root in [&first, &second] {
+    for (root, schema) in [(&first, "second/shared.json"), (&second, "shared.json")] {
         write_file(
             &root.join("recite.project.toml"),
-            "format_version = 1\n[project]\nschema = \"../shared.json\"\n",
+            &format!("format_version = 1\n[project]\nschema = \"{schema}\"\n"),
         );
     }
-    let schema_uri = format!("{}/../shared.json", file_uri(&first));
+    let schema_uri = file_uri(&shared_schema);
     let first_manifest_path = first.join("recite.project.toml");
     let second_manifest_path = second.join("recite.project.toml");
     let first_manifest = file_uri(&first_manifest_path);
@@ -70,7 +70,7 @@ fn shared_schema_owner_transitions_coalesce_and_reactivate() {
 
     write_file(
         &first.join("recite.project.toml"),
-        "format_version = 1\n[project]\nschema = \"../shared.json\"\n",
+        "format_version = 1\n[project]\nschema = \"second/shared.json\"\n",
     );
     harness.notify(
         "workspace/didChangeWatchedFiles",

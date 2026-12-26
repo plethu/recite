@@ -18,7 +18,7 @@ pub(super) fn run(args: &ExtractArgs) -> Result<StructuredOutcome, CliError> {
         reject_output_input_alias(output, &sources.named_paths())?;
     }
     let inputs = sources.named_inputs();
-    let choice = sources.effective_schema(args.schema.as_deref());
+    let choice = sources.effective_schema(args.schema.as_deref())?;
     let (schema, mut records) = match schema_or_diagnostics(choice.path.as_deref())? {
         SchemaLoad::Loaded { schema, warnings } => (schema, warnings),
         SchemaLoad::Diagnostics(diagnostics) => {

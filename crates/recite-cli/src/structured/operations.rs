@@ -189,7 +189,7 @@ fn runtime_failure_path(error: &CliError, inputs: &RuntimeInputs) -> std::path::
 
 fn validate(args: &ValidateArgs) -> Result<StructuredOutcome, CliError> {
     let sources = SourceSet::read(&args.paths, LooseKeys::AsTyped)?;
-    let choice = sources.effective_schema(args.schema.as_deref());
+    let choice = sources.effective_schema(args.schema.as_deref())?;
     if choice.path.is_none() && matches!(args.only, Some(crate::args::ValidateOnly::Metadata)) {
         return Err(ProjectDefaultError::SchemaRequired.into());
     }
@@ -225,7 +225,7 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
     let sources = SourceSet::read(&args.paths, LooseKeys::OutputRoot(output))?;
     reject_output_input_alias(output, &sources.named_paths())?;
     let inputs = sources.named_inputs();
-    let choice = sources.effective_schema(args.schema.as_deref());
+    let choice = sources.effective_schema(args.schema.as_deref())?;
     let (schema, mut records) = match schema_or_diagnostics(choice.path.as_deref())? {
         SchemaLoad::Loaded { schema, warnings } => (schema, warnings),
         SchemaLoad::Diagnostics(diagnostics) => {

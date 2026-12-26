@@ -54,7 +54,7 @@ pub(super) fn run(
     let project = project_around(&scenes[0].asset);
     let context = Context {
         args,
-        schema: project.as_ref().and_then(declared_schema),
+        schema: project.as_ref().map_or(Ok(None), declared_schema)?,
         project,
         required: args
             .require
@@ -266,12 +266,12 @@ fn project_around(asset: &Path) -> Option<ProjectDiscoveryReport> {
     discover_project(folder).ok()
 }
 
-fn declared_schema(project: &ProjectDiscoveryReport) -> Option<ProjectSchema> {
-    let manifest = project.manifest();
-    let key = manifest.schema_key().ok()??;
-    load_schema(&manifest.project_root().join(key.as_str()))
-        .ok()?
-        .schema
+fn declared_schema(project: &ProjectDiscoveryReport) -> Result<Option<ProjectSchema>, CliError> {
+    let path = project
+        .manifest()
+        .schema_path()
+        .map_err(|source| CliError::ProjectSchema { source })?;
+    Ok(path.and_then(|path| load_schema(&path).ok()?.schema))
 }
 
 /// A fixture read once, to run from as many blocks as it needs.

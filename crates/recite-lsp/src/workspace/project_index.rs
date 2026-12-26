@@ -166,11 +166,7 @@ impl SavedProjectIndex {
         for discovery in &discoveries {
             match &discovery.state {
                 WorkspaceDiscoveryState::Manifest(report) => {
-                    let diagnostics = report
-                        .diagnostics()
-                        .iter()
-                        .map(recite_config::DiscoveryDiagnostic::as_core_diagnostic)
-                        .collect::<Vec<_>>();
+                    let diagnostics = Self::report_diagnostics(report);
                     if !diagnostics.is_empty() {
                         manifest_diagnostics.insert(
                             report.manifest().manifest_path().to_owned(),

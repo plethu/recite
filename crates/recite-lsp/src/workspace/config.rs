@@ -218,14 +218,7 @@ fn initialization_schema_path(value: Option<&Value>) -> Option<String> {
 }
 
 pub(super) fn schema_path_for_discovery(report: &ProjectDiscoveryReport) -> Option<PathBuf> {
-    let schema = report
-        .manifest()
-        .source()
-        .manifest()
-        .project
-        .schema
-        .as_deref()?;
-    resolve_config_path(schema, Some(report.manifest().project_root()))
+    report.manifest().schema_path().ok().flatten()
 }
 
 fn resolve_config_path(value: &str, base: Option<&Path>) -> Option<PathBuf> {

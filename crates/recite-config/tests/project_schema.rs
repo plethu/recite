@@ -94,6 +94,10 @@ fn schema_keys_reject_traversal_empty_and_outside_absolute_declarations() -> Res
             "accepted {declaration:?}"
         );
         assert!(matches!(
+            report.manifest().schema_path(),
+            Err(ProjectSchemaError::InvalidPath { .. })
+        ));
+        assert!(matches!(
             report.manifest().load_schema(),
             Err(ProjectSchemaError::InvalidPath { .. })
         ));
