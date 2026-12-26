@@ -105,6 +105,8 @@ versions before 1.0.
   one says, and reports the same errors as `recite project validate`.
 - Renaming a choice, in an editor or with `recite id rename`, also updates the project's fixtures.
   In VS Code, you no longer need to open every affected file first.
+- Renaming a block in an editor now also updates `recite.project.toml` and the project's fixtures.
+  Writer now updates the fixtures too.
 - The `recite play` screen no longer cuts off the latest events when a long one wraps.
 - `recite save impact --since`, `recite report` and the language server check out only the manifest,
   the schema and the `.recite` files of a revision, so a repository that also holds the game's art

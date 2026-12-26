@@ -1,3 +1,4 @@
+mod block_rename;
 mod config;
 mod diagnostic_refresh;
 mod document_keys;

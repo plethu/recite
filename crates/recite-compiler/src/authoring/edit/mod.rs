@@ -1,4 +1,5 @@
 mod argument_names;
+mod block_files;
 mod error;
 mod fingerprint;
 mod helpers;
@@ -22,6 +23,7 @@ mod validate;
 
 mod synchronous;
 pub use argument_names::ArgumentNamesUpgrade;
+pub use block_files::{BlockFile, BlockFileKind, BlockFileRefusal, BlockFileRename};
 pub use inputs_upgrade::{
     HeldStatement, HoldReason, InputDeclaration, InputsUpgrade, UpgradeSchemaAccess,
 };

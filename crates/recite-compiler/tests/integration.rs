@@ -2,6 +2,8 @@
 
 #[path = "asset.rs"]
 mod asset;
+#[path = "authoring_block_files.rs"]
+mod authoring_block_files;
 #[path = "authoring_block_names.rs"]
 mod authoring_block_names;
 #[path = "authoring_block_summaries.rs"]

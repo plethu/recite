@@ -17,10 +17,10 @@ use crate::paths::file_path_to_uri;
 use crate::position::{PositionEncoding, source_range_to_lsp};
 use crate::workspace::{LspWorkspace, RenameRefusal};
 
-struct ProjectFixture {
-    uri: Uri,
-    open_version: Option<i32>,
-    source: FixtureSource,
+pub(in crate::workspace) struct ProjectFixture {
+    pub(in crate::workspace) uri: Uri,
+    pub(in crate::workspace) open_version: Option<i32>,
+    pub(in crate::workspace) source: FixtureSource,
 }
 
 impl ProjectFixture {
@@ -121,7 +121,10 @@ impl LspWorkspace {
 
     /// The project's fixtures as they are now, an open buffer in place of its file, and whether
     /// any could not be read.
-    fn project_fixtures(&self, partition: &str) -> (Vec<ProjectFixture>, bool) {
+    pub(in crate::workspace) fn project_fixtures(
+        &self,
+        partition: &str,
+    ) -> (Vec<ProjectFixture>, bool) {
         let Some(manifest) = self.saved.manifest_for_partition(partition) else {
             return (Vec::new(), false);
         };

@@ -8,6 +8,9 @@ macro_rules! lsp_message_ids {
         | MsgId::LspRenameIdCatalogUnreadable
         | MsgId::LspRenameIdFixtureUnreadable
         | MsgId::LspRenameIdIncomplete
+        | MsgId::LspRenameBlockShared
+        | MsgId::LspRenameBlockTaken
+        | MsgId::LspRenameBlockUnreadable
         | MsgId::LspFormatUnsafe
         | MsgId::LspFormatManifestUnreadable
         | MsgId::LspInlayIncomingLinks

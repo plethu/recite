@@ -1,5 +1,6 @@
 //! Reviewable project rename patches come exclusively from the compiler planner.
 use crate::{Document, EditError};
+use recite_compiler::authoring::{BlockFile, BlockFileRefusal, CancellationToken};
 use recite_core::{DocumentKey, SourcePosition};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RenameChange {
@@ -7,12 +8,20 @@ pub struct RenameChange {
     pub before: String,
     pub after: String,
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ProjectRename {
     pub changes: Vec<RenameChange>,
+    /// The manifest and fixtures that name the block.
+    pub files: Vec<RenameChange>,
 }
 impl Document {
-    pub fn plan_project_rename(&self, block: &str, name: &str) -> Result<ProjectRename, EditError> {
+    /// `files` are the project's manifest and fixtures as they are now.
+    pub fn plan_project_rename(
+        &self,
+        block: &str,
+        name: &str,
+        files: impl IntoIterator<Item = BlockFile<DocumentKey>>,
+    ) -> Result<ProjectRename, EditError> {
         let snapshot = self.kernel().snapshot();
         let declaration = snapshot
             .document(self.key())
@@ -43,41 +52,29 @@ impl Document {
                 })
             })
             .collect::<Result<_, EditError>>()?;
-        Ok(ProjectRename { changes })
+        let files = plan
+            .rename_in_block_files(&snapshot.query(&CancellationToken::new()), files)
+            .map_err(|refusal| match refusal {
+                BlockFileRefusal::Shared { files } => EditError::SharedBlock {
+                    block: block.to_owned(),
+                    files: files
+                        .iter()
+                        .map(DocumentKey::as_str)
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                },
+                BlockFileRefusal::Taken { file } => EditError::TakenChoice {
+                    block: name.to_owned(),
+                    file,
+                },
+            })?
+            .into_iter()
+            .map(|rename| RenameChange {
+                before: rename.source_index().source().to_owned(),
+                after: rename.renamed(),
+                document: rename.file,
+            })
+            .collect();
+        Ok(ProjectRename { changes, files })
     }
-}
-
-/// Rewrite manifest scene entry points through the TOML CST, preserving comments.
-pub fn rename_manifest_source(source: &str, block: &str, name: &str) -> Result<String, EditError> {
-    if name == recite_core::ast::END_DIVERT_TARGET
-        || name.contains("::")
-        || !recite_core::lexical::is_name(name)
-    {
-        return Err(EditError::Destination);
-    }
-    let loaded = recite_core::project::ProjectManifest::load_str("recite.project.toml", source);
-    let manifest = loaded.manifest.ok_or(EditError::SourceRequired(
-        "repair the project manifest before renaming",
-    ))?;
-    let mut document = source
-        .parse::<toml_edit::DocumentMut>()
-        .map_err(|_| EditError::SourceRequired("repair the project manifest before renaming"))?;
-    if let Some(scenes) = document
-        .get_mut("scenes")
-        .and_then(toml_edit::Item::as_array_of_tables_mut)
-    {
-        for (index, scene) in manifest.scenes.iter().enumerate() {
-            if scene.block == block {
-                let field = scenes
-                    .get_mut(index)
-                    .and_then(|s| s.get_mut("block"))
-                    .and_then(toml_edit::Item::as_value_mut)
-                    .ok_or(EditError::Position)?;
-                let decor = field.decor().clone();
-                *field = toml_edit::Value::from(name);
-                *field.decor_mut() = decor;
-            }
-        }
-    }
-    Ok(document.to_string())
 }

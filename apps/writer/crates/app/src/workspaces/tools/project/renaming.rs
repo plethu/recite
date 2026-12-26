@@ -61,20 +61,11 @@ pub(super) fn describe(project: &ProjectSession) -> Vec<rename::Change> {
                 .into_iter()
                 .map(|row| located(row, &change.before))
         })
-        .chain(
-            (review.manifest_before != review.manifest_after)
-                .then(|| {
-                    ComparisonRow::source(
-                        "recite.project.toml",
-                        &review.manifest_before,
-                        &review.manifest_after,
-                    )
-                    .into_iter()
-                    .map(|row| located(row, ""))
-                })
+        .chain(review.plan.files.iter().flat_map(|change| {
+            ComparisonRow::source(change.document.as_str(), &change.before, &change.after)
                 .into_iter()
-                .flatten(),
-        );
+                .map(|row| located(row, ""))
+        }));
     rows.filter(|row| row.before != row.after)
         .flat_map(|row| text::change_pages(&row))
         .collect()

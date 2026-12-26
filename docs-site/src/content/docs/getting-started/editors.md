@@ -50,9 +50,9 @@ when needed:
 ```
 
 Use **Recite: Rename block or stable ID** (`recite.renameBlock`) from the command palette to rename
-a block or `@id` across files, PO catalogues and fixtures safely. Native `F2` rename is
-intentionally disabled because VS Code's `WorkspaceEdit` drops the server's document-version checks
-before applying.
+a block or `@id` in dialogue, fixtures, PO catalogues and `recite.project.toml`. Native `F2` rename
+is intentionally disabled because VS Code's `WorkspaceEdit` drops the server's document-version
+checks before applying.
 
 ## Neovim
 

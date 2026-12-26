@@ -17,11 +17,6 @@ impl ProjectFiles {
             return Err(FileError::UnsavedDocument);
         }
         let review = self.rename_review.as_ref().ok_or(FileError::Selection)?;
-        if self.manifest.text() != review.manifest_before {
-            return Err(FileError::StaleRename);
-        }
-        let manifest_before = review.manifest_before.clone();
-        let manifest_after = review.manifest_after.clone();
         for (path, text) in &review.baseline {
             control.checkpoint()?;
             if super::read_regular(path)? != *text {
@@ -30,14 +25,14 @@ impl ProjectFiles {
         }
         let block = review.block.clone();
         let name = review.name.clone();
-        let expected = review.plan.changes.clone();
+        let reviewed = review.plan.clone();
         self.refresh(current)?;
         control.checkpoint()?;
         let latest = current
             .document()
-            .plan_project_rename(&block, &name)
+            .plan_project_rename(&block, &name, self.block_files()?)
             .map_err(recite_writer_model::WorkbenchError::from)?;
-        if latest.changes != expected || self.manifest.text() != manifest_before {
+        if latest != reviewed {
             return Err(FileError::StaleRename);
         }
         // Acquire recovery ownership of every affected file before constructing replacements.
@@ -101,7 +96,7 @@ impl ProjectFiles {
             models.insert(path, model);
         }
         control.checkpoint()?;
-        let checkpoint = self.checkpoint_project_edit(manifest_after.clone(), &models)?;
+        let checkpoint = self.checkpoint_project_edit(&latest.files, &models)?;
         // No fallible operation between these swaps.
         for (path, replacement) in &mut models {
             if path == &self.current {
@@ -114,8 +109,7 @@ impl ProjectFiles {
         self.rename_undo.push(RenameUndo {
             models,
             expected,
-            manifest: manifest_before,
-            expected_manifest: manifest_after,
+            files: latest.files.into_iter().map(reversed).collect(),
         });
         self.rename_review = None;
         self.finish_project_edit(current)?;

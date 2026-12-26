@@ -27,7 +27,7 @@ pub(crate) use formatting::{FormatterRefused, formatting};
 
 pub(crate) use code_action::{CodeActionDocument, SchemaCodeActionDocument, code_action};
 
-pub(crate) use navigation::{NavigationDocument, definition, prepare_rename, references, rename};
+pub(crate) use navigation::{NavigationDocument, definition, prepare_rename, references};
 
 pub(crate) fn hover(
     position: Position,

@@ -14,22 +14,20 @@ impl ProjectFiles {
         self.refresh(model)?;
         let plan = model
             .document()
-            .plan_project_rename(block, name)
+            .plan_project_rename(block, name, self.block_files()?)
             .map_err(recite_writer_model::WorkbenchError::from)?;
         let mut baseline = self
             .paths
             .iter()
             .map(|p| super::read_regular(p).map(|source| (p.clone(), source)))
             .collect::<Result<BTreeMap<_, _>, _>>()?;
-        let manifest_path = self.root.join("recite.project.toml");
+        let manifest_path = self.root.join(PROJECT_MANIFEST_FILE);
         baseline.insert(manifest_path.clone(), super::read_regular(&manifest_path)?);
-        let manifest_before = self.manifest.text().to_owned();
-        let manifest_after =
-            recite_writer_model::rename_manifest_source(&manifest_before, block, name)
-                .map_err(recite_writer_model::WorkbenchError::from)?;
+        for change in &plan.files {
+            let path = self.root.join(change.document.as_str());
+            baseline.insert(path.clone(), super::read_regular(&path)?);
+        }
         self.rename_review = Some(RenameReview {
-            manifest_before,
-            manifest_after,
             plan,
             baseline,
             block: block.into(),

@@ -67,3 +67,157 @@ fn final_grouped_cleanup_sync_failure_keeps_edit_navigation_and_save_excluded_un
     assert!(!files.project_edit_recovery_pending());
     assert!(model.document().source().contains(":: new"));
 }
+
+const MANIFEST: &str = "format_version = 1\n\n[discovery]\nfixtures = [\"tests/*.toml\"]\n\n\
+                        [[scenes]]\nid = \"a\"\nasset = \"build/a.recitec\"\nblock = \"old\"\n\
+                        participants = [\"mara\"]\n";
+const KEYED: &str = "[choices]\nold = \"go\" # onwards\n";
+
+struct Project {
+    root: tempfile::TempDir,
+    files: ProjectFiles,
+    model: Workbench,
+}
+
+impl Project {
+    fn renamed() -> Self {
+        let root = tempfile::tempdir().unwrap();
+        fs::create_dir(root.path().join("tests")).unwrap();
+        for (path, text) in [
+            ("recite.project.toml", MANIFEST),
+            ("a.recite", SOURCE),
+            ("tests/keyed.toml", KEYED),
+            ("tests/other.toml", "[choices]\nother = \"old\"\n"),
+        ] {
+            fs::write(root.path().join(path), text).unwrap();
+        }
+        let mut files = ProjectFiles::open(root.path()).unwrap();
+        let mut model = files.workbench().unwrap();
+        files.review_rename(&mut model, "old", "new").unwrap();
+        let reviewed = &files.rename_review.as_ref().unwrap().plan.files;
+        assert_eq!(
+            reviewed
+                .iter()
+                .map(|change| change.document.as_str())
+                .collect::<Vec<_>>(),
+            ["recite.project.toml", "tests/keyed.toml"]
+        );
+        files.apply_rename(&mut model).unwrap();
+        Self { root, files, model }
+    }
+
+    fn on_disk(&self) -> (String, String) {
+        let read = |path| fs::read_to_string(self.root.path().join(path)).unwrap();
+        (read("recite.project.toml"), read("tests/keyed.toml"))
+    }
+
+    fn save_all(&mut self) -> Result<(), FileError> {
+        self.files.save_all(&mut self.model)
+    }
+}
+
+fn before() -> (String, String) {
+    (MANIFEST.to_owned(), KEYED.to_owned())
+}
+
+fn after() -> (String, String) {
+    (
+        MANIFEST.replace("block = \"old\"", "block = \"new\""),
+        KEYED.replace("old =", "new ="),
+    )
+}
+
+#[test]
+fn saving_writes_them_and_undo_puts_them_back() {
+    let mut project = Project::renamed();
+    assert_eq!(project.on_disk(), before(), "a rename waits for a save");
+    assert!(
+        project
+            .files
+            .rename_history(&mut project.model, false)
+            .unwrap()
+    );
+    project.save_all().unwrap();
+    assert_eq!(project.on_disk(), before());
+    assert!(
+        project
+            .files
+            .rename_history(&mut project.model, true)
+            .unwrap()
+    );
+    project.save_all().unwrap();
+    assert_eq!(project.on_disk(), after());
+    assert!(!project.files.project_edit_pending(&project.model));
+    assert!(
+        project
+            .files
+            .rename_history(&mut project.model, false)
+            .unwrap()
+    );
+    project.save_all().unwrap();
+    assert_eq!(project.on_disk(), before());
+}
+
+#[test]
+fn an_unsaved_rename_survives_closing_the_project() {
+    let project = Project::renamed();
+    let Project { root, files, model } = project;
+    drop((files, model));
+    let mut files = ProjectFiles::open(root.path()).unwrap();
+    let model = files.workbench().unwrap();
+    let mut project = Project { root, files, model };
+    project.save_all().unwrap();
+    assert_eq!(project.on_disk(), after());
+}
+
+#[test]
+fn a_second_rename_starts_from_the_unsaved_first() {
+    let mut project = Project::renamed();
+    project
+        .files
+        .review_rename(&mut project.model, "new", "newer")
+        .unwrap();
+    project.files.apply_rename(&mut project.model).unwrap();
+    project.save_all().unwrap();
+    assert_eq!(project.on_disk().1, KEYED.replace("old =", "newer ="));
+}
+
+#[test]
+fn a_fixture_changed_elsewhere_is_never_overwritten() {
+    let mut project = Project::renamed();
+    let keyed = project.root.path().join("tests/keyed.toml");
+    let theirs = "[choices]\nold = \"stay\"\n";
+    fs::write(&keyed, theirs).unwrap();
+    let error = project.save_all().unwrap_err();
+    assert!(matches!(&error, FileError::Saving { path, .. } if *path == keyed));
+    assert_eq!(project.on_disk(), (MANIFEST.to_owned(), theirs.to_owned()));
+
+    fs::write(&keyed, KEYED).unwrap();
+    project.save_all().unwrap();
+    assert_eq!(project.on_disk(), after());
+    fs::write(&keyed, theirs).unwrap();
+    assert!(matches!(
+        project.files.rename_history(&mut project.model, false),
+        Err(FileError::StaleRename)
+    ));
+}
+
+#[test]
+fn undo_after_a_half_finished_save_restores_the_fixture_it_wrote() {
+    let mut project = Project::renamed();
+    let manifest = project.root.path().join("recite.project.toml");
+    let theirs = format!("{MANIFEST}# theirs\n");
+    fs::write(&manifest, &theirs).unwrap();
+    assert!(project.save_all().is_err());
+    assert_eq!(project.on_disk(), (theirs, after().1));
+
+    fs::write(&manifest, MANIFEST).unwrap();
+    assert!(
+        project
+            .files
+            .rename_history(&mut project.model, false)
+            .unwrap()
+    );
+    project.save_all().unwrap();
+    assert_eq!(project.on_disk(), before());
+}
