@@ -22,12 +22,21 @@ impl SavedProjectIndex {
         self.add_manifest_diagnostics_value(
             report.manifest().manifest_path().to_owned(),
             report.manifest().source().source_text(),
-            report
-                .diagnostics()
-                .iter()
-                .map(recite_config::DiscoveryDiagnostic::as_core_diagnostic)
-                .collect(),
+            Self::report_diagnostics(report),
         );
+    }
+
+    pub(super) fn report_diagnostics(
+        report: &recite_config::ProjectDiscoveryReport,
+    ) -> Vec<recite_core::Diagnostic> {
+        let manifest = report.manifest();
+        let schema = manifest.schema_path().err();
+        report
+            .diagnostics()
+            .iter()
+            .map(recite_config::DiscoveryDiagnostic::as_core_diagnostic)
+            .chain(schema.and_then(|error| error.manifest_diagnostic(manifest)))
+            .collect()
     }
 
     pub(super) fn add_manifest_diagnostics_value(

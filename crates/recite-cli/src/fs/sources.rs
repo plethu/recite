@@ -11,7 +11,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::compile::CompileInput;
-use recite_config::{DiscoveredDocument, Incomplete, ProjectDiscoveryReport, discover_project};
+use recite_config::{
+    DiscoveredDocument, Incomplete, ProjectDiscoveryReport, ProjectSchemaError, discover_project,
+};
 use recite_core::Diagnostic;
 
 use super::inputs::{collect_input_files, common_path_prefix, compile_path_root};
@@ -175,30 +177,35 @@ impl SourceSet {
     }
 
     /// The schema the project declares, as a path to read.
-    pub(crate) fn declared_schema(&self) -> Option<PathBuf> {
-        let manifest = self.project.as_ref()?.manifest();
-        let key = manifest.schema_key().ok()??;
-        Some(manifest.project_root().join(key.as_str()))
+    fn declared_schema(&self) -> Result<Option<PathBuf>, ProjectSchemaError> {
+        self.project
+            .as_ref()
+            .map_or(Ok(None), |project| project.manifest().schema_path())
     }
 
     /// The schema a command checks against: the one passed, or else the project's. The second
     /// value is the project's schema when an explicit one differs from it, for a warning.
-    pub(crate) fn effective_schema(&self, explicit: Option<&Path>) -> SchemaChoice {
+    ///
+    /// # Errors
+    /// When the project's schema is needed and its path is refused.
+    pub(crate) fn effective_schema(
+        &self,
+        explicit: Option<&Path>,
+    ) -> Result<SchemaChoice, CliError> {
         let declared = self.declared_schema();
-        match (explicit, declared) {
-            (Some(explicit), Some(declared)) => SchemaChoice {
-                differs_from: (!same_file(explicit, &declared)).then_some(declared),
-                path: Some(explicit.to_owned()),
-            },
-            (Some(explicit), None) => SchemaChoice {
-                path: Some(explicit.to_owned()),
+        let Some(explicit) = explicit else {
+            return Ok(SchemaChoice {
+                path: declared.map_err(|source| CliError::ProjectSchema { source })?,
                 differs_from: None,
-            },
-            (None, declared) => SchemaChoice {
-                path: declared,
-                differs_from: None,
-            },
-        }
+            });
+        };
+        Ok(SchemaChoice {
+            path: Some(explicit.to_owned()),
+            differs_from: declared
+                .ok()
+                .flatten()
+                .filter(|declared| !same_file(explicit, declared)),
+        })
     }
 
     pub(crate) fn named_paths(&self) -> Vec<PathBuf> {

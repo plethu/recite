@@ -214,6 +214,11 @@ versions before 1.0.
 - When Recite can't read one of a project's files, such as a `.recite` file that isn't UTF-8,
   commands that read the whole project now name the file and stop. Before, several skipped it and
   could still succeed.
+- Commands and editors now refuse a schema outside the project folder, such as
+  `../shared/schema.json`. Before, `recite validate src` and `recite compile` skipped it without
+  telling you, and dialogue the game couldn't run still compiled. If your project uses one, copy it
+  into the folder and change the path in `recite.project.toml`. The folder then builds on its own
+  for anyone who checks it out.
 - An image, sound or other non-dialogue file no longer stops a project compiling because it's linked
   from outside or its name isn't valid UTF-8.
 - Recite and Writer now accept project files that start with a UTF-8

@@ -58,12 +58,11 @@ fn project_exports(root: &Path) -> Result<(SchemaLoadReport, SchemaLoadReport), 
         .map_err(|source| CliError::ProjectDiscovery { source })?;
     let manifest = project.manifest();
     let declared = manifest
-        .schema_key()
-        .ok()
-        .flatten()
+        .schema_path()
+        .map_err(|source| CliError::ProjectSchema { source })?
         .ok_or(ProjectDefaultError::SchemaFreshNoSchema)?;
     let project_root = manifest.project_root();
-    let expected = load_schema_for_freshness(&project_root.join(declared.as_str()))?;
+    let expected = load_schema_for_freshness(&declared)?;
     let registration_path = project_root.join(recite_config::PRODUCER_REGISTRATION_FILE);
     let registration = recite_core::read_text(&registration_path)
         .map_err(|_| ProjectDefaultError::SchemaFreshNoProducer)?;

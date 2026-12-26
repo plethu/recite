@@ -100,6 +100,45 @@ fn compile_checks_the_declared_schema_without_a_flag() {
 }
 
 #[test]
+fn every_command_refuses_a_schema_outside_the_project() {
+    let (_temp, root) = v1_pack();
+    run(recite()
+        .current_dir(&root)
+        .args(["compile", "src", "-o", "build/dialogue.recitec"]))
+    .assert_success();
+    let outside = root.parent().expect("parent").join("shared.json");
+    fs::rename(root.join("schema/realistic.schema.json"), &outside).expect("move schema");
+    let manifest = root.join("recite.project.toml");
+    let text = fs::read_to_string(&manifest).expect("read manifest");
+    fs::write(
+        &manifest,
+        text.replace("schema/realistic.schema.json", "../shared.json"),
+    )
+    .expect("write manifest");
+
+    for args in [
+        &["project", "validate"][..],
+        &["validate"],
+        &["validate", "src"],
+        &["compile", "src", "-o", "build/new.recitec"],
+        &["extract", "-o", "dialogue.pot"],
+        &["schema", "check"],
+        &["coverage", "build/dialogue.recitec"],
+    ] {
+        let output = run(recite().current_dir(&root).args(args));
+        assert!(!output.status.success(), "{args:?} accepted the schema");
+        output.assert_stderr_contains("the project's schema must be inside the project folder: ");
+    }
+    assert!(!root.join("build/new.recitec").exists());
+
+    run(recite()
+        .current_dir(&root)
+        .args(["validate", "src", "--schema"])
+        .arg(&outside))
+    .assert_success();
+}
+
+#[test]
 fn a_different_explicit_schema_is_used_with_a_warning() {
     let (_temp, root) = v1_pack();
     fs::copy(

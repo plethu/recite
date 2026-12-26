@@ -21,5 +21,6 @@ diagnostic_contracts! {
         INVALID_DOCUMENT_KEY: Detail = ("RECITE_CONFIG117", "diagnostic-config-117");
         INVALID_CATALOG: Detail = ("RECITE_CONFIG118", "diagnostic-config-118");
         INVALID_FIXTURE: Detail = ("RECITE_CONFIG119", "diagnostic-config-119");
+        SCHEMA_OUTSIDE_PROJECT: Detail = ("RECITE_CONFIG120", "diagnostic-config-120");
     }
 }

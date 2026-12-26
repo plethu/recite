@@ -66,7 +66,9 @@ fn retired_alias_outlives_the_parent_project_replaced_by_a_nested_manifest() {
     // The editor first inherited the parent project. Its new local manifest
     // replaces that project, but open retired aliases must keep their lifetime
     // even after the partition that first classified them as schema disappears.
-    switch_schema(&mut scenario.harness, &nested, "../active.json");
+    std::fs::write(nested.join("local.json"), VALID_SCHEMA)
+        .unwrap_or_else(|error| panic!("write nested schema: {error}"));
+    switch_schema(&mut scenario.harness, &nested, "local.json");
     assert_retargeted_alias_keeps_target_retired(scenario);
 }
 

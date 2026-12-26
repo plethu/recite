@@ -6,6 +6,61 @@ use tempfile::Builder;
 use url::Url;
 
 #[test]
+fn a_schema_outside_the_project_is_an_error_in_the_manifest_until_it_moves_in() {
+    let temp = Builder::new()
+        .prefix("recite outside schema stdio ")
+        .tempdir()
+        .unwrap_or_else(|error| panic!("temporary directory: {error}"));
+    let project = temp.path().join("game");
+    std::fs::create_dir(&project).unwrap_or_else(|error| panic!("create project: {error}"));
+    for schema in [temp.path().join("shared.json"), project.join("shared.json")] {
+        std::fs::write(&schema, "{\"schema_version\":\"unread\"}\n")
+            .unwrap_or_else(|error| panic!("write schema: {error}"));
+    }
+    let manifest = project.join("recite.project.toml");
+    let write_manifest = |schema: &str| {
+        std::fs::write(
+            &manifest,
+            format!("format_version = 1\n[project]\nschema = \"{schema}\"\n"),
+        )
+        .unwrap_or_else(|error| panic!("write manifest: {error}"));
+    };
+    write_manifest("../shared.json");
+    let manifest_uri = file_uri(&manifest);
+    let mut harness = StdioHarness::start(&json!({
+        "capabilities": {},
+        "rootUri": file_uri(&project)
+    }));
+
+    let refused = harness.barrier(&manifest_uri);
+    assert_eq!(
+        refused.len(),
+        1,
+        "only the manifest is at fault: {refused:?}"
+    );
+    let diagnostics = &diagnostics_for(&refused, &manifest_uri)[0]["diagnostics"];
+    assert_eq!(diagnostics[0]["code"], "RECITE_CONFIG120");
+    assert_eq!(diagnostics[0]["range"]["start"]["line"], 2);
+
+    write_manifest("shared.json");
+    harness.notify(
+        "workspace/didChangeWatchedFiles",
+        &json!({"changes": [{"uri": manifest_uri, "type": 2}]}),
+    );
+    let moved = harness.barrier(&manifest_uri);
+    assert_eq!(
+        diagnostics_for(&moved, &manifest_uri)[0]["diagnostics"],
+        json!([])
+    );
+    assert_eq!(
+        diagnostics_for(&moved, &file_uri(&project.join("shared.json"))).len(),
+        1,
+        "the schema inside the project is read"
+    );
+    harness.finish();
+}
+
+#[test]
 fn manifest_schema_change_reloads_and_preserves_open_overlay() {
     let temp = Builder::new()
         .prefix("recite manifest schema stdio ")

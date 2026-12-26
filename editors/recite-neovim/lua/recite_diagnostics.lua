@@ -20,6 +20,7 @@ return {
   ["diagnostic-config-117"] = { arguments = { { name = "detail", type = "string" } }, template = "project source has an invalid document key: {$detail}" },
   ["diagnostic-config-118"] = { arguments = { { name = "detail", type = "string" } }, template = "invalid project catalogue pattern: {$detail}" },
   ["diagnostic-config-119"] = { arguments = { { name = "detail", type = "string" } }, template = "invalid project fixture pattern: {$detail}" },
+  ["diagnostic-config-120"] = { arguments = { { name = "detail", type = "string" } }, template = "the project's schema must be inside the project folder: {$detail}" },
   ["diagnostic-export-001"] = { arguments = { { name = "detail", type = "string" } }, template = "Changed on export: {$detail}" },
   ["diagnostic-export-001-cause-001"] = { arguments = {  } },
   ["diagnostic-export-001-meaning"] = { arguments = {  } },

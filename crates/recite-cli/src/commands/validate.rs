@@ -17,7 +17,7 @@ pub(super) fn run(
     messages: &Messages,
 ) -> Result<(), CliError> {
     let sources = SourceSet::read(&args.paths, LooseKeys::AsTyped)?;
-    let choice = sources.effective_schema(args.schema.as_deref());
+    let choice = sources.effective_schema(args.schema.as_deref())?;
     if choice.path.is_none() && matches!(args.only, Some(ValidateOnly::Metadata)) {
         return Err(ProjectDefaultError::SchemaRequired.into());
     }

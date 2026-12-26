@@ -227,7 +227,7 @@ fn write_compiled(
 ) -> Result<Compiled, CliError> {
     let sources = SourceSet::read(paths, LooseKeys::OutputRoot(output))?;
     reject_output_input_alias(output, &sources.named_paths())?;
-    let choice = sources.effective_schema(schema);
+    let choice = sources.effective_schema(schema)?;
     warn_schema_choice(stderr, messages, &choice)?;
     let schema = load_optional_schema(choice.path.as_deref(), stderr, messages)?;
     let options = compile_options(sources.asset_id(output), schema.as_ref())?;
@@ -256,7 +256,7 @@ fn extract_command(
     if let Some(output) = &args.output {
         reject_output_input_alias(output, &sources.named_paths())?;
     }
-    let choice = sources.effective_schema(args.schema.as_deref());
+    let choice = sources.effective_schema(args.schema.as_deref())?;
     warn_schema_choice(stderr, messages, &choice)?;
     let schema = load_optional_schema(choice.path.as_deref(), stderr, messages)?;
     let inputs = sources.named_inputs();
