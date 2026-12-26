@@ -32,6 +32,7 @@
     "../editors/recite-neovim/lua/recite_diagnostics.lua",
     "../apps/writer/design/baseline/**",
     "../apps/writer/packaging/flatpak/cargo-sources.json",
+    "../scripts/release/winget-schemas/**",
     "../include/recite.h"
   ],
   "json": {
