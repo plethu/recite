@@ -3,6 +3,7 @@ use std::path::Path;
 use std::process::Command;
 
 const AUTHORING: &str = "tools/recite-perf/benches/authoring.rs";
+const PROSE: &str = "tools/recite-perf/benches/prose.rs";
 /// Each later case's benchmark function, support module and owner, in the order `prepare` reports
 /// them.
 const CASES: [(&str, &str, &str); 9] = [
@@ -121,5 +122,32 @@ fn a_control_without_what_a_case_measures_leaves_that_case_out() {
             );
             prepare(&candidate, &control);
         }
+    }
+}
+
+#[test]
+fn a_control_that_checks_whole_documents_leaves_out_the_edited_prose_case() {
+    let harness =
+        fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("benches/prose.rs")).unwrap();
+    let directory = tempfile::tempdir().unwrap();
+    for (name, owned, reported) in [("old", false, "prose_edit\n"), ("new", true, "")] {
+        let control = directory.path().join(name);
+        fs::create_dir_all(control.join(PROSE).parent().unwrap()).unwrap();
+        fs::write(control.join(PROSE), &harness).unwrap();
+        fs::write(
+            control.join("Cargo.toml"),
+            "[workspace.dependencies]\ntoml_edit = '0.24'\n",
+        )
+        .unwrap();
+        if owned {
+            let owner = control.join("crates/recite-prose/src/documents.rs");
+            fs::create_dir_all(owner.parent().unwrap()).unwrap();
+            fs::write(owner, "").unwrap();
+        }
+        assert_eq!(prepare(&control, &control), reported);
+        let adapted = fs::read_to_string(control.join(PROSE)).unwrap();
+        assert_eq!(adapted.contains("prose_edit"), owned, "{adapted}");
+        assert_eq!(adapted.contains("mod edited_prose;"), owned, "{adapted}");
+        assert!(adapted.contains("benchmarks=prose_clean,prose_files"));
     }
 }

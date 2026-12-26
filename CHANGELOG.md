@@ -107,6 +107,8 @@ versions before 1.0.
   In VS Code, you no longer need to open every affected file first.
 - Renaming a block in an editor now also updates `recite.project.toml` and the project's fixtures.
   Writer now updates the fixtures too.
+- In long files, prose checking no longer slows down completions and hovers in editors, or delays
+  marks in Writer. After an edit, it checks only the text you changed.
 - The `recite play` screen no longer cuts off the latest events when a long one wraps.
 - `recite save impact --since`, `recite report` and the language server check out only the manifest,
   the schema and the `.recite` files of a revision, so a repository that also holds the game's art

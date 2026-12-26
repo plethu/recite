@@ -1,22 +1,20 @@
 //! Prose findings for open documents in projects with `[prose] enabled`.
 //!
 //! The shared `recite-prose` crate owns settings, the engine and fix ranges;
-//! this module only selects the project, caches results per document text and
-//! projects findings into diagnostics and code actions.
+//! this module only selects the project and projects findings into diagnostics
+//! and code actions.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use lsp_types::{
     CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParams, CreateFile,
     CreateFileOptions, DocumentChangeOperation, DocumentChanges, OneOf,
-    OptionalVersionedTextDocumentIdentifier, ResourceOp, TextDocumentEdit, TextEdit, Uri,
-    WorkspaceEdit,
+    OptionalVersionedTextDocumentIdentifier, ResourceOp, TextDocumentEdit, TextEdit, WorkspaceEdit,
 };
 use recite_core::{Diagnostic, DiagnosticSeverity, SourceLineIndex};
 use recite_prose::{
-    ProseChecker, ProseCheckerCache, ProseFinding, ProseFindingKind, ProseSettings,
+    ProseCheckerCache, ProseDocuments, ProseFinding, ProseFindingKind, ProseSettings,
     dictionary_addition,
 };
 use recite_ui::MsgId;
@@ -26,27 +24,18 @@ use crate::documents::OpenDocument;
 use crate::features::code_action::{includes_quick_fix, ranges_intersect};
 use crate::position::{PositionEncoding, byte_range_to_lsp, span_to_range};
 
-const MAX_CACHED_DOCUMENTS: usize = 256;
-
 /// Checkers per project and the latest findings per open document.
 #[derive(Debug, Default)]
 pub(crate) struct ProseService {
     checkers: ProseCheckerCache,
-    results: Mutex<BTreeMap<String, Cached>>,
-}
-
-#[derive(Debug)]
-struct Cached {
-    text: String,
-    checker: Arc<Mutex<ProseChecker>>,
-    findings: Arc<Vec<ProseFinding>>,
+    documents: Mutex<ProseDocuments>,
 }
 
 /// Findings for one open document, or the reason prose cannot be checked.
 pub(crate) enum DocumentProse {
     Findings {
         settings: ProseSettings,
-        findings: Arc<Vec<ProseFinding>>,
+        findings: Arc<[ProseFinding]>,
     },
     Setup(Box<Diagnostic>),
 }
@@ -81,12 +70,17 @@ impl LspWorkspace {
             Ok(checker) => checker,
             Err(error) => return setup(error),
         };
-        let findings = self.prose.findings(
-            &document.identity().uri,
-            key.as_str(),
-            document.text(),
-            checker,
-        );
+        let findings = self
+            .prose
+            .documents
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .check(
+                document.identity().uri.as_str(),
+                key.as_str(),
+                document.text(),
+                &checker,
+            );
         Some(DocumentProse::Findings { settings, findings })
     }
 
@@ -162,43 +156,6 @@ impl LspWorkspace {
             }
         }
         actions
-    }
-}
-
-impl ProseService {
-    fn findings(
-        &self,
-        uri: &Uri,
-        path: &str,
-        text: &str,
-        checker: Arc<Mutex<ProseChecker>>,
-    ) -> Arc<Vec<ProseFinding>> {
-        let mut results = self.results.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(cached) = results.get(uri.as_str())
-            && cached.text == text
-            && Arc::ptr_eq(&cached.checker, &checker)
-        {
-            return cached.findings.clone();
-        }
-        let findings = Arc::new(
-            checker
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .check(path, text),
-        );
-        // Closed documents are not tracked; bound the cache instead.
-        if results.len() >= MAX_CACHED_DOCUMENTS {
-            results.clear();
-        }
-        results.insert(
-            uri.as_str().to_owned(),
-            Cached {
-                text: text.to_owned(),
-                checker,
-                findings: findings.clone(),
-            },
-        );
-        findings
     }
 }
 

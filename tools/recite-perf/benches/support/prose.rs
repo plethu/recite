@@ -49,11 +49,11 @@ const SETTINGS: [&str; 8] = [
 const WARM_UP_FIRST: usize = 4000;
 const LINES_PER_FILE: usize = 24;
 /// Every fourth line of a file has this misspelling.
-const MISSPELT: &str = "recieved";
+pub(super) const MISSPELT: &str = "recieved";
 
 /// The `index`th sentence, with `subject` or `verb` in place of its own. The index chooses the
 /// words left, so sentences sharing a substitute still differ.
-fn sentence(index: usize, subject: Option<&str>, verb: Option<&str>) -> String {
+pub(super) fn sentence(index: usize, subject: Option<&str>, verb: Option<&str>) -> String {
     let mut rest = index;
     let mut take = |words: &[&'static str; 8]| {
         let word = words[rest % 8];
@@ -67,11 +67,8 @@ fn sentence(index: usize, subject: Option<&str>, verb: Option<&str>) -> String {
     format!("{subject} {verb} {object} {setting}.")
 }
 
-/// A scene with one line per text, after checking that no text repeats.
-fn scene(lines: impl IntoIterator<Item = String>) -> String {
-    let lines: Vec<String> = lines.into_iter().collect();
-    let distinct: BTreeSet<&String> = lines.iter().collect();
-    assert_eq!(distinct.len(), lines.len(), "a line repeats");
+/// A scene with one line per text.
+pub(super) fn scene(lines: impl IntoIterator<Item = String>) -> String {
     let mut source = String::from(":: shore default\n");
     for (line, text) in lines.into_iter().enumerate() {
         let _ = write!(source, "\n> speaker=rhea @line_{line:04}\n  {text}\n");
@@ -82,7 +79,11 @@ fn scene(lines: impl IntoIterator<Item = String>) -> String {
 /// A source whose every region is plain, correctly spelt prose with no placeholders.
 pub(super) fn clean(lines: usize) -> Input {
     assert!(lines <= WARM_UP_FIRST);
-    let source = scene((0..lines).map(|index| sentence(index, None, None)));
+    let texts: BTreeSet<String> = (0..lines)
+        .map(|index| sentence(index, None, None))
+        .collect();
+    assert_eq!(texts.len(), lines, "a line repeats");
+    let source = scene(texts);
     prepared(vec![("clean.recite".to_owned(), source)])
 }
 
@@ -119,16 +120,23 @@ pub(super) fn files(count: usize) -> Input {
     prepared(files)
 }
 
-/// The files with a checker that has already checked other sentences, so the workload leaves
-/// out state the engine builds on first use.
 fn prepared(files: Vec<(String, String)>) -> Input {
+    Input {
+        checker: warmed_checker(),
+        files,
+    }
+}
+
+/// A checker that has already checked other sentences, so the workload leaves out state the
+/// engine builds on first use.
+pub(super) fn warmed_checker() -> ProseChecker {
     let mut checker = ProseChecker::new(ProseSettings::default())
         .unwrap_or_else(|error| panic!("checker: {error}"));
     let warm_up =
         scene((WARM_UP_FIRST..WARM_UP_FIRST + 8).map(|index| sentence(index, None, None)));
     let warmed = checker.check("warm_up.recite", &warm_up);
     assert_eq!(warmed.len(), 0, "the warm-up has findings: {warmed:?}");
-    Input { checker, files }
+    checker
 }
 
 pub(super) fn check(mut input: Input) -> (Input, Vec<Vec<ProseFinding>>) {
