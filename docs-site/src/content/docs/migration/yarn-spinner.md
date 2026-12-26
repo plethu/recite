@@ -76,44 +76,42 @@ In Recite, your game stores the variables. Check them with conditions and change
 | `<<set $coins -= 3>>`  | `! blocking change_coins(-3)` |
 | `<<set $met to true>>` | `! blocking set_met(true)`    |
 
-With `--game`, you get a `DialogueState` class with your variables, their starting values, and a
-handler for each condition and effect. For the example above, it starts like this:
+With `--game`, you get a `DialogueState` class for your variables and their conditions and effects.
+Your own functions and commands, such as `<<give_loaf>>`, each get a class in `game/Handlers` for
+you to fill in:
 
-```csharp title="game/DialogueState.cs"
-public long Coins = 5;
-public string PlayerName = "";
-
-/// <summary>Call this from Start, before you start the dialogue.</summary>
-public void Attach(ReciteDialogueRunner runner)
+```csharp title="game/Handlers/GiveLoafHandler.cs"
+public sealed class GiveLoafHandler : IDialogueHandler
 {
-    runner.AddCondition((DialogueCalls.CoinsAtLeastCondition condition) => Coins >= condition.Value);
-    runner.AddEffect((DialogueCalls.ChangeCoinsEffect effect, ReciteAck ack) =>
+    private readonly Inventory inventory;
+
+    public GiveLoafHandler(Inventory inventory) => this.inventory = inventory;
+
+    public void Handle(DialogueCalls.GiveLoafEffect effect, ReciteAck ack)
     {
-        Coins += effect.Amount;
+        inventory.Add("loaf");
         ack.Complete();
-    });
-    // TODO: do `give_loaf` in your game.
-    runner.AddEffect((DialogueCalls.GiveLoafEffect effect, ReciteAck ack) =>
-    {
-        Todo("give_loaf");
-        ack.Complete();
-    });
+    }
+
+    public void Attach(ReciteDialogueRunner runner) =>
+        runner.AddEffect<DialogueCalls.GiveLoafEffect>(Handle);
+}
 ```
 
-Call `Attach` before you start the dialogue:
+Attach them all before you start the dialogue:
 
 ```csharp
 var state = new DialogueState();
-state.Attach(runner);
+var handlers = new IDialogueHandler[] { state, new GiveLoafHandler(inventory) };
+foreach (var handler in handlers) handler.Attach(runner);
 runner.StartDialogue();
 ```
 
-- Your own functions and commands, such as `<<give_loaf>>`, are marked `TODO`. You can play the
-  dialogue before you write them. Unfinished ones log a warning.
+- You can play the dialogue before you finish the handlers. Unfinished ones log a warning.
 - Call `UpdateText` when your game changes a variable that the dialogue shows.
 - A dialogue save doesn't include these variables. Store them in your game's own save.
 
-You can edit `DialogueState` freely. Recite only writes it once.
+You can edit these files freely. Recite only writes them once.
 
 ## How it maps
 

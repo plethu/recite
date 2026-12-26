@@ -822,9 +822,6 @@ role = "string"
 [arguments."cli-import-game-code"]
 path = "string"
 
-[arguments."cli-import-game-code-left"]
-count = "integer"
-
 [arguments."cli-import-left"]
 count = "integer"
 path = "string"
@@ -1436,7 +1433,7 @@ seconds = "integer"
 [arguments."cli-error-block-unknown"]
 block = "string"
 
-[arguments."cli-export-game-handlers"]
+[arguments."cli-game-handlers"]
 count = "integer"
 path = "string"
 

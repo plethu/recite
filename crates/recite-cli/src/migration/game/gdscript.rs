@@ -3,7 +3,8 @@ use std::fmt::Write;
 use recite_core::schema::ParameterDefinition;
 use recite_import::VariableValue;
 
-use super::{Calls, expression};
+use super::{Calls, Game, OwnCall, OwnCallKind, expression};
+use crate::game_code::GameFile;
 use crate::schema_bindings::BindingsError;
 use crate::schema_bindings::gdscript::{RESERVED_FIELDS, enum_name};
 use crate::schema_bindings::names::{
@@ -12,17 +13,61 @@ use crate::schema_bindings::names::{
 
 /// What the script calls by name, besides its own variables, and `match`, which can't start a
 /// statement that changes a variable.
-const USED: [&str; 9] = [
+const USED: [&str; 7] = [
     "ack",
     "attach",
-    "called",
     "condition",
     "effect",
     "match",
     "recite",
-    "todo",
     "update_text",
 ];
+
+/// A file for the game's programmers to finish.
+pub(super) fn handler(name: &str, call: &OwnCall<'_>) -> GameFile {
+    let type_name = format!("DialogueCalls.{}", call.type_name);
+    let warning = format!("push_warning(\"{name} isn't written yet\")");
+    // Godot frees a handler that only `handle` refers to, but not one that a lambda uses.
+    let (handle, attach) = match &call.kind {
+        OwnCallKind::Condition(answer) => {
+            let (returned, answer) = answer.as_ref().map_or_else(
+                || (String::from("bool"), String::from("false")),
+                |answer| {
+                    let type_name = format!("DialogueCalls.{}", enum_name(answer.type_name));
+                    let value = format!("{type_name}.{}", constant_case(answer.code_name));
+                    (type_name, value)
+                },
+            );
+            (
+                format!(
+                    "func handle(_condition: {type_name}) -> {returned}:\n\t{warning}\n\treturn {answer}\n"
+                ),
+                format!(
+                    "\trecite.add_condition(\n\t\t{type_name},\n\
+                     \t\tfunc(condition: {type_name}) -> {returned}: return handle(condition)\n\t)\n"
+                ),
+            )
+        }
+        OwnCallKind::Effect => (
+            format!(
+                "func handle(_effect: {type_name}, ack: ReciteAck) -> void:\n\t{warning}\n\tack.complete()\n"
+            ),
+            format!(
+                "\trecite.add_effect(\n\t\t{type_name},\n\
+                 \t\tfunc(effect: {type_name}, ack: ReciteAck) -> void: handle(effect, ack)\n\t)\n"
+            ),
+        ),
+    };
+    GameFile {
+        path: format!("{}/{}.gd", Game::Godot.handlers(), snake_case(name)),
+        contents: format!(
+            "class_name {name}\nextends RefCounted\n\n\n\
+             # TODO: take what this needs in _init, such as your inventory.\n{handle}\n\n\
+             ## Call this before you start the dialogue.\n\
+             func attach(recite: ReciteDialogueNode) -> void:\n{attach}"
+        ),
+    }
+}
 
 pub(super) fn state(calls: &Calls<'_>) -> Result<String, BindingsError> {
     let taken = RESERVED_FIELDS.split_whitespace().chain(USED);
@@ -31,68 +76,36 @@ pub(super) fn state(calls: &Calls<'_>) -> Result<String, BindingsError> {
     let updates_text = calls.shown().next().is_some();
 
     let mut handlers = String::new();
-    for (name, condition) in calls.conditions() {
+    for (name, condition, index, access) in calls.variable_conditions() {
         let type_name = condition_type(name, condition);
+        let value = argument("condition", &condition.params);
+        let answer = expression(access, &names[index], &value, "==");
+        let unused = if value.is_empty() { "_" } else { "" };
         let _ = write!(
             handlers,
-            "\trecite.add_condition(\n\t\tDialogueCalls.{type_name},\n"
-        );
-        if let Some((index, access)) = calls.of(name) {
-            let value = argument("condition", &condition.params);
-            let answer = expression(access, &names[index], &value, "==");
-            let unused = if value.is_empty() { "_" } else { "" };
-            let _ = write!(
-                handlers,
-                "\t\tfunc({unused}condition: DialogueCalls.{type_name}) -> bool: return {answer}\n\t)\n"
-            );
-            continue;
-        }
-        let (returned, answer) = calls.answer(condition).map_or_else(
-            || (String::from("bool"), String::from("false")),
-            |(type_name, value)| {
-                let type_name = format!("DialogueCalls.{}", enum_name(type_name));
-                let answer = format!("{type_name}.{}", constant_case(value));
-                (type_name, answer)
-            },
-        );
-        let _ = write!(
-            handlers,
-            "\t\t# TODO: answer `{name}` from your game.\n\
-             \t\tfunc(_condition: DialogueCalls.{type_name}) -> {returned}:\n\t\t\ttodo({})\n\t\t\treturn {answer}\n\t)\n",
-            quoted(name)
+            "\trecite.add_condition(\n\t\tDialogueCalls.{type_name},\n\
+             \t\tfunc({unused}condition: DialogueCalls.{type_name}) -> bool: return {answer}\n\t)\n"
         );
     }
-    for (name, effect) in calls.effects() {
+    for (name, effect, index, access) in calls.variable_effects() {
         let type_name = effect_type(name, effect);
+        let value = argument("effect", &effect.params);
+        let change = expression(access, &names[index], &value, "==");
         let _ = write!(
             handlers,
-            "\trecite.add_effect(\n\t\tDialogueCalls.{type_name},\n"
+            "\trecite.add_effect(\n\t\tDialogueCalls.{type_name},\n\
+             \t\tfunc(effect: DialogueCalls.{type_name}, ack: ReciteAck) -> void:\n\t\t\t{change}\n"
         );
-        if let Some((index, access)) = calls.of(name) {
-            let value = argument("effect", &effect.params);
-            let change = expression(access, &names[index], &value, "==");
-            let _ = write!(
-                handlers,
-                "\t\tfunc(effect: DialogueCalls.{type_name}, ack: ReciteAck) -> void:\n\t\t\t{change}\n"
-            );
-            if calls.variables[index].is_shown {
-                handlers.push_str("\t\t\tupdate_text(recite)\n");
-            }
-        } else {
-            let _ = write!(
-                handlers,
-                "\t\t# TODO: do `{name}` in your game.\n\
-                 \t\tfunc(_effect: DialogueCalls.{type_name}, ack: ReciteAck) -> void:\n\t\t\ttodo({})\n",
-                quoted(name)
-            );
+        if calls.variables[index].is_shown {
+            handlers.push_str("\t\t\tupdate_text(recite)\n");
         }
         handlers.push_str("\t\t\tack.complete()\n\t)\n");
     }
 
     let mut text = String::from(
         "class_name DialogueState\nextends RefCounted\n\
-         ## The dialogue's variables, and what its conditions and effects do. Recite won't change this file\n\
-         ## again, so edit it as you like. Save these variables with the player's game.\n\n",
+         ## The dialogue's variables. Recite won't change this file again, so edit it as you like. Save these\n\
+         ## variables with the player's game.\n\n",
     );
     for (name, variable) in names.iter().zip(calls.variables) {
         let _ = writeln!(text, "var {name} := {}", literal(&variable.starting_value));
@@ -116,12 +129,6 @@ pub(super) fn state(calls: &Calls<'_>) -> Result<String, BindingsError> {
             let _ = writeln!(text, "\t\t{}: {},", quoted(&variable.name), names[index]);
         }
         text.push_str("\t})\n");
-    }
-    if calls.gaps() > 0 {
-        text.push_str(
-            "\n\nfunc todo(called: String) -> void:\n\
-             \tpush_warning(\"The dialogue used %s, which dialogue_state.gd doesn't do yet.\" % called)\n",
-        );
     }
     Ok(text)
 }

@@ -5,11 +5,12 @@ use recite_core::schema::{
 };
 use recite_import::{ImportedVariable, VariableAccess};
 
+use crate::game_code::{GameFile, HandlerNames, TypeScriptHandler};
 use crate::schema_bindings::BindingsError;
 use crate::schema_bindings::csharp::unity;
 use crate::schema_bindings::gdscript::godot;
 use crate::schema_bindings::item::Item;
-use crate::schema_bindings::names::Scope;
+use crate::schema_bindings::names::{Scope, condition_type, effect_type};
 use crate::schema_bindings::typescript::typescript as typescript_types;
 
 mod code_names;
@@ -45,6 +46,17 @@ impl Game {
             Self::Unity => "unity",
             Self::Godot => "godot",
             Self::TypeScript => "typescript",
+        }
+    }
+
+    pub(super) const FOLDER: &'static str = "game";
+
+    /// The folder of the handlers that the game's programmers finish.
+    pub(crate) const fn handlers(self) -> &'static str {
+        match self {
+            Self::Unity => "game/Handlers",
+            Self::Godot => "game/handlers",
+            Self::TypeScript => TypeScriptHandler::FOLDER,
         }
     }
 
@@ -92,14 +104,12 @@ pub(crate) enum GameOutcome {
     Written(GameCode),
 }
 
-/// A file for the game's own programmers, which Recite writes once.
 pub(crate) struct GameCode {
-    pub(crate) path: &'static str,
-    pub(super) text: String,
-    /// The types it uses, which Recite writes again when the schema changes.
-    pub(super) types: String,
-    /// How many conditions and effects only the game can write.
-    pub(crate) gaps: usize,
+    pub(super) files: Vec<GameFile>,
+    /// How many of the files are handlers that only the game's programmers can finish.
+    pub(crate) unfinished_handlers: usize,
+    /// The folder they're in.
+    pub(crate) handlers: &'static str,
 }
 
 /// Whether the dialogue asks anything of the game.
@@ -118,17 +128,64 @@ pub(super) fn code(
         return Ok(None);
     }
     let calls = Calls { schema, variables };
-    let text = match game {
-        Game::Unity => csharp::state(&calls)?,
-        Game::Godot => gdscript::state(&calls)?,
-        Game::TypeScript => typescript::state(&calls)?,
+    let own = calls.own();
+    let mut files = vec![GameFile {
+        path: game.calls().to_owned(),
+        contents: game.types(schema)?,
+    }];
+    if !variables.is_empty() {
+        files.push(GameFile {
+            path: game.state().to_owned(),
+            contents: match game {
+                Game::Unity => csharp::state(&calls)?,
+                Game::Godot => gdscript::state(&calls)?,
+                Game::TypeScript => typescript::state(&calls)?,
+            },
+        });
+    }
+    if game == Game::Unity && !own.is_empty() {
+        files.push(csharp::interface());
+    }
+    let mut names = match game {
+        Game::Unity => HandlerNames::reserving(csharp::INTERFACE),
+        Game::Godot | Game::TypeScript => HandlerNames::default(),
     };
+    files.extend(own.iter().map(|call| {
+        let name = names.claim(call.code_name, &call.type_name);
+        match game {
+            Game::Unity => csharp::handler(&name, call),
+            Game::Godot => gdscript::handler(&name, call),
+            Game::TypeScript => typescript::handler(&name, call),
+        }
+    }));
     Ok(Some(GameCode {
-        path: game.state(),
-        text,
-        types: game.types(schema)?,
-        gaps: calls.gaps(),
+        files,
+        unfinished_handlers: own.len(),
+        handlers: game.handlers(),
     }))
+}
+
+/// A condition or effect that isn't about a variable, so only the game can handle it.
+struct OwnCall<'a> {
+    name: &'a str,
+    code_name: &'a str,
+    type_name: String,
+    kind: OwnCallKind<'a>,
+}
+
+enum OwnCallKind<'a> {
+    /// With what it answers when that isn't yes or no.
+    Condition(Option<Answer<'a>>),
+    Effect,
+}
+
+/// The first value of an enum in the schema.
+struct Answer<'a> {
+    /// The enum's name in code.
+    type_name: &'a str,
+    value: &'a str,
+    /// The value's name in code.
+    code_name: &'a str,
 }
 
 /// What the dialogue calls, and the variables that some of it stands for.
@@ -150,13 +207,44 @@ impl<'a> Calls<'a> {
             })
     }
 
-    /// How many conditions and effects aren't about a variable.
-    fn gaps(&self) -> usize {
-        let functions = self.schema.conditions.keys();
-        functions
-            .chain(self.schema.effects.keys())
-            .filter(|name| self.of(name).is_none())
-            .count()
+    /// What only the game can handle.
+    fn own(&self) -> Vec<OwnCall<'a>> {
+        let conditions = self.conditions().map(|(name, condition)| OwnCall {
+            name,
+            code_name: condition.code_name.as_deref().unwrap_or(name),
+            type_name: condition_type(name, condition),
+            kind: OwnCallKind::Condition(self.answer(condition)),
+        });
+        let effects = self.effects().map(|(name, effect)| OwnCall {
+            name,
+            code_name: effect.code_name.as_deref().unwrap_or(name),
+            type_name: effect_type(name, effect),
+            kind: OwnCallKind::Effect,
+        });
+        conditions
+            .chain(effects)
+            .filter(|call| self.of(call.name).is_none())
+            .collect()
+    }
+
+    /// The conditions that a variable answers.
+    fn variable_conditions(
+        &self,
+    ) -> impl Iterator<Item = (&'a str, &'a ConditionDefinition, usize, VariableAccess)> {
+        self.conditions().filter_map(|(name, condition)| {
+            let (index, access) = self.of(name)?;
+            Some((name, condition, index, access))
+        })
+    }
+
+    /// The effects that change a variable.
+    fn variable_effects(
+        &self,
+    ) -> impl Iterator<Item = (&'a str, &'a EffectDefinition, usize, VariableAccess)> {
+        self.effects().filter_map(|(name, effect)| {
+            let (index, access) = self.of(name)?;
+            Some((name, effect, index, access))
+        })
     }
 
     fn conditions(&self) -> impl Iterator<Item = (&'a str, &'a ConditionDefinition)> {
@@ -169,16 +257,18 @@ impl<'a> Calls<'a> {
         effects.map(|(name, effect)| (name.as_str(), effect))
     }
 
-    /// The type of `condition`'s answer and the name code has for one of its values, when it isn't
-    /// yes or no.
-    fn answer(&self, condition: &'a ConditionDefinition) -> Option<(&'a str, &'a str)> {
+    /// What `condition` answers, when that isn't yes or no.
+    fn answer(&self, condition: &'a ConditionDefinition) -> Option<Answer<'a>> {
         let ConditionReturnType::Enum(name) = &condition.returns else {
             return None;
         };
         let SchemaTypeDefinition::Enum(definition) = self.schema.types.get(name)?;
         let value = definition.values.iter().next()?;
-        let value = definition.value_code_names.get(value).unwrap_or(value);
-        Some((definition.code_name.as_deref().unwrap_or(name), value))
+        Some(Answer {
+            type_name: definition.code_name.as_deref().unwrap_or(name),
+            value,
+            code_name: definition.value_code_names.get(value).unwrap_or(value),
+        })
     }
 
     fn shown(&self) -> impl Iterator<Item = (usize, &'a ImportedVariable)> {

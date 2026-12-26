@@ -10,7 +10,6 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliImportFile => Some("cli-import-file"),
         super::MsgId::CliImportSpeakers => Some("cli-import-speakers"),
         super::MsgId::CliImportGameCode => Some("cli-import-game-code"),
-        super::MsgId::CliImportGameCodeLeft => Some("cli-import-game-code-left"),
         super::MsgId::CliImportNoGameCode => Some("cli-import-no-game-code"),
         super::MsgId::CliImportNoGameSchema => Some("cli-import-no-game-schema"),
         super::MsgId::CliImportLeft => Some("cli-import-left"),

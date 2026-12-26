@@ -35,7 +35,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliErrorBlockUnknown => Some("cli-error-block-unknown"),
         super::MsgId::CliHelpArgExportAcceptPartial => Some("cli-help-arg-export-accept-partial"),
         super::MsgId::CliHelpArgExportGame => Some("cli-help-arg-export-game"),
-        super::MsgId::CliExportGameHandlers => Some("cli-export-game-handlers"),
+        super::MsgId::CliGameHandlers => Some("cli-game-handlers"),
         super::MsgId::CliExportStarts => Some("cli-export-starts"),
         super::MsgId::CliErrorExportOption => Some("cli-error-export-option"),
         super::MsgId::CliErrorExportOutput => Some("cli-error-export-output"),

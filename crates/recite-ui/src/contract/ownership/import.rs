@@ -10,7 +10,6 @@ macro_rules! import_message_ids {
         | MsgId::CliImportFile
         | MsgId::CliImportSpeakers
         | MsgId::CliImportGameCode
-        | MsgId::CliImportGameCodeLeft
         | MsgId::CliImportNoGameCode
         | MsgId::CliImportNoGameSchema
         | MsgId::CliImportLeft
