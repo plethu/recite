@@ -155,6 +155,7 @@ for bench in "${benches[@]}"; do
 done
 # Both binaries and fixtures are ready. No Cargo builds run in this measurement window.
 export RECITE_BENCH_SCALES="$fixtures"
+limit_missed=3
 failure=0
 for side in control candidate; do
   for bench in "${benches[@]}"; do
@@ -168,7 +169,11 @@ for side in control candidate; do
     baseline=(--save-baseline=control)
     [[ "$side" != candidate ]] || baseline=(--baseline=control)
     for filter in "${filters[@]}"; do
-      "$output/$side-$bench" --test=false --parallel=auto --home "$evidence/profiles" "${baseline[@]}" --output-format=json --save-summary=json "$filter" >>"$evidence/$side-$bench.jsonl" || failure=$?
+      "$output/$side-$bench" --test=false --parallel=auto --home "$evidence/profiles" "${baseline[@]}" --output-format=json --save-summary=json "$filter" >>"$evidence/$side-$bench.jsonl" || {
+        status=$?
+        # The control is measured against the candidate's ceilings, which it may be too slow to meet.
+        [[ "$side" == control && "$status" == "$limit_missed" ]] || failure=$status
+      }
     done
   done
   if selected workflows; then
