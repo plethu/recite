@@ -33,8 +33,8 @@ fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
         ("~ gold = gold * 2", "Do `gold = gold * 2` in your game"),
         ("~ gold = RANDOM(1, 6)", "Do `gold = RANDOM(1, 6)`"),
         ("~ give(gold)", "look up `gold`"),
-        ("~ SEED_RANDOM(3)", "`SEED_RANDOM` is built into Ink"),
-        ("{TURNS(): Hi.}", "built into Ink"),
+        ("~ SEED_RANDOM(3)", "Recite has no `SEED_RANDOM`"),
+        ("{TURNS(): Hi.}", "Recite has no `TURNS`"),
         ("{nothing: Hi.}", "is called `nothing`"),
         (
             "{gold: a|b} {met: c|d} {gold > 1: e}",
@@ -55,7 +55,7 @@ fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
             "along with any after them",
         ),
         ("One. #id:a\nTwo. #id:a", "Another line has `#id:a`"),
-        ("\\# Hi.", "start a line's text with `#`"),
+        ("\\# Hi.", "can't start with `#`"),
     ] {
         let report = knot(ink);
         assert_reason(&report, ink, reason);
@@ -119,7 +119,7 @@ fn what_is_left_out_is_reported() {
         ),
         ("Hi. <>\n* [A] <> Ho.\n-", "joins two lines here"),
         ("LIST mood = calm", "Store `LIST mood = calm` in your game"),
-        ("Hi. #tone:{gold}", "`#tone:{gold}` is left out"),
+        ("Hi. #tone:{gold}", "can't use the tag `#tone:{gold}`"),
         ("-> END\nHi.", "Nothing leads to lines 7 to 9"),
         (
             "=== function double(x)\n~ return x * 2",

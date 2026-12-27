@@ -39,7 +39,7 @@ impl Names {
             .or_insert_with(|| variable.to_owned());
         if holder != variable {
             return Err(format!(
-                "{} and {} would both be `{name}` in Recite.",
+                "{} and {} would both be `{name}` in Recite. Rename one of them.",
                 self.tool.variable(holder),
                 self.tool.variable(variable)
             ));

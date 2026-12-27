@@ -76,7 +76,7 @@ pub(super) fn parse<'a>(source: &'a str, tags: &Tags<'_>) -> Script<'a> {
             }
         } else if !text.is_empty() {
             let detail = if text.starts_with('#') {
-                "Recite has no tags for a whole file."
+                "Recite has no file tags. Put this in a node's headers."
             } else {
                 "This isn't part of a Yarn node."
             };

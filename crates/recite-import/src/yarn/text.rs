@@ -132,8 +132,25 @@ impl Writer<'_> {
                 }
                 after = &after[end + close.len()..];
             }
-            (name @ ("select" | "ordinal" | "character"), _) => {
-                return Err(format!("Recite has nothing like `[{name}]`."));
+            ("character", _) => {
+                return Err(
+                    "Recite has no `[character]`. Write the speaker's name and a colon at \
+                     the start of the line."
+                        .to_owned(),
+                );
+            }
+            ("select", _) => {
+                return Err(
+                    "Recite has no `[select]`. Write a line for each case, with a condition."
+                        .to_owned(),
+                );
+            }
+            ("ordinal", _) => {
+                return Err(
+                    "Recite has no `[ordinal]`. Work out the text in your game, and show \
+                     it with a variable."
+                        .to_owned(),
+                );
             }
             (name, TagKind::Close) => {
                 if let Some(open) = self.open_tags.iter().rposition(|open| open == name) {
@@ -149,17 +166,23 @@ impl Writer<'_> {
                         keeps_space = plain(value).as_deref() == Some("false");
                         if kind == TagKind::Open && !keeps_space {
                             return Err("Recite can't leave out the space after a tag. Take out \
-                                 `trimwhitespace`, and the space."
+                                        `trimwhitespace`, and the space."
                                 .to_owned());
                         }
                         continue;
                     }
                     let value = plain(value).ok_or_else(|| {
-                        format!("The `[{name}]` tag can't have a variable in Recite.")
+                        format!(
+                            "Recite can't use a variable in `[{name}]`. Write a line for \
+                             each value, with a condition."
+                        )
                     })?;
                     // Recite has no escape for these inside a tag.
                     if value.contains(['{', '}', '[', ']', '"', '\\']) {
-                        return Err(format!("Recite can't have `{value}` in a tag."));
+                        return Err(format!(
+                            "Recite can't have `{value}` in a tag. Take out any brackets, \
+                             braces, quotation marks and backslashes."
+                        ));
                     }
                     if key != name {
                         text.extend([" ", key]);
@@ -189,7 +212,9 @@ impl Writer<'_> {
 
     fn plural(&mut self, tag: &Tag) -> Result<(), String> {
         if self.plural.is_some() {
-            return Err("A line in Recite can only have one plural.".to_owned());
+            return Err(
+                "A line in Recite can only have one plural. Split it into two lines.".to_owned(),
+            );
         }
         let property = |name: &str| {
             tag.properties
@@ -199,7 +224,12 @@ impl Writer<'_> {
         };
         let count = match property("value").or(property("plural")) {
             Some([Unit::Variable(count)]) => count.clone(),
-            _ => return Err("A plural in Recite needs a variable for its count.".to_owned()),
+            _ => {
+                return Err(
+                    "Use a variable for a plural's count in Recite, such as `value={$loaves}`."
+                        .to_owned(),
+                );
+            }
         };
         let other = property("other").ok_or("This plural has no `other`.")?;
         let one = property("one").unwrap_or(other);
@@ -207,8 +237,8 @@ impl Writer<'_> {
             let is_category = matches!(name.as_str(), "zero" | "two" | "few" | "many");
             if is_category && value != other {
                 self.text.losses.push(format!(
-                    "The `{name}` text is left out. In Recite, a source line has one text for 1 \
-                     and one for every other count."
+                    "Recite leaves out the `{name}` text. A source line in Recite has one text for \
+                     1 and one for every other count."
                 ));
             }
         }

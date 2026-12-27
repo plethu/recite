@@ -70,11 +70,11 @@ fn a_calculation_is_held_back() {
     for (yarn, reason) in [
         (
             "<<set $gold = $gold * 2>>",
-            "can't work out `$gold = $gold * 2`",
+            "Do `$gold = $gold * 2` in your game",
         ),
-        ("<<set $gold = $silver>>", "can't work out"),
-        ("<<set $met = !$met>>", "can't work out"),
-        ("<<set $gold = 3 - $gold>>", "can't work out"),
+        ("<<set $gold = $silver>>", "Do `$gold = $silver`"),
+        ("<<set $met = !$met>>", "Do `$met = !$met`"),
+        ("<<set $gold = 3 - $gold>>", "Do `$gold = 3 - $gold`"),
         (
             "<<if $gold > $silver>>\nHi.\n<<endif>>",
             "only compare a variable with a value",
@@ -83,8 +83,14 @@ fn a_calculation_is_held_back() {
             "<<if not $gold > 3>>\nHi.\n<<endif>>",
             "only compare a variable with a value",
         ),
-        ("<<if $gold>>\nHi.\n<<endif>>", "more than one type"),
-        ("<<set $gold = \"three\">>", "more than one type"),
+        (
+            "<<if $gold>>\nHi.\n<<endif>>",
+            "`$gold` has more than one type",
+        ),
+        (
+            "<<set $gold = \"three\">>",
+            "`$gold` has more than one type",
+        ),
         ("<<if has($gold)>>\nHi.\n<<endif>>", "look up `$gold`"),
     ] {
         let details = details(&node(yarn));

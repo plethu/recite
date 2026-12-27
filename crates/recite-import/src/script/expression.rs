@@ -195,7 +195,9 @@ impl<'t, 'a> Parser<'t, 'a> {
     fn nest(&mut self) -> Result<(), String> {
         self.levels += 1;
         if self.levels > MAX_NESTING {
-            return Err("This condition has too many parts for Recite.".to_owned());
+            return Err(
+                "This condition has too many parts. Check some of them in your game.".to_owned(),
+            );
         }
         Ok(())
     }
@@ -383,9 +385,13 @@ impl<'t, 'a> Parser<'t, 'a> {
                 self.tool.variable(name)
             ),
             Token::Name(text) | Token::Number(text) | Token::Symbol(text) => {
-                format!("A condition in Recite can't have `{text}` here.")
+                format!(
+                    "A condition in Recite can't have `{text}` here. Work this out in your game."
+                )
             }
-            Token::Text(text) => format!("A condition in Recite can't have `\"{text}\"` here."),
+            Token::Text(text) => format!(
+                "A condition in Recite can't have `\"{text}\"` here. Work this out in your game."
+            ),
         }
     }
 }

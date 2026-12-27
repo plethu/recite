@@ -44,6 +44,16 @@ impl Enclosing {
             Self::Enum => "enum",
         }
     }
+
+    pub(super) const fn instead(self) -> &'static str {
+        match self {
+            Self::Once => {
+                "Recite has no `<<once>>`. Use a condition to check whether these lines have \
+                 played."
+            }
+            Self::Enum => "Recite has no enums. Use text or numbers for the values instead.",
+        }
+    }
 }
 
 /// What a line has, and the comment that follows it.

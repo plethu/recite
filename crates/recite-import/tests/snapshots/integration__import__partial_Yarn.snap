@@ -135,14 +135,14 @@ expression: report
           "arguments": {
             "detail": {
               "type": "string",
-              "value": "`visited` is built into Yarn Spinner. Use a function of your game's."
+              "value": "Recite has no `visited`. Use a function in your game instead."
             }
           }
         },
         "related": [],
         "help": null,
         "explanation": null,
-        "compatibility_message": "`visited` is built into Yarn Spinner. Use a function of your game's."
+        "compatibility_message": "Recite has no `visited`. Use a function in your game instead."
       },
       "provenance": {
         "file": "input",

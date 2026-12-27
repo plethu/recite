@@ -38,7 +38,6 @@ pub(crate) const INK: Tool = Tool {
     node: "knot",
     sigil: "",
     id_tag: "id",
-    conditional: "a condition",
     functions: INK_NAMES,
     parse,
     spoken: spoken::spoken,

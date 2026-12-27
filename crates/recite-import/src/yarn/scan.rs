@@ -39,7 +39,11 @@ pub(super) fn said<'a>(
                 }
                 "lastline" => {}
                 "shadow" => {
-                    said.text = Err("Recite can't repeat a line with `#shadow:`.".to_owned());
+                    said.text = Err(
+                        "Recite can't reuse a line with `#shadow:`. Take out the tag \
+                         to give this line its own ID."
+                            .to_owned(),
+                    );
                 }
                 _ => said.hashtags.push(Hashtag {
                     key: key.into(),
@@ -87,7 +91,8 @@ pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String>
         && matches!(name, "else" | "endif" | "stop")
     {
         return Err(format!(
-            "Nothing can follow `{name}` in `<<{inner}>>`. A second condition starts with `<<elseif`."
+            "Nothing can follow `{name}` in `<<{inner}>>`. A second condition starts with \
+             `<<elseif`."
         ));
     }
     let command = match name {
@@ -96,11 +101,15 @@ pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String>
         "else" => Command::Else,
         "endif" => Command::EndIf,
         "jump" if rest.starts_with('{') => Command::statement(StatementKind::Unsupported {
-            detail: "Recite can't work out where to jump while it plays.".into(),
+            detail: "Recite can't jump to a variable. Write a jump to each node it can go to, \
+                     with a condition for each."
+                .into(),
             ends: true,
         }),
         "return" => Command::statement(StatementKind::Unsupported {
-            detail: "Recite has nothing like `<<return>>`.".into(),
+            detail: "Recite has no detours. Replace `<<return>>` with a jump to where the story \
+                     continues."
+                .into(),
             ends: true,
         }),
         "once" => Command::Open(Enclosing::Once),
@@ -111,10 +120,17 @@ pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String>
         "stop" => Command::statement(StatementKind::Stop),
         "declare" => Command::statement(StatementKind::Declare(expression::declaration(rest))),
         "set" => Command::statement(StatementKind::Set(expression::assignment(rest))),
-        "local" => return Err("Recite has nothing like `<<local>>`.".to_owned()),
+        "local" => return Err("Recite has no local variables. Use `<<set>>` instead.".to_owned()),
         "" => return Err("This command is empty.".to_owned()),
+        "detour" => {
+            return Err(
+                "Recite has no detours. Put what comes next in a new node, and jump to it \
+                 at the end of the detour."
+                    .to_owned(),
+            );
+        }
         _ if YARN_COMMANDS.contains(&name) => {
-            return Err(format!("Recite has nothing like `<<{name}>>`."));
+            return Err(format!("`<<{name}>>` can't be on its own."));
         }
         _ => Command::statement(StatementKind::Effect(words::effect(inner))),
     };

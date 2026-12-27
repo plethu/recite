@@ -86,7 +86,7 @@ impl State {
     pub(super) fn count(&mut self, variable: &str) -> Result<String, String> {
         if self.types.get(variable) != Some(&InterpolationType::Integer) {
             return Err(format!(
-                "A plural's count has to be a whole number, and {} isn't always one.",
+                "{} isn't always a whole number. Use a whole-number variable for a plural's count.",
                 self.tool.variable(variable)
             ));
         }
@@ -207,7 +207,8 @@ impl State {
         };
         if !fits {
             return Err(format!(
-                "{} is used as more than one type.",
+                "{} has more than one type of value. Use it only for numbers, only for text, or \
+                 only for `true` and `false`.",
                 self.tool.variable(variable)
             ));
         }

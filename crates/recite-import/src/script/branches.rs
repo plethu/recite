@@ -79,7 +79,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         };
         if !(is_symbol(value) || is_name(value)) || value == "_" {
             return Err(format!(
-                "A case in Recite has to be one word, unlike `{value}`."
+                "A case in Recite has to be one word. Change `{value}` here and in your game."
             ));
         }
         Ok(Asked::Answer {

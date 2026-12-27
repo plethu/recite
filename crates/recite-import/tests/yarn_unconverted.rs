@@ -9,15 +9,18 @@ fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
     for (yarn, reason) in [
         (
             "<<if visited(\"Start\")>>\nAgain.\n<<endif>>",
-            "`visited` is built into Yarn Spinner",
+            "Recite has no `visited`",
         ),
         (
             "-> Go. <<if tide() == \"low\">>",
-            "only compare what `tide` answers",
+            "can't compare what `tide` returns",
         ),
-        ("<<once>>\nHi.\n<<endonce>>", "nothing like `<<once>>`"),
-        ("<<detour Aside>>", "nothing like `<<detour>>`"),
-        ("<<jump {$place}>>", "where to jump"),
+        (
+            "<<once>>\nHi.\n<<endonce>>",
+            "whether these lines have played",
+        ),
+        ("<<detour Aside>>", "at the end of the detour"),
+        ("<<jump {$place}>>", "a jump to each node"),
         ("=> Hi.\n=> Hello.", "no line groups"),
         ("{$gold + 1} coins.", "only show a variable"),
         ("<<give {$item}>>", "can't use `$item`"),
@@ -37,10 +40,10 @@ fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
         ),
         ("<<jump Nowhere>>", "No node is called `Nowhere`"),
         ("One. #line:a\nTwo. #line:a", "Another line has `#line:a`"),
-        ("[select value={$x} a=\"b\"/]", "nothing like `[select]`"),
+        ("[select value={$x} a=\"b\"/]", "a line for each case"),
         ("[plural value={$x} one=\"a\"/]", "no `other`"),
         ("Hi. #shadow:abc", "`#shadow:`"),
-        ("\\# Hi.", "start a line's text with `#`"),
+        ("\\# Hi.", "can't start with `#`"),
     ] {
         let report = node(&format!("Loud.\n{yarn}\nBye."));
         assert_reason(&report, yarn, reason);

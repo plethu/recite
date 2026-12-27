@@ -137,7 +137,11 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             self.loss(choice.at, detail);
         }
         if text.plural.is_some() {
-            self.problem(choice.at, "Only a line can have a plural in Recite.");
+            self.problem(
+                choice.at,
+                "Only a line can have a plural in Recite. Write a choice for \
+                 each case, with a condition.",
+            );
         }
         let placeholders = self.placeholders(choice.at, &text.variables, None);
         let (id, origin) = self.id(choice.at, said)?;
@@ -159,7 +163,10 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         for hashtag in &said.hashtags {
             let schema = self.project.types;
             if !values::add_metadata(&mut metadata, &hashtag.key, &hashtag.value, schema) {
-                let detail = format!("The hashtag `#{}` is left out.", hashtag.written);
+                let detail = format!(
+                    "Recite can't use the tag `#{}`. Give it another name or a plain value.",
+                    hashtag.written
+                );
                 self.loss(at, detail);
             }
         }
@@ -244,7 +251,10 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         {
             self.problem(
                 at,
-                format!("Another line has `#{}:{id}`.", self.project.tool.id_tag),
+                format!(
+                    "Another line has `#{}:{id}`. Give this one its own ID.",
+                    self.project.tool.id_tag
+                ),
             );
         }
         let id = self.project.ids.assign(source_id, original, &provenance);
