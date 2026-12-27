@@ -14,35 +14,30 @@ use crate::script::expression::{Asks, Expression, Literal, Question, Token, lite
 use crate::script::syntax::Hashtag;
 use crate::script::text::{Plural, Tags, Text, placeholder, shown};
 
-/// What a line says, which a condition can choose between.
+/// The most versions of a line to write for the conditions in its text.
+const MOST_VERSIONS: usize = 4;
+
+/// What a line says, which conditions can choose between.
 pub(super) enum Wording<'a> {
+    Nothing,
     Always(Text),
     Either {
         condition: Expression<'a>,
-        met: Option<Text>,
-        otherwise: Option<Text>,
+        met: Box<Self>,
+        otherwise: Box<Self>,
     },
 }
 
 /// A part of a line's text.
+#[derive(Clone)]
 enum Piece<'a> {
     Text(Cow<'a, str>),
     Variable(Cow<'a, str>),
-}
-
-/// The pieces of a line, up to a condition and after it.
-#[derive(Default)]
-struct Pieces<'a> {
-    pieces: Vec<Piece<'a>>,
-    choice: Option<Choice<'a>>,
-}
-
-struct Choice<'a> {
-    condition: &'a str,
-    /// How many pieces are before it.
-    at: usize,
-    met: Vec<Piece<'a>>,
-    otherwise: Option<Vec<Piece<'a>>>,
+    Either {
+        condition: &'a str,
+        met: Vec<Self>,
+        otherwise: Vec<Self>,
+    },
 }
 
 pub(super) struct Words<'w, 's, 'a> {
@@ -54,29 +49,50 @@ pub(super) struct Words<'w, 's, 'a> {
 impl<'a> Words<'_, '_, 'a> {
     /// Reads `texts`, which follow each other on one line.
     pub(super) fn wording(&self, texts: &[&'a str]) -> Result<Wording<'a>, String> {
-        let mut read = Pieces::default();
+        let mut pieces = Vec::new();
         for text in texts {
-            self.read(text, &mut read)?;
+            self.read(text, &mut pieces)?;
         }
-        let Some(choice) = read.choice else {
-            return self.text(&[&read.pieces]).map(Wording::Always);
+        self.versions(pieces, &mut { MOST_VERSIONS })
+    }
+
+    /// What `pieces` say in each case. `left` is how many more versions there can be.
+    fn versions(
+        &self,
+        mut pieces: Vec<Piece<'a>>,
+        left: &mut usize,
+    ) -> Result<Wording<'a>, String> {
+        let is_either = |piece: &Piece<'_>| matches!(piece, Piece::Either { .. });
+        let at = pieces.iter().position(is_either);
+        let Some((at, piece)) = at.map(|at| (at, pieces.remove(at))) else {
+            let is_blank =
+                |piece: &Piece<'_>| matches!(piece, Piece::Text(text) if text.trim().is_empty());
+            if pieces.iter().all(is_blank) {
+                return Ok(Wording::Nothing);
+            }
+            *left = left.checked_sub(1).ok_or(CONDITIONS)?;
+            return self.text(&pieces).map(Wording::Always);
         };
-        let (before, after) = read.pieces.split_at(choice.at);
-        let expressions = self.expressions.ok_or(ONE_CONDITION)?;
-        let condition = expressions.condition(choice.condition)?;
-        let with = |middle: &[Piece<'a>]| {
-            let pieces = [before, middle, after];
-            let is_silent = pieces
-                .iter()
-                .copied()
-                .flatten()
-                .all(|piece| matches!(piece, Piece::Text(text) if text.trim().is_empty()));
-            (!is_silent).then(|| self.text(&pieces)).transpose()
+        let Piece::Either {
+            condition,
+            met,
+            otherwise,
+        } = piece
+        else {
+            return Ok(Wording::Nothing);
         };
-        let met = with(&choice.met)?;
-        let otherwise = with(choice.otherwise.as_deref().unwrap_or_default())?;
+        let mut with = |middle: Vec<Piece<'a>>, is_met| {
+            let mut pieces = pieces.clone();
+            pieces.splice(at..at, middle);
+            self.versions(answered(pieces, condition, is_met), left)
+        };
+        let (met, otherwise) = (with(met, true)?, with(otherwise, false)?);
+        let expressions = self.expressions.ok_or(CONDITIONS)?;
+        let condition = expressions.condition(condition)?;
         Ok(match (count(expressions, &condition), met, otherwise) {
-            (Some((count, is_one)), Some(met), Some(otherwise)) => {
+            (Some((count, is_one)), Wording::Always(met), Wording::Always(otherwise))
+                if met.plural.is_none() && otherwise.plural.is_none() =>
+            {
                 let (one, other) = if is_one {
                     (met, otherwise)
                 } else {
@@ -86,59 +102,50 @@ impl<'a> Words<'_, '_, 'a> {
             }
             (_, met, otherwise) => Wording::Either {
                 condition,
-                met,
-                otherwise,
+                met: met.into(),
+                otherwise: otherwise.into(),
             },
         })
     }
 
-    fn read(&self, text: &'a str, read: &mut Pieces<'a>) -> Result<(), String> {
+    fn read(&self, text: &'a str, pieces: &mut Vec<Piece<'a>>) -> Result<(), String> {
         let mut rest = text;
         loop {
-            let end = find(rest, |rest| rest.starts_with('{'));
-            let (plain, group) = rest.split_at(end);
-            if find(plain, |rest| rest.starts_with("<>")) < plain.len() {
-                return Err(
-                    "Recite can't join lines with `<>`. Put the text on one line.".to_owned(),
-                );
-            }
+            let end = find(rest, |rest| rest.starts_with('{') || rest.starts_with(GLUE));
+            let (plain, special) = rest.split_at(end);
             if !plain.is_empty() {
-                read.pieces.push(Piece::Text(plain.into()));
+                pieces.push(Piece::Text(plain.into()));
             }
-            if group.is_empty() {
+            if special.is_empty() {
                 return Ok(());
             }
-            let (inner, after) = braced(group).ok_or("This `{` has no `}`.")?;
-            match read_braces(inner) {
+            if let Some(after) = special.strip_prefix(GLUE) {
+                rest = after;
+                continue;
+            }
+            let (inner, after) = braced(special).ok_or("This `{` has no `}`.")?;
+            pieces.push(match read_braces(inner) {
                 Braced::Sequence => return Err(SEQUENCE.to_owned()),
                 Braced::Unreadable => {
                     return Err("Only one `|` can be in a condition's braces.".to_owned());
                 }
-                Braced::Value(source) => read.pieces.push(self.value(source)?),
+                Braced::Value(source) => self.value(source)?,
                 Braced::Either {
                     condition,
                     met,
                     otherwise,
                 } => {
                     let inside = |text| {
-                        let mut inside = Pieces::default();
-                        self.read(text, &mut inside)?;
-                        match inside.choice {
-                            None => Ok(inside.pieces),
-                            Some(_) => Err(ONE_CONDITION.to_owned()),
-                        }
+                        let mut inside = Vec::new();
+                        self.read(text, &mut inside).map(|()| inside)
                     };
-                    let choice = Choice {
+                    Piece::Either {
                         condition,
-                        at: read.pieces.len(),
                         met: inside(met)?,
-                        otherwise: otherwise.map(inside).transpose()?,
-                    };
-                    if read.choice.replace(choice).is_some() {
-                        return Err(ONE_CONDITION.to_owned());
+                        otherwise: inside(otherwise.unwrap_or_default())?,
                     }
                 }
-            }
+            });
             rest = after;
         }
     }
@@ -165,15 +172,14 @@ impl<'a> Words<'_, '_, 'a> {
         }))
     }
 
-    fn text(&self, pieces: &[&[Piece<'a>]]) -> Result<Text, String> {
+    fn text(&self, pieces: &[Piece<'a>]) -> Result<Text, String> {
         let mut text = Text::default();
-        let all = pieces.iter().copied().flatten();
-        let written = all.clone().filter_map(|piece| match piece {
+        let written = pieces.iter().filter_map(|piece| match piece {
             Piece::Text(text) => Some(text.as_ref()),
-            Piece::Variable(_) => None,
+            Piece::Variable(_) | Piece::Either { .. } => None,
         });
         let written = written.collect::<String>();
-        for piece in all {
+        for piece in pieces {
             match piece {
                 Piece::Text(plain) => self.plain(&mut text.text, plain, &written),
                 Piece::Variable(variable) => {
@@ -182,6 +188,7 @@ impl<'a> Words<'_, '_, 'a> {
                         text.variables.push(variable.to_string());
                     }
                 }
+                Piece::Either { .. } => {}
             }
         }
         text.text.truncate(text.text.trim_end().len());
@@ -248,6 +255,34 @@ impl<'a> Words<'_, '_, 'a> {
     }
 }
 
+/// `pieces` once `answer` is known to be met or not.
+fn answered<'a>(pieces: Vec<Piece<'a>>, answer: &str, is_met: bool) -> Vec<Piece<'a>> {
+    let mut known = Vec::with_capacity(pieces.len());
+    for piece in pieces {
+        match piece {
+            Piece::Either {
+                condition,
+                met,
+                otherwise,
+            } if condition == answer => {
+                let pieces = if is_met { met } else { otherwise };
+                known.append(&mut answered(pieces, answer, is_met));
+            }
+            Piece::Either {
+                condition,
+                met,
+                otherwise,
+            } => known.push(Piece::Either {
+                condition,
+                met: answered(met, answer, is_met),
+                otherwise: answered(otherwise, answer, is_met),
+            }),
+            piece => known.push(piece),
+        }
+    }
+    known
+}
+
 /// The variable that `condition` compares with 1, which is how a plural is chosen, and whether
 /// it has to be 1.
 fn count<'c>(
@@ -267,8 +302,20 @@ fn count<'c>(
     (is_one && is_number).then_some((variable, is_met_by_one))
 }
 
-const ONE_CONDITION: &str =
-    "A line in Recite can't have several conditions in its text. Write a line for each case.";
+const CONDITIONS: &str = "This text has too many conditions. Write a line for each case.";
+
+/// What joins a line to the one before or after it.
+const GLUE: &str = "<>";
+
+/// Whether `text` is joined to the line before it, and to the one after it.
+pub(super) fn is_joined(text: &str) -> (bool, bool) {
+    let text = text.trim();
+    let ends = |text: &str| text.ends_with(GLUE);
+    (
+        text.starts_with(GLUE),
+        ends(text) || text.ends_with('}') && ends(text.trim_end_matches('}').trim_end()),
+    )
+}
 
 /// A line for one of something and for any other number.
 fn plural(count: String, one: Text, other: Text) -> Result<Text, String> {

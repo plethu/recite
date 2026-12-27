@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::INK;
 use super::expression::parts;
 use super::scan;
-use super::syntax::{File, Flow, ItemKind, visit};
+use super::syntax::{File, Flow, ItemKind, Parameter, visit};
 use super::visits::Visits;
 use crate::names::TakenNames;
 use crate::script::expression::Token;
@@ -72,6 +72,8 @@ pub(super) struct Story<'a> {
     places: BTreeMap<String, String>,
     /// The functions that a story leaves to its game.
     externals: BTreeSet<&'a str>,
+    /// The other functions that only have `~` lines: what they're given, and the lines.
+    functions: BTreeMap<&'a str, (Vec<Parameter<'a>>, Vec<&'a str>)>,
     pub(super) visits: Visits,
 }
 
@@ -84,6 +86,7 @@ impl<'a> Story<'a> {
             lists: BTreeSet::new(),
             places: places(files),
             externals: BTreeSet::new(),
+            functions: BTreeMap::new(),
             visits: Visits::default(),
         };
         for (_, flow) in files.iter().flat_map(File::flows) {
@@ -110,6 +113,14 @@ impl<'a> Story<'a> {
                 }
                 _ => {}
             });
+        }
+        for function in files.iter().flat_map(|file| &file.functions) {
+            if let Some(logic) = &function.logic
+                && !story.is_external(function.name)
+            {
+                let function = (function.name, (function.parameters.clone(), logic.clone()));
+                story.functions.extend([function]);
+            }
         }
         story.visits = Visits::new(files, &story, taken);
         story
@@ -140,6 +151,12 @@ impl<'a> Story<'a> {
                 let path = if path.contains('.') { title } else { path };
                 Some((path.as_str(), title.as_str()))
             })
+    }
+
+    /// What `function` is given, and its lines, when each only has a `~`.
+    pub(super) fn function(&self, function: &str) -> Option<(&[Parameter<'a>], &[&'a str])> {
+        let (parameters, logic) = self.functions.get(function)?;
+        Some((parameters, logic))
     }
 
     pub(super) fn is_external(&self, function: &str) -> bool {

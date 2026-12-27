@@ -228,7 +228,7 @@ impl Options<'_> {
 impl Choice<'_> {
     /// Whether the dialogue can carry on after this option.
     pub(crate) fn completes(&self) -> bool {
-        all_complete(&self.body)
+        Ending::of(&self.body).is_reached()
     }
 
     fn is_conditional(&self) -> bool {
@@ -244,24 +244,36 @@ impl Statement<'_> {
 
     /// Whether the dialogue can carry on after this.
     pub(crate) fn completes(&self) -> bool {
-        match &self.kind {
+        self.ending().is_reached()
+    }
+
+    fn ending(&self) -> Ending {
+        let is_passed = match &self.kind {
+            StatementKind::Label(_) => {
+                return Ending {
+                    from_start: true,
+                    from_label: true,
+                };
+            }
             StatementKind::Jump(_) | StatementKind::Stop => false,
             StatementKind::Unsupported { ends, .. } => !ends,
-            StatementKind::Options(options) => {
-                options.can_run_out() && options.can_be_passed
-                    || options.choices.iter().any(Choice::completes)
-            }
-            StatementKind::If(branches) => {
-                branches.iter().all(|branch| branch.condition.is_some())
-                    || branches.iter().any(|branch| all_complete(&branch.body))
-            }
+            StatementKind::Options(options) => options.can_run_out() && options.can_be_passed,
+            StatementKind::If(branches) => branches.iter().all(|branch| branch.condition.is_some()),
             StatementKind::Line(_)
-            | StatementKind::Label(_)
             | StatementKind::Declare(_)
             | StatementKind::Set(_)
             | StatementKind::Effect(_)
             | StatementKind::Comment(_) => true,
+        };
+        let mut ending = Ending {
+            from_start: is_passed,
+            from_label: false,
+        };
+        for body in self.bodies().map(Ending::of) {
+            ending.from_start |= body.from_start;
+            ending.from_label |= body.from_label;
         }
+        ending
     }
 
     /// Whether anything inside this is a label.
@@ -288,12 +300,31 @@ impl Statement<'_> {
     }
 }
 
-/// Whether the dialogue can carry on after all of `statements`.
-fn all_complete(statements: &[Statement<'_>]) -> bool {
-    // Whatever comes before a label, others can jump to it.
-    let label = statements
-        .iter()
-        .rposition(|statement| matches!(statement.kind, StatementKind::Label(_)));
-    let reached = &statements[label.unwrap_or_default()..];
-    reached.iter().all(Statement::completes)
+/// What can reach the end of some statements.
+#[derive(Clone, Copy)]
+struct Ending {
+    from_start: bool,
+    /// Whatever comes before a label, others can jump to it.
+    from_label: bool,
+}
+
+impl Ending {
+    fn of(statements: &[Statement<'_>]) -> Self {
+        let mut ending = Self {
+            from_start: true,
+            from_label: false,
+        };
+        for statement in statements.iter().rev().map(Statement::ending) {
+            ending.from_label |= statement.from_label;
+            ending.from_start = statement.from_start;
+            if !ending.from_start {
+                break;
+            }
+        }
+        ending
+    }
+
+    const fn is_reached(self) -> bool {
+        self.from_start || self.from_label
+    }
 }

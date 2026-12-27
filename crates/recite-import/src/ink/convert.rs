@@ -1,10 +1,10 @@
 //! Ink's knots and stitches as the nodes of a script.
 use std::collections::BTreeSet;
 
-use super::expression::Expressions;
+use super::expression::{Expressions, not};
 use super::story::{Scope, Story};
 use super::syntax::{Asks, Branch as InkBranch, Content, Divert, Flow, Item, ItemKind};
-use super::text::{Wording, Words, hashtags};
+use super::text::{Wording, Words, hashtags, is_joined};
 use super::together::{After, offers_choices};
 use crate::names::TakenNames;
 use crate::script::expression::{Assignment, Expression, Literal};
@@ -140,6 +140,9 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
             let rest = &items[index..];
             let taken = if offers_choices(item) {
                 self.offers(rest, after, &mut statements)
+            } else if let count @ 2.. = joined(rest) {
+                self.joined(&rest[..count], &mut statements);
+                count
             } else {
                 let after = if rest.len() == 1 { after } else { After::More };
                 self.item(item, after, &mut statements);
@@ -163,7 +166,11 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
                 self.content(item.at, content, statements);
                 return;
             }
-            ItemKind::Logic(source) => self.expressions().logic(source),
+            ItemKind::Logic(source) => {
+                let kinds = self.expressions().logic(source).into_iter();
+                statements.extend(kinds.map(|kind| Statement::on(item.at, kind)));
+                return;
+            }
             ItemKind::Variable(source) => {
                 StatementKind::Declare(self.expressions().declaration(source))
             }
@@ -216,6 +223,28 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
             Asks::Case { subject, value } => Some(self.expressions().case(subject, value)),
             Asks::Nothing => None,
         }
+    }
+
+    /// Lines of text that Ink shows as one.
+    fn joined(&mut self, items: &[Item<'a>], statements: &mut Vec<Statement<'a>>) {
+        let contents = items.iter().filter_map(|item| match &item.kind {
+            ItemKind::Text(content) => Some(content),
+            _ => None,
+        });
+        let contents = contents.collect::<Vec<_>>();
+        let (Some(first), Some(last)) = (items.first(), items.last()) else {
+            return;
+        };
+        let texts = contents.iter().map(|content| content.text);
+        let tags = contents.iter().flat_map(|content| hashtags(content.tags));
+        let line = self.line(first.at, &texts.collect::<Vec<_>>(), tags.collect());
+        statements.push(Statement {
+            last: last.last,
+            ..line
+        });
+        let divert = contents.last().and_then(|content| content.divert);
+        self.joins(last.at, divert);
+        statements.extend(divert.map(|divert| self.divert(last.at, divert)));
     }
 
     /// A line of text, and where it goes next.
@@ -277,52 +306,22 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
         let from = self.first_tag().unwrap_or(at);
         let waiting = std::mem::take(&mut self.waiting).into_iter();
         let tags = waiting.map(|(_, tag)| tag).chain(tags).collect();
-        let (condition, met, otherwise) = match self.words().wording(texts) {
-            Ok(Wording::Always(text)) => return said_on(at, Ok(text), tags),
-            Err(problem) => {
-                return Statement {
-                    from,
-                    ..said_on(at, Err(problem), tags)
-                };
-            }
-            Ok(Wording::Either {
-                condition,
-                met,
-                otherwise,
-            }) => (condition, met, otherwise),
-        };
-        let mut tags = Some(tags);
-        // Only one line can have the ID.
-        let mut branch = |condition: Option<Expression<'a>>, text: Text| Branch {
-            at,
-            condition: condition.map(Ok),
-            body: vec![said_on(
-                at,
-                Ok(text),
-                match tags.take() {
-                    Some(own) => {
-                        let shared = own.iter().filter(|tag| tag.key != ID).cloned();
-                        tags = Some(shared.collect());
-                        own
-                    }
-                    None => Vec::new(),
-                },
-            )],
-        };
-        let branches = match (met, otherwise) {
-            (Some(met), otherwise) => {
-                let mut branches = vec![branch(Some(condition), met)];
-                branches.extend(otherwise.map(|text| branch(None, text)));
-                branches
-            }
-            (None, Some(text)) => {
-                vec![branch(Some(super::expression::not(condition)), text)]
-            }
-            (None, None) => Vec::new(),
+        let first = texts.iter().find(|text| !text.is_empty());
+        let last = texts.iter().rfind(|text| !text.is_empty());
+        if first.is_some_and(|text| is_joined(text).0) || last.is_some_and(|text| is_joined(text).1)
+        {
+            let detail = "Ink joins two lines here with `<>`. Recite shows them separately.";
+            self.shared.losses.push(Problem::new(at, detail));
+        }
+        let mut tags = tags;
+        let statement = match self.words().wording(texts) {
+            Ok(wording) => worded(at, wording, &mut tags),
+            Err(problem) => Some(said_on(at, Err(problem), tags)),
         };
         Statement {
             from,
-            ..Statement::on(at, StatementKind::If(branches))
+            // It can say nothing, whichever condition is met.
+            ..statement.unwrap_or_else(|| Statement::on(at, StatementKind::If(Vec::new())))
         }
     }
 
@@ -351,6 +350,63 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
         let detail = format!("The tag `#{}` is left out.", tag.written);
         self.shared.losses.push(Problem::new(at, detail));
     }
+}
+
+/// How many of `items` are lines that Ink shows as one, from the first.
+fn joined(items: &[Item<'_>]) -> usize {
+    let texts = items.iter().map_while(|item| match &item.kind {
+        ItemKind::Text(content) if !content.text.is_empty() => Some(content),
+        _ => None,
+    });
+    let texts = texts.collect::<Vec<_>>();
+    let pairs = texts.windows(2).take_while(|pair| {
+        let is_joined = is_joined(pair[0].text).1 || is_joined(pair[1].text).0;
+        is_joined && pair[0].divert.is_none()
+    });
+    let count = pairs.count() + 1;
+    let joined = texts.iter().take(count);
+    let tags = joined.flat_map(|content| hashtags(content.tags));
+    if tags.filter(|tag| tag.key == ID).count() > 1 {
+        return 1;
+    }
+    count
+}
+
+/// The line that `wording` is in each case. Only the first one has the ID in `tags`.
+fn worded<'a>(
+    at: SourceLine<'a>,
+    wording: Wording<'a>,
+    tags: &mut Vec<Hashtag<'a>>,
+) -> Option<Statement<'a>> {
+    let (condition, met, otherwise) = match wording {
+        Wording::Nothing => return None,
+        Wording::Always(text) => {
+            let own = tags.clone();
+            tags.retain(|tag| tag.key != ID);
+            return Some(said_on(at, Ok(text), own));
+        }
+        Wording::Either {
+            condition,
+            met,
+            otherwise,
+        } => (condition, met, otherwise),
+    };
+    let met = worded(at, *met, tags);
+    let otherwise = worded(at, *otherwise, tags);
+    let branch = |condition: Option<Expression<'a>>, body| Branch {
+        at,
+        condition: condition.map(Ok),
+        body: vec![body],
+    };
+    let branches = match (met, otherwise) {
+        (None, None) => return None,
+        (None, Some(otherwise)) => vec![branch(Some(not(condition)), otherwise)],
+        (Some(met), None) => vec![branch(Some(condition), met)],
+        (Some(met), Some(otherwise)) => {
+            vec![branch(Some(condition), met), branch(None, otherwise)]
+        }
+    };
+    Some(Statement::on(at, StatementKind::If(branches)))
 }
 
 fn said_on<'a>(

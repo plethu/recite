@@ -11,7 +11,6 @@ fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
         ("{one|two}", "no sequences"),
         ("{!one|two}", "no sequences"),
         ("{ shuffle once:\n- One.\n- Two.\n}", "no sequences"),
-        ("Hi <>", "can't join lines"),
         ("-> aside ->", "a jump can't come back"),
         ("<- aside", "no threads"),
         ("-> aside(3)", "can't pass values on"),
@@ -24,7 +23,11 @@ fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
         ("~ SEED_RANDOM(3)", "`SEED_RANDOM` is built into Ink"),
         ("{TURNS(): Hi.}", "built into Ink"),
         ("{nothing: Hi.}", "is called `nothing`"),
-        ("{gold: a|b} {gold: c|d}", "can't have several conditions"),
+        (
+            "{gold: a|b} {met: c|d} {gold > 1: e}",
+            "too many conditions",
+        ),
+        ("~ add(gold, met)", "look up `gold`"),
         ("{gold: a|b|c}", "Only one `|`"),
         ("-> nowhere", "No knot is called `nowhere`"),
         (
@@ -101,9 +104,10 @@ fn what_is_left_out_is_reported() {
             "* {gold} [A]\n-",
             "If no option here is available, Ink stops",
         ),
+        ("Hi. <>\n* [A] <> Ho.\n-", "joins two lines here"),
         ("LIST mood = calm", "`LIST mood = calm` is left out"),
         ("Hi. #tone:{gold}", "`#tone:{gold}` is left out"),
-        ("-> END\nHi.", "Nothing leads to lines 6 to 8"),
+        ("-> END\nHi.", "Nothing leads to lines 7 to 9"),
         (
             "=== function double(x)\n~ return x * 2",
             "function `double` is left out",
@@ -205,7 +209,8 @@ fn assert_reason(report: &ImportReport, ink: &str, reason: &str) {
 /// A story with `body` in its first knot.
 fn knot(body: &str) -> ImportReport {
     read(&format!(
-        "VAR gold = 0\n-> a\n=== a\nLoud.\n{body}\nBye.\n-> END\n=== aside\nHm.\n-> END\n"
+        "VAR gold = 0\nVAR met = false\n-> a\n=== a\nLoud.\n{body}\nBye.\n-> END\n=== aside\nHm.\n-> END\n\
+         === function add(ref x, y)\n~ x = x + y\n"
     ))
 }
 

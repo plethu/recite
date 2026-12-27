@@ -16,6 +16,16 @@ pub(super) struct File<'a> {
 pub(super) struct Function<'a> {
     pub(super) name: &'a str,
     pub(super) at: SourceLine<'a>,
+    pub(super) parameters: Vec<Parameter<'a>>,
+    /// The `~` lines, when that's all it has.
+    pub(super) logic: Option<Vec<&'a str>>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Parameter<'a> {
+    pub(super) name: &'a str,
+    /// Whether the function can change the variable that it's given.
+    pub(super) is_ref: bool,
 }
 
 pub(super) struct Knot<'a> {

@@ -335,6 +335,7 @@ impl<'a> Converter<'_, '_, 'a> {
     fn choice_text(&self, texts: &[&'a str]) -> Result<Text, String> {
         match self.words().wording(texts)? {
             Wording::Always(text) => Ok(text),
+            Wording::Nothing => Err("This has no text.".to_owned()),
             Wording::Either { .. } => Err(
                 "A choice in Recite can't have a condition in its text. Write a choice for each \
                  case."

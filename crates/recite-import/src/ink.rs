@@ -128,7 +128,10 @@ fn script<'a>(file: &File<'a>, shared: &mut Shared<'_, 'a>) -> Script<'a> {
         }
     }
     let functions = file.functions.iter();
-    let own = functions.filter(|function| !shared.story.is_external(function.name));
+    let own = functions.filter(|function| {
+        // What it does goes wherever it's called.
+        function.logic.is_none() && !shared.story.is_external(function.name)
+    });
     script.losses.extend(own.map(|function| {
         let detail = format!(
             "The function `{}` is left out. Your game has to do what it does.",

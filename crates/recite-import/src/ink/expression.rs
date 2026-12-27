@@ -66,11 +66,14 @@ pub(super) struct Expressions<'s, 'a> {
 impl<'a> Expressions<'_, 'a> {
     /// The parts of `source`, with variables and constants told apart from other names.
     pub(super) fn tokens(&self, source: &'a str) -> Result<Vec<Token<'a>>, String> {
-        let parts = parts(source)?;
+        self.named(&parts(source)?)
+    }
+
+    fn named(&self, parts: &[Token<'a>]) -> Result<Vec<Token<'a>>, String> {
         let mut tokens = Vec::with_capacity(parts.len());
         for (index, token) in parts.iter().enumerate() {
             match token {
-                Token::Name(name) if !is_function(&parts, index) => {
+                Token::Name(name) if !is_function(parts, index) => {
                     tokens.extend(self.story.named(self.scope, name)?);
                 }
                 token => tokens.push(token.clone()),
@@ -128,7 +131,52 @@ impl<'a> Expressions<'_, 'a> {
     }
 
     /// What a line after a `~` does.
-    pub(super) fn logic(&self, source: &'a str) -> StatementKind<'a> {
+    pub(super) fn logic(&self, source: &'a str) -> Vec<StatementKind<'a>> {
+        self.called(source)
+            .unwrap_or_else(|| vec![self.one_logic(source)])
+    }
+
+    /// What `source` does when it only calls a function that changes variables.
+    fn called(&self, source: &'a str) -> Option<Vec<StatementKind<'a>>> {
+        let call = parts(source).ok()?;
+        let [
+            Token::Name(function),
+            Token::Symbol("("),
+            args @ ..,
+            Token::Symbol(")"),
+        ] = call.as_slice()
+        else {
+            return None;
+        };
+        let (parameters, lines) = self.story.function(function)?;
+        let args = args.split(|token| *token == Token::Symbol(","));
+        let args = args.filter(|arg| !arg.is_empty()).collect::<Vec<_>>();
+        if args.len() != parameters.len() {
+            return None;
+        }
+        let elsewhere = Expressions {
+            scope: Scope::default(),
+            ..*self
+        };
+        let change = |line: &&'a str| {
+            let mut tokens = Vec::new();
+            for (index, token) in parts(line).ok()?.into_iter().enumerate() {
+                let given = parameters.iter().zip(&args).find(
+                    |(parameter, _)| matches!(token, Token::Name(name) if name == parameter.name),
+                );
+                match given {
+                    // Only the function sees this change.
+                    Some((parameter, _)) if index == 0 && !parameter.is_ref => return None,
+                    Some((_, arg)) => tokens.append(&mut self.named(arg).ok()?),
+                    None => tokens.append(&mut elsewhere.named(&[token]).ok()?),
+                }
+            }
+            expression::assignment(&tokens).map(|change| StatementKind::Set(Ok(change)))
+        };
+        lines.iter().map(change).collect()
+    }
+
+    fn one_logic(&self, source: &'a str) -> StatementKind<'a> {
         let unsupported = |detail: &'static str| StatementKind::Unsupported {
             detail: detail.into(),
             ends: false,

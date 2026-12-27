@@ -1,0 +1,9 @@
+The sea is rough, and grey. She waves, then turns. No gull on the mast. Still air. One crate and a rope.
+? Wait
+? "Calm down,"
+> 1
+You wait. Then noise. The sea is flat, and grey. She waves, then turns. A gull on the rail. Creaking water. 3 crates and 2 ropes.
+? "Calm down,"
+> 1
+"Calm down," you say. Then quiet. The sea is flat, and grey. She waves, then turns. A gull on the rail. Creaking air. 5 crates and 3 ropes.
+END

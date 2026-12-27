@@ -1,13 +1,13 @@
 //! Ink files as knots and stitches.
 use super::lines::{Line, lines};
 use super::scan::{after_word, name};
-use super::syntax::{File, Flow, Function, Knot, Stitch};
+use super::syntax::{File, Flow, Function, Knot, Parameter, Stitch};
 use super::weave::flow;
 use crate::script::syntax::{Problem, SourceLine};
 
 enum Header<'a> {
     Knot(&'a str, &'a str),
-    Function(&'a str),
+    Function(&'a str, &'a str),
     Stitch(&'a str, &'a str),
 }
 
@@ -16,6 +16,7 @@ enum Open<'a> {
     Opening,
     Knot(Named<'a>),
     Stitch(Named<'a>),
+    Function(Named<'a>),
     /// Lines that don't play.
     Skipped,
 }
@@ -47,10 +48,7 @@ pub(super) fn read<'a>(source: &'a str, choices: &mut usize) -> File<'a> {
             }
             Some(Header::Knot(name, rest)) => Open::Knot(Named { name, rest, at }),
             Some(Header::Stitch(name, rest)) => Open::Stitch(Named { name, rest, at }),
-            Some(Header::Function(name)) => {
-                file.functions.push(Function { name, at });
-                Open::Skipped
-            }
+            Some(Header::Function(name, rest)) => Open::Function(Named { name, rest, at }),
         };
     }
     file.close(open, body, choices);
@@ -63,7 +61,7 @@ fn header(text: &str) -> Option<Option<Header<'_>>> {
     let is_knot = rest.starts_with('=');
     let rest = rest.trim_start_matches('=').trim_start();
     if let Some(function) = after_word(rest, "function") {
-        return Some(name(function).map(|(name, _)| Header::Function(name)));
+        return Some(name(function).map(|(name, rest)| Header::Function(name, rest)));
     }
     Some(name(rest).map(|(name, rest)| {
         let rest = rest.trim_end_matches('=').trim();
@@ -79,6 +77,7 @@ impl<'a> File<'a> {
     fn close(&mut self, open: Open<'a>, body: Vec<Line<'a>>, choices: &mut usize) {
         match open {
             Open::Skipped => {}
+            Open::Function(function) => self.functions.push(function.function(&body)),
             Open::Opening => self.opening = flow(body, choices),
             Open::Knot(knot) => self.knots.push(Knot {
                 name: knot.name,
@@ -102,6 +101,36 @@ impl<'a> File<'a> {
 }
 
 impl<'a> Named<'a> {
+    fn function(&self, body: &[Line<'a>]) -> Function<'a> {
+        let parameters = self
+            .rest
+            .trim_matches(|character| "=() \t".contains(character));
+        let parameters = parameters.split(',').map(str::trim);
+        let parameters = parameters.filter(|parameter| !parameter.is_empty());
+        let lines = body.iter().filter(|line| !line.text.is_empty());
+        let logic = lines.map(|line| {
+            let logic = line.text.strip_prefix('~')?.trim();
+            let ends = ["temp", "return"]
+                .iter()
+                .any(|word| after_word(logic, word).is_some() || logic == *word);
+            (!ends).then_some(logic)
+        });
+        Function {
+            name: self.name,
+            at: self.at,
+            parameters: parameters
+                .map(|parameter| match after_word(parameter, "ref") {
+                    Some(name) => Parameter { name, is_ref: true },
+                    None => Parameter {
+                        name: parameter,
+                        is_ref: false,
+                    },
+                })
+                .collect(),
+            logic: logic.collect(),
+        }
+    }
+
     fn flow(&self, body: Vec<Line<'a>>, choices: &mut usize) -> Flow<'a> {
         // Where the author converts it by hand.
         let start = body.iter().find(|line| !line.text.is_empty());

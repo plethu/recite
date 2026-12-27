@@ -29,7 +29,9 @@ macro_rules! plays_as_in_ink {
     )+};
 }
 
-plays_as_in_ink!(braces, conditions, once, text, visits, weave);
+plays_as_in_ink!(
+    braces, conditions, joined, labels, once, text, visits, weave
+);
 
 fn check(story: &str, transcript: &str) {
     let files = [ImportFile::new("story.ink", "story.recite", story)];

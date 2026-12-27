@@ -1,0 +1,15 @@
+? Board
+? Leave
+> 1
+Board A hatch. It's locked. The bell rings.
+? Knock
+? Sit
+> 1
+Nothing.
+? Leave
+> 1
+Leave
+? Rest
+> 1
+? Sleep
+? Read
