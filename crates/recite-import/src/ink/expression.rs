@@ -185,7 +185,7 @@ impl<'a> Expressions<'_, 'a> {
             Some(("temp", _)) => {
                 return unsupported("Recite has no temporary variables. Use a `VAR`.");
             }
-            Some(("return", _)) => return unsupported("Recite has nothing for this to return to."),
+            Some(("return", _)) => return unsupported("Recite has no functions to return from."),
             _ => {}
         }
         let tokens = match self.tokens(source) {

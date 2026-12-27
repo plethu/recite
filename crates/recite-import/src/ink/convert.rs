@@ -231,7 +231,7 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
             },
             Divert::To(target) if self.shared.story.is_variable(target) => {
                 StatementKind::Unsupported {
-                    detail: "Recite can't work out where to jump while it plays.".into(),
+                    detail: "A jump in Recite can't go to a variable.".into(),
                     ends: true,
                 }
             }

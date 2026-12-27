@@ -426,8 +426,8 @@ json|csv|twee|ink|yarn]` previews what each file becomes, and `--output <DIR>` w
 project (`--mapping` required for JSON/CSV; `--schema` checks speakers and declarations;
 `--accept-partial` writes an import with items to review; `--game unity|godot|typescript` also
 writes the game code for variables, conditions and effects). `--check <PROJECT>` lists each line or
-choice that's missing or changed in a project you imported from these Yarn Spinner files. `--format
-structured` returns the report as JSON records. See
+choice that's missing or changed in a project you imported from these Yarn Spinner or Ink files.
+`--format structured` returns the report as JSON records. See
 [importing a project](/migration/importer-boundaries/).
 
 ## Shell completions

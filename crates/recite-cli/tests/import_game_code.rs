@@ -10,10 +10,15 @@ use crate::support;
 use support::*;
 
 const MARKET: &str = include_str!("../../../fixtures/import/market.yarn");
+const MARKET_INK: &str = include_str!("../../../fixtures/import/market.ink");
 
 /// Imports `script` for `game` into `out`.
 fn import(root: &Path, script: &str, game: &str) -> std::process::Output {
-    let script = write_file(root, "market.yarn", script);
+    import_file(root, "market.yarn", script, game)
+}
+
+fn import_file(root: &Path, name: &str, script: &str, game: &str) -> std::process::Output {
+    let script = write_file(root, name, script);
     run(recite()
         .arg("import")
         .arg(script)
@@ -76,6 +81,12 @@ fn each_game_gets_types_and_code_that_the_project_validates_with() {
             .args(["project", "validate", "--fresh"])
             .arg(&project))
         .assert_success();
+
+        // The same dialogue in Ink needs the same code.
+        let temp = TempDir::new().expect("tempdir");
+        import_file(temp.path(), "market.ink", MARKET_INK, game).assert_success();
+        let ink = temp.path().join("out/game").join(state);
+        assert_eq!(fs::read_to_string(ink).expect("state"), text);
     }
 }
 

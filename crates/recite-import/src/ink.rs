@@ -135,7 +135,7 @@ fn script<'a>(file: &File<'a>, shared: &mut Shared<'_, 'a>) -> Script<'a> {
     });
     script.losses.extend(own.map(|function| {
         let detail = format!(
-            "The function `{}` is left out. Your game has to do what it does.",
+            "The function `{}` is left out. Write it in your game.",
             function.name
         );
         Problem::new(function.at, detail)

@@ -1,7 +1,7 @@
 # Finish the import
 
-{count} couldn't be converted from {tool}. Each one is a `# TODO:` comment with the original
-script. Until you convert them, the dialogue plays as if they weren't there.
+{count} couldn't be converted from {tool}. Each one is a `# TODO:` comment with the original script.
+Until you convert them, the dialogue plays as if they weren't there.
 
 For each one listed below:
 

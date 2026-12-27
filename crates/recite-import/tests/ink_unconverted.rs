@@ -13,7 +13,7 @@ fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
         ("{ shuffle once:\n- One.\n- Two.\n}", "no sequences"),
         ("-> aside ->", "a jump can't come back"),
         ("<- aside", "no threads"),
-        ("-> aside(3)", "can't pass values on"),
+        ("-> aside(3)", "have no parameters"),
         ("{gold + 1} coins.", "only show a variable"),
         ("{\"{gold}\" == \"3\": Hi.}", "can't work out `\"{gold}\"`"),
         ("~ temp x = 1", "no temporary variables"),
@@ -77,7 +77,10 @@ fn a_choice_that_cannot_be_converted_is_left_with_what_follows_it() {
 fn a_knot_with_no_way_to_tell_what_is_in_it_is_left_whole() {
     for (ink, reason) in [
         ("=== a\nLoud.\n{gold:\nHi.\n", "has no `}`"),
-        ("=== a(x)\nLoud.\nHi.\n", "can't be given values"),
+        (
+            "=== a(x)\nLoud.\nHi.\n",
+            "have no parameters, unlike `a(x)`",
+        ),
     ] {
         let report = read(&format!("VAR gold = 1\n{ink}"));
         assert_reason(&report, ink, reason);

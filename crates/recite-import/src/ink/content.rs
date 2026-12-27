@@ -56,7 +56,7 @@ fn divert(text: &str) -> Option<Divert<'_>> {
     let ends = |detail| Some(Divert::Unsupported { detail, ends: true });
     let rest = text.trim_prefix("->").trim();
     if rest.starts_with("->") {
-        return ends("Recite has no tunnels, so nothing can return with `->->`.");
+        return ends("Recite has no tunnels, so `->->` can't return.");
     }
     if let Some((_, after)) = rest.split_once("->") {
         return Some(Divert::Unsupported {
@@ -73,7 +73,7 @@ fn divert(text: &str) -> Option<Divert<'_>> {
         "" => None,
         "END" | "DONE" => Some(Divert::End),
         target if is_path(target) => Some(Divert::To(target)),
-        _ => ends("A jump in Recite can't pass values on."),
+        _ => ends("Recite's blocks have no parameters. Use a `VAR`."),
     }
 }
 

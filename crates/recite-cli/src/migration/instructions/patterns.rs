@@ -15,7 +15,7 @@ pub(super) enum Pattern {
     Detour,
     Tunnel,
     Thread,
-    KnotWithValues,
+    KnotWithParameters,
     ComputedJump,
 }
 
@@ -45,7 +45,7 @@ impl Pattern {
             Self::Detour => "Detours",
             Self::Tunnel => "Tunnels",
             Self::Thread => "Threads",
-            Self::KnotWithValues => "Knots with values",
+            Self::KnotWithParameters => "Knots with parameters",
             Self::ComputedJump => "Computed jumps",
         }
     }
@@ -92,7 +92,7 @@ fn ink(line: &str, is_problem: bool) -> Vec<(bool, Pattern)> {
         (is_choice, Pattern::Choice),
         (is_tunnel, Pattern::Tunnel),
         (is_thread, Pattern::Thread),
-        (has_values, Pattern::KnotWithValues),
+        (has_values, Pattern::KnotWithParameters),
         (is_computed_jump, Pattern::ComputedJump),
     ]
 }

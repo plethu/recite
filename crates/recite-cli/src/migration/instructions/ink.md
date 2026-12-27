@@ -2,8 +2,8 @@
 
 ## Sequences
 
-Choose the text with a condition. For `{First time here?|Back again.}`, record that the line has
-played with an effect, and save the answer in your game:
+Choose the text with a condition. For `{First time here?|Back again.}`, use an effect to record that
+the line has played, and store that in your game:
 
 ```recite
 :: quay default
@@ -17,7 +17,7 @@ played with an effect, and save the answer in your game:
 -> END
 ```
 
-For a shuffle, such as `{~Rain.|Sun.}`, your game picks at random when it answers the condition.
+For a shuffle, such as `{~Rain.|Sun.}`, pick at random in your game when you check the condition.
 
 ## Calculations
 
@@ -41,8 +41,8 @@ Do the same for `temp` variables and lists. `{mood ? angry: …}` becomes a cond
 
 ## Choices
 
-Put a choice under the line before it, with its condition in `requires=`. What follows it goes in a
-new block, which ends with a jump to where the arrow points:
+Put a choice under the line before it, with its condition in `requires=`. Move what follows it into
+a new block, and end that with a jump to where the arrow points:
 
 ```recite
 :: quay default
@@ -66,12 +66,12 @@ new block, which ends with a jump to where the arrow points:
 -> END
 ```
 
-If the choices are inside braces, put them with the choices after the braces, and add the condition
-from the braces to each. If a choice's text changes with a condition, write one choice for each
-text.
+If the choices are inside braces, move them out to the choices after the braces, and add the
+condition from the braces to each. If a choice's text depends on a condition, write one choice for
+each version.
 
-In Ink, a `*` choice can only be picked once. If the story can come back to it, add an effect at the
-start of its block, such as `set_picked_gossip(true)`, and `not picked_gossip()` to its condition.
+A `*` choice can only be picked once. If the story can come back to it, start its block with an
+effect such as `set_picked_gossip(true)`, and add `not picked_gossip()` to its condition.
 
 ## Tunnels
 
@@ -95,8 +95,8 @@ that the tunnel goes to with a jump there:
 -> END
 ```
 
-If more than one block has a tunnel to the same place, copy its lines into each. Only one copy can
-keep the original IDs, so leave them out of the others.
+If more than one block has a tunnel to the same place, copy its lines into each. Keep the original
+IDs in one copy, and leave them out of the others.
 
 ## Threads
 
@@ -114,10 +114,10 @@ Copy the thread's lines and choices to where it's used:
     -> END
 ```
 
-If a thread is used in more than one place, only one copy can keep the original IDs, so leave them
-out of the others.
+If a thread is used in more than one place, keep the original IDs in one copy, and leave them out of
+the others.
 
-## Knots with values
+## Knots with parameters
 
 Set the value with an effect before the jump, and use a placeholder or a condition where the knot
 uses it. `-> buy(3)` becomes:

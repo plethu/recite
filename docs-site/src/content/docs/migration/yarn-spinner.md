@@ -76,42 +76,8 @@ In Recite, your game stores the variables. Check them with conditions and change
 | `<<set $coins -= 3>>`  | `! blocking change_coins(-3)` |
 | `<<set $met to true>>` | `! blocking set_met(true)`    |
 
-With `--game`, you get a `DialogueState` class for your variables and their conditions and effects.
-Your own functions and commands, such as `<<give_loaf>>`, each get a class in `game/Handlers` for
-you to fill in:
-
-```csharp title="game/Handlers/GiveLoafHandler.cs"
-public sealed class GiveLoafHandler : IDialogueHandler
-{
-    private readonly Inventory inventory;
-
-    public GiveLoafHandler(Inventory inventory) => this.inventory = inventory;
-
-    public void Handle(DialogueCalls.GiveLoafEffect effect, ReciteAck ack)
-    {
-        inventory.Add("loaf");
-        ack.Complete();
-    }
-
-    public void Attach(ReciteDialogueRunner runner) =>
-        runner.AddEffect<DialogueCalls.GiveLoafEffect>(Handle);
-}
-```
-
-Attach them all before you start the dialogue:
-
-```csharp
-var state = new DialogueState();
-var handlers = new IDialogueHandler[] { state, new GiveLoafHandler(inventory) };
-foreach (var handler in handlers) handler.Attach(runner);
-runner.StartDialogue();
-```
-
-- You can play the dialogue before you finish the handlers. Unfinished ones log a warning.
-- Call `UpdateText` when your game changes a variable that the dialogue shows.
-- A dialogue save doesn't include these variables. Store them in your game's own save.
-
-You can edit these files freely. Recite only writes them once.
+With `--game`, you get [code for all of these](/migration/importer-boundaries/#game-code) and a
+handler to fill in for each of your own functions and commands, such as `<<give_loaf>>`.
 
 ## How it maps
 
