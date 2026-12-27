@@ -1,19 +1,18 @@
-use std::collections::BTreeSet;
 use std::io::Cursor;
 
-use super::support::{self, lines, summary, writer};
+use super::support::{self, PROJECT_WORKFLOWS, lines, pr, summary, writer};
 use gungraun_summary::either_or_both::EitherOrBoth;
 use gungraun_summary::v7::{
     DhatMetric, EventKind, Metric, MetricKind, ToolMetricResults, ToolRegression,
 };
-use recite_perf::{Scope, check_summaries};
+use recite_perf::{Scope, Uncompared, check_summaries};
 
 #[test]
 fn accepts_complete_paired_profiles_including_zero_allocation_work() {
     check_summaries(
         Cursor::new(lines(&writer())),
         Scope::Writer,
-        &BTreeSet::new(),
+        &Uncompared::default(),
     )
     .unwrap();
 }
@@ -27,7 +26,7 @@ fn bound_text_requires_the_authored_and_plural_prompt_batches() {
     check_summaries(
         Cursor::new(lines(&cases)),
         Scope::BoundText,
-        &BTreeSet::new(),
+        &Uncompared::default(),
     )
     .unwrap();
     for incomplete in [
@@ -40,7 +39,7 @@ fn bound_text_requires_the_authored_and_plural_prompt_batches() {
             check_summaries(
                 Cursor::new(lines(&incomplete)),
                 Scope::BoundText,
-                &BTreeSet::new()
+                &Uncompared::default()
             )
             .is_err()
         );
@@ -57,7 +56,7 @@ fn rejects_missing_duplicate_and_unexpected_workloads() {
             check_summaries(
                 Cursor::new(lines(&incomplete)),
                 Scope::Writer,
-                &BTreeSet::new()
+                &Uncompared::default()
             )
             .is_err()
         );
@@ -72,7 +71,7 @@ fn rejects_missing_duplicate_and_unexpected_workloads() {
             check_summaries(
                 Cursor::new(lines(&incomplete)),
                 Scope::Writer,
-                &BTreeSet::new()
+                &Uncompared::default()
             )
             .is_err()
         );
@@ -146,7 +145,7 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
     check_summaries(
         Cursor::new(lines(&cases)),
         Scope::Authoring,
-        &BTreeSet::new(),
+        &Uncompared::default(),
     )
     .unwrap();
     for missing in 0..cases.len() {
@@ -156,7 +155,7 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
             check_summaries(
                 Cursor::new(lines(&incomplete)),
                 Scope::Authoring,
-                &BTreeSet::new()
+                &Uncompared::default()
             )
             .is_err()
         );
@@ -167,7 +166,7 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
         check_summaries(
             Cursor::new(lines(&extra)),
             Scope::Authoring,
-            &BTreeSet::new()
+            &Uncompared::default()
         )
         .is_err()
     );
@@ -175,39 +174,29 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
 
 #[test]
 fn full_scope_requires_medium_for_every_operation() {
-    let mut cases = Vec::new();
-    for function in [
-        "compile",
-        "encode",
-        "decode",
-        "next_line",
-        "localised_next",
-        "choose",
-        "traverse",
-        "preview_recovery",
-    ] {
-        for id in ["small", "realistic"] {
-            cases.push(summary(function, id));
-        }
-    }
-    assert!(check_summaries(Cursor::new(lines(&cases)), Scope::Pr, &BTreeSet::new()).is_err());
-    cases.push(summary("adapter_choice", "sources_400"));
+    let mut cases = pr();
+    let adapter = cases.pop().unwrap();
+    assert!(
+        check_summaries(
+            Cursor::new(lines(&cases)),
+            Scope::Pr,
+            &Uncompared::default()
+        )
+        .is_err()
+    );
+    cases.push(adapter);
     let pr = lines(&cases);
-    check_summaries(Cursor::new(&pr), Scope::Pr, &BTreeSet::new()).unwrap();
-    assert!(check_summaries(Cursor::new(&pr), Scope::Full, &BTreeSet::new()).is_err());
-    for function in [
-        "compile",
-        "encode",
-        "decode",
-        "next_line",
-        "localised_next",
-        "choose",
-        "traverse",
-        "preview_recovery",
-    ] {
+    check_summaries(Cursor::new(&pr), Scope::Pr, &Uncompared::default()).unwrap();
+    assert!(check_summaries(Cursor::new(&pr), Scope::Full, &Uncompared::default()).is_err());
+    for function in PROJECT_WORKFLOWS {
         cases.push(summary(function, "medium"));
     }
-    check_summaries(Cursor::new(lines(&cases)), Scope::Full, &BTreeSet::new()).unwrap();
+    check_summaries(
+        Cursor::new(lines(&cases)),
+        Scope::Full,
+        &Uncompared::default(),
+    )
+    .unwrap();
 }
 
 #[test]
@@ -235,13 +224,17 @@ fn workflow_source_count_case_cannot_be_renamed_or_duplicated() {
         }
         let case = summary("adapter_choice", "sources_400");
         cases.push(case.clone());
-        check_summaries(Cursor::new(lines(&cases)), scope, &BTreeSet::new()).unwrap();
+        check_summaries(Cursor::new(lines(&cases)), scope, &Uncompared::default()).unwrap();
         cases.push(case);
-        assert!(check_summaries(Cursor::new(lines(&cases)), scope, &BTreeSet::new()).is_err());
+        assert!(
+            check_summaries(Cursor::new(lines(&cases)), scope, &Uncompared::default()).is_err()
+        );
         cases.pop();
         cases.pop();
         cases.push(summary("adapter_choice", "sources_40"));
-        assert!(check_summaries(Cursor::new(lines(&cases)), scope, &BTreeSet::new()).is_err());
+        assert!(
+            check_summaries(Cursor::new(lines(&cases)), scope, &Uncompared::default()).is_err()
+        );
     }
 }
 
@@ -249,11 +242,32 @@ fn workflow_source_count_case_cannot_be_renamed_or_duplicated() {
 fn rejects_implicit_baseline_creation_schema_drift_and_malformed_json() {
     let mut cases = writer();
     cases[0].baselines.1 = None;
-    assert!(check_summaries(Cursor::new(lines(&cases)), Scope::Writer, &BTreeSet::new()).is_err());
+    assert!(
+        check_summaries(
+            Cursor::new(lines(&cases)),
+            Scope::Writer,
+            &Uncompared::default()
+        )
+        .is_err()
+    );
     cases[0].baselines.1 = Some("control".into());
     cases[0].version = "8".into();
-    assert!(check_summaries(Cursor::new(lines(&cases)), Scope::Writer, &BTreeSet::new()).is_err());
-    assert!(check_summaries(Cursor::new("{truncated"), Scope::Writer, &BTreeSet::new()).is_err());
+    assert!(
+        check_summaries(
+            Cursor::new(lines(&cases)),
+            Scope::Writer,
+            &Uncompared::default()
+        )
+        .is_err()
+    );
+    assert!(
+        check_summaries(
+            Cursor::new("{truncated"),
+            Scope::Writer,
+            &Uncompared::default()
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -266,7 +280,7 @@ fn rejects_missing_profiles_unpaired_and_empty_instruction_measurements() {
             check_summaries(
                 Cursor::new(lines(&incomplete)),
                 Scope::Writer,
-                &BTreeSet::new()
+                &Uncompared::default()
             )
             .is_err()
         );
@@ -286,7 +300,7 @@ fn rejects_missing_profiles_unpaired_and_empty_instruction_measurements() {
             check_summaries(
                 Cursor::new(lines(&incomplete)),
                 Scope::Writer,
-                &BTreeSet::new()
+                &Uncompared::default()
             )
             .is_err()
         );
@@ -298,7 +312,7 @@ fn rejects_missing_profiles_unpaired_and_empty_instruction_measurements() {
         check_summaries(
             Cursor::new(lines(&duplicate)),
             Scope::Writer,
-            &BTreeSet::new()
+            &Uncompared::default()
         )
         .is_err()
     );
@@ -311,9 +325,23 @@ fn rejects_missing_heap_counters_and_unexpected_tool_profiles() {
         panic!("test profile must be DHAT");
     };
     metrics.0.shift_remove(&DhatMetric::TotalBytes);
-    assert!(check_summaries(Cursor::new(lines(&cases)), Scope::Writer, &BTreeSet::new()).is_err());
+    assert!(
+        check_summaries(
+            Cursor::new(lines(&cases)),
+            Scope::Writer,
+            &Uncompared::default()
+        )
+        .is_err()
+    );
     cases[0].profiles.0[1].data.total.metrics = ToolMetricResults::None;
-    assert!(check_summaries(Cursor::new(lines(&cases)), Scope::Writer, &BTreeSet::new()).is_err());
+    assert!(
+        check_summaries(
+            Cursor::new(lines(&cases)),
+            Scope::Writer,
+            &Uncompared::default()
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -358,7 +386,7 @@ fn whole_process_peak_budget_works_when_filtered_baseline_is_zero() {
     let candidate = logs.join("dhat.json_schema.declarations_100.log");
     let control = logs.join("dhat.json_schema.declarations_100.log.base@control");
     let input = support::lines(&[summary]);
-    let check = || check_heap_peaks(Cursor::new(&input), &profiles, &BTreeSet::new());
+    let check = || check_heap_peaks(Cursor::new(&input), &profiles, &Uncompared::default());
     fs::write(
         &control,
         "==9331== At t-gmax: 101,314 bytes in 1,214 blocks\n",

@@ -1,16 +1,18 @@
 //! DHAT's global peak includes setup. Filtered allocation-site totals at that timestamp
 //! can be zero even for allocating work; compare the unfiltered process peaks instead.
 use gungraun_summary::v7::BenchmarkSummary;
-use std::{collections::BTreeSet, io::BufRead, path::Path};
+use std::{io::BufRead, path::Path};
+
+use crate::Uncompared;
 
 type Error = Box<dyn std::error::Error>;
 
-/// Compare each workload's whole-process peak heap with its control's, except `new_cases`, which
-/// have no control.
+/// Compare each workload's whole-process peak heap with its control's, except those
+/// `uncompared`, which have no control.
 pub fn check_heap_peaks(
     reader: impl BufRead,
     profiles: &Path,
-    new_cases: &BTreeSet<String>,
+    uncompared: &Uncompared,
 ) -> Result<(), Error> {
     for line in reader.lines() {
         let line = line?;
@@ -18,7 +20,7 @@ pub fn check_heap_peaks(
             continue;
         }
         let summary: BenchmarkSummary = serde_json::from_str(&line)?;
-        if new_cases.contains(&summary.function_name) {
+        if uncompared.contains(&summary) {
             continue;
         }
         let benchmark = summary

@@ -1,11 +1,10 @@
 //! Gungraun owns measurement and budgets; this tool rejects incomplete comparisons.
-use std::collections::BTreeSet;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::PathBuf;
 
 use clap::{Parser, Subcommand, ValueEnum};
-use recite_perf::{Scope, check_heap_peaks, check_summaries};
+use recite_perf::{Scope, Uncompared, check_heap_peaks, check_summaries};
 
 mod prepare;
 
@@ -24,6 +23,9 @@ enum Command {
         /// The benchmark functions `prepare` left out of the control, one per line.
         #[arg(long)]
         new_cases: Option<PathBuf>,
+        /// Which dialogue sources the control could read, as the `source_reads` example prints them.
+        #[arg(long)]
+        source_reads: Option<PathBuf>,
     },
     /// Add the current private harness to an archived control workspace, and print the benchmark
     /// functions the control is too old to run.
@@ -55,15 +57,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             scope,
             summaries,
             new_cases,
+            source_reads,
         } => {
-            let new_cases = match new_cases {
-                Some(path) => std::fs::read_to_string(path)?
-                    .lines()
-                    .filter(|line| !line.is_empty())
-                    .map(str::to_owned)
-                    .collect(),
-                None => BTreeSet::new(),
-            };
+            let mut uncompared = Uncompared::default();
+            if let Some(path) = new_cases {
+                uncompared = uncompared.with_functions(BufReader::new(File::open(path)?))?;
+            }
+            if let Some(path) = source_reads {
+                uncompared = uncompared.with_refused_sources(BufReader::new(File::open(path)?))?;
+            }
             let scope = match scope {
                 SelectedScope::Pr => Scope::Pr,
                 SelectedScope::Full => Scope::Full,
@@ -72,7 +74,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 SelectedScope::Authoring => Scope::Authoring,
                 SelectedScope::Prose => Scope::Prose,
             };
-            check_summaries(BufReader::new(File::open(&summaries)?), scope, &new_cases)?;
+            check_summaries(BufReader::new(File::open(&summaries)?), scope, &uncompared)?;
             let profiles = summaries
                 .parent()
                 .unwrap_or_else(|| std::path::Path::new("."))
@@ -80,9 +82,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             check_heap_peaks(
                 BufReader::new(File::open(&summaries)?),
                 &profiles,
-                &new_cases,
+                &uncompared,
             )?;
-            println!("Every required workload has paired instruction and heap evidence.");
+            println!("Every required workload has its instruction and heap evidence.");
         }
     }
     Ok(())

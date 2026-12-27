@@ -1,11 +1,8 @@
-use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest, compile_inputs};
-use recite_core::{
-    ScalarValue, Value,
-    compiled::{
-        CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint, SourceMapId,
-    },
-    schema::load_schema_source_str,
-};
+#[path = "bound_sources.rs"]
+mod bound_sources;
+
+use bound_sources::{authored_asset, plural_asset};
+use recite_core::{ScalarValue, Value, compiled::CompiledDialogue};
 use recite_runtime::{
     ChoiceAvailabilityReasonTree, ChoiceEchoMode, ConditionEvaluationError, ConditionQuery,
     ConditionValue, DialogueEvent, DialogueSession, LocaleResolution,
@@ -13,40 +10,6 @@ use recite_runtime::{
 };
 
 const OPERATIONS: usize = 64;
-const SOURCE: &str = include_str!("../../../../fixtures/recite/valid/language_pressure.recite");
-const PLURAL_SOURCE: &str = concat!(
-    ":: start default\n",
-    "> bind=(count:int=$letters) bind=(name:string=$traveller_name) @pl7n3qx\n",
-    "  {name} has one letter waiting.\n",
-    "  | {name} has {count} letters waiting.\n",
-    "  ? requires=(holds(\"lantern\")) @lk4m2vd\n",
-    "    Light the way.\n",
-    "    -> END\n",
-    "  ? @lv9r6tc\n",
-    "    Leave.\n",
-    "    -> END\n",
-);
-const PLURAL_SCHEMA: &str = r#"
-schema_version = 1
-
-[producer]
-id = "plural-bound-text"
-
-[conditions.holds]
-params = [{ name = "item", type = "string" }]
-returns = "bool"
-
-[conditions.holds.availability_reason]
-reason = "needs_item"
-
-[conditions.holds.availability_reason.args.item]
-kind = "binding"
-name = "item"
-
-[availability_reasons.needs_item]
-template = "You need the {item} first."
-params = [{ name = "item", type = "string" }]
-"#;
 
 /// Every condition fails, so a gated choice renders its availability reason.
 pub(super) fn locked(
@@ -68,7 +31,7 @@ pub(super) fn authored() -> BoundText {
     let mut values = InterpolationValues::new();
     values.insert("traveller_name".to_owned(), ScalarValue::from("Élise 🦊"));
     values.insert("topic".to_owned(), ScalarValue::from("la marée"));
-    prepare(authored_asset(), values, validate_prompt)
+    prepare(compiled(authored_asset()), values, validate_prompt)
 }
 
 /// A plural line, rendered through the selected form, with a choice its condition blocks.
@@ -76,7 +39,11 @@ pub(super) fn plural() -> BoundText {
     let mut values = InterpolationValues::new();
     values.insert("traveller_name".to_owned(), ScalarValue::from("Élise 🦊"));
     values.insert("letters".to_owned(), ScalarValue::from(3_i64));
-    prepare(plural_asset(), values, validate_plural_prompt)
+    prepare(compiled(plural_asset()), values, validate_plural_prompt)
+}
+
+fn compiled(asset: Result<CompiledDialogue, String>) -> CompiledDialogue {
+    asset.unwrap_or_else(|error| panic!("bound-text source compiles: {error}"))
 }
 
 fn prepare(
@@ -103,59 +70,6 @@ fn prepare(
         expected_event,
         expected_session,
     }
-}
-
-fn authored_asset() -> CompiledDialogue {
-    let report = compile_inputs(
-        [CompileInput::new(
-            "fixtures/recite/valid/language_pressure.recite",
-            SOURCE,
-        )],
-        CompileOptions::new(
-            CompilerVersion::new("0.0.1")
-                .unwrap_or_else(|error| panic!("valid compiler version: {error}")),
-            CompiledAssetId::new("bound-text")
-                .unwrap_or_else(|error| panic!("valid asset ID: {error}")),
-            SourceMapId::new("bound-text-map")
-                .unwrap_or_else(|error| panic!("valid source map ID: {error}")),
-            SchemaFingerprint::NoSchema,
-        ),
-    )
-    .unwrap_or_else(|error| panic!("bound-text fixture compiles: {error}"));
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
-    report
-        .asset
-        .unwrap_or_else(|| panic!("bound-text fixture emits an asset"))
-        .dialogue
-}
-
-fn plural_asset() -> CompiledDialogue {
-    let source = load_schema_source_str("schema.toml", PLURAL_SCHEMA);
-    assert!(source.diagnostics.is_empty(), "{:?}", source.diagnostics);
-    let source = source
-        .source
-        .unwrap_or_else(|| panic!("plural bound-text schema loads"));
-    let schema = source.schema();
-    let report = CompileRequest::new(
-        [CompileInput::new("dialogue/plural.recite", PLURAL_SOURCE)],
-        CompileOptions::new(
-            CompilerVersion::new("0.0.1")
-                .unwrap_or_else(|error| panic!("valid compiler version: {error}")),
-            CompiledAssetId::new("plural-bound-text")
-                .unwrap_or_else(|error| panic!("valid asset ID: {error}")),
-            SourceMapId::new("plural-bound-text-map")
-                .unwrap_or_else(|error| panic!("valid source map ID: {error}")),
-            schema.canonical_fingerprint(),
-        ),
-        Some(schema),
-    )
-    .asset()
-    .unwrap_or_else(|error| panic!("plural bound-text fixture compiles: {error:?}"));
-    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
-    report
-        .asset
-        .unwrap_or_else(|| panic!("plural bound-text fixture emits an asset"))
-        .dialogue
 }
 
 fn validate_plural_prompt(event: &DialogueEvent) {
