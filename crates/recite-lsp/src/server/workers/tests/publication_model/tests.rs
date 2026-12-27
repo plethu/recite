@@ -7,7 +7,11 @@ use lsp_types::{DidChangeWatchedFilesParams, FileChangeType, FileEvent, Initiali
 use recite_compiler::authoring::CancellationToken;
 use recite_ui::UiCatalog;
 use std::collections::BTreeSet;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
+
+/// Shared by every generated case, since loading it takes longer than running one.
+static CATALOG: LazyLock<Arc<UiCatalog>> =
+    LazyLock::new(|| Arc::new(UiCatalog::load_default().unwrap()));
 
 proptest! {
     #[test]
@@ -16,7 +20,7 @@ proptest! {
             proptest::collection::vec(actions(), 1..5), 1..6,
         ),
     ) {
-        let catalog = Arc::new(UiCatalog::load_default().unwrap());
+        let catalog = Arc::clone(&CATALOG);
         let mut workspace = empty_workspace(Arc::clone(&catalog));
         let mut documents = Documents::new(crate::position::PositionEncoding::Utf16);
         let mut model = EditorModel::default();
@@ -72,7 +76,7 @@ proptest! {
             std::fs::write(&path, source(document, false)).unwrap();
             path
         }).collect::<Vec<_>>();
-        let catalog = Arc::new(UiCatalog::load_default().unwrap());
+        let catalog = Arc::clone(&CATALOG);
         let mut workspace = Arc::new(LspWorkspace::with_control(
             WorkspaceConfig::for_roots(vec![directory.path().to_owned()]),
             Arc::clone(&catalog), CancellationToken::new(),
