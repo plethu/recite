@@ -274,7 +274,7 @@ fn grouped(mut tokens: Vec<Token<'_>>) -> Vec<Token<'_>> {
 fn effect_args<'a>(function: &str, tokens: &[Token<'a>]) -> Result<Args<'a>, String> {
     if INK.functions.contains(&function) {
         return Err(format!(
-            "`{function}` is built into Ink. Use a function of your game's."
+            "Recite has no `{function}`. Use a function in your game instead."
         ));
     }
     match expression::condition(&INK, tokens)? {

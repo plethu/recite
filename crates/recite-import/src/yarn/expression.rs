@@ -22,8 +22,8 @@ pub(super) fn assignment(source: &str) -> Result<(Cow<'_, str>, Assignment<'_>),
         .and_then(expression::assignment);
     assignment.ok_or_else(|| {
         format!(
-            "Recite can't work out `{source}`. It can give a variable a value, add to it or take \
-             away from it."
+            "Recite can only set a variable, add to it or subtract from it. Do `{source}` in your \
+             game."
         )
     })
 }
@@ -31,7 +31,12 @@ pub(super) fn assignment(source: &str) -> Result<(Cow<'_, str>, Assignment<'_>),
 /// A declaration's variable and its first value.
 pub(super) fn declaration(source: &str) -> Result<(Cow<'_, str>, Literal<'_>), String> {
     let declared = tokens(source).ok().as_deref().and_then(declared);
-    declared.ok_or_else(|| format!("`<<declare {source}>>` is left out."))
+    declared.ok_or_else(|| {
+        format!(
+            "Recite can't convert `<<declare {source}>>`. Set it to a \
+             number, text, `true` or `false`."
+        )
+    })
 }
 
 fn declared<'a>(tokens: &[Token<'a>]) -> Option<(Cow<'a, str>, Literal<'a>)> {

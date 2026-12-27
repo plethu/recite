@@ -23,7 +23,8 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 if said.condition.is_some() {
                     lowering.problem(
                         at,
-                        "In Recite, only an option can have a condition after it.",
+                        "In Recite, only an option can have a condition after it. Put this line \
+                         inside an `<<if>>`.",
                     );
                 }
                 Ok(lowering.line(at, said)?.map(Record::Line))

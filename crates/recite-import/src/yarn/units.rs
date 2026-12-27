@@ -43,7 +43,8 @@ pub(super) fn units(source: &str) -> Result<Vec<Unit>, String> {
                     }
                     _ => {
                         return Err(format!(
-                            "Recite can only show a variable here, not `{expression}`."
+                            "Recite can only show a variable here. Work out `{expression}` in \
+                             your game."
                         ));
                     }
                 }
@@ -96,12 +97,14 @@ pub(super) fn speaker(units: &[Unit]) -> Result<(Option<String>, &[Unit]), Strin
                 };
             }
             Unit::Character('[') => {
-                problem = Some("A speaker's name can't have tags in Recite.".to_owned());
+                problem =
+                    Some("Recite can't have tags in a speaker's name. Take them out.".to_owned());
             }
             Unit::Character(character) => name.push(*character),
             Unit::Variable(variable) => {
                 problem = Some(format!(
-                    "Recite needs to know who's speaking, and `${variable}` can change."
+                    "Recite can't use a variable such as `${variable}` as a speaker. Write a \
+                     line for each speaker, with a condition."
                 ));
             }
         }

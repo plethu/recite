@@ -22,8 +22,9 @@ pub(super) fn condition(
         Expression::All(expressions) => conditions(expressions, project).map(Condition::All),
         Expression::Any(expressions) => conditions(expressions, project).map(Condition::Any),
         Expression::Equals(call, _) => Err(format!(
-            "Recite can only compare what `{}` answers in {} of its own.",
-            call.function, project.tool.conditional
+            "Recite can't compare what `{}` returns here. Use a function that returns `true` or \
+             `false`.",
+            call.function
         )),
         Expression::Variable(question) => {
             let Stated { function, value } = project.state.question(question)?;
@@ -48,8 +49,8 @@ pub(super) fn call(
 ) -> Result<Call<'static>, String> {
     if project.tool.functions.contains(&call.function) {
         return Err(format!(
-            "`{}` is built into {}. Use a function of your game's.",
-            call.function, project.tool.name
+            "Recite has no `{}`. Use a function in your game instead.",
+            call.function
         ));
     }
     asked(call.function, &call.args, project.types)
@@ -139,7 +140,9 @@ fn arguments(words: &[Word], params: Option<&[ParameterDefinition]>) -> Vec<Arg<
 
 fn named(function: &str, args: Vec<Arg<'static>>) -> Result<Call<'static>, String> {
     if !is_name(function) {
-        return Err(format!("Recite can't have a function called `{function}`."));
+        return Err(format!(
+            "Recite can't have a function called `{function}`. Rename it."
+        ));
     }
     Ok(Call {
         function: function.to_owned().into(),

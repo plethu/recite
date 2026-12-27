@@ -23,7 +23,6 @@ pub(crate) const YARN: Tool = Tool {
     node: "node",
     sigil: "$",
     id_tag: "line",
-    conditional: "an `<<if>>` or `<<elseif>>`",
     functions: YARN_FUNCTIONS,
     parse,
     spoken: spoken::spoken,

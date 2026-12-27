@@ -14,8 +14,6 @@ pub(crate) struct Tool {
     pub(crate) sigil: &'static str,
     /// The tag that has a line's ID.
     pub(crate) id_tag: &'static str,
-    /// Where a script can compare a function's answer with text.
-    pub(crate) conditional: &'static str,
     /// Words that can't be one of the game's functions.
     pub(crate) functions: &'static [&'static str],
     /// Reads each file.

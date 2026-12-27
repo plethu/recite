@@ -202,7 +202,7 @@ impl<'a> Reader<'a> {
         }
         self.open_levels -= 1;
         StatementKind::Unsupported {
-            detail: format!("Recite has nothing like `<<{name}>>`.").into(),
+            detail: enclosing.instead().into(),
             ends: false,
         }
     }
@@ -225,7 +225,10 @@ impl<'a> Reader<'a> {
         self.tokens = Vec::new().into_iter().peekable();
         self.problems.push(Problem::new(
             at,
-            format!("This is nested more than {MAX_NESTING} deep."),
+            format!(
+                "This is nested more than {MAX_NESTING} levels deep. Move some of it to \
+                 another node."
+            ),
         ));
     }
 

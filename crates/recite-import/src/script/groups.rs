@@ -67,7 +67,7 @@ impl<'n, 's> Groups<'n, 's> {
             }
         };
         for condition in &node.conditions {
-            let detail = "Recite can't choose between nodes with `when:`.";
+            let detail = "Recite has no `when:`. Add a jump to this node, with a condition.";
             let problem = Problem::new(condition.at, detail);
             importer.report(ImportIssue::Unsupported, place.file, "held_back", &problem)?;
             let todo = todo(place, &[condition.at])?;

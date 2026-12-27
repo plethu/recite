@@ -219,7 +219,7 @@ fn a_declaration_that_was_not_understood_is_reported_with_or_without_code() {
     let script = "title: Start\n---\n<<declare $hp = 10 * 2>>\n{$hp}\n===\n";
     let output = import(temp.path(), script, "unity");
     assert!(!output.status.success());
-    output.assert_stderr_contains("`<<declare $hp = 10 * 2>>` is left out.");
+    output.assert_stderr_contains("can't convert `<<declare $hp = 10 * 2>>`.");
 }
 
 #[test]

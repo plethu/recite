@@ -60,7 +60,10 @@ pub(super) fn node<'n, 's>(
         }
         let schema = lowering.project.types;
         if !values::add_metadata(&mut metadata, &header.key, &header.value, schema) {
-            let detail = format!("The header `{}` is left out.", header.at.text.trim());
+            let detail = format!(
+                "Recite can't use the header `{}`. Give it another name.",
+                header.at.text.trim()
+            );
             lowering.loss(header.at, detail);
         }
     }

@@ -131,7 +131,7 @@ fn a_count_is_a_whole_number() {
     let messages = report.items.iter().map(|item| &item.diagnostic);
     let mut details = messages.filter_map(|diagnostic| diagnostic.compatibility_message());
     assert!(
-        details.any(|detail| detail.contains("`$n` isn't always one")),
+        details.any(|detail| detail.contains("`$n` isn't always a whole number")),
         "{:#?}",
         report.items
     );

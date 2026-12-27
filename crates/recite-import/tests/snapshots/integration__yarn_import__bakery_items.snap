@@ -2,7 +2,7 @@
 source: crates/recite-import/tests/yarn_import.rs
 expression: "details(&report).join(\"\\n\")"
 ---
-35: Recite can't work out `$gold = $gold * 2`. It can give a variable a value, add to it or take away from it.
-36: Recite can only show a variable here, not `$gold + 1`.
-37: Recite has nothing like `<<once>>`.
+35: Recite can only set a variable, add to it or subtract from it. Do `$gold = $gold * 2` in your game.
+36: Recite can only show a variable here. Work out `$gold + 1` in your game.
+37: Recite has no `<<once>>`. Use a condition to check whether these lines have played.
 43: `$loaves` starts as `4` in Yarn Spinner. Your game has to do that now.

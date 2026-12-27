@@ -50,7 +50,10 @@ impl Text {
             // Recite has no escape for these at the start of a line.
             if shown.starts_with(['>', '?', '!', ':', '#', '|']) || shown.starts_with("->") {
                 let start = shown.chars().take(1).collect::<String>();
-                return Err(format!("Recite can't start a line's text with `{start}`."));
+                return Err(format!(
+                    "A line's text in Recite can't start with `{start}`. Start it with something \
+                     else."
+                ));
             }
         }
         Ok(self)
@@ -93,18 +96,20 @@ impl<'a> Tags<'a> {
     pub(crate) fn problem(&self, name: &str, kind: TagKind) -> Option<String> {
         if !is_tag(name, |name| self.declared.contains(name)) {
             return Some(format!(
-                "Recite reads `[{name}]` as text unless your schema declares that tag."
+                "Declare `[{name}]` in your schema. Otherwise, Recite reads it as text."
             ));
         }
         let Some(definition) = self.schema?.markup.get(name) else {
-            return Some(format!("Your schema has no `[{name}]` tag."));
+            return Some(format!(
+                "Your schema has no `[{name}]` tag. Add it, or take it out here."
+            ));
         };
         match (definition.requires_closing, kind) {
             (true, TagKind::Empty) => Some(format!(
-                "Your schema says that `[{name}]` has text inside it."
+                "Your schema says that `[{name}]` has text inside it. Close it with `[/{name}]`."
             )),
             (false, TagKind::Open | TagKind::Close) => Some(format!(
-                "Your schema says that `[{name}]` has no text inside it."
+                "Your schema says that `[{name}]` has no text inside it. Write `[{name}/]`."
             )),
             _ => None,
         }
@@ -121,7 +126,7 @@ pub(crate) fn placeholder(variable: &str) -> Result<String, String> {
             PlaceholderSuggestion::Respelled(name) | PlaceholderSuggestion::LooksTheSame(name),
         ) => Ok(name),
         None => Err(format!(
-            "Recite can't have a placeholder called `{variable}`."
+            "Recite can't have a placeholder called `{variable}`. Rename the variable."
         )),
     }
 }
