@@ -34,6 +34,7 @@ pub struct ReloadRequest {
 struct Snapshot {
     baseline: Arc<str>,
     context: Arc<ProjectContext>,
+    warnings: Arc<[recite_core::Diagnostic]>,
     search: Arc<SearchIndex>,
     paths: Vec<PathBuf>,
     names: BTreeMap<PathBuf, String>,
@@ -97,6 +98,7 @@ impl ProjectFiles {
         let next = &mut prepared.snapshot;
         std::mem::swap(&mut self.saved, &mut next.baseline);
         std::mem::swap(&mut self.context, &mut next.context);
+        std::mem::swap(&mut self.warnings, &mut next.warnings);
         std::mem::swap(&mut self.search, &mut next.search);
         std::mem::swap(&mut self.paths, &mut next.paths);
         std::mem::swap(&mut self.names, &mut next.names);
@@ -156,7 +158,10 @@ impl ReloadRequest {
             .key()
             .clone();
         let baseline: Arc<str> = crate::read_regular(&self.origin.path)?.into();
-        let mut saved_context = crate::load_context(&report)?;
+        let crate::LoadedContext {
+            context: mut saved_context,
+            warnings,
+        } = crate::load_context(&report)?;
         crate::share_saved_source(&mut saved_context, &key, &baseline);
         let search = Arc::new(SearchIndex::build_with_control(
             &saved_context.documents,
@@ -208,6 +213,7 @@ impl ReloadRequest {
             snapshot: Snapshot {
                 baseline,
                 context: Arc::new(saved_context),
+                warnings,
                 search,
                 paths,
                 names,

@@ -32,15 +32,8 @@ fn prepared_sources_preserve_complete_authoring_diagnostics()
         ] {
             std::fs::write(directory.path().join("dialogue/start.recite"), source)?;
             let discovery = discover_project(directory.path())?;
-            let schema = discovery
-                .manifest()
-                .load_schema()?
-                .and_then(|loaded| loaded.into_report().schema);
-            let mut expected = validate_sources(
-                discovery.files().expect("complete project").documents(),
-                schema.as_ref(),
-                true,
-            )?;
+            let (schema, _) = discovery.check()?.into_parts();
+            let mut expected = source_diagnostics(&discovery, &schema)?;
             sort_diagnostics(&mut expected);
             let actual = ProjectBuildRequest::prepare(directory.path())?;
             assert_eq!(

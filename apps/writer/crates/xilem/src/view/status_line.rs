@@ -21,6 +21,7 @@ pub(super) fn status_line(state: &Writer) -> impl WidgetView<Writer> + use<> {
     let problems = state.problems();
     let notes = problems.len() - problems.document_len();
     let to_check = state.beats_with_findings();
+    let project_warnings = state.project_warnings().len();
     let refusal = state.reading_refusal();
     // "Ready" says nothing the bar does not already show; a refused rename's clash is said in
     // writer words under its field, so the compiler's words are not repeated here.
@@ -98,6 +99,19 @@ pub(super) fn status_line(state: &Writer) -> impl WidgetView<Writer> + use<> {
                     format(
                         MsgId::WriterFindingCount,
                         [("count", UiArg::from(to_check))],
+                    ),
+                )
+                .color(text),
+            )
+        }),
+        (project_warnings > 0).then(|| {
+            (
+                print::separator(state.ui_scale(), text),
+                print::meta(
+                    state.ui_scale(),
+                    format(
+                        MsgId::WriterFindingProjectCount,
+                        [("count", UiArg::from(project_warnings))],
                     ),
                 )
                 .color(text),

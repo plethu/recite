@@ -1,15 +1,17 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use recite_compiler::authoring::{
-    AuthoringKernel, AuthoringRequest, BuildGeneration, SnapshotGeneration,
+use recite_compiler::authoring::{AuthoringError, BuildGeneration, SnapshotGeneration};
+use recite_config::{
+    DeclaredSchema, DiscoveryDiagnostic, ProjectDiscoveryError, ProjectDiscoveryReport,
+    discover_project,
 };
-use recite_config::{ProjectDiscoveryError, ProjectDiscoveryReport, discover_project};
-use recite_core::{Diagnostic, has_errors, schema::ProjectSchema};
+use recite_core::{Diagnostic, has_errors};
 
 use super::request::{
     ProjectBuildPreparation, ProjectBuildPreparationError, ProjectBuildRequest, ProjectBuildTarget,
 };
+use super::sources::check_sources;
 
 mod inputs;
 #[cfg(test)]
@@ -64,51 +66,37 @@ pub(crate) fn prepare_discovered_with_previous(
     generation: BuildGeneration,
     snapshot_generation: SnapshotGeneration,
     previous: Option<&ProjectBuildRequest>,
-    check: SourceCheck,
+    source_check: SourceCheck,
 ) -> Result<ProjectBuildPreparation, ProjectBuildPreparationError> {
     let discovered = discovery.manifest();
     let project_root = discovered.project_root().to_owned();
     let manifest = discovered.source().clone();
-    let mut diagnostics = discovery
-        .diagnostics()
-        .iter()
-        .map(recite_config::DiscoveryDiagnostic::as_core_diagnostic)
-        .collect::<Vec<_>>();
-
-    let documents = match discovery.files() {
-        Ok(files) => files.documents(),
-        Err(incomplete) => {
-            diagnostics.extend(
-                validate_sources(incomplete.into_readable().documents(), None, false)
-                    .map_err(|message| ProjectBuildPreparationError::Authoring { message })?,
-            );
+    let check = match discovery.check() {
+        Ok(check) => check,
+        // Files that can't be read are reported even when the schema can't be read either.
+        Err(_) if discovery.files().is_err() => {
+            let mut diagnostics: Vec<_> = discovery
+                .diagnostics()
+                .iter()
+                .map(DiscoveryDiagnostic::as_core_diagnostic)
+                .collect();
+            diagnostics.extend(source_diagnostics(discovery, &DeclaredSchema::Invalid)?);
+            sort_diagnostics(&mut diagnostics);
+            return Ok(ProjectBuildPreparation::Rejected { diagnostics });
+        }
+        Err(error) => return Err(schema_failure(error)),
+    };
+    let schema_key = check.schema_key().cloned();
+    let (declared, mut diagnostics) = check.into_parts();
+    let documents = match (discovery.files(), &declared) {
+        (Ok(files), DeclaredSchema::Absent | DeclaredSchema::Loaded(_)) => files.documents(),
+        _ => {
+            diagnostics.extend(source_diagnostics(discovery, &declared)?);
             sort_diagnostics(&mut diagnostics);
             return Ok(ProjectBuildPreparation::Rejected { diagnostics });
         }
     };
-
-    let (schema, schema_key) = match discovered.load_schema().map_err(schema_failure)? {
-        Some(loaded) => {
-            let key = loaded.key().clone();
-            match loaded.into_report().into_result() {
-                Ok((schema, warnings)) => {
-                    diagnostics.extend(warnings);
-                    (Some(schema), Some(key))
-                }
-                Err(problems) => {
-                    diagnostics.extend(problems);
-                    sort_diagnostics(&mut diagnostics);
-                    return Ok(ProjectBuildPreparation::Rejected { diagnostics });
-                }
-            }
-        }
-        None => (None, None),
-    };
-
-    diagnostics.extend(recite_core::project::validate_project_manifest_source(
-        &manifest,
-        schema.as_ref(),
-    ));
+    let schema = declared.loaded().cloned();
     let unchanged = previous.filter(|request| {
         inputs::unchanged(
             request,
@@ -128,23 +116,17 @@ pub(crate) fn prepare_discovered_with_previous(
             generation,
             snapshot_generation,
         )?;
-        let validation = match check {
+        let validation = match source_check {
             SourceCheck::BeforeBuild => recite_compiler::compile::validate_build_request(&build),
             SourceCheck::ByBuild => Vec::new(),
         };
         captured = Some(build);
         if !validation.is_empty() {
             // Preserve the authoring diagnostic boundary for malformed sources.
-            diagnostics.extend(
-                validate_sources(documents, schema.as_ref(), true)
-                    .map_err(|message| ProjectBuildPreparationError::Authoring { message })?,
-            );
+            diagnostics.extend(source_diagnostics(discovery, &declared)?);
         }
     } else if unchanged.is_none() {
-        diagnostics.extend(
-            validate_sources(documents, schema.as_ref(), true)
-                .map_err(|message| ProjectBuildPreparationError::Authoring { message })?,
-        );
+        diagnostics.extend(source_diagnostics(discovery, &declared)?);
     }
     sort_diagnostics(&mut diagnostics);
     if has_errors(&diagnostics) {
@@ -185,37 +167,17 @@ pub(crate) fn prepare_discovered_with_previous(
     )))
 }
 
-fn validate_sources(
-    documents: &[recite_config::DiscoveredDocument],
-    schema: Option<&ProjectSchema>,
-    project_complete: bool,
-) -> Result<Vec<Diagnostic>, String> {
-    let mut kernel = match schema {
-        Some(schema) => match AuthoringKernel::with_schema(schema.clone()) {
-            Ok(kernel) => kernel,
-            Err(recite_compiler::authoring::AuthoringError::InvalidSchema { diagnostics }) => {
-                return Ok(diagnostics);
-            }
-            Err(error) => return Err(error.to_string()),
-        },
-        None if project_complete => AuthoringKernel::new(),
-        // The schema is loaded only once every source can be read.
-        None => AuthoringKernel::with_unavailable_schema(),
-    };
-    let saved = documents.iter().map(|document| {
-        recite_compiler::authoring::SavedDocument::from_shared(
-            document.key().clone(),
-            std::sync::Arc::from(document.text()),
-        )
-    });
-    let request = AuthoringRequest::new(SnapshotGeneration::initial(), saved, std::iter::empty());
-    if project_complete {
-        kernel.apply(request)
-    } else {
-        kernel.apply_with_incomplete_project(request)
+fn source_diagnostics(
+    discovery: &ProjectDiscoveryReport,
+    schema: &DeclaredSchema,
+) -> Result<Vec<Diagnostic>, ProjectBuildPreparationError> {
+    match check_sources(discovery, schema) {
+        Ok(kernel) => Ok(kernel.snapshot().diagnostics().iter().cloned().collect()),
+        Err(AuthoringError::InvalidSchema { diagnostics }) => Ok(diagnostics),
+        Err(error) => Err(ProjectBuildPreparationError::Authoring {
+            message: error.to_string(),
+        }),
     }
-    .map_err(|error| error.to_string())?;
-    Ok(kernel.snapshot().diagnostics().iter().cloned().collect())
 }
 
 pub fn classify_discovery_error(

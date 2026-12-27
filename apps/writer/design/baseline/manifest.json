@@ -1165,6 +1165,37 @@
       ]
     },
     {
+      "id": "script.project-warnings--light",
+      "group": "Script",
+      "title": "Script, a warning about the project",
+      "intent": "Names in the schema that the next version won't accept, listed with no beat marked, then beside two beats to check.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/script.project-warnings--light.webp",
+      "frames": [
+        {
+          "name": "script.project-warnings--light--00",
+          "caption": "Only the schema",
+          "file": "frames/script.project-warnings--light--00.webp",
+          "a11y": "a11y/script.project-warnings--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.project-warnings--light--01",
+          "caption": "With two beats to check",
+          "file": "frames/script.project-warnings--light--01.webp",
+          "a11y": "a11y/script.project-warnings--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "project.release--light",
       "group": "Project",
       "title": "Project settings, naming a release",
@@ -3305,6 +3336,37 @@
       ]
     },
     {
+      "id": "script.project-warnings--dark",
+      "group": "Script",
+      "title": "Script, a warning about the project",
+      "intent": "Names in the schema that the next version won't accept, listed with no beat marked, then beside two beats to check.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/script.project-warnings--dark.webp",
+      "frames": [
+        {
+          "name": "script.project-warnings--dark--00",
+          "caption": "Only the schema",
+          "file": "frames/script.project-warnings--dark--00.webp",
+          "a11y": "a11y/script.project-warnings--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.project-warnings--dark--01",
+          "caption": "With two beats to check",
+          "file": "frames/script.project-warnings--dark--01.webp",
+          "a11y": "a11y/script.project-warnings--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "project.release--dark",
       "group": "Project",
       "title": "Project settings, naming a release",
@@ -5225,6 +5287,37 @@
       ]
     },
     {
+      "id": "script.project-warnings--mono",
+      "group": "Script",
+      "title": "Script, a warning about the project",
+      "intent": "Names in the schema that the next version won't accept, listed with no beat marked, then beside two beats to check.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/script.project-warnings--mono.webp",
+      "frames": [
+        {
+          "name": "script.project-warnings--mono--00",
+          "caption": "Only the schema",
+          "file": "frames/script.project-warnings--mono--00.webp",
+          "a11y": "a11y/script.project-warnings--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.project-warnings--mono--01",
+          "caption": "With two beats to check",
+          "file": "frames/script.project-warnings--mono--01.webp",
+          "a11y": "a11y/script.project-warnings--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "project.release--mono",
       "group": "Project",
       "title": "Project settings, naming a release",
@@ -6808,6 +6901,37 @@
       ]
     },
     {
+      "id": "script.project-warnings--min",
+      "group": "Script",
+      "title": "Script, a warning about the project",
+      "intent": "Names in the schema that the next version won't accept, listed with no beat marked, then beside two beats to check.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/script.project-warnings--min.webp",
+      "frames": [
+        {
+          "name": "script.project-warnings--min--00",
+          "caption": "Only the schema",
+          "file": "frames/script.project-warnings--min--00.webp",
+          "a11y": "a11y/script.project-warnings--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.project-warnings--min--01",
+          "caption": "With two beats to check",
+          "file": "frames/script.project-warnings--min--01.webp",
+          "a11y": "a11y/script.project-warnings--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "project.release--min",
       "group": "Project",
       "title": "Project settings, naming a release",
@@ -8100,6 +8224,37 @@
           "caption": "The same beats on the map",
           "file": "frames/script.findings--ui200--02.webp",
           "a11y": "a11y/script.findings--ui200--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "script.project-warnings--ui200",
+      "group": "Script",
+      "title": "Script, a warning about the project",
+      "intent": "Names in the schema that the next version won't accept, listed with no beat marked, then beside two beats to check.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/script.project-warnings--ui200.webp",
+      "frames": [
+        {
+          "name": "script.project-warnings--ui200--00",
+          "caption": "Only the schema",
+          "file": "frames/script.project-warnings--ui200--00.webp",
+          "a11y": "a11y/script.project-warnings--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "script.project-warnings--ui200--01",
+          "caption": "With two beats to check",
+          "file": "frames/script.project-warnings--ui200--01.webp",
+          "a11y": "a11y/script.project-warnings--ui200--01.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],

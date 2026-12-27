@@ -5,7 +5,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::compile::{CompileInput, CompileRequest};
-use recite_config::{ProjectDiscoveryReport, discover_project};
+use recite_config::{DeclaredSchema, ProjectDiscoveryReport, discover_project};
+use recite_core::DiagnosticSeverity;
 use recite_core::compiled::CompiledDialogue;
 use recite_core::markup::DeclaredTags;
 use recite_core::po::PoDocument;
@@ -72,22 +73,24 @@ impl ProjectFiles {
         let files = report.files()?;
         let manifest = report.manifest();
         let root = manifest.project_root().to_owned();
-        let (schema, schema_path) = match manifest
-            .load_schema()
-            .map_err(|source| CliError::ProjectSchema { source })?
-        {
-            Some(loaded) => {
-                let path = loaded.path().to_owned();
-                match loaded.into_report().into_result() {
-                    Ok((schema, _warnings)) => (Some(schema), Some(path)),
-                    Err(problems) => {
-                        report_diagnostics(stderr, messages, problems.iter())?;
-                        return Err(CliError::Diagnostics);
-                    }
-                }
+        let check = report
+            .check()
+            .map_err(|source| CliError::ProjectSchema { source })?;
+        let schema_path = check.schema_path().map(Path::to_owned);
+        let (schema, diagnostics) = check.into_parts();
+        let schema = match schema {
+            DeclaredSchema::Absent => None,
+            DeclaredSchema::Loaded(schema) => Some(*schema),
+            DeclaredSchema::Invalid => {
+                report_diagnostics(stderr, messages, diagnostics.iter())?;
+                return Err(CliError::Diagnostics);
             }
-            None => (None, None),
         };
+        // Errors in the manifest's scenes are for `recite project validate`.
+        let warnings = diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.severity == DiagnosticSeverity::Warning);
+        report_diagnostics(stderr, messages, warnings)?;
         let documents = files
             .documents()
             .iter()

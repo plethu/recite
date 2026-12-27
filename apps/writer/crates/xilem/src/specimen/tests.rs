@@ -98,7 +98,7 @@ pub(crate) fn gallery(record: &mut Recorder, variant: Variant) {
         |record| {
             let mut state = Specimen::default();
             variant.configure(&mut state.config);
-            let mut stage = Stage::new(state, surface, gallery_look, variant.frame);
+            let mut stage = Stage::new(state, surface, gallery_look, |_| false, variant.frame);
             stage.shot(record, "At rest");
             for caption in ["Try scene", "Add beat", "Arrange automatically"] {
                 if stage.hover(caption) {

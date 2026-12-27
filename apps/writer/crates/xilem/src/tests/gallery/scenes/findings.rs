@@ -3,6 +3,7 @@ use std::process::Command;
 
 const RELEASED: &str = ":: quay default\n> speaker=rhea @ffee6p8\n  The last ferry is already boarding.\n-> crossing\n\n:: crossing\n> speaker=rhea @rthh7ab\n  Bring the lamp; the pier lights are out again.\n> speaker=rhea @bqyvpqq\n  Mind the third step.\n-> landing\n\n:: landing\n> speaker=rhea @hk2m9wd\n  There. Dry land.\n-> END\n";
 const FRENCH: &str = "msgid \"\"\nmsgstr \"Language: fr\\n\"\n\nmsgctxt \"ffee6p8\"\nmsgid \"The last ferry is already boarding.\"\nmsgstr \"Le dernier ferry embarque déjà.\"\n\nmsgctxt \"rthh7ab\"\nmsgid \"Bring the lamp; the pier lights are out again.\"\nmsgstr \"Prends la lampe ; les feux du quai sont encore éteints.\"\n\nmsgctxt \"bqyvpqq\"\nmsgid \"Mind the third step.\"\nmsgstr \"Attention à la troisième marche.\"\n\nmsgctxt \"hk2m9wd\"\nmsgid \"There. Dry land.\"\nmsgstr \"Voilà. La terre ferme.\"\n";
+const REFUSED_LATER: &str = r#"{"schema_version":1,"types":{"watch":{"kind":"enum","values":["1st","2nd"]}},"speakers":{"rhea":{}}}"#;
 const MANIFEST: &str = "format_version = 1\n[project]\ncontent_set = \"harbour\"\nversion = \"1\"\n\n[discovery]\ncatalogs = [\"*.po\"]\n\n[[scenes]]\nid = \"harbour\"\nasset = \"build/harbour.recitec\"\nblock = \"quay\"\nparticipants = [\"rhea\"]\n";
 
 fn git(directory: &Path, args: &[&str]) {
@@ -68,6 +69,35 @@ pub(in crate::tests::gallery) fn findings(record: &mut Recorder, variant: Varian
             stage.shot(record, "A beat to check, selected");
             command(&mut stage, WriterCommand::Map);
             stage.shot(record, "The same beats on the map");
+        },
+    );
+    record.scene(
+        &Meta {
+            id: "script.project-warnings",
+            group: "Script",
+            title: "Script, a warning about the project",
+            intent: "Names in the schema that the next version won't accept, listed with no beat marked, then beside two beats to check.",
+        },
+        |record| {
+            for (step, beats) in [("Only the schema", false), ("With two beats to check", true)] {
+                let directory = released();
+                let root = directory.path();
+                let mut manifest = MANIFEST.replace("[project]", "[project]\nschema = \"schema.json\"");
+                if beats {
+                    manifest.push_str("\n[saves]\nbaseline = \"v1\"\n");
+                } else {
+                    fs::write(root.join("harbour.recite"), RELEASED).expect("scene");
+                }
+                fs::write(root.join("recite.project.toml"), manifest).expect("manifest");
+                fs::write(root.join("schema.json"), REFUSED_LATER).expect("schema");
+                let mut stage = stage(App::with_writer(open(root, "harbour.recite")), variant);
+                stage.act(|app| {
+                    if let Some(writer) = app.writer.as_mut() {
+                        writer.edit_beat(2);
+                    }
+                });
+                stage.shot(record, step);
+            }
         },
     );
     record.scene(

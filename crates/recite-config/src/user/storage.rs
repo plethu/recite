@@ -46,7 +46,14 @@ pub enum ConfigWriteError {
 /// Its persistent sidecar avoids unlink/recreate races between cooperating writers.
 pub(super) struct UserFileTransaction<'a> {
     path: &'a Path,
-    _lock: File,
+    lock: File,
+}
+
+impl Drop for UserFileTransaction<'_> {
+    fn drop(&mut self) {
+        // Closing the file isn't enough: a program being started holds a copy of it for a moment.
+        let _ = self.lock.unlock();
+    }
 }
 
 impl<'a> UserFileTransaction<'a> {
@@ -71,8 +78,9 @@ impl<'a> UserFileTransaction<'a> {
             }
             Err(fs::TryLockError::Error(error)) => return Err(failure(path, "lock", error)),
         }
+        let transaction = Self { path, lock };
         writable_permissions(path)?;
-        Ok(Self { path, _lock: lock })
+        Ok(transaction)
     }
 
     pub(super) fn replace(
@@ -142,3 +150,6 @@ fn failure(path: &Path, operation: &'static str, source: io::Error) -> ConfigWri
         source,
     }
 }
+
+#[cfg(test)]
+mod tests;

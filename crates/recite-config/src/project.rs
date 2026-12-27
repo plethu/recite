@@ -4,6 +4,7 @@
 //! It deliberately does not parse dialogue or speak an editor protocol; those
 //! concerns remain in the compiler and LSP crates respectively.
 
+mod check;
 mod deprecated;
 mod diagnostics;
 mod enumerate;
@@ -16,6 +17,7 @@ mod starter;
 
 pub use starter::{StarterProjectError, create_starter_project, starter_files, starter_slug};
 
+pub use check::{DeclaredSchema, ProjectCheck};
 pub use schema::{LoadedProjectSchema, ProjectSchemaError};
 
 pub use diagnostics::{DiscoveryDiagnostic, ProjectDiscoveryError};

@@ -10,7 +10,7 @@ use recite_writer_session::checks::{
 use recite_writer_session::messages;
 use recite_writer_session::project::SavedRevision;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -218,6 +218,16 @@ impl Writer {
 
     pub fn save_impact_notices(&self) -> &[String] {
         &self.save_impact.notices
+    }
+
+    /// Warnings about the project's manifest and schema.
+    pub fn project_warnings(&self) -> impl ExactSizeIterator<Item = String> {
+        let files = self.session.project().map(|project| project.files());
+        let warnings = files.map_or(&[][..], |files| files.warnings());
+        warnings.iter().map(move |warning| {
+            let root = files.map_or(Path::new(""), |files| files.root());
+            wording::project(root, warning)
+        })
     }
 
     pub fn saves_baseline(&self) -> Option<&str> {

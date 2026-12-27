@@ -177,16 +177,11 @@ fn project_for(directory: &Path) -> Result<Option<Project>, CliError> {
     match discover_project(start) {
         Ok(report) => {
             let manifest = report.manifest();
-            let schema = manifest
-                .load_schema()
-                .ok()
-                .flatten()
-                .and_then(|loaded| loaded.into_report().schema);
             Ok(Some(Project {
                 root: manifest.project_root().to_owned(),
                 manifest_path: manifest.manifest_path().to_owned(),
                 prose: manifest.source().manifest().prose.clone(),
-                schema,
+                schema: manifest.schema_if_valid(),
             }))
         }
         Err(ProjectDiscoveryError::NotFound { .. }) => Ok(None),

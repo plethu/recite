@@ -686,6 +686,18 @@ beat = "string"
 count = "integer"
 languages = "string"
 
+[arguments."writer-finding-project"]
+file = "string"
+text = "string"
+
+[arguments."writer-finding-project-help"]
+file = "string"
+text = "string"
+help = "string"
+
+[arguments."writer-finding-project-count"]
+count = "integer"
+
 [arguments."writer-finding-more"]
 count = "integer"
 

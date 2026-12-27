@@ -257,3 +257,36 @@ fn translating_a_line_in_writer_clears_its_beat() -> Result<(), Box<dyn Error>> 
     assert_eq!(bound.writer.findings(), []);
     Ok(())
 }
+
+#[test]
+fn a_schema_warning_goes_once_the_fixed_schema_is_read() -> Result<(), Box<dyn Error>> {
+    let schema = |value: &str| {
+        format!(
+            r#"{{"schema_version":1,"types":{{"mood":{{"kind":"enum","values":["{value}"]}}}},"speakers":{{"narrator":{{}}}}}}"#
+        )
+    };
+    let directory = project("[project]\nschema = \"schema.json\"\n", "")?;
+    let path = directory.path().join("schema.json");
+    fs::write(&path, schema("1st"))?;
+    let mut writer = open(&directory)?;
+    assert_eq!(
+        writer.project_warnings().collect::<Vec<_>>(),
+        [concat!(
+            "schema.json: Recite 0.4.0 won't accept the name `1st`, because of the '1' · ",
+            "start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, in any script"
+        )]
+    );
+
+    fs::write(&path, schema("first"))?;
+    let project = writer.session.project_mut().ok_or("project")?;
+    let (files, model) = project.parts_mut();
+    files.refresh(model)?;
+    assert_eq!(writer.project_warnings().len(), 0);
+
+    fs::write(&path, schema("2nd"))?;
+    let project = writer.session.project_mut().ok_or("project")?;
+    let (files, model) = project.parts_mut();
+    files.reload(model)?;
+    assert_eq!(writer.project_warnings().len(), 1);
+    Ok(())
+}

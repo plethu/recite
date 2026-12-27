@@ -1,16 +1,14 @@
 use std::path::Path;
 
 use recite_compiler::authoring::{
-    AuthoringKernel, AuthoringRequest, AuthoringSnapshot, CancellationToken, FixtureSource,
-    SavedDocument, SnapshotGeneration,
+    AuthoringError, AuthoringSnapshot, CancellationToken, FixtureSource,
 };
-use recite_config::{Incomplete, ProjectDiscoveryReport, ProjectManifest, discover_project};
+use recite_config::{DeclaredSchema, ProjectDiscoveryReport, ProjectManifest, discover_project};
 use recite_core::{
     Diagnostic,
     compiled::SchemaFingerprint,
     diagnostic_contracts::{arguments, freshness::STALE_BINDINGS},
-    project::{ProjectManifestSource, validate_project_manifest_source},
-    schema::ProjectSchema,
+    project::ProjectManifestSource,
 };
 
 use recite_fixture::{FixtureLoadError, RuntimeFixture};
@@ -33,22 +31,6 @@ enum ProjectValidationMode {
     FreshnessOnly,
 }
 
-enum ProjectSchemaState {
-    Absent,
-    /// The project names one that couldn't be loaded.
-    Unavailable,
-    Loaded(Box<ProjectSchema>),
-}
-
-impl ProjectSchemaState {
-    fn loaded(&self) -> Option<&ProjectSchema> {
-        match self {
-            Self::Loaded(schema) => Some(schema),
-            Self::Absent | Self::Unavailable => None,
-        }
-    }
-}
-
 fn validate_project_with_mode(
     project_root: &Path,
     mode: ProjectValidationMode,
@@ -63,40 +45,19 @@ fn validate_project_with_mode(
     let discovered = report.manifest();
     let project_root = discovered.project_root().to_owned();
     let manifest_source = discovered.source();
-    let mut diagnostics = report
-        .diagnostics()
-        .iter()
-        .map(recite_config::DiscoveryDiagnostic::as_core_diagnostic)
-        .collect::<Vec<_>>();
-
-    let schema = match discovered
-        .load_schema()
+    let (schema, mut diagnostics) = report
+        .check()
         .map_err(|source| CliError::ProjectSchema { source })?
-        .map(|loaded| loaded.into_report().into_result())
-    {
-        Some(Ok((schema, warnings))) => {
-            diagnostics.extend(warnings);
-            ProjectSchemaState::Loaded(Box::new(schema))
-        }
-        Some(Err(problems)) => {
-            diagnostics.extend(problems);
-            ProjectSchemaState::Unavailable
-        }
-        None => ProjectSchemaState::Absent,
-    };
-    diagnostics.extend(validate_project_manifest_source(
-        manifest_source,
-        schema.loaded(),
-    ));
+        .into_parts();
 
     if matches!(mode, ProjectValidationMode::Authoring) {
         diagnostics.extend(validate_project_sources(&report, &schema)?);
     }
 
     let current_schema = match &schema {
-        ProjectSchemaState::Loaded(schema) => Some(schema.canonical_fingerprint()),
-        ProjectSchemaState::Absent => Some(SchemaFingerprint::NoSchema),
-        ProjectSchemaState::Unavailable => None,
+        DeclaredSchema::Loaded(schema) => Some(schema.canonical_fingerprint()),
+        DeclaredSchema::Absent => Some(SchemaFingerprint::NoSchema),
+        DeclaredSchema::Invalid => None,
     };
     diagnostics.extend(validate_project_asset_freshness(
         &project_root,
@@ -129,51 +90,17 @@ fn stale_bindings(manifest: &ProjectManifestSource, file: &BindingsFile) -> Diag
 
 fn validate_project_sources(
     report: &ProjectDiscoveryReport,
-    schema: &ProjectSchemaState,
+    schema: &DeclaredSchema,
 ) -> Result<Vec<Diagnostic>, CliError> {
-    let files = report.files();
-    let complete = files.is_ok();
-    let saved_documents = files
-        .unwrap_or_else(Incomplete::into_readable)
-        .documents()
-        .iter()
-        .map(|document| SavedDocument::new(document.key().clone(), document.text().to_owned()));
-    let mut kernel = match schema {
-        ProjectSchemaState::Loaded(schema) => {
-            match AuthoringKernel::with_schema(schema.as_ref().clone()) {
-                Ok(kernel) => kernel,
-                Err(recite_compiler::authoring::AuthoringError::InvalidSchema { diagnostics }) => {
-                    return Ok(diagnostics);
-                }
-                Err(error) => {
-                    return Err(CliError::Compile(
-                        recite_compiler::compile::CompileError::InvalidValidatedInput(
-                            error.to_string(),
-                        ),
-                    ));
-                }
-            }
+    let kernel = match recite_build::check_sources(report, schema) {
+        Ok(kernel) => kernel,
+        Err(AuthoringError::InvalidSchema { diagnostics }) => return Ok(diagnostics),
+        Err(error) => {
+            return Err(CliError::Compile(
+                recite_compiler::compile::CompileError::InvalidValidatedInput(error.to_string()),
+            ));
         }
-        ProjectSchemaState::Absent => AuthoringKernel::new(),
-        ProjectSchemaState::Unavailable => AuthoringKernel::with_unavailable_schema(),
     };
-    let request = AuthoringRequest::new(
-        SnapshotGeneration::initial(),
-        saved_documents,
-        std::iter::empty(),
-    );
-    if complete {
-        kernel.apply(request)
-    } else {
-        kernel.apply_with_incomplete_project(request)
-    }
-    .map_err(|error| {
-        CliError::Compile(
-            recite_compiler::compile::CompileError::InvalidValidatedInput(format!(
-                "authoring kernel rejected initial project request: {error}"
-            )),
-        )
-    })?;
 
     let mut diagnostics = kernel
         .snapshot()

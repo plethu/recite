@@ -1555,6 +1555,12 @@ writer-finding-translation = {$beat}: { $count ->
     [one] {$count} line or reply needs
    *[other] {$count} lines or replies need
 } translating into {$languages}.
+writer-finding-project = {$file}: {$text}
+writer-finding-project-help = {$file}: {$text} · {$help}
+writer-finding-project-count = { $count ->
+    [one] {$count} project warning
+   *[other] {$count} project warnings
+}
 writer-finding-more = { $count ->
     [one] {$count} more to check
    *[other] {$count} more to check

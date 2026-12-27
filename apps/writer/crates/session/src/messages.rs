@@ -21,17 +21,17 @@ pub fn format<const N: usize, V: Into<recite_ui::UiArg>>(
     })
 }
 pub fn diagnostic(diagnostic: &recite_core::Diagnostic) -> String {
-    MESSAGES
-        .with(|catalogue| {
-            let record = diagnostic.record().ok()?;
-            Some(
-                catalogue
-                    .as_ref()
-                    .ok()?
-                    .render_diagnostic(&record)
-                    .ok()?
-                    .primary_text,
-            )
-        })
-        .unwrap_or_else(|| diagnostic.message.clone())
+    rendered(diagnostic).map_or_else(|| diagnostic.message.clone(), |shown| shown.primary_text)
+}
+
+/// How to fix what a diagnostic reports, for those that say.
+pub fn diagnostic_help(diagnostic: &recite_core::Diagnostic) -> Option<String> {
+    rendered(diagnostic).map_or_else(|| diagnostic.help.clone(), |shown| shown.help)
+}
+
+fn rendered(diagnostic: &recite_core::Diagnostic) -> Option<recite_ui::RenderedDiagnostic> {
+    MESSAGES.with(|catalogue| {
+        let record = diagnostic.record().ok()?;
+        catalogue.as_ref().ok()?.render_diagnostic(&record).ok()
+    })
 }

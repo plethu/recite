@@ -10,6 +10,7 @@ mod publisher;
 mod recovery;
 mod request;
 pub mod save_impact;
+mod sources;
 mod staging;
 mod target_identity;
 mod targets;
@@ -29,6 +30,7 @@ pub use recovery::{
 pub use request::{
     ProjectBuildPreparation, ProjectBuildPreparationError, ProjectBuildRequest, ProjectBuildTarget,
 };
+pub use sources::check_sources;
 pub use targets::{TargetMapError, TargetPathError};
 
 const PROJECT_MANIFEST_FILE: &str = "recite.project.toml";
