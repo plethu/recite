@@ -30,6 +30,9 @@ on:
 permissions:
   contents: read
 
+env:
+  CARGO_INCREMENTAL: "0"
+
 jobs:
   sessions:
     name: LSP and editor sessions (${{ matrix.os }})
@@ -60,6 +63,7 @@ jobs:
         with:
           install_args: rust node bun python uv
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        if: matrix.os != 'macos-15'
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Check out optional control

@@ -20,6 +20,7 @@ permissions:
 # Line tables keep backtraces' line numbers; full debug info mostly fills the build caches.
 env:
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_INCREMENTAL: "0"
 
 jobs:
   check:
@@ -63,7 +64,12 @@ jobs:
             || inputs.lane == 'editor-native' && 'rust just python node bun aqua:BurntSushi/ripgrep aqua:tree-sitter/tree-sitter aqua:neovim/neovim cargo:ast-grep'
             || inputs.lane == 'writer' && 'rust just python cargo:ast-grep cargo:cargo-llvm-cov'
             || 'rust just' }}
+      # The repository's caches must fit in GitHub's free 10 GB, or it deletes some to make room. Only
+      # the parts that can hold up a pull request get one.
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        if: >-
+          contains(fromJSON('["writer-tests", "writer-lints", "hosts-rust", "editor-native-all"]'),
+          format('{0}-{1}', inputs.lane, matrix.part))
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           # `key` has no effect beside `shared-key`, so the lane and part go here.
@@ -103,10 +109,6 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: rust just cargo:cargo-nextest cargo:cargo-llvm-cov
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: core-coverage
       - name: Check core coverage floors
         run: just coverage
       - name: Retain coverage evidence
@@ -143,11 +145,6 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: rust just cargo:cargo-llvm-cov
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: writer-coverage
-          workspaces: apps/writer -> target
       - name: Check Writer coverage floors
         run: just writer coverage
       - name: Retain coverage evidence
@@ -181,13 +178,6 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: rust just python
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: writer-timing
-          workspaces: |
-            apps/writer -> target
-            . -> target
       # Frame pacing on shared runners misses by a frame or two often enough to fail unrelated PRs
       # (#372). It stays visible there and blocks on main, scheduled and release runs.
       - name: Check optimized frame pacing
@@ -229,13 +219,6 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: rust just cargo:cargo-nextest cargo:cargo-fuzz
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          shared-key: deep-properties
-          workspaces: |
-            . -> target
-            fuzz -> target
       - name: Check generated-program properties with 8192 cases
         run: just fuzz properties 8192
       - name: Fuzz compiled assets, saves and source for five minutes each
