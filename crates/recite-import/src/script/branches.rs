@@ -1,4 +1,4 @@
-//! `<<if>>` as `:if` or `:match`.
+//! Conditionals as `:if` or `:match`.
 use std::iter::Peekable;
 use std::vec::IntoIter;
 
@@ -19,7 +19,7 @@ pub(super) struct Conditional<'b, 's> {
 }
 
 enum Asked<'s> {
-    /// `<<else>>`.
+    /// The branch that plays when no other does.
     Nothing,
     Condition(Condition<'static>),
     /// Whether a function's answer is `value`.
@@ -31,7 +31,7 @@ enum Asked<'s> {
 }
 
 /// Whether the schema allows no answer from `function` but `cases`. An answer with no case is an
-/// error in Recite, where Yarn Spinner carries on.
+/// error in Recite, where other tools carry on.
 fn covers_every_answer(cases: &[Case<'_>], function: &str, schema: Option<&ProjectSchema>) -> bool {
     let answers = schema.and_then(|schema| {
         let ConditionReturnType::Enum(name) = &schema.conditions.get(function)?.returns else {
@@ -58,7 +58,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
     ) -> Option<Vec<Conditional<'n, 's>>> {
         let mut conditionals = Vec::with_capacity(branches.len());
         for branch in branches {
-            match self.asked(branch.condition) {
+            match self.asked(branch.condition.as_ref()) {
                 Ok(asked) => conditionals.push(Conditional { asked, branch }),
                 Err(detail) => self.problem(branch.at, detail),
             }
@@ -66,13 +66,16 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         (conditionals.len() == branches.len()).then_some(conditionals)
     }
 
-    fn asked(&mut self, condition: Option<&'s str>) -> Result<Asked<'s>, String> {
+    fn asked(
+        &mut self,
+        condition: Option<&Result<Expression<'s>, String>>,
+    ) -> Result<Asked<'s>, String> {
         let Some(condition) = condition else {
             return Ok(Asked::Nothing);
         };
-        let (function, value) = match expression::parse(condition)? {
-            Expression::Equals(function, value) => (function, value),
-            condition => return values::condition(&condition, self.project).map(Asked::Condition),
+        let (function, value) = match condition.as_ref().map_err(String::clone)? {
+            Expression::Equals(function, value) => (function, *value),
+            condition => return values::condition(condition, self.project).map(Asked::Condition),
         };
         if !(is_symbol(value) || is_name(value)) || value == "_" {
             return Err(format!(
@@ -80,8 +83,8 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             ));
         }
         Ok(Asked::Answer {
-            call: values::call(&function, self.project.types)?,
-            function,
+            call: values::call(function, self.project)?,
+            function: function.clone(),
             value: value.to_owned(),
         })
     }

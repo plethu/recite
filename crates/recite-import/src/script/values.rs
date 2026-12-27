@@ -1,31 +1,29 @@
-//! Yarn's values as Recite's.
+//! A script's values as Recite's.
 use std::borrow::Cow;
 
 use recite_core::lexical::{is_name, is_symbol};
 use recite_core::schema::{ParameterDefinition, ProjectSchema, SchemaTypeRef};
 
 use super::Project;
-use super::expression::{self, Expression, Literal, literal};
-use super::scan::expression_len;
+use super::expression::{self, Assignment, Expression, Literal};
 use super::state::Stated;
-use super::units::braced;
+use super::syntax::{Args, Effect, Word};
 use crate::dialogue::values::{
     Arg, Call, Condition, Metadata, MetadataEntry, MetadataValue, Scalar,
 };
-use crate::export::YARN_FUNCTIONS;
 
 pub(super) fn condition(
     expression: &Expression<'_>,
     project: &mut Project<'_>,
 ) -> Result<Condition<'static>, String> {
     match expression {
-        Expression::Call(call) => Ok(Condition::Call(self::call(call, project.types)?)),
+        Expression::Call(call) => Ok(Condition::Call(self::call(call, project)?)),
         Expression::Not(expression) => Ok(Condition::Not(condition(expression, project)?.into())),
         Expression::All(expressions) => conditions(expressions, project).map(Condition::All),
         Expression::Any(expressions) => conditions(expressions, project).map(Condition::Any),
         Expression::Equals(call, _) => Err(format!(
-            "Recite can only compare what `{}` answers in an `<<if>>` or `<<elseif>>` of its own.",
-            call.function
+            "Recite can only compare what `{}` answers in {} of its own.",
+            call.function, project.tool.conditional
         )),
         Expression::Variable(question) => {
             let Stated { function, value } = project.state.question(question)?;
@@ -46,15 +44,15 @@ fn conditions(
 
 pub(super) fn call(
     call: &expression::Call<'_>,
-    schema: Option<&ProjectSchema>,
+    project: &Project<'_>,
 ) -> Result<Call<'static>, String> {
-    if YARN_FUNCTIONS.contains(&call.function) {
+    if project.tool.functions.contains(&call.function) {
         return Err(format!(
-            "`{}` is built into Yarn Spinner. Use a function of your game's.",
-            call.function
+            "`{}` is built into {}. Use a function of your game's.",
+            call.function, project.tool.name
         ));
     }
-    asked(call.function, &call.args, schema)
+    asked(call.function, &call.args, project.types)
 }
 
 fn asked(
@@ -68,14 +66,23 @@ fn asked(
     named(function, literals(args, params))
 }
 
-/// The effect that does what a `<<set>>` does.
-pub(super) fn assignment(source: &str, project: &mut Project<'_>) -> Result<Call<'static>, String> {
-    let Stated { function, value } = project.state.assignment(source)?;
-    let params = project
-        .types
-        .and_then(|schema| schema.effects.get(&function))
-        .map(|definition| definition.params.as_slice());
+/// The effect that does what an assignment does.
+pub(super) fn assignment(
+    variable: &str,
+    assignment: &Assignment<'_>,
+    project: &mut Project<'_>,
+) -> Result<Call<'static>, String> {
+    let Stated { function, value } = project.state.assignment(variable, assignment)?;
+    let params = effect_params(project.types, &function);
     named(&function, literals(value.as_slice(), params))
+}
+
+fn effect_params<'a>(
+    schema: Option<&'a ProjectSchema>,
+    function: &str,
+) -> Option<&'a [ParameterDefinition]> {
+    let definition = schema?.effects.get(function)?;
+    Some(&definition.params)
 }
 
 fn literals(args: &[Literal<'_>], params: Option<&[ParameterDefinition]>) -> Vec<Arg<'static>> {
@@ -100,17 +107,21 @@ fn literals(args: &[Literal<'_>], params: Option<&[ParameterDefinition]>) -> Vec
         .collect()
 }
 
-/// `source` is a command's name and its arguments.
-pub(super) fn command(
-    source: &str,
+pub(super) fn effect(
+    effect: &Effect<'_>,
     schema: Option<&ProjectSchema>,
 ) -> Result<Call<'static>, String> {
-    let mut words = words(source)?.into_iter();
-    let function = words.next().map(|word| word.text).unwrap_or_default();
-    let params = schema
-        .and_then(|schema| schema.effects.get(&function))
-        .map(|definition| definition.params.as_slice());
-    let args = words
+    let params = effect_params(schema, &effect.function);
+    let args = match effect.args.as_ref().map_err(String::clone)? {
+        Args::Values(values) => literals(values, params),
+        Args::Words(words) => arguments(words, params),
+    };
+    named(&effect.function, args)
+}
+
+fn arguments(words: &[Word], params: Option<&[ParameterDefinition]>) -> Vec<Arg<'static>> {
+    words
+        .iter()
         .enumerate()
         .map(|(index, word)| {
             let type_ref = parameter_type(params, index);
@@ -123,8 +134,7 @@ pub(super) fn command(
                 },
             }
         })
-        .collect();
-    named(&function, args)
+        .collect()
 }
 
 fn named(function: &str, args: Vec<Arg<'static>>) -> Result<Call<'static>, String> {
@@ -228,65 +238,4 @@ pub(super) fn add_metadata(
         value,
     });
     true
-}
-
-struct Word {
-    text: String,
-    is_quoted: bool,
-}
-
-/// Splits a command at its spaces, outside quotes.
-fn words(source: &str) -> Result<Vec<Word>, String> {
-    let mut words = Vec::new();
-    let mut word: Option<Word> = None;
-    let mut in_quotes = false;
-    let mut rest = source;
-    while let Some(character) = rest.chars().next() {
-        let mut len = character.len_utf8();
-        if character.is_whitespace() && !in_quotes {
-            words.extend(word.take());
-        } else {
-            let word = word.get_or_insert(Word {
-                text: String::new(),
-                is_quoted: false,
-            });
-            match character {
-                '"' => {
-                    in_quotes.toggle();
-                    word.is_quoted = true;
-                }
-                '\\' if in_quotes && rest[1..].starts_with(['"', '\\']) => {
-                    word.text.push_str(&rest[1..2]);
-                    len = 2;
-                }
-                '{' => {
-                    len = expression_len(rest);
-                    let expression = braced(&rest[..len])?;
-                    match literal(expression) {
-                        Some(Literal::Text(text))
-                            if !in_quotes && text.contains(char::is_whitespace) =>
-                        {
-                            return Err(format!(
-                                "Put quotes around `{{{expression}}}`. Without them, it can be \
-                                 split into several arguments."
-                            ));
-                        }
-                        Some(Literal::Text(text)) => word.text.push_str(text),
-                        Some(Literal::Number(number)) => word.text.push_str(&number),
-                        Some(Literal::Boolean(value)) => word.text.push_str(&value.to_string()),
-                        None => {
-                            return Err(format!(
-                                "An effect in Recite can't use `{expression}`. Your game can look \
-                                 it up."
-                            ));
-                        }
-                    }
-                }
-                _ => word.text.push(character),
-            }
-        }
-        rest = &rest[len..];
-    }
-    words.extend(word);
-    Ok(words)
 }

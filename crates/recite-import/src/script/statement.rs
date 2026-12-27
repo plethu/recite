@@ -1,4 +1,4 @@
-//! Yarn's statements as Recite's.
+//! A script's statements as Recite's.
 use recite_core::ast::EffectMode;
 use recite_core::schema::ProjectSchema;
 
@@ -44,19 +44,27 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             })?,
             StatementKind::Stop => Some(Record::Jump { target: None }),
             StatementKind::Declare(declaration) => {
-                match variables::starting_value(declaration) {
-                    Err(detail) => self.loss(at, detail),
-                    Ok(Some(detail)) if !self.project.writes_game_code => self.loss(at, detail),
+                match declaration {
+                    Err(detail) => self.loss(at, detail.clone()),
+                    Ok((variable, value)) if !self.project.writes_game_code => {
+                        let tool = self.project.tool;
+                        if let Some(detail) = variables::starting_value(tool, variable, value) {
+                            self.loss(at, detail);
+                        }
+                    }
                     Ok(_) => {}
                 }
                 return Ok(true);
             }
-            StatementKind::Set(source) => {
-                let call = values::assignment(source, self.project);
+            StatementKind::Set(change) => {
+                let change = change.as_ref().map_err(String::clone);
+                let call = change.and_then(|(variable, assignment)| {
+                    values::assignment(variable, assignment, self.project)
+                });
                 self.effect(at, call)
             }
-            StatementKind::Command(command) => {
-                let call = values::command(command, self.project.types);
+            StatementKind::Effect(effect) => {
+                let call = values::effect(effect, self.project.types);
                 self.effect(at, call)
             }
             StatementKind::Comment(text) => Some(comment(text)),
@@ -92,8 +100,9 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 _ => String::new(),
             };
             let detail = format!(
-                "If no option here is available, Yarn Spinner carries on. Recite waits for a \
-                 choice, so add one without a condition{target}."
+                "If no option here is available, {} carries on. Recite waits for a choice, so \
+                 add one without a condition{target}.",
+                self.project.tool.name
             );
             self.loss(at, detail);
         }
@@ -145,8 +154,8 @@ fn add_choices(
     }
 }
 
-/// Yarn Spinner waits for a command to finish, so a condition after it sees what it changed. Only a
-/// blocking effect does the same, unless the schema doesn't allow one.
+/// A script waits for what it asks the game to do, so a condition after that sees what it changed.
+/// Only a blocking effect does the same, unless the schema doesn't allow one.
 fn effect_mode(schema: Option<&ProjectSchema>, function: &str) -> EffectMode {
     let Some(definition) = schema.and_then(|schema| schema.effects.get(function)) else {
         return EffectMode::Blocking;

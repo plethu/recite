@@ -1,10 +1,11 @@
 //! The schema for a script that came without one.
 use recite_core::schema::ProjectSchema;
 
-use super::expression::{self, Expression};
+use super::expression::Expression;
 use super::lower::Place;
-use super::syntax::{Said, Script, SourceLine, StatementKind};
-use super::{Dialogue, provenance, reader, values, variables, whole};
+use super::syntax::{Args, Script, SourceLine, StatementKind};
+use super::text::Tags;
+use super::{Dialogue, Tool, provenance, variables, whole};
 use crate::diagnostics::{ImportIssue, item};
 use crate::infer::{self, Conflict};
 use crate::names::FileIndex;
@@ -46,18 +47,20 @@ pub(super) fn infer(dialogue: &Dialogue<'_>) -> Result<ProjectSchema, Conflict> 
 /// Reports that a project has no schema because of `conflict`.
 pub(super) fn conflict(
     request: &ImportRequest<'_>,
+    tool: &Tool,
     conflict: &Conflict,
 ) -> Result<ImportItem, ImportError> {
     let mut uses = Uses {
         name: &conflict.name,
         found: Vec::new(),
     };
-    for (index, file) in request.files.iter().enumerate() {
+    let scripts = (tool.parse)(request.files, &Tags::default());
+    for (index, (file, script)) in request.files.iter().zip(&scripts).enumerate() {
         let place = Place {
             file: FileIndex::new(index),
             source_id: file.source_id,
         };
-        uses.find(place, &reader::parse(file.source));
+        uses.find(place, script);
     }
     let provenance = match uses.odd_one_out() {
         Some(used) => provenance(used.place.source_id, &[used.at])?,
@@ -94,25 +97,24 @@ impl<'a> Uses<'a> {
         variables::visit(std::slice::from_ref(script), &mut |statement| {
             let at = statement.at;
             match &statement.kind {
-                StatementKind::Command(command)
-                    if command.split_whitespace().next() == Some(self.name) =>
-                {
-                    let args = values::command(command, None).ok();
-                    let args = args.map(|call| call.args.len());
+                StatementKind::Effect(effect) if effect.function == self.name => {
+                    let args = effect.args.as_ref().ok().map(Args::len);
                     self.add(place, at, Shape::Command { args });
                 }
                 StatementKind::If(branches) => {
                     for branch in branches {
-                        self.condition(place, branch.at, branch.condition);
+                        self.condition(place, branch.at, branch.condition.as_ref());
                     }
                 }
                 StatementKind::Options(choices) => {
                     for choice in choices {
-                        self.condition(place, choice.at, choice.said.condition);
-                        self.tag(place, choice.at, &choice.said);
+                        let said = choice.said.as_ref().ok();
+                        let condition = said.and_then(|said| said.condition.as_ref());
+                        self.condition(place, choice.at, condition);
+                        self.tag(place, choice.at);
                     }
                 }
-                StatementKind::Line(said) => self.tag(place, at, said),
+                StatementKind::Line(_) => self.tag(place, at),
                 _ => {}
             }
         });
@@ -122,8 +124,13 @@ impl<'a> Uses<'a> {
         self.found.push(Use { place, at, shape });
     }
 
-    fn condition(&mut self, place: Place<'a>, at: SourceLine<'a>, source: Option<&str>) {
-        let Some(Ok(condition)) = source.map(expression::parse) else {
+    fn condition(
+        &mut self,
+        place: Place<'a>,
+        at: SourceLine<'a>,
+        condition: Option<&Result<Expression<'_>, String>>,
+    ) {
+        let Some(Ok(condition)) = condition else {
             return;
         };
         condition.visit(&mut |part| {
@@ -139,9 +146,9 @@ impl<'a> Uses<'a> {
         });
     }
 
-    fn tag(&mut self, place: Place<'a>, at: SourceLine<'a>, said: &Said<'_>) {
-        if said.text.contains(&format!("[{}", self.name)) {
-            let is_closed = said.text.contains(&format!("[/{}]", self.name));
+    fn tag(&mut self, place: Place<'a>, at: SourceLine<'a>) {
+        if at.text.contains(&format!("[{}", self.name)) {
+            let is_closed = at.text.contains(&format!("[/{}]", self.name));
             self.add(place, at, Shape::Tag { is_closed });
         }
     }

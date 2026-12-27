@@ -1,13 +1,13 @@
-//! Yarn nodes as Recite blocks.
+//! A script's nodes as Recite blocks.
 //!
 //! A Recite choice only jumps, so what an option says before the dialogue carries on becomes a
 //! block of its own, and so does whatever comes after a group of options like that.
 use std::borrow::Cow;
 use std::collections::VecDeque;
 
-use super::syntax::{Node, SourceLine, Statement, StatementKind};
+use super::syntax::{Node, Problem, SourceLine, Statement, StatementKind};
 use super::todo::todo;
-use super::{Problem, Project, provenance, values};
+use super::{Project, provenance, values};
 use crate::ImportError;
 use crate::dialogue::statements::{Statement as Record, Target};
 use crate::dialogue::values::Metadata;
@@ -232,7 +232,10 @@ impl<'n, 's> Lowering<'n, '_, 's> {
     pub(super) fn target(&mut self, at: SourceLine<'s>, title: &str) -> Target<'static> {
         match self.project.blocks.resolve(self.place.file, title) {
             Ok(Some(block)) => return Some(block.into()),
-            Ok(None) => self.problem(at, format!("No node is called `{title}`.")),
+            Ok(None) => self.problem(
+                at,
+                format!("No {} is called `{title}`.", self.project.tool.node),
+            ),
             Err(ambiguous) => self.problem(at, ambiguous.detail(title)),
         }
         None

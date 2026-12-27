@@ -1,12 +1,12 @@
-//! Yarn's lines and options as Recite lines and choices.
+//! A script's lines and options as Recite lines and choices.
 use std::borrow::Cow;
 
 use recite_core::ast::InterpolationType;
 
 use super::lower::{Lowering, Next, comment};
 use super::syntax::{Choice, Said, SourceLine, Statement, StatementKind};
-use super::text::{self, Text};
-use super::{expression, provenance, values};
+use super::text::Text;
+use super::{provenance, values};
 use crate::ImportError;
 use crate::dialogue::Origin;
 use crate::dialogue::statements::{
@@ -108,15 +108,19 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         &mut self,
         choice: &Choice<'s>,
     ) -> Result<Option<ChoiceRecord<'static>>, ImportError> {
-        if let Some(problem) = &choice.problem {
-            self.problem(choice.at, problem.clone());
-            return Ok(None);
-        }
-        let requires = match choice.said.condition {
+        let said = match &choice.said {
+            Ok(said) => said,
+            Err(problem) => {
+                self.problem(choice.at, problem.clone());
+                return Ok(None);
+            }
+        };
+        let requires = match &said.condition {
             None => None,
-            Some(source) => {
-                let condition = expression::parse(source)
-                    .and_then(|expression| values::condition(&expression, self.project));
+            Some(condition) => {
+                let condition = condition.as_ref().map_err(String::clone);
+                let condition =
+                    condition.and_then(|condition| values::condition(condition, self.project));
                 match condition {
                     Ok(condition) => Some(condition),
                     Err(detail) => {
@@ -126,7 +130,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 }
             }
         };
-        let Some((text, metadata)) = self.said(choice.at, &choice.said) else {
+        let Some((text, metadata)) = self.said(choice.at, said) else {
             return Ok(None);
         };
         if let Some(speaker) = &text.speaker {
@@ -137,7 +141,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             self.problem(choice.at, "Only a line can have a plural in Recite.");
         }
         let placeholders = self.placeholders(choice.at, &text.variables, None);
-        let (id, origin) = self.id(choice.at, &choice.said)?;
+        let (id, origin) = self.id(choice.at, said)?;
         Ok(Some(ChoiceRecord {
             id: id.into(),
             text: text.text.into(),
@@ -154,28 +158,21 @@ impl<'n, 's> Lowering<'n, '_, 's> {
     fn said(&mut self, at: SourceLine<'s>, said: &Said<'s>) -> Option<(Text, Metadata<'static>)> {
         let mut metadata = Metadata::new();
         for hashtag in &said.hashtags {
-            let (key, value) = hashtag.split_once(':').unwrap_or((hashtag, "true"));
-            match key {
-                "line" | "lastline" => {}
-                "shadow" => self.problem(at, "Recite can't repeat a line with `#shadow:`."),
-                _ => {
-                    let schema = self.project.types;
-                    if !values::add_metadata(&mut metadata, key, value, schema) {
-                        let detail = format!("The hashtag `#{hashtag}` is left out.");
-                        self.loss(at, detail);
-                    }
-                }
+            let schema = self.project.types;
+            if !values::add_metadata(&mut metadata, hashtag.key, hashtag.value, schema) {
+                let detail = format!("The hashtag `#{}` is left out.", hashtag.written);
+                self.loss(at, detail);
             }
         }
-        match text::read(said.text, &self.project.tags) {
-            Ok(mut text) => {
-                for detail in text.losses.drain(..) {
-                    self.loss(at, detail);
+        match &said.text {
+            Ok(text) => {
+                for detail in &text.losses {
+                    self.loss(at, detail.clone());
                 }
-                Some((text, metadata))
+                Some((text.clone(), metadata))
             }
             Err(detail) => {
-                self.problem(at, detail);
+                self.problem(at, detail.clone());
                 None
             }
         }
@@ -224,8 +221,9 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                     self.change(
                         at,
                         format!(
-                            "The variable `${variable}` is now `{name}`, so your game has to \
-                             supply `{name}`."
+                            "The variable {} is now `{name}`, so your game has to supply \
+                             `{name}`.",
+                            self.project.tool.variable(variable)
                         ),
                     );
                 }
@@ -241,11 +239,14 @@ impl<'n, 's> Lowering<'n, '_, 's> {
     fn id(&mut self, at: SourceLine<'s>, said: &Said<'s>) -> Result<(String, Origin), ImportError> {
         let source_id = self.place.source_id;
         let provenance = provenance(source_id, &[at])?;
-        let original = said.line_id();
+        let original = said.id;
         if let Some(id) = original
             && !self.project.line_ids.insert(id.to_owned())
         {
-            self.problem(at, format!("Another line has `#line:{id}`."));
+            self.problem(
+                at,
+                format!("Another line has `#{}:{id}`.", self.project.tool.id_tag),
+            );
         }
         let id = self.project.ids.assign(source_id, original, &provenance);
         Ok((

@@ -1,6 +1,7 @@
 //! A line's text once Yarn's own escapes and expressions are read.
-use super::expression::{Literal, literal};
+use super::expression::literal;
 use super::scan::expression_len;
+use crate::script::expression::Literal;
 
 /// Yarn puts values into a line before it looks for tags, so this is what tags are read from.
 #[derive(Clone, Debug, Eq, PartialEq)]

@@ -1,9 +1,10 @@
 //! Yarn files as nodes.
 use super::Problem;
 use super::body::Reader;
-use super::syntax::{Header, Node, Script, SourceLine, Statement};
+use crate::script::syntax::{Header, Node, Script, SourceLine, Statement};
+use crate::script::text::Tags;
 
-pub(super) fn parse(source: &str) -> Script<'_> {
+pub(super) fn parse<'a>(source: &'a str, tags: &Tags<'_>) -> Script<'a> {
     let mut script = Script::default();
     let mut lines = lines(source);
     let mut title = None;
@@ -35,7 +36,7 @@ pub(super) fn parse(source: &str) -> Script<'_> {
                 continue;
             }
             let lines = body;
-            let (body, problems) = Reader::read(&lines, std::mem::take(&mut comments));
+            let (body, problems) = Reader::read(&lines, std::mem::take(&mut comments), tags);
             script.nodes.push(Node {
                 title: value,
                 at,

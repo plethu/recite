@@ -13,6 +13,7 @@ mod model;
 mod names;
 mod originals;
 mod records;
+mod script;
 mod speakers;
 mod text;
 mod validate;
@@ -37,7 +38,9 @@ use ids::ImportedIds;
 use names::{BlockNames, FileIndex};
 use recite_core::Indent;
 use recite_core::schema::ProjectSchema;
+use script::unconverted::unconverted_text as unconverted_text_of;
 use text::TextFamily;
+use yarn::YARN;
 
 /// One input document.
 #[derive(Clone, Copy, Debug)]
@@ -127,7 +130,7 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
         return dialogue::read::read(request, file);
     }
     let reader = match request.family {
-        SourceFamily::Yarn => return yarn::read(request),
+        SourceFamily::Yarn => return script::read(request, &YARN),
         SourceFamily::Json | SourceFamily::Csv => Reader::Records,
         SourceFamily::Twee => Reader::Text(TextFamily::Twee),
         SourceFamily::Ink => Reader::Text(TextFamily::Ink),
@@ -212,7 +215,7 @@ pub fn unconverted_text(
     schema: Option<&ProjectSchema>,
 ) -> Result<Vec<UnconvertedText>, ImportError> {
     match report.family {
-        SourceFamily::Yarn => yarn::unconverted::unconverted_text(report, files, schema),
+        SourceFamily::Yarn => unconverted_text_of(&YARN, report, files, schema),
         SourceFamily::Json | SourceFamily::Csv | SourceFamily::Twee | SourceFamily::Ink => {
             Ok(Vec::new())
         }

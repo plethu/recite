@@ -1,14 +1,21 @@
 //! Where the parts of a line start and end.
 use super::content::{Command, Enclosing};
-use super::syntax::{Said, StatementKind};
+use super::{expression, text, words};
 use crate::export::YARN_COMMANDS;
+use crate::script::syntax::{Hashtag, Said, StatementKind};
+use crate::script::text::Tags;
 
 /// Reads the text of a line or option, then its condition, hashtags and comment.
-pub(super) fn said(text: &str) -> Result<(Said<'_>, Option<&str>), String> {
+pub(super) fn said<'a>(
+    text: &'a str,
+    tags: &Tags<'_>,
+) -> Result<(Said<'a>, Option<&'a str>), String> {
     let end = text_end(text);
     let mut said = Said {
-        text: text[..end].trim_end(),
-        ..Said::default()
+        text: text::read(text[..end].trim_end(), tags),
+        condition: None,
+        id: None,
+        hashtags: Vec::new(),
     };
     let mut rest = &text[end..];
     loop {
@@ -21,7 +28,20 @@ pub(super) fn said(text: &str) -> Result<(Said<'_>, Option<&str>), String> {
             let end = hashtag
                 .find(|character: char| character.is_whitespace() || character == '#')
                 .unwrap_or(hashtag.len());
-            said.hashtags.push(&hashtag[..end]);
+            let written = &hashtag[..end];
+            let (key, value) = written.split_once(':').unwrap_or((written, "true"));
+            match key {
+                "line" => said.id = said.id.or(written.strip_prefix("line:")),
+                "lastline" => {}
+                "shadow" => {
+                    said.text = Err("Recite can't repeat a line with `#shadow:`.".to_owned());
+                }
+                _ => said.hashtags.push(Hashtag {
+                    key,
+                    value,
+                    written,
+                }),
+            }
             rest = &hashtag[end..];
         } else if rest.starts_with("<<") {
             let (inner, after) = delimited(rest)?;
@@ -30,7 +50,11 @@ pub(super) fn said(text: &str) -> Result<(Said<'_>, Option<&str>), String> {
                     "`<<{inner}>>` can't be on the same line as text in Recite."
                 ));
             };
-            if said.condition.replace(condition).is_some() {
+            if said
+                .condition
+                .replace(expression::condition(condition))
+                .is_some()
+            {
                 return Err("A line or option can only have one condition.".to_owned());
             }
             rest = after;
@@ -66,11 +90,11 @@ pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String>
         "elseif" => Command::ElseIf(rest),
         "else" => Command::Else,
         "endif" => Command::EndIf,
-        "jump" if rest.starts_with('{') => Command::Statement(StatementKind::Unsupported {
+        "jump" if rest.starts_with('{') => Command::statement(StatementKind::Unsupported {
             detail: "Recite can't work out where to jump while it plays.".into(),
             ends: true,
         }),
-        "return" => Command::Statement(StatementKind::Unsupported {
+        "return" => Command::statement(StatementKind::Unsupported {
             detail: "Recite has nothing like `<<return>>`.".into(),
             ends: true,
         }),
@@ -78,16 +102,16 @@ pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String>
         "endonce" => Command::Close(Enclosing::Once),
         "enum" => Command::Open(Enclosing::Enum),
         "endenum" => Command::Close(Enclosing::Enum),
-        "jump" => Command::Statement(StatementKind::Jump(rest)),
-        "stop" => Command::Statement(StatementKind::Stop),
-        "declare" => Command::Statement(StatementKind::Declare(rest)),
-        "set" => Command::Statement(StatementKind::Set(rest)),
+        "jump" => Command::statement(StatementKind::Jump(rest)),
+        "stop" => Command::statement(StatementKind::Stop),
+        "declare" => Command::statement(StatementKind::Declare(expression::declaration(rest))),
+        "set" => Command::statement(StatementKind::Set(expression::assignment(rest))),
         "local" => return Err("Recite has nothing like `<<local>>`.".to_owned()),
         "" => return Err("This command is empty.".to_owned()),
         _ if YARN_COMMANDS.contains(&name) => {
             return Err(format!("Recite has nothing like `<<{name}>>`."));
         }
-        _ => Command::Statement(StatementKind::Command(inner)),
+        _ => Command::statement(StatementKind::Effect(words::effect(inner))),
     };
     Ok((command, comment))
 }

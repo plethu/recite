@@ -4,10 +4,10 @@
 //! has their title leaves the choice to the author.
 use std::collections::BTreeMap;
 
+use super::Importer;
 use super::lower::{self, Place, comment};
-use super::syntax::{Header, Node, Script};
+use super::syntax::{Header, Node, Problem, Script};
 use super::todo::todo;
-use super::{Importer, Problem};
 use crate::ImportError;
 use crate::diagnostics::ImportIssue;
 use crate::dialogue::statements::Statement as Record;

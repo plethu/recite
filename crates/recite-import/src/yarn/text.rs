@@ -1,66 +1,8 @@
 //! What a Yarn line says, as Recite writes it.
-use recite_core::ast::PLURAL_COUNT_BINDING;
-use recite_core::lexical::{PlaceholderSuggestion, is_placeholder_name, suggest_placeholder_name};
-use recite_core::markup::{DeclaredTags, is_tag};
-use recite_core::schema::ProjectSchema;
-
-use super::tags::{Tag, TagKind};
+use super::YARN;
+use super::tags::Tag;
 use super::units::{Unit, is_markup_escape, speaker, units};
-
-/// A line's text without its speaker.
-#[derive(Debug, Default, Eq, PartialEq)]
-pub(super) struct Text {
-    pub(super) speaker: Option<String>,
-    pub(super) text: String,
-    pub(super) plural: Option<Plural>,
-    /// The variables it shows, in order.
-    pub(super) variables: Vec<String>,
-    /// What Recite can't show the same way.
-    pub(super) losses: Vec<String>,
-}
-
-#[derive(Debug, Eq, PartialEq)]
-pub(super) struct Plural {
-    pub(super) text: String,
-    pub(super) count: String,
-}
-
-/// The tags a project can use.
-#[derive(Default)]
-pub(super) struct Tags<'a> {
-    schema: Option<&'a ProjectSchema>,
-    declared: DeclaredTags,
-}
-
-impl<'a> Tags<'a> {
-    pub(super) fn new(schema: Option<&'a ProjectSchema>) -> Self {
-        Self {
-            schema,
-            declared: schema.map(DeclaredTags::from).unwrap_or_default(),
-        }
-    }
-
-    /// Why Recite can't have a tag called `name`.
-    fn problem(&self, name: &str, kind: TagKind) -> Option<String> {
-        if !is_tag(name, |name| self.declared.contains(name)) {
-            return Some(format!(
-                "Recite reads `[{name}]` as text unless your schema declares that tag."
-            ));
-        }
-        let Some(definition) = self.schema?.markup.get(name) else {
-            return Some(format!("Your schema has no `[{name}]` tag."));
-        };
-        match (definition.requires_closing, kind) {
-            (true, TagKind::Empty) => Some(format!(
-                "Your schema says that `[{name}]` has text inside it."
-            )),
-            (false, TagKind::Open | TagKind::Close) => Some(format!(
-                "Your schema says that `[{name}]` has no text inside it."
-            )),
-            _ => None,
-        }
-    }
-}
+use crate::script::text::{Plural, TagKind, Tags, Text, placeholder, shown};
 
 pub(super) fn read(source: &str, tags: &Tags<'_>) -> Result<Text, String> {
     let units = units(source)?;
@@ -82,7 +24,7 @@ pub(super) fn read(source: &str, tags: &Tags<'_>) -> Result<Text, String> {
         ..
     } = writer;
     if let Some(open) = open_tags.last()
-        && tags.schema.is_some()
+        && tags.has_schema()
     {
         return Err(format!("This `[{open}]` has no `[/{open}]`."));
     }
@@ -91,30 +33,7 @@ pub(super) fn read(source: &str, tags: &Tags<'_>) -> Result<Text, String> {
         count: plural.count,
     });
     text.text = String::from(text.text.trim());
-    if let Some(plural) = &text.plural
-        && placeholder(&plural.count)? != PLURAL_COUNT_BINDING
-    {
-        for variable in &text.variables {
-            if placeholder(variable)? == PLURAL_COUNT_BINDING {
-                return Err(format!(
-                    "In a plural line, Recite calls the count `{PLURAL_COUNT_BINDING}`, so it can't \
-                     show `${variable}` too."
-                ));
-            }
-        }
-    }
-    for shown in std::iter::once(&text.text).chain(text.plural.as_ref().map(|plural| &plural.text))
-    {
-        if shown.is_empty() {
-            return Err("This has no text.".to_owned());
-        }
-        // Recite has no escape for these at the start of a line.
-        if shown.starts_with(['>', '?', '!', ':', '#', '|']) || shown.starts_with("->") {
-            let start = shown.chars().take(1).collect::<String>();
-            return Err(format!("Recite can't start a line's text with `{start}`."));
-        }
-    }
-    Ok(text)
+    text.checked(&YARN)
 }
 
 /// The other form of a line, once it has a `[plural]`.
@@ -323,51 +242,6 @@ impl Writer<'_> {
         }
         Ok(text)
     }
-}
-
-/// What a placeholder that shows `variable` is called: `player_name` for `playerName`.
-pub(super) fn placeholder(variable: &str) -> Result<String, String> {
-    if is_placeholder_name(variable) {
-        return Ok(variable.to_owned());
-    }
-    match suggest_placeholder_name(&separate_words(variable)) {
-        Some(
-            PlaceholderSuggestion::Respelled(name) | PlaceholderSuggestion::LooksTheSame(name),
-        ) => Ok(name),
-        None => Err(format!(
-            "Recite can't have a placeholder called `{variable}`."
-        )),
-    }
-}
-
-/// Puts `_` before each capital that starts a word.
-fn separate_words(name: &str) -> String {
-    let mut separated = String::with_capacity(name.len());
-    let mut before = None;
-    let mut characters = name.chars().peekable();
-    while let Some(character) = characters.next() {
-        let starts_word = character.is_uppercase()
-            && before.is_some_and(|before: char| {
-                before.is_lowercase()
-                    || before.is_numeric()
-                    || before.is_uppercase()
-                        && characters.peek().is_some_and(|next| next.is_lowercase())
-            });
-        if starts_word {
-            separated.push('_');
-        }
-        separated.push(character);
-        before = Some(character);
-    }
-    separated
-}
-
-/// Writes one character of text, escaped where Recite would read a placeholder or tag.
-fn shown(text: &mut String, character: char) {
-    if matches!(character, '{' | '}' | '[' | ']') {
-        text.push('\\');
-    }
-    text.push(character);
 }
 
 /// `units` as text, or `None` with a variable in them.
