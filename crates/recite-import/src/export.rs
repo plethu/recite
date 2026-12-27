@@ -23,6 +23,7 @@ use recite_core::{DiagnosticRecord, DiagnosticSeverity, SourceSpan};
 use serde::Serialize;
 
 use crate::{OriginalNames, SourceFamily};
+pub(crate) use ink::RESERVED as INK_NAMES;
 use supplied::Supplied;
 pub use supplied::{CallKind, ExportedCall, ExportedValue};
 pub(crate) use yarn::{COMMANDS as YARN_COMMANDS, FUNCTIONS as YARN_FUNCTIONS};

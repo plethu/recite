@@ -1,14 +1,16 @@
 //! Conditions, values and changes to variables, once a tool's own spelling is read.
+use std::borrow::Cow;
+
 use super::Tool;
 use super::syntax::MAX_NESTING;
 use crate::VariableAccess as Access;
 
 /// The parts of an expression.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Token<'a> {
     Name(&'a str),
-    Variable(&'a str),
-    Text(&'a str),
+    Variable(Cow<'a, str>),
+    Text(Cow<'a, str>),
     Number(&'a str),
     Symbol(&'a str),
 }
@@ -20,14 +22,14 @@ pub(crate) enum Expression<'a> {
     All(Vec<Self>),
     Any(Vec<Self>),
     /// A function's answer compared with text.
-    Equals(Call<'a>, &'a str),
+    Equals(Call<'a>, Cow<'a, str>),
     Variable(Question<'a>),
 }
 
 /// What a condition asks about a variable.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Question<'a> {
-    pub(crate) variable: &'a str,
+    pub(crate) variable: Cow<'a, str>,
     pub(crate) asks: Asks<'a>,
 }
 
@@ -52,7 +54,7 @@ impl<'a> Expression<'a> {
         }
     }
 
-    const fn is_true(variable: &'a str) -> Self {
+    const fn is_true(variable: Cow<'a, str>) -> Self {
         Self::Variable(Question {
             variable,
             asks: Asks::IsTrue,
@@ -68,14 +70,14 @@ pub(crate) struct Call<'a> {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Literal<'a> {
-    Text(&'a str),
+    Text(Cow<'a, str>),
     Number(String),
     Boolean(bool),
 }
 
 enum Operand<'a> {
     Expression(Expression<'a>),
-    Variable(&'a str),
+    Variable(Cow<'a, str>),
     Literal(Literal<'a>),
 }
 
@@ -129,7 +131,7 @@ pub(crate) fn condition<'a>(tool: &Tool, tokens: &[Token<'a>]) -> Result<Express
     let expression = parser.condition()?;
     match tokens.get(parser.at) {
         None => Ok(expression),
-        Some(token) => Err(parser.unexpected(*token)),
+        Some(token) => Err(parser.unexpected(token)),
     }
 }
 
@@ -145,18 +147,18 @@ fn change(variable: &str, tokens: &[Token<'_>]) -> Option<String> {
             Token::Number(amount),
             Token::Symbol("+"),
             Token::Variable(name),
-        ] if *name == variable => Some((*amount).to_owned()),
+        ] if name == variable => Some((*amount).to_owned()),
         [
             Token::Variable(name),
             Token::Symbol("-"),
             Token::Number(amount),
-        ] if *name == variable => Some(format!("-{amount}")),
+        ] if name == variable => Some(format!("-{amount}")),
         _ => None,
     }
 }
 
 /// The variable that `tokens` change, and what they do to it.
-pub(crate) fn assignment<'a>(tokens: &[Token<'a>]) -> Option<(&'a str, Assignment<'a>)> {
+pub(crate) fn assignment<'a>(tokens: &[Token<'a>]) -> Option<(Cow<'a, str>, Assignment<'a>)> {
     let [Token::Variable(variable), operator, value @ ..] = tokens else {
         return None;
     };
@@ -166,6 +168,8 @@ pub(crate) fn assignment<'a>(tokens: &[Token<'a>]) -> Option<(&'a str, Assignmen
     };
     let assignment = match operator {
         Token::Symbol("+=") => Assignment::Change(amount()?),
+        Token::Symbol("++") if value.is_empty() => Assignment::Change("1".to_owned()),
+        Token::Symbol("--") if value.is_empty() => Assignment::Change("-1".to_owned()),
         Token::Symbol("-=") => Assignment::Change(negative(&amount()?)),
         Token::Symbol("=") | Token::Name("to") => match literal(value) {
             Some(value) => Assignment::Set(value),
@@ -173,7 +177,7 @@ pub(crate) fn assignment<'a>(tokens: &[Token<'a>]) -> Option<(&'a str, Assignmen
         },
         _ => return None,
     };
-    Some((variable, assignment))
+    Some((variable.clone(), assignment))
 }
 
 fn negative(number: &str) -> String {
@@ -195,7 +199,7 @@ pub(crate) fn first_literal<'t, 'a>(
     let literal = match tokens {
         [Token::Symbol("-"), Token::Number(number), ..] => Literal::Number(format!("-{number}")),
         [Token::Number(number), ..] => Literal::Number((*number).to_owned()),
-        [Token::Text(text), ..] => Literal::Text(text),
+        [Token::Text(text), ..] => Literal::Text(text.clone()),
         [Token::Name("true"), ..] => Literal::Boolean(true),
         [Token::Name("false"), ..] => Literal::Boolean(false),
         _ => return None,
@@ -227,7 +231,7 @@ impl<'t, 'a> Parser<'t, 'a> {
     }
 
     fn next(&mut self) -> Option<Token<'a>> {
-        let token = self.tokens.get(self.at).copied();
+        let token = self.tokens.get(self.at).cloned();
         self.at += usize::from(token.is_some());
         token
     }
@@ -387,7 +391,7 @@ impl<'t, 'a> Parser<'t, 'a> {
                 })))
             }
             Some(Token::Variable(variable)) => Ok(Operand::Variable(variable)),
-            Some(token) => Err(self.unexpected(token)),
+            Some(token) => Err(self.unexpected(&token)),
             None => Err("This condition is unfinished.".to_owned()),
         }
     }
@@ -402,7 +406,7 @@ impl<'t, 'a> Parser<'t, 'a> {
                 Some(literal) => args.push(literal),
                 None => {
                     return Err(match self.next() {
-                        Some(token) => self.unexpected(token),
+                        Some(token) => self.unexpected(&token),
                         None => "This function has no `)`.".to_owned(),
                     });
                 }
@@ -425,7 +429,7 @@ impl<'t, 'a> Parser<'t, 'a> {
         )
     }
 
-    fn unexpected(&self, token: Token<'_>) -> String {
+    fn unexpected(&self, token: &Token<'_>) -> String {
         match token {
             Token::Variable(name) => format!(
                 "A function in Recite can't be given a variable. Your game can look up {}.",

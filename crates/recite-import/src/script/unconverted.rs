@@ -32,7 +32,7 @@ pub(crate) fn unconverted_text(
             let Some(Spoken { id, original, text }) = (tool.spoken)(line.text) else {
                 continue;
             };
-            let id = id.and_then(normalised_original);
+            let id = id.as_deref().and_then(normalised_original);
             let speaker = text.as_ref().and_then(|text| text.speaker.as_deref());
             said.push(UnconvertedText {
                 provenance,

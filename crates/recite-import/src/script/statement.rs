@@ -3,7 +3,7 @@ use recite_core::ast::EffectMode;
 use recite_core::schema::ProjectSchema;
 
 use super::lower::{Lowering, Next, comment};
-use super::syntax::{Choice, SourceLine, Statement, StatementKind};
+use super::syntax::{Options, SourceLine, Statement, StatementKind};
 use super::{values, variables};
 use crate::ImportError;
 use crate::dialogue::statements::Statement as Record;
@@ -28,20 +28,27 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 }
                 Ok(lowering.line(at, said)?.map(Record::Line))
             })?,
-            StatementKind::Options(choices) => {
-                return self.options(at, choices, next, records);
+            StatementKind::Options(options) => {
+                return self.options(at, options, next, records);
             }
             StatementKind::If(branches) => match self.conditions(branches) {
                 Some(branches) => {
                     records.extend(self.branches(branches, next)?);
                     return Ok(true);
                 }
-                None => None,
+                None => {
+                    for branch in branches {
+                        self.keep_labels(&branch.body, next)?;
+                    }
+                    None
+                }
             },
             StatementKind::Jump(target) => self.attempt(|lowering| {
                 let target = lowering.target(at, target);
                 Ok(Some(Record::Jump { target }))
             })?,
+            // What follows a label is a block of its own.
+            StatementKind::Label(_) => return Ok(true),
             StatementKind::Stop => Some(Record::Jump { target: None }),
             StatementKind::Declare(declaration) => {
                 match declaration {
@@ -81,17 +88,17 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         Ok(is_converted)
     }
 
-    /// Whether any of `choices` could be converted.
+    /// Whether any of `options` could be converted.
     fn options(
         &mut self,
         at: SourceLine<'s>,
-        choices: &'n [Choice<'s>],
+        options: &'n Options<'s>,
         next: &Next,
         records: &mut Vec<Record<'static>>,
     ) -> Result<bool, ImportError> {
         let mut notes = Vec::new();
-        let mut group = Vec::with_capacity(choices.len());
-        for choice in choices {
+        let mut group = Vec::with_capacity(options.choices.len());
+        for choice in &options.choices {
             group.extend(self.choice(choice, next, &mut notes)?);
         }
         if !group.is_empty() && group.iter().all(|choice| choice.requires.is_some()) {
@@ -100,9 +107,14 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 _ => String::new(),
             };
             let detail = format!(
-                "If no option here is available, {} carries on. Recite waits for a choice, so \
-                 add one without a condition{target}.",
-                self.project.tool.name
+                "If no option here is available, {} {}. Recite waits for a choice, so add one \
+                 without a condition{target}.",
+                self.project.tool.name,
+                if options.can_be_passed {
+                    "carries on"
+                } else {
+                    "stops"
+                }
             );
             self.loss(at, detail);
         }

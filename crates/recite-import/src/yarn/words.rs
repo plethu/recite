@@ -62,7 +62,7 @@ fn words(source: &str) -> Result<Vec<Word>, String> {
                                  split into several arguments."
                             ));
                         }
-                        Some(Literal::Text(text)) => word.text.push_str(text),
+                        Some(Literal::Text(text)) => word.text.push_str(&text),
                         Some(Literal::Number(number)) => word.text.push_str(&number),
                         Some(Literal::Boolean(value)) => word.text.push_str(&value.to_string()),
                         None => {

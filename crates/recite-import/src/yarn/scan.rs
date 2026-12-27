@@ -1,4 +1,6 @@
 //! Where the parts of a line start and end.
+use std::borrow::Cow;
+
 use super::content::{Command, Enclosing};
 use super::{expression, text, words};
 use crate::export::YARN_COMMANDS;
@@ -31,14 +33,17 @@ pub(super) fn said<'a>(
             let written = &hashtag[..end];
             let (key, value) = written.split_once(':').unwrap_or((written, "true"));
             match key {
-                "line" => said.id = said.id.or(written.strip_prefix("line:")),
+                "line" => {
+                    let id = written.strip_prefix("line:").map(Cow::Borrowed);
+                    said.id = said.id.or(id);
+                }
                 "lastline" => {}
                 "shadow" => {
                     said.text = Err("Recite can't repeat a line with `#shadow:`.".to_owned());
                 }
                 _ => said.hashtags.push(Hashtag {
-                    key,
-                    value,
+                    key: key.into(),
+                    value: value.into(),
                     written,
                 }),
             }
@@ -102,7 +107,7 @@ pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String>
         "endonce" => Command::Close(Enclosing::Once),
         "enum" => Command::Open(Enclosing::Enum),
         "endenum" => Command::Close(Enclosing::Enum),
-        "jump" => Command::statement(StatementKind::Jump(rest)),
+        "jump" => Command::statement(StatementKind::Jump(rest.into())),
         "stop" => Command::statement(StatementKind::Stop),
         "declare" => Command::statement(StatementKind::Declare(expression::declaration(rest))),
         "set" => Command::statement(StatementKind::Set(expression::assignment(rest))),

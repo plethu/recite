@@ -1,0 +1,6 @@
+The sign says {open} | [closed] # 1. See http://example.com for more. Ada's coat: 50% * - done. [b]Bold[/b] and [sic]. Snow, 雪, "quotes" & 'more'.
+? It's Ada?
+? [Leave]
+> 1
+It's Ada! One. Two. Three.
+END

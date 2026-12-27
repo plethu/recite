@@ -74,7 +74,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             return Ok(Asked::Nothing);
         };
         let (function, value) = match condition.as_ref().map_err(String::clone)? {
-            Expression::Equals(function, value) => (function, *value),
+            Expression::Equals(function, value) => (function, &**value),
             condition => return values::condition(condition, self.project).map(Asked::Condition),
         };
         if !(is_symbol(value) || is_name(value)) || value == "_" {

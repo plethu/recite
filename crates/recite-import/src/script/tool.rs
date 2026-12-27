@@ -1,4 +1,6 @@
 //! What tells one tool's scripts from another's.
+use std::borrow::Cow;
+
 use super::syntax::Script;
 use super::text::{Tags, Text};
 use crate::{ImportFile, SourceFamily};
@@ -8,8 +10,6 @@ pub(crate) struct Tool {
     pub(crate) name: &'static str,
     /// What it calls a block.
     pub(crate) node: &'static str,
-    /// The node it starts at, for a file that has one with this title.
-    pub(crate) start: Option<&'static str>,
     /// What goes before a variable's name.
     pub(crate) sigil: &'static str,
     /// The tag that has a line's ID.
@@ -26,7 +26,7 @@ pub(crate) struct Tool {
 
 /// What's said in a line that's left to convert.
 pub(crate) struct Spoken<'a> {
-    pub(crate) id: Option<&'a str>,
+    pub(crate) id: Option<Cow<'a, str>>,
     pub(crate) original: &'a str,
     /// Unknown when Recite can't read it.
     pub(crate) text: Option<Text>,

@@ -106,8 +106,8 @@ impl<'a> Uses<'a> {
                         self.condition(place, branch.at, branch.condition.as_ref());
                     }
                 }
-                StatementKind::Options(choices) => {
-                    for choice in choices {
+                StatementKind::Options(options) => {
+                    for choice in &options.choices {
                         let said = choice.said.as_ref().ok();
                         let condition = said.and_then(|said| said.condition.as_ref());
                         self.condition(place, choice.at, condition);

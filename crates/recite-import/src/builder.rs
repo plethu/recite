@@ -342,14 +342,6 @@ impl<'a> Builder<'a> {
     }
 }
 
-pub(super) fn identifier(value: &str) -> bool {
-    let mut chars = value.chars();
-    chars
-        .next()
-        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
-}
-
 pub(super) fn speaker_value(value: &str) -> bool {
     // SpeakerId permits Unicode. Keep the ID verbatim in one bare header field;
     // quoting and bracket/parenthesis grouping belong to native header syntax.

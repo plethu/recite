@@ -82,8 +82,8 @@ pub(super) fn types(scripts: &[Script<'_>]) -> Types {
         condition.visit(&mut |part| {
             if let Expression::Variable(question) = part {
                 match &question.asks {
-                    Asks::IsTrue => note(question.variable, &Literal::Boolean(true)),
-                    Asks::Compares(_, value) => note(question.variable, value),
+                    Asks::IsTrue => note(&question.variable, &Literal::Boolean(true)),
+                    Asks::Compares(_, value) => note(&question.variable, value),
                 }
             }
         });
@@ -106,14 +106,14 @@ pub(super) fn starting_values(scripts: &[Script<'_>]) -> BTreeMap<String, Variab
     visit(scripts, &mut |statement| {
         if let StatementKind::Declare(Ok((variable, value))) = &statement.kind {
             let value = match value {
-                Literal::Text(text) => VariableValue::Text((*text).to_owned()),
+                Literal::Text(text) => VariableValue::Text(text.to_string()),
                 Literal::Boolean(value) => VariableValue::Boolean(*value),
                 Literal::Number(number) => number.parse().map_or_else(
                     |_| VariableValue::Float(number.clone()),
                     VariableValue::Integer,
                 ),
             };
-            values.insert((*variable).to_owned(), value);
+            values.insert(variable.to_string(), value);
         }
     });
     values
@@ -139,8 +139,8 @@ pub(super) fn conditions<'a>(scripts: &[Script<'a>], visitor: &mut impl FnMut(&E
                 read(&branch.condition);
             }
         }
-        StatementKind::Options(choices) => {
-            for choice in choices {
+        StatementKind::Options(options) => {
+            for choice in &options.choices {
                 if let Ok(said) = &choice.said {
                     read(&said.condition);
                 }
@@ -153,7 +153,8 @@ pub(super) fn conditions<'a>(scripts: &[Script<'a>], visitor: &mut impl FnMut(&E
 /// What the game has to do for a variable that starts as `value`, unless that's nothing.
 pub(super) fn starting_value(tool: &Tool, variable: &str, value: &Literal<'_>) -> Option<String> {
     let shown = match value {
-        Literal::Text("") | Literal::Boolean(false) => return None,
+        Literal::Text(text) if text.is_empty() => return None,
+        Literal::Boolean(false) => return None,
         Literal::Text(text) => format!("\"{text}\""),
         Literal::Boolean(value) => value.to_string(),
         Literal::Number(number) if number.parse() == Ok(0.0) => return None,

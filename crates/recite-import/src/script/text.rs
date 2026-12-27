@@ -1,10 +1,11 @@
 //! What a line says, as Recite writes it.
+use std::collections::BTreeMap;
 use std::iter;
 
 use recite_core::ast::PLURAL_COUNT_BINDING;
 use recite_core::lexical::{PlaceholderSuggestion, is_placeholder_name, suggest_placeholder_name};
 use recite_core::markup::{DeclaredTags, is_tag};
-use recite_core::schema::ProjectSchema;
+use recite_core::schema::{MarkupDefinition, ProjectSchema};
 
 use super::Tool;
 
@@ -81,6 +82,11 @@ impl<'a> Tags<'a> {
 
     pub(crate) const fn has_schema(&self) -> bool {
         self.schema.is_some()
+    }
+
+    /// The tags that the project's schema has, if it has one.
+    pub(crate) fn markup(&self) -> Option<&'a BTreeMap<String, MarkupDefinition>> {
+        self.schema.map(|schema| &schema.markup)
     }
 
     /// Why Recite can't have a tag called `name`.

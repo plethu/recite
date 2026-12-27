@@ -14,6 +14,7 @@ use super::walk::walk;
 use super::{
     ExportError, ExportRequest, Exported, ExportedFile, exported_path, has_source_folder, origin,
 };
+pub(crate) use names::RESERVED;
 use story::Story;
 use vocabulary::Vocabulary;
 

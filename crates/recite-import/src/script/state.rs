@@ -98,7 +98,7 @@ impl State {
             Asks::IsTrue => (Access::IsTrue, None),
             Asks::Compares(access, value) => (*access, Some(value.clone())),
         };
-        self.stated(question.variable, access, value)
+        self.stated(&question.variable, access, value)
     }
 
     pub(super) fn assignment<'a>(

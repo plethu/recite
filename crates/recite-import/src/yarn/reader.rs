@@ -4,11 +4,15 @@ use super::body::Reader;
 use crate::script::syntax::{Header, Node, Script, SourceLine, Statement};
 use crate::script::text::Tags;
 
+/// Headers that only place a node in an editor.
+const EDITOR_HEADERS: [&str; 2] = ["colorID", "position"];
+
 pub(super) fn parse<'a>(source: &'a str, tags: &Tags<'_>) -> Script<'a> {
     let mut script = Script::default();
     let mut lines = lines(source);
     let mut title = None;
     let mut headers = Vec::new();
+    let mut conditions = Vec::new();
     // Comments outside a body go at the start of the next one.
     let mut comments = Vec::new();
     while let Some(line) = lines.next() {
@@ -23,6 +27,7 @@ pub(super) fn parse<'a>(source: &'a str, tags: &Tags<'_>) -> Script<'a> {
                 }
             };
             let headers = std::mem::take(&mut headers);
+            let conditions = std::mem::take(&mut conditions);
             let Some(Header { value, at, .. }) = title.take() else {
                 script
                     .broken
@@ -41,6 +46,7 @@ pub(super) fn parse<'a>(source: &'a str, tags: &Tags<'_>) -> Script<'a> {
                 title: value,
                 at,
                 headers,
+                conditions,
                 lines,
                 body,
                 problems,
@@ -58,14 +64,15 @@ pub(super) fn parse<'a>(source: &'a str, tags: &Tags<'_>) -> Script<'a> {
             };
             comments.extend(comment.map(|comment| Statement::of_comment(line, comment)));
             let header = Header {
-                key: key.trim(),
-                value: value.trim(),
+                key: key.trim().into(),
+                value: value.trim().into(),
                 at: line,
             };
-            if header.key == "title" {
-                title = Some(header);
-            } else {
-                headers.push(header);
+            match &*header.key {
+                "title" => title = Some(header),
+                "when" => conditions.push(header),
+                key if EDITOR_HEADERS.contains(&key) => {}
+                _ => headers.push(header),
             }
         } else if !text.is_empty() {
             let detail = if text.starts_with('#') {
@@ -76,7 +83,7 @@ pub(super) fn parse<'a>(source: &'a str, tags: &Tags<'_>) -> Script<'a> {
             script.broken.push(Problem::new(line, detail));
         }
     }
-    if let Some(Header { at, .. }) = title.or(headers.pop()) {
+    if let Some(Header { at, .. }) = title.or(headers.pop()).or(conditions.pop()) {
         script
             .broken
             .push(Problem::new(at, "This Yarn node has no `---` and `===`."));

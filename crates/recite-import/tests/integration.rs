@@ -6,6 +6,8 @@ mod boundaries;
 mod export;
 #[path = "import.rs"]
 mod import;
+#[path = "ink_play.rs"]
+mod ink_play;
 #[path = "json_export.rs"]
 mod json_export;
 #[path = "json_import.rs"]

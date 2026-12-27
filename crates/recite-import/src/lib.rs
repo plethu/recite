@@ -9,6 +9,7 @@ mod dialogue;
 mod export;
 mod ids;
 mod infer;
+mod ink;
 mod model;
 mod names;
 mod originals;
@@ -35,11 +36,11 @@ pub use originals::{OriginalNames, OriginalNamesError};
 
 use builder::Builder;
 use ids::ImportedIds;
+use ink::INK;
 use names::{BlockNames, FileIndex};
 use recite_core::Indent;
 use recite_core::schema::ProjectSchema;
 use script::unconverted::unconverted_text as unconverted_text_of;
-use text::TextFamily;
 use yarn::YARN;
 
 /// One input document.
@@ -131,9 +132,9 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
     }
     let reader = match request.family {
         SourceFamily::Yarn => return script::read(request, &YARN),
+        SourceFamily::Ink => return script::read(request, &INK),
         SourceFamily::Json | SourceFamily::Csv => Reader::Records,
-        SourceFamily::Twee => Reader::Text(TextFamily::Twee),
-        SourceFamily::Ink => Reader::Text(TextFamily::Ink),
+        SourceFamily::Twee => Reader::Twee,
     };
     // Jumps can name blocks defined later or in another file, so every file is read once to
     // learn its block names before any source is generated.
@@ -186,7 +187,7 @@ pub fn record_fields(family: SourceFamily, source: &str) -> Option<Vec<String>> 
 #[derive(Clone, Copy)]
 enum Reader {
     Records,
-    Text(TextFamily),
+    Twee,
 }
 
 impl Reader {
@@ -198,7 +199,7 @@ impl Reader {
     ) -> Result<(), ImportError> {
         match self {
             Self::Records => records::read(request, file.source, builder),
-            Self::Text(family) => text::read(request, file.source, family, builder),
+            Self::Twee => text::read(request, file.source, builder),
         }
     }
 }
@@ -216,8 +217,7 @@ pub fn unconverted_text(
 ) -> Result<Vec<UnconvertedText>, ImportError> {
     match report.family {
         SourceFamily::Yarn => unconverted_text_of(&YARN, report, files, schema),
-        SourceFamily::Json | SourceFamily::Csv | SourceFamily::Twee | SourceFamily::Ink => {
-            Ok(Vec::new())
-        }
+        SourceFamily::Ink => unconverted_text_of(&INK, report, files, schema),
+        SourceFamily::Json | SourceFamily::Csv | SourceFamily::Twee => Ok(Vec::new()),
     }
 }

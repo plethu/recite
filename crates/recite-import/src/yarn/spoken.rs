@@ -1,4 +1,6 @@
 //! What a line that's left to convert says.
+use std::borrow::Cow;
+
 use super::scan::{expression_len, text_end};
 use super::text;
 use crate::script::Spoken;
@@ -16,7 +18,8 @@ pub(super) fn spoken(line: &str) -> Option<Spoken<'_>> {
     let tags = after.split("//").next().unwrap_or_default();
     let id = tags
         .split(|character: char| character == '#' || character.is_whitespace())
-        .find_map(|tag| tag.strip_prefix("line:"));
+        .find_map(|tag| tag.strip_prefix("line:"))
+        .map(Cow::Borrowed);
     let tags = Tags::default();
     let text = text::read(original, &tags)
         .or_else(|_| text::read(&with_variables(original), &tags))

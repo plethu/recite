@@ -36,14 +36,20 @@ pub(crate) struct Script<'a> {
     /// The comments before its first node.
     pub(crate) comments: Vec<&'a str>,
     pub(crate) nodes: Vec<Node<'a>>,
+    /// The node the project starts at, for the one script that says.
+    pub(crate) start: Option<Cow<'a, str>>,
     /// What isn't a node.
     pub(crate) broken: Vec<Problem<'a>>,
+    /// What's left out.
+    pub(crate) losses: Vec<Problem<'a>>,
 }
 
 pub(crate) struct Node<'a> {
-    pub(crate) title: &'a str,
+    pub(crate) title: Cow<'a, str>,
     pub(crate) at: SourceLine<'a>,
     pub(crate) headers: Vec<Header<'a>>,
+    /// What has to be true for Yarn Spinner to choose it.
+    pub(crate) conditions: Vec<Header<'a>>,
     /// The body as it's written.
     pub(crate) lines: Vec<SourceLine<'a>>,
     pub(crate) body: Vec<Statement<'a>>,
@@ -52,8 +58,8 @@ pub(crate) struct Node<'a> {
 }
 
 pub(crate) struct Header<'a> {
-    pub(crate) key: &'a str,
-    pub(crate) value: &'a str,
+    pub(crate) key: Cow<'a, str>,
+    pub(crate) value: Cow<'a, str>,
     pub(crate) at: SourceLine<'a>,
 }
 
@@ -67,13 +73,15 @@ pub(crate) struct Statement<'a> {
 /// What can't be read says why.
 pub(crate) enum StatementKind<'a> {
     Line(Said<'a>),
-    Options(Vec<Choice<'a>>),
+    Options(Options<'a>),
     If(Vec<Branch<'a>>),
-    Jump(&'a str),
+    Jump(Cow<'a, str>),
+    /// Starts a part of the node that others can jump to by this title.
+    Label(Cow<'a, str>),
     Stop,
     /// A variable and its first value.
-    Declare(Result<(&'a str, Literal<'a>), String>),
-    Set(Result<(&'a str, Assignment<'a>), String>),
+    Declare(Result<(Cow<'a, str>, Literal<'a>), String>),
+    Set(Result<(Cow<'a, str>, Assignment<'a>), String>),
     Effect(Effect<'a>),
     Comment(&'a str),
     /// Something Recite doesn't have.
@@ -82,6 +90,13 @@ pub(crate) enum StatementKind<'a> {
         /// Whether the dialogue never carries on after it.
         ends: bool,
     },
+}
+
+/// Options that are offered together.
+pub(crate) struct Options<'a> {
+    pub(crate) choices: Vec<Choice<'a>>,
+    /// Whether the dialogue carries on when none is available.
+    pub(crate) can_be_passed: bool,
 }
 
 /// Something the game does.
@@ -116,6 +131,8 @@ pub(crate) struct Choice<'a> {
     /// The last line of its body.
     pub(crate) last: SourceLine<'a>,
     pub(crate) said: Result<Said<'a>, String>,
+    /// Whether its text is said once it's chosen.
+    pub(crate) echoes: bool,
     pub(crate) body: Vec<Statement<'a>>,
 }
 
@@ -130,13 +147,14 @@ pub(crate) struct Branch<'a> {
 pub(crate) struct Said<'a> {
     pub(crate) text: Result<Text, String>,
     pub(crate) condition: Option<Result<Expression<'a>, String>>,
-    pub(crate) id: Option<&'a str>,
+    pub(crate) id: Option<Cow<'a, str>>,
     pub(crate) hashtags: Vec<Hashtag<'a>>,
 }
 
+#[derive(Clone, Eq, PartialEq)]
 pub(crate) struct Hashtag<'a> {
-    pub(crate) key: &'a str,
-    pub(crate) value: &'a str,
+    pub(crate) key: Cow<'a, str>,
+    pub(crate) value: Cow<'a, str>,
     /// Without its `#`.
     pub(crate) written: &'a str,
 }
@@ -155,32 +173,34 @@ impl Node<'_> {
 }
 
 impl<'a> Statement<'a> {
+    /// A statement that's all on one line.
+    pub(crate) const fn on(at: SourceLine<'a>, kind: StatementKind<'a>) -> Self {
+        Self { at, last: at, kind }
+    }
+
     pub(crate) const fn of_comment(at: SourceLine<'a>, comment: &'a str) -> Self {
-        Self {
-            at,
-            last: at,
-            kind: StatementKind::Comment(comment),
-        }
+        Self::on(at, StatementKind::Comment(comment))
     }
 
     /// Calls `visitor` with each statement, and those inside it.
     pub(crate) fn visit(statements: &[Self], visitor: &mut impl FnMut(&Self)) {
         for statement in statements {
             visitor(statement);
-            match &statement.kind {
-                StatementKind::If(branches) => {
-                    for branch in branches {
-                        Self::visit(&branch.body, visitor);
-                    }
-                }
-                StatementKind::Options(choices) => {
-                    for choice in choices {
-                        Self::visit(&choice.body, visitor);
-                    }
-                }
-                _ => {}
+            for body in statement.bodies() {
+                Self::visit(body, visitor);
             }
         }
+    }
+
+    /// The statements in each of its branches or options.
+    pub(crate) fn bodies(&self) -> impl Iterator<Item = &[Self]> {
+        let (branches, choices) = match &self.kind {
+            StatementKind::If(branches) => (branches.as_slice(), &[][..]),
+            StatementKind::Options(options) => (&[][..], options.choices.as_slice()),
+            _ => (&[][..], &[][..]),
+        };
+        let branches = branches.iter().map(|branch| branch.body.as_slice());
+        branches.chain(choices.iter().map(|choice| choice.body.as_slice()))
     }
 
     pub(crate) const fn comment(&self) -> Option<&'a str> {
@@ -188,6 +208,13 @@ impl<'a> Statement<'a> {
             StatementKind::Comment(comment) => Some(comment),
             _ => None,
         }
+    }
+}
+
+impl Options<'_> {
+    /// Whether there can be no option available.
+    fn can_run_out(&self) -> bool {
+        self.choices.iter().all(Choice::is_conditional)
     }
 }
 
@@ -213,15 +240,16 @@ impl Statement<'_> {
         match &self.kind {
             StatementKind::Jump(_) | StatementKind::Stop => false,
             StatementKind::Unsupported { ends, .. } => !ends,
-            // With no option to offer, the dialogue carries on.
-            StatementKind::Options(choices) => {
-                choices.iter().all(Choice::is_conditional) || choices.iter().any(Choice::completes)
+            StatementKind::Options(options) => {
+                options.can_run_out() && options.can_be_passed
+                    || options.choices.iter().any(Choice::completes)
             }
             StatementKind::If(branches) => {
                 branches.iter().all(|branch| branch.condition.is_some())
                     || branches.iter().any(|branch| all_complete(&branch.body))
             }
             StatementKind::Line(_)
+            | StatementKind::Label(_)
             | StatementKind::Declare(_)
             | StatementKind::Set(_)
             | StatementKind::Effect(_)
@@ -229,9 +257,21 @@ impl Statement<'_> {
         }
     }
 
-    /// Whether an option in this carries on after it.
+    /// Whether anything inside this is a label.
+    pub(crate) fn has_label(&self) -> bool {
+        let mut has_label = false;
+        for body in self.bodies() {
+            Self::visit(body, &mut |statement| {
+                has_label |= matches!(statement.kind, StatementKind::Label(_));
+            });
+        }
+        has_label
+    }
+
+    /// Whether an option in this carries on after it, or what follows a label does.
     pub(crate) fn completes_in_option(&self) -> bool {
         match &self.kind {
+            StatementKind::Label(_) => true,
             StatementKind::Options(_) => self.completes(),
             StatementKind::If(branches) => branches
                 .iter()
@@ -243,5 +283,10 @@ impl Statement<'_> {
 
 /// Whether the dialogue can carry on after all of `statements`.
 fn all_complete(statements: &[Statement<'_>]) -> bool {
-    statements.iter().all(Statement::completes)
+    // Whatever comes before a label, others can jump to it.
+    let label = statements
+        .iter()
+        .rposition(|statement| matches!(statement.kind, StatementKind::Label(_)));
+    let reached = &statements[label.unwrap_or_default()..];
+    reached.iter().all(Statement::completes)
 }

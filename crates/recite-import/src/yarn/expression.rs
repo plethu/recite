@@ -1,4 +1,6 @@
 //! Yarn's expressions.
+use std::borrow::Cow;
+
 use super::YARN;
 use super::scan::string_len;
 use crate::script::expression::{self, Assignment, Expression, Literal, Token, first_literal};
@@ -13,7 +15,7 @@ pub(super) fn literal(source: &str) -> Option<Literal<'_>> {
 }
 
 /// The variable that a `<<set>>` changes, and what it does to it.
-pub(super) fn assignment(source: &str) -> Result<(&str, Assignment<'_>), String> {
+pub(super) fn assignment(source: &str) -> Result<(Cow<'_, str>, Assignment<'_>), String> {
     let assignment = tokens(source)
         .ok()
         .as_deref()
@@ -27,12 +29,12 @@ pub(super) fn assignment(source: &str) -> Result<(&str, Assignment<'_>), String>
 }
 
 /// A declaration's variable and its first value.
-pub(super) fn declaration(source: &str) -> Result<(&str, Literal<'_>), String> {
+pub(super) fn declaration(source: &str) -> Result<(Cow<'_, str>, Literal<'_>), String> {
     let declared = tokens(source).ok().as_deref().and_then(declared);
     declared.ok_or_else(|| format!("`<<declare {source}>>` is left out."))
 }
 
-fn declared<'a>(tokens: &[Token<'a>]) -> Option<(&'a str, Literal<'a>)> {
+fn declared<'a>(tokens: &[Token<'a>]) -> Option<(Cow<'a, str>, Literal<'a>)> {
     let [
         Token::Variable(variable),
         Token::Symbol("=") | Token::Name("to"),
@@ -42,7 +44,7 @@ fn declared<'a>(tokens: &[Token<'a>]) -> Option<(&'a str, Literal<'a>)> {
         return None;
     };
     match first_literal(value)? {
-        (value, [] | [Token::Name("as"), ..]) => Some((variable, value)),
+        (value, [] | [Token::Name("as"), ..]) => Some((variable.clone(), value)),
         _ => None,
     }
 }
@@ -61,10 +63,10 @@ fn tokens(source: &str) -> Result<Vec<Token<'_>>, String> {
             if len < 2 || !rest[..len].ends_with('"') {
                 return Err("This text has no closing `\"`.".to_owned());
             }
-            (Token::Text(&rest[1..len - 1]), len)
+            (Token::Text(rest[1..len - 1].into()), len)
         } else if first == '$' {
             let len = 1 + word(&rest[1..]);
-            (Token::Variable(&rest[1..len]), len)
+            (Token::Variable(rest[1..len].into()), len)
         } else if first.is_ascii_digit() {
             let len = rest
                 .find(|character: char| !(character == '.' || character.is_ascii_digit()))

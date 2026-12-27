@@ -10,7 +10,7 @@ use super::{provenance, values};
 use crate::ImportError;
 use crate::dialogue::Origin;
 use crate::dialogue::statements::{
-    ChoiceRecord, LineRecord, Placeholder, Plural, Statement as Record,
+    ChoiceRecord, Echo, LineRecord, Placeholder, Plural, Statement as Record,
 };
 use crate::dialogue::values::Metadata;
 
@@ -70,6 +70,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             {
                 notes.push(comment(&format!("-> {target}")));
             }
+            self.keep_labels(&choice.body, next)?;
             return Ok(None);
         };
         let first = choice
@@ -80,7 +81,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             (None, Next::To(target)) => Some(target.clone()),
             (Some(statement), _) => match statement.kind {
                 // A block of its own can say what's wrong with any other jump.
-                StatementKind::Jump(target) => {
+                StatementKind::Jump(ref target) => {
                     let block = self.project.blocks.resolve(self.place.file, target);
                     block.ok().flatten().map(|block| Some(block.into()))
                 }
@@ -91,14 +92,12 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         };
         record.target = match direct {
             Some(target) => {
-                if let Some(first) = first {
-                    self.unreachable(&choice.body[first + 1..]);
-                }
-                let comments = choice.body.iter().filter_map(Statement::comment);
-                notes.extend(comments.map(comment));
+                let (before, after) = choice.body.split_at(first.map_or(0, |first| first + 1));
+                notes.extend(before.iter().filter_map(Statement::comment).map(comment));
+                notes.extend(self.after_jump(after, next)?);
                 target
             }
-            None => Some(self.block(&choice.body, next).into()),
+            None => Some(self.block(&choice.body, next)?.into()),
         };
         Ok(Some(record))
     }
@@ -149,7 +148,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
             metadata,
             requires,
             reason: None,
-            echo: None,
+            echo: choice.echoes.then_some(Echo::SelectedText),
             target: None,
             origin,
         }))
@@ -159,7 +158,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         let mut metadata = Metadata::new();
         for hashtag in &said.hashtags {
             let schema = self.project.types;
-            if !values::add_metadata(&mut metadata, hashtag.key, hashtag.value, schema) {
+            if !values::add_metadata(&mut metadata, &hashtag.key, &hashtag.value, schema) {
                 let detail = format!("The hashtag `#{}` is left out.", hashtag.written);
                 self.loss(at, detail);
             }
@@ -239,7 +238,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
     fn id(&mut self, at: SourceLine<'s>, said: &Said<'s>) -> Result<(String, Origin), ImportError> {
         let source_id = self.place.source_id;
         let provenance = provenance(source_id, &[at])?;
-        let original = said.id;
+        let original = said.id.as_deref();
         if let Some(id) = original
             && !self.project.line_ids.insert(id.to_owned())
         {

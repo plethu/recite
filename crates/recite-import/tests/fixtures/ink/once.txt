@@ -1,0 +1,18 @@
+A stall.
+? Buy an apple
+? Look around
+> 2
+Nothing much.
+? Buy an apple
+> 1
+You have 1.
+? Ask for one back
+> 1
+Now 2. You're rich. Leaving.
+? Go back
+? Go home
+> 1
+The stall again. Leaving again.
+? Go home
+> 1
+END

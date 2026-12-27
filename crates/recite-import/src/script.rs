@@ -2,6 +2,7 @@
 mod branches;
 pub(crate) mod expression;
 mod groups;
+mod labels;
 mod lower;
 mod schema;
 mod speakers;
@@ -23,7 +24,7 @@ use recite_core::schema::{ProjectSchema, export_schema_manifest_json};
 use recite_core::{SourcePosition, SourceSpan};
 
 use crate::diagnostics::{ImportIssue, item};
-use crate::dialogue::{BlockRecord, File, Origin, source};
+use crate::dialogue::{BlockRecord, File, source};
 use crate::ids::ImportedIds;
 use crate::names::{BlockNames, FileIndex};
 use crate::{
@@ -137,16 +138,20 @@ fn dialogue<'r>(
 ) -> Result<Dialogue<'r>, ImportError> {
     let scripts = (tool.parse)(request.files, &Tags::new(known.given()));
     let targets = targets(&scripts);
-    let is_block = |node: &Node<'_>| !node.only_declares() || targets.contains(node.title);
+    let is_block = |node: &Node<'_>| !node.only_declares() || targets.contains(&node.title);
     let titles = scripts
         .iter()
         .map(|script| {
-            script
-                .nodes
-                .iter()
-                .filter(|node| is_block(node))
-                .map(|node| node.title.to_owned())
-                .collect()
+            let mut titles = Vec::with_capacity(script.nodes.len());
+            for node in script.nodes.iter().filter(|node| is_block(node)) {
+                titles.push(node.title.to_string());
+                Statement::visit(&node.body, &mut |statement| {
+                    if let StatementKind::Label(title) = &statement.kind {
+                        titles.push(title.to_string());
+                    }
+                });
+            }
+            titles
         })
         .collect::<Vec<_>>();
     let mut importer = Importer {
@@ -178,8 +183,8 @@ fn dialogue<'r>(
     for (index, script) in scripts.iter().enumerate() {
         files.push(importer.file(FileIndex::new(index), script)?);
     }
-    mark_default(tool, &mut files);
     let Importer { project, items, .. } = importer;
+    mark_default(&mut files, start(&scripts, &project.blocks).as_deref());
     Ok(Dialogue {
         project,
         files,
@@ -217,12 +222,12 @@ impl Dialogue<'_> {
 }
 
 /// Every title that a node jumps to.
-fn targets<'a>(scripts: &[Script<'a>]) -> BTreeSet<&'a str> {
+fn targets<'a>(scripts: &[Script<'a>]) -> BTreeSet<Cow<'a, str>> {
     let mut targets = BTreeSet::new();
     for node in scripts.iter().flat_map(|script| &script.nodes) {
         Statement::visit(&node.body, &mut |statement| {
-            if let StatementKind::Jump(target) = statement.kind {
-                targets.insert(target);
+            if let StatementKind::Jump(target) = &statement.kind {
+                targets.insert(target.clone());
             }
         });
     }
@@ -232,7 +237,7 @@ fn targets<'a>(scripts: &[Script<'a>]) -> BTreeSet<&'a str> {
 struct Importer<'r, 'a> {
     request: &'r ImportRequest<'a>,
     project: Project<'r>,
-    targets: BTreeSet<&'r str>,
+    targets: BTreeSet<Cow<'r, str>>,
     items: Vec<ImportItem>,
     /// Changes of name, which are only reported once.
     reported: BTreeSet<Cow<'static, str>>,
@@ -271,6 +276,9 @@ impl<'r> Importer<'r, '_> {
         for problem in &script.broken {
             self.report(ImportIssue::Invalid, index, "node", problem)?;
         }
+        for loss in &script.losses {
+            self.report(ImportIssue::Loss, index, "node", loss)?;
+        }
         let mut blocks = Vec::with_capacity(script.nodes.len());
         let mut titles = BTreeSet::new();
         let mut groups = Groups::new(script);
@@ -281,8 +289,8 @@ impl<'r> Importer<'r, '_> {
                 let place = self.place(index);
                 groups.add(self, place, node, &mut blocks)?;
                 continue;
-            } else if titles.insert(node.title) {
-                let id = self.project.blocks.local(index, node.title);
+            } else if titles.insert(&node.title) {
+                let id = self.project.blocks.local(index, &node.title);
                 blocks.extend(self.node(index, id, node)?);
                 continue;
             } else {
@@ -340,21 +348,27 @@ impl<'r> Importer<'r, '_> {
                 self.report(ImportIssue::Loss, file, "node", &change)?;
             }
         }
-        let is_left_out = node.only_declares() && !self.targets.contains(node.title);
+        let is_left_out = node.only_declares() && !self.targets.contains(&node.title);
         Ok(if is_left_out { Vec::new() } else { blocks })
     }
 }
 
-/// Marks the block that the project starts at: the tool's own in the first file, or its first.
-fn mark_default(tool: &Tool, files: &mut [File<'_>]) {
-    let is_start = |origin: &Origin| matches!(origin, Origin::Text { original_id: Some(title), .. } if Some(title.as_str()) == tool.start);
-    let Some(file) = files.iter_mut().find(|file| !file.blocks.is_empty()) else {
-        return;
-    };
-    let start = file
-        .blocks
+/// The block that a script says the project starts at.
+fn start(scripts: &[Script<'_>], blocks: &BlockNames) -> Option<String> {
+    let (index, title) = scripts
         .iter()
-        .position(|block| is_start(&block.origin))
-        .unwrap_or_default();
-    file.blocks[start].default = true;
+        .enumerate()
+        .find_map(|(index, script)| Some((index, script.start.as_ref()?)))?;
+    blocks.resolve(FileIndex::new(index), title).ok()?
+}
+
+/// Marks the block that the project starts at: `start`, or the first.
+fn mark_default(files: &mut [File<'_>], start: Option<&str>) {
+    let blocks = || files.iter().map(|file| file.blocks.iter());
+    let is_start = |block: &BlockRecord<'_>| Some(&*block.id) == start;
+    let known = blocks().flatten().position(is_start).unwrap_or_default();
+    let mut blocks = files.iter_mut().flat_map(|file| &mut file.blocks);
+    if let Some(block) = blocks.nth(known) {
+        block.default = true;
+    }
 }

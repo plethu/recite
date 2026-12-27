@@ -5,7 +5,7 @@ use std::vec::IntoIter;
 use super::content::{Command, Content, Enclosing, content};
 use super::layout::{Layout, layout};
 use super::{MAX_NESTING, Problem, expression};
-use crate::script::syntax::{Branch, Choice, Said, SourceLine, Statement, StatementKind};
+use crate::script::syntax::{Branch, Choice, Options, Said, SourceLine, Statement, StatementKind};
 use crate::script::text::Tags;
 
 struct BodyLine<'a> {
@@ -256,22 +256,26 @@ impl<'a> Reader<'a> {
             at,
             last,
             said,
+            echoes: false,
             body,
         };
         if group.is_some()
             && let Some(Statement {
-                kind: StatementKind::Options(choices),
+                kind: StatementKind::Options(options),
                 last: group_last,
                 ..
             }) = statements.last_mut()
         {
             *group_last = last;
-            choices.push(choice);
+            options.choices.push(choice);
         } else {
             statements.push(Statement {
                 at,
                 last,
-                kind: StatementKind::Options(vec![choice]),
+                kind: StatementKind::Options(Options {
+                    choices: vec![choice],
+                    can_be_passed: true,
+                }),
             });
         }
     }
