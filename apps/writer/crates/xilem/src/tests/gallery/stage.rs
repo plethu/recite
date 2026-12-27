@@ -47,7 +47,8 @@ impl Frame {
     }
 }
 
-/// Worker replies arrive in bursts; a quiet interval this long ends one settle.
+/// Worker replies arrive in bursts; a quiet interval this long ends one settle, unless the state
+/// is still busy.
 const QUIET: Duration = Duration::from_millis(200);
 /// Busy rounds before giving up; each round waits at most one quiet interval for workers.
 const SETTLE_ROUNDS: usize = 150;
@@ -57,6 +58,8 @@ const SETTLE_ROUNDS: usize = 150;
 pub(crate) struct Stage<S: 'static, V> {
     mounted: ViewHarness<S, fn(&mut S) -> V>,
     look: fn(&mut S) -> Look,
+    /// Whether a worker still owes the state a reply that changes what it shows.
+    busy: fn(&S) -> bool,
     properties: Arc<DefaultProperties>,
     pub frame: Frame,
     /// The native host's keyboard upkeep: default focus in modal surfaces, slips and in-place
@@ -70,6 +73,7 @@ impl<S: 'static, V: WidgetView<S>> Stage<S, V> {
         mut state: S,
         make: fn(&mut S) -> V,
         look: fn(&mut S) -> Look,
+        busy: fn(&S) -> bool,
         frame: Frame,
     ) -> Self {
         let initial = look(&mut state);
@@ -89,6 +93,7 @@ impl<S: 'static, V: WidgetView<S>> Stage<S, V> {
         let mut stage = Self {
             mounted,
             look,
+            busy,
             properties: initial.properties,
             frame,
             keyboard: Keyboard::default(),
@@ -122,7 +127,10 @@ impl<S: 'static, V: WidgetView<S>> Stage<S, V> {
                     .set_default_properties(look.properties.clone());
                 self.properties = look.properties;
             }
-            if !restyled && !self.mounted.wait_for_message(QUIET) {
+            if !restyled
+                && !self.mounted.wait_for_message(QUIET)
+                && !(self.busy)(self.mounted.state())
+            {
                 return;
             }
         }

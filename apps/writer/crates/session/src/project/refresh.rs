@@ -24,6 +24,7 @@ pub struct PreparedRefresh {
     origin: Origin,
     analysis: PreparedContextRefresh,
     context: Arc<ProjectContext>,
+    warnings: Arc<[recite_core::Diagnostic]>,
     search: Arc<SearchIndex>,
     paths: Vec<PathBuf>,
     names: BTreeMap<PathBuf, String>,
@@ -93,6 +94,7 @@ impl ProjectFiles {
             prepared.retired_declarations = self.declarations.take();
         }
         std::mem::swap(&mut self.context, &mut prepared.context);
+        std::mem::swap(&mut self.warnings, &mut prepared.warnings);
         std::mem::swap(&mut self.search, &mut prepared.search);
         std::mem::swap(&mut self.paths, &mut prepared.paths);
         std::mem::swap(&mut self.names, &mut prepared.names);
@@ -144,7 +146,7 @@ impl RefreshRequest {
                 return Err(FileError::SessionExcluded(path.clone()));
             }
         }
-        let context = crate::load_context(&report)?;
+        let crate::LoadedContext { context, warnings } = crate::load_context(&report)?;
         let search = super::search::refresh_search(
             &self.origin.context.documents,
             &self.search,
@@ -174,6 +176,7 @@ impl RefreshRequest {
             origin: self.origin,
             analysis,
             context: context.into(),
+            warnings,
             search,
             paths: documents
                 .iter()

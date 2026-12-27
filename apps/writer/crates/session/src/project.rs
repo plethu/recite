@@ -58,6 +58,7 @@ pub struct ProjectFiles {
     checks: std::sync::Arc<crate::checks::Configuration>,
     saves: SavedRevision,
     context: std::sync::Arc<ProjectContext>,
+    warnings: std::sync::Arc<[recite_core::Diagnostic]>,
     search: std::sync::Arc<recite_writer_model::SearchIndex>,
     recovery: RecoveryStore,
     names: std::collections::BTreeMap<PathBuf, String>,
@@ -84,6 +85,10 @@ impl ProjectFiles {
     pub fn checks(&self) -> &std::sync::Arc<crate::checks::Configuration> {
         &self.checks
     }
+    /// Warnings about the manifest and schema as last read.
+    pub fn warnings(&self) -> &std::sync::Arc<[recite_core::Diagnostic]> {
+        &self.warnings
+    }
     pub const fn saved_revision(&self) -> SavedRevision {
         self.saves
     }
@@ -109,7 +114,10 @@ impl ProjectFiles {
         };
         let saved: std::sync::Arc<str> = read_regular(&current)?.into();
         let recovery = RecoveryStore::open(&current)?;
-        let mut context = crate::load_context(&report)?;
+        let crate::LoadedContext {
+            mut context,
+            warnings,
+        } = crate::load_context(&report)?;
         if let Some(document) = documents.iter().find(|document| document.path() == current) {
             crate::share_saved_source(&mut context, document.key(), &saved);
         }
@@ -147,6 +155,7 @@ impl ProjectFiles {
             names,
             recovery,
             context: context.into(),
+            warnings,
             search,
             root,
             prose,

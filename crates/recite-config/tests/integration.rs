@@ -12,6 +12,8 @@ mod producer;
 mod project;
 #[path = "project_catalogs.rs"]
 mod project_catalogs;
+#[path = "project_check.rs"]
+mod project_check;
 #[path = "project_fixtures.rs"]
 mod project_fixtures;
 #[path = "project_format.rs"]

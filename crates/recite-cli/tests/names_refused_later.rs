@@ -113,3 +113,37 @@ fn structured_output_has_the_schema_warning_too() {
         );
     }
 }
+
+#[test]
+fn commands_that_read_a_whole_project_show_its_schema_warning_too() {
+    let temp = project();
+    for (arguments, shown) in [
+        // These compile the dialogue, which uses the name.
+        (&["export"][..], 2),
+        (&["export", "--format", "json"], 2),
+        (&["stats"], 2),
+        (&["catalog", "status"], 2),
+        (&["recording", "status"], 2),
+        (&["project", "upgrade", "--dry-run"], 1),
+    ] {
+        assert_eq!(warnings(temp.path(), arguments), shown, "{arguments:?}");
+    }
+    let json = ["stats", "--format", "json"];
+    let output = run(recite().current_dir(temp.path()).args(json));
+    serde_json::from_slice::<serde_json::Value>(&output.stdout).expect("only JSON on stdout");
+}
+
+#[test]
+fn a_script_leaves_scene_errors_to_validation() {
+    let temp = project();
+    let unknown = MANIFEST.replace("block = \"start\"", "block = \"gone\"");
+    write_file(temp.path(), "recite.project.toml", &unknown);
+    let validate = ["project", "validate"];
+    let output = run(recite().current_dir(temp.path()).args(validate));
+    assert!(!output.status.success());
+
+    let output = run(recite().current_dir(temp.path()).args(["export"]));
+    output.assert_success();
+    let shown = String::from_utf8_lossy(&output.stderr);
+    assert!(!shown.contains("error["), "{shown}");
+}

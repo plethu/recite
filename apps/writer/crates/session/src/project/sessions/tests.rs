@@ -339,7 +339,7 @@ fn extraction_uses_retained_edits_and_refreshes_clean_scenes()
     let extract =
         |files: &ProjectFiles, current: &Workbench| -> Result<String, Box<dyn std::error::Error>> {
             let discovered = recite_config::discover_project(&root)?;
-            let context = files.catalogue_context(crate::load_context(&discovered)?)?;
+            let context = files.catalogue_context(crate::load_context(&discovered)?.context)?;
             let document = Document::in_project(
                 current.document().key().clone(),
                 current.document().source(),

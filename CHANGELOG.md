@@ -40,6 +40,9 @@ versions before 1.0.
   text already has `\[`, your game now receives `[` without the backslash.
 - Blocks, speakers, metadata keys and enum values with names such as `l'été` or `1st` now get a
   warning. They still work, but 0.4.0 won't accept them, because it uses one rule for every name.
+- Writer and commands such as `recite export` now show warnings about a project's settings and
+  schema, such as names 0.4.0 won't accept. An unreadable dialogue file no longer hides errors in
+  the schema during a build.
 - In Bevy debug builds and the Godot and Unity editors, dialogue edits now show up in a running
   conversation without restarting it.
 - `recite import` now writes `original-names.toml`, which lists each block name and ID it changed

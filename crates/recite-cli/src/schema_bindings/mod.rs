@@ -110,10 +110,7 @@ pub(crate) fn refresh(
     if paths(manifest).is_empty() {
         return Ok(());
     }
-    let Ok(Some(loaded)) = manifest.load_schema() else {
-        return Ok(());
-    };
-    let Ok((schema, _warnings)) = loaded.into_report().into_result() else {
+    let Some(schema) = manifest.schema_if_valid() else {
         return Ok(());
     };
     let updated = files(manifest, &schema)

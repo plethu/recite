@@ -127,7 +127,18 @@ pub(super) fn stage(
     if let Some(writer) = app.writer.as_mut() {
         writer.configure(config);
     }
-    Stage::new(app, gallery_page, App::gallery_look, variant.frame)
+    Stage::new(app, gallery_page, App::gallery_look, loading, variant.frame)
+}
+
+/// Whether a project is opening, or the open one's workers are starting, saving or navigating.
+fn loading(app: &App) -> bool {
+    app.opening.is_some()
+        || app.writer.as_ref().is_some_and(|writer| {
+            writer.work.sender.is_none()
+                || writer.navigation.sender.is_none()
+                || writer.work.busy()
+                || writer.navigation.busy()
+        })
 }
 
 fn visit<V: WidgetView<App, Widget = Passthrough>>(stage: &mut Stage<App, V>, location: &Location) {

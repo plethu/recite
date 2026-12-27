@@ -102,21 +102,9 @@ fn validate(
     let root = path.parent().ok_or(ProjectSettingsError::Missing)?;
     let report = super::manifest::discover_source(root.to_owned(), path.to_owned(), text)?;
     report.files()?;
-    let schema = if let Some(loaded) = report.manifest().load_schema()? {
-        let (schema, _warnings) = loaded
-            .into_report()
-            .into_result()
-            .map_err(ProjectSettingsError::Validation)?;
-        Some(schema)
-    } else {
-        None
-    };
-    let diagnostics = recite_core::project::validate_project_manifest_source(
-        report.manifest().source(),
-        schema.as_ref(),
-    );
-    if !diagnostics.is_empty() {
-        return Err(ProjectSettingsError::Validation(diagnostics));
-    }
+    report
+        .check()?
+        .into_result()
+        .map_err(ProjectSettingsError::Validation)?;
     Ok(report)
 }

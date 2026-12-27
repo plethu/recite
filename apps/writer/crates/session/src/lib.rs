@@ -7,7 +7,7 @@ mod files;
 pub mod project;
 pub mod recovery;
 
-pub use context::{diagnostic_messages, load as load_context, share_saved_source};
+pub use context::{LoadedContext, diagnostic_messages, load as load_context, share_saved_source};
 pub use error::FileError;
 pub use files::{export_recovery, read_regular, replace_checked, sync_directory};
 pub use project::{DocumentSession, DocumentSessionMut, ProjectDocument, ProjectSession};

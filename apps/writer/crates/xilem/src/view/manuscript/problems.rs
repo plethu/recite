@@ -32,17 +32,23 @@ pub(super) fn findings(state: &Writer) -> Option<impl WidgetView<Writer> + use<>
         .findings()
         .iter()
         .partition(|finding| state.reading.selected.as_ref() == Some(&finding.beat));
-    let left = (here.len() + notices.len() + elsewhere.len()).saturating_sub(LISTED);
+    let mut project = state.project_warnings();
+    let left =
+        (here.len() + notices.len() + elsewhere.len() + project.len()).saturating_sub(LISTED);
     let rows = here
         .iter()
         .map(|finding| &finding.text)
         .chain(notices)
-        .chain(elsewhere.iter().map(|finding| &finding.text))
+        .cloned()
+        // Nothing else marks a project warning, so one is listed before other beats' findings.
+        .chain(project.next())
+        .chain(elsewhere.iter().map(|finding| finding.text.clone()))
+        .chain(project)
         .take(LISTED)
         .map(|text| {
             flex_row((
                 register_glyph(glyph, state.palette.muted),
-                paragraph(scale, text.clone(), width),
+                paragraph(scale, text, width),
             ))
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::SIBLINGS.px())

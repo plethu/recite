@@ -18,6 +18,9 @@ macro_rules! writer_prose_message_ids {
         | MsgId::WriterFindingCount
         | MsgId::WriterFindingSaves
         | MsgId::WriterFindingTranslation
+        | MsgId::WriterFindingProject
+        | MsgId::WriterFindingProjectHelp
+        | MsgId::WriterFindingProjectCount
         | MsgId::WriterFindingMore
         | MsgId::WriterReleaseHeading
         | MsgId::WriterReleaseOffer

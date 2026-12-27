@@ -1,5 +1,7 @@
+use std::sync::Arc;
+
 use recite_compiler::authoring::SavedDocument;
-use recite_core::project::validate_project_manifest_source;
+use recite_core::Diagnostic;
 use recite_writer_model::ProjectContext;
 
 use crate::FileError;
@@ -7,7 +9,7 @@ use crate::FileError;
 pub fn share_saved_source(
     context: &mut ProjectContext,
     key: &recite_core::DocumentKey,
-    saved: &std::sync::Arc<str>,
+    saved: &Arc<str>,
 ) {
     if let Some(document) = context
         .documents
@@ -21,34 +23,34 @@ pub fn share_saved_source(
     }
 }
 
-pub fn load(report: &recite_config::ProjectDiscoveryReport) -> Result<ProjectContext, FileError> {
-    let manifest = report.manifest();
-    let schema = if let Some(loaded) = manifest.load_schema()? {
-        let (schema, _warnings) = loaded
-            .into_report()
-            .into_result()
-            .map_err(FileError::Validation)?;
-        Some(schema)
-    } else {
-        None
-    };
-    let diagnostics = validate_project_manifest_source(manifest.source(), schema.as_ref());
-    if !diagnostics.is_empty() {
-        return Err(FileError::Validation(diagnostics));
-    }
-    Ok(ProjectContext {
-        documents: report
-            .files()?
-            .documents()
-            .iter()
-            .map(|document| SavedDocument::new(document.key().clone(), document.text()))
-            .collect(),
-        schema,
-        indent: manifest.source().manifest().format.indent,
+/// What a project's documents are checked against, and the warnings about its manifest and schema.
+pub struct LoadedContext {
+    pub context: ProjectContext,
+    pub warnings: Arc<[Diagnostic]>,
+}
+
+pub fn load(report: &recite_config::ProjectDiscoveryReport) -> Result<LoadedContext, FileError> {
+    let documents = report
+        .files()?
+        .documents()
+        .iter()
+        .map(|document| SavedDocument::new(document.key().clone(), document.text()))
+        .collect();
+    let (schema, warnings) = report
+        .check()?
+        .into_result()
+        .map_err(FileError::Validation)?;
+    Ok(LoadedContext {
+        context: ProjectContext {
+            documents,
+            schema,
+            indent: report.manifest().source().manifest().format.indent,
+        },
+        warnings: warnings.into(),
     })
 }
 
-pub fn diagnostic_messages(diagnostics: &[recite_core::Diagnostic]) -> String {
+pub fn diagnostic_messages(diagnostics: &[Diagnostic]) -> String {
     diagnostics
         .iter()
         .map(|diagnostic| {

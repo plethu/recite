@@ -1,6 +1,7 @@
 use recite_core::{Diagnostic, DiagnosticArgumentValue};
 use recite_writer_session::localisation::setup::languages;
 use recite_writer_session::messages::{self, MsgId, UiArg, format};
+use std::path::Path;
 
 const SAVE_CAUSES: &str = "diagnostic-save-001-";
 
@@ -42,6 +43,21 @@ pub(super) fn translation(beat: &str, diagnostic: &Diagnostic) -> String {
             ("languages", UiArg::from(languages)),
         ],
     )
+}
+
+/// `root` shortens the path of a file in the project.
+pub(super) fn project(root: &Path, diagnostic: &Diagnostic) -> String {
+    let file = Path::new(&diagnostic.span.file);
+    let file = file.trim_prefix(root).display();
+    let file = ("file", file.to_string());
+    let text = ("text", messages::diagnostic(diagnostic));
+    match messages::diagnostic_help(diagnostic) {
+        Some(help) => format(
+            MsgId::WriterFindingProjectHelp,
+            [file, text, ("help", help)],
+        ),
+        None => format(MsgId::WriterFindingProject, [file, text]),
+    }
 }
 
 pub(super) fn block(diagnostic: &Diagnostic) -> Option<&str> {

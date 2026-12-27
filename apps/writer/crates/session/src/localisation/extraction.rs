@@ -32,7 +32,11 @@ pub fn template(
         }
         control.checkpoint().map_err(|error| error.to_string())?;
         let context = files
-            .catalogue_context(crate::load_context(&discovered).map_err(|e| e.to_string())?)
+            .catalogue_context(
+                crate::load_context(&discovered)
+                    .map_err(|e| e.to_string())?
+                    .context,
+            )
             .map_err(|e| e.to_string())?;
         Document::in_project(document.key().clone(), document.source(), context)
             .map_err(|e| e.to_string())?

@@ -31,12 +31,13 @@ pub use path::{
     ResolvedConfigPath, production_config_path, resolve_config_path,
 };
 pub use project::{
-    Coverage, DiscoveredDocument, DiscoveredFile, DiscoveredRoot, DiscoveryDiagnostic, DocumentKey,
-    DocumentKeyError, Incomplete, LoadedProjectSchema, PROJECT_MANIFEST_FILE,
-    PROJECT_MANIFEST_FORMAT_VERSION, ProjectDiscoveryError, ProjectDiscoveryReport, ProjectFiles,
-    ProjectManifest, ProjectSchemaError, StarterProjectError, allows_unscoped_source_path,
-    create_starter_project, discover_project, discover_unscoped_sources, find_project_root,
-    is_excluded_source_name, project_format, starter_files, starter_slug,
+    Coverage, DeclaredSchema, DiscoveredDocument, DiscoveredFile, DiscoveredRoot,
+    DiscoveryDiagnostic, DocumentKey, DocumentKeyError, Incomplete, LoadedProjectSchema,
+    PROJECT_MANIFEST_FILE, PROJECT_MANIFEST_FORMAT_VERSION, ProjectCheck, ProjectDiscoveryError,
+    ProjectDiscoveryReport, ProjectFiles, ProjectManifest, ProjectSchemaError, StarterProjectError,
+    allows_unscoped_source_path, create_starter_project, discover_project,
+    discover_unscoped_sources, find_project_root, is_excluded_source_name, project_format,
+    starter_files, starter_slug,
 };
 #[cfg(feature = "host")]
 pub use project::{ProjectSettings, ProjectSettingsError};

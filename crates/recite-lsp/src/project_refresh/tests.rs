@@ -363,23 +363,24 @@ mod links {
 
     #[test]
     fn closing_one_of_two_paths_to_a_file_reports_each_path_once() {
-        for closed in 0..2 {
-            let (directory, _) = project(1);
-            let links = TempDir::new().unwrap();
-            let link = links.path().join("game");
-            symlink(directory.path(), &link).unwrap();
+        let (directory, _) = project(1);
+        let links = TempDir::new().unwrap();
+        let link = links.path().join("game");
+        symlink(directory.path(), &link).unwrap();
+        let mut uris = [&link, directory.path()]
+            .map(|root| file_path_to_uri(&root.join("story/part_0.recite")).unwrap());
+        uris.sort_by_key(|uri| uri.as_str().to_owned());
+        // Only the first path in order is reported on, so each has to be closed in turn.
+        for closed in &uris {
             let mut workspace = workspace(&[directory.path()]);
-            let mut uris = [&link, directory.path()]
-                .map(|root| file_path_to_uri(&root.join("story/part_0.recite")).unwrap());
             for uri in &uris {
                 workspace.open_refreshes(uri, 1, "oops\n".to_owned());
             }
 
-            let refreshes = workspace.close(&uris[closed]);
+            let refreshes = workspace.close(closed);
 
             let mut touched = touched(&refreshes);
             touched.sort_by_key(|uri| uri.as_str());
-            uris.sort_by_key(|uri| uri.as_str().to_owned());
             assert_eq!(touched, uris.iter().collect::<Vec<_>>(), "{refreshes:?}");
         }
     }
