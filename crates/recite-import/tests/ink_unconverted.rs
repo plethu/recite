@@ -136,7 +136,7 @@ fn what_is_left_out_is_reported() {
         ("* [A]\n  # tone: dry\n* [B]\n-", "`#tone: dry` is left out"),
         (
             "# tone: dry\n{gold:\nHi.\n}",
-            "`#tone: dry` is only on lines inside the braces",
+            "`#tone: dry` only goes on the lines inside",
         ),
         (
             "=== b\n# place: here\n= c\nHi.\n-> END",

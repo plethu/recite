@@ -155,8 +155,8 @@ These import with a warning:
 - Functions that only change variables become those changes. Other functions in the story are left
   out. Write them in your game.
 - Tags for the whole story and tags with variables are left out.
-- Ink plays the lines at the top of an `INCLUDE` file where it's included. In Recite, jump to them
-  there.
+- Lines at the top of an `INCLUDE` file don't play on their own in Recite. Jump to them where the
+  file is included.
 - If you use a function or tag in two different ways, such as `fade()` and `fade(2)`, you get no
   schema or game code. Use it the same way everywhere, then import again.
 - Without `--game`, the first value of a `VAR` is left out, unless it's `0`, `false` or empty text.

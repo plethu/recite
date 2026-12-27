@@ -191,7 +191,7 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
                 }
             }
             ItemKind::Wait => StatementKind::Unsupported {
-                detail: "Recite can't ask how many choices there are.".into(),
+                detail: "Recite can't check how many choices there are.".into(),
                 ends: false,
             },
             ItemKind::Choices(_)

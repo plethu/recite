@@ -55,7 +55,7 @@ impl<'a> Converter<'_, '_, 'a> {
         } else if !is_always_used {
             for (at, tag) in tags {
                 let detail = format!(
-                    "The tag `#{}` is only on lines inside the braces after it.",
+                    "In Recite, `#{}` only goes on the lines inside the braces after it.",
                     tag.written
                 );
                 self.shared.losses.push(Problem::new(at, detail));

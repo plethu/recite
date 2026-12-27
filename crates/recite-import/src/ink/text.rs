@@ -331,8 +331,8 @@ fn as_shown(number: String) -> String {
     shown.unwrap_or(number)
 }
 
-const JUMP: &str = "A line in Recite can't jump partway through its text. Put the `->` on a line of \
-                    its own, with its condition.";
+const JUMP: &str =
+    "Recite can't jump partway through a line. Put the `->` on its own line, with its condition.";
 const TAG: &str = "A tag in Recite can't have a condition. Write a line for each case.";
 const CONDITIONS: &str = "This text has too many conditions. Write a line for each case.";
 
