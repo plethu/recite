@@ -1,6 +1,7 @@
 //! What an Ink file is made of.
 use std::borrow::Cow;
 
+use super::scan::arrows;
 use crate::script::syntax::{Problem, SourceLine};
 
 #[derive(Default)]
@@ -50,7 +51,37 @@ pub(super) struct Flow<'a> {
     pub(super) problems: Vec<Problem<'a>>,
 }
 
-impl Flow<'_> {
+impl<'a> Flow<'a> {
+    /// The paths that the lines from `at` to `last` jump to, for what's left to convert by hand.
+    pub(super) fn arrows(&self, at: SourceLine<'a>, last: SourceLine<'a>) -> Vec<&'a str> {
+        let start = |line: &SourceLine<'_>| line.line_number < at.line_number;
+        let lines = self.lines[self.lines.partition_point(start)..].iter();
+        let lines = lines.take_while(|line| line.line_number <= last.line_number);
+        lines.flat_map(|line| arrows(line.text)).collect()
+    }
+
+    /// Every path that it jumps to.
+    pub(super) fn jumps(&self) -> Vec<&'a str> {
+        let on = |content: &Content<'a>, at| match content.divert {
+            _ if content.is_left_with_jumps() => self.arrows(at, at),
+            Some(Divert::To(path)) => vec![path],
+            _ => Vec::new(),
+        };
+        let mut jumps = Vec::new();
+        visit(&self.items, &mut |item| match &item.kind {
+            ItemKind::Text(content) => jumps.append(&mut on(content, item.at)),
+            ItemKind::Choices(choices) => {
+                for choice in choices {
+                    jumps.append(&mut on(&choice.shared, choice.at));
+                    jumps.append(&mut on(&choice.said, choice.at));
+                }
+            }
+            ItemKind::Unsupported { .. } => jumps.append(&mut self.arrows(item.at, item.last)),
+            _ => {}
+        });
+        jumps
+    }
+
     /// Whether nothing plays here.
     pub(super) fn is_silent(&self) -> bool {
         self.problems.is_empty()
@@ -76,9 +107,9 @@ pub(super) enum ItemKind<'a> {
     Logic(&'a str),
     /// What follows a `VAR`.
     Variable(&'a str),
-    /// What follows a `CONST`.
     /// What a `LIST` declares.
     List(&'a str),
+    /// What follows a `CONST`.
     Constant(&'a str),
     External(&'a str),
     Include(&'a str),
@@ -102,6 +133,13 @@ pub(super) struct Content<'a> {
     /// From the first `#`.
     pub(super) tags: &'a str,
     pub(super) divert: Option<Divert<'a>>,
+}
+
+impl Content<'_> {
+    /// Whether it's left to convert by hand because of where it jumps.
+    pub(super) fn is_left_with_jumps(&self) -> bool {
+        self.text.contains("->") || matches!(self.divert, Some(Divert::Unsupported { .. }))
+    }
 }
 
 #[derive(Clone, Copy)]

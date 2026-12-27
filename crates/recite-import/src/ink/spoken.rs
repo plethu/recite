@@ -3,13 +3,14 @@ use std::borrow::Cow;
 
 use super::content::{Braced, Bullet, bullets, conditions, content, label, read_braces};
 use super::lines::{Line, lines};
+use super::said::{ID, SPEAKER};
 use super::scan::{braced, condition, find, unclosed};
-use super::text::{Wording, Words, hashtags};
+use super::tags::hashtags;
+use super::text::{Wording, Words};
+use super::weave::silent;
 use crate::script::Spoken;
 use crate::script::syntax::{Hashtag, SourceLine};
 use crate::script::text::Tags;
-
-const DECLARATIONS: [&str; 6] = ["VAR ", "CONST ", "LIST ", "EXTERNAL ", "INCLUDE ", "TODO:"];
 
 pub(super) fn spoken<'a>(left: &[SourceLine<'a>]) -> Vec<Spoken<'a>> {
     let mut spoken = Vec::new();
@@ -39,8 +40,7 @@ fn line<'a>(at: SourceLine<'a>, read: &Line<'a>, waiting: &[Hashtag<'a>]) -> Opt
     } else {
         after_condition(read.text, text)
     };
-    let is_logic = text.starts_with(['~', '=', '}']) || text.starts_with("<-");
-    if is_logic || DECLARATIONS.iter().any(|word| text.starts_with(word)) {
+    if text.starts_with(['=', '}']) || silent(text).is_some() {
         return None;
     }
     let bracket = if is_choice {
@@ -71,14 +71,14 @@ fn line<'a>(at: SourceLine<'a>, read: &Line<'a>, waiting: &[Hashtag<'a>]) -> Opt
     };
     let text = match words.wording(&[before.text, inner.text]) {
         Ok(Wording::Always(mut text)) if !read.is_split => {
-            text.speaker = value("speaker").map(Cow::into_owned);
+            text.speaker = value(SPEAKER).map(Cow::into_owned);
             Some(text)
         }
         _ => None,
     };
     Some(Spoken {
         at,
-        id: value("id"),
+        id: value(ID),
         original,
         text,
     })

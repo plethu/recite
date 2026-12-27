@@ -120,14 +120,14 @@ pub(super) fn starting_values(scripts: &[Script<'_>]) -> BTreeMap<String, Variab
 }
 
 /// Calls `visitor` with every statement in `scripts`.
-pub(super) fn visit<'a>(scripts: &[Script<'a>], visitor: &mut impl FnMut(&Statement<'a>)) {
+pub(crate) fn visit<'a>(scripts: &[Script<'a>], visitor: &mut impl FnMut(&Statement<'a>)) {
     for node in scripts.iter().flat_map(|script| &script.nodes) {
         Statement::visit(&node.body, visitor);
     }
 }
 
 /// Calls `visitor` with every condition in `scripts` that can be read.
-pub(super) fn conditions<'a>(scripts: &[Script<'a>], visitor: &mut impl FnMut(&Expression<'a>)) {
+pub(crate) fn conditions<'a>(scripts: &[Script<'a>], visitor: &mut impl FnMut(&Expression<'a>)) {
     let mut read = |condition: &Option<Result<Expression<'a>, String>>| {
         if let Some(Ok(condition)) = condition {
             visitor(condition);

@@ -11,6 +11,19 @@ fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
         ("{one|two}", "no sequences"),
         ("{!one|two}", "no sequences"),
         ("{ shuffle once:\n- One.\n- Two.\n}", "no sequences"),
+        ("{!gold: Hi.}", "no sequences"),
+        ("Then {gold: -> aside}", "can't jump partway"),
+        ("Hi, {gold: {met: you -> aside}}.", "can't jump partway"),
+        ("Hi, {gold: you # tone: dry}.", "can't have a condition"),
+        ("{CHOICE_COUNT() > 0: -> aside}", "only compare a variable"),
+        (
+            "{CHOICE_COUNT() > 0: -> DONE|Nobody here.}",
+            "only compare a variable",
+        ),
+        (
+            "<- aside\n{CHOICE_COUNT() > 0: -> DONE}",
+            "how many choices",
+        ),
         ("-> aside ->", "a jump can't come back"),
         ("<- aside", "no threads"),
         ("-> aside(3)", "have no parameters"),
@@ -115,8 +128,59 @@ fn what_is_left_out_is_reported() {
             "=== function double(x)\n~ return x * 2",
             "function `double` is left out",
         ),
+        (
+            "~ pay()\n=== function pay\n~ gold = gold * 2",
+            "function `pay` is left out",
+        ),
+        ("# tone: dry\n* [A]\n-", "`#tone: dry` is left out"),
+        ("* [A]\n  # tone: dry\n* [B]\n-", "`#tone: dry` is left out"),
+        (
+            "# tone: dry\n{gold:\nHi.\n}",
+            "`#tone: dry` is only on lines inside the braces",
+        ),
+        (
+            "=== b\n# place: here\n= c\nHi.\n-> END",
+            "`#place: here` is left out",
+        ),
     ] {
         assert_reason(&knot(ink), ink, reason);
+    }
+}
+
+/// The choices come back once the jump is converted.
+#[test]
+fn a_choice_is_only_offered_once_when_the_way_back_is_left() {
+    for (shop, there) in [
+        ("shop(x)", "-> shop(5)"),
+        ("shop", "-> shop -> hub"),
+        ("shop", "{~-> shop|Hm.}"),
+    ] {
+        let report = read(&format!(
+            "=== hub ===\n* [Shop]\n  {there}\n* [Leave] -> END\n=== {shop} ===\nHi.\n-> hub\n"
+        ));
+        let source = &report.files[0].source;
+        assert!(source.contains("not picked_shop()"), "{there}\n{source}");
+        assert!(!source.contains("picked_leave"), "{there}\n{source}");
+    }
+    let report = read(
+        "=== hub ===\n-> shop ->\n-> shop ->\n-> END\n=== shop ===\n* [Bread]\n* [Oats]\n- ->->\n",
+    );
+    let source = &report.files[0].source;
+    assert!(source.contains("not picked_bread()"), "{source}");
+}
+
+#[test]
+fn what_is_too_deep_or_has_too_many_cases_is_left() {
+    let deep = |middle: &str| format!("{}{middle}{}", "{gold:".repeat(4_000), "}".repeat(4_000));
+    let empty = (0..40).fold(String::new(), |line, over| {
+        line + &format!("{{gold > {over}:}}")
+    });
+    for (ink, reason) in [
+        (deep("Hi."), "nested more than"),
+        (deep("-> aside"), "nested more than"),
+        (empty, "too many conditions"),
+    ] {
+        assert_reason(&knot(&ink), &ink, reason);
     }
 }
 

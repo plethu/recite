@@ -2,7 +2,8 @@
 use super::convert::Converter;
 use super::expression::not;
 use super::syntax::{Content, Divert, Item, ItemKind};
-use super::text::{Wording, hashtags, is_joined};
+use super::tags::hashtags;
+use super::text::{Wording, is_joined};
 use crate::script::expression::Expression;
 use crate::script::syntax::{Branch, Hashtag, Problem, Said, SourceLine, Statement, StatementKind};
 use crate::script::text::Text;
@@ -13,7 +14,7 @@ pub(super) const SPEAKER: &str = "speaker";
 
 impl<'a> Converter<'_, '_, 'a> {
     /// Lines of text that Ink shows as one.
-    pub(super) fn joined(&mut self, items: &[Item<'a>], statements: &mut Vec<Statement<'a>>) {
+    pub(super) fn glued(&mut self, items: &[Item<'a>], statements: &mut Vec<Statement<'a>>) {
         let contents = items.iter().filter_map(|item| match &item.kind {
             ItemKind::Text(content) => Some(content),
             _ => None,
@@ -30,7 +31,7 @@ impl<'a> Converter<'_, '_, 'a> {
             ..line
         });
         let divert = contents.last().and_then(|content| content.divert);
-        self.joins(last.at, divert);
+        self.runs_on(last.at, divert);
         statements.extend(divert.map(|divert| self.divert(last.at, divert)));
     }
 
@@ -44,7 +45,7 @@ impl<'a> Converter<'_, '_, 'a> {
         if !content.text.is_empty() {
             let tags = hashtags(content.tags);
             statements.push(self.line(at, &[content.text], tags));
-            self.joins(at, content.divert);
+            self.runs_on(at, content.divert);
         } else {
             let tags = hashtags(content.tags).into_iter();
             self.waiting.extend(tags.map(|tag| (at, tag)));
@@ -53,9 +54,9 @@ impl<'a> Converter<'_, '_, 'a> {
     }
 
     /// Reports that Ink puts a line together with the one that its divert goes to.
-    pub(super) fn joins(&mut self, at: SourceLine<'a>, divert: Option<Divert<'a>>) {
-        if matches!(divert, Some(Divert::To(_))) && !self.shared.has_joined {
-            self.shared.has_joined = true;
+    pub(super) fn runs_on(&mut self, at: SourceLine<'a>, divert: Option<Divert<'a>>) {
+        if matches!(divert, Some(Divert::To(_))) && !self.shared.has_run_on {
+            self.shared.has_run_on = true;
             let detail = "Ink shows a line that ends in a `->` together with the line it goes to. \
                           Recite shows them separately.";
             self.shared.losses.push(Problem::new(at, detail));
@@ -93,21 +94,32 @@ impl<'a> Converter<'_, '_, 'a> {
 }
 
 /// How many of `items` are lines that Ink shows as one, from the first.
-pub(super) fn joined(items: &[Item<'_>]) -> usize {
-    let texts = items.iter().map_while(|item| match &item.kind {
+pub(super) fn glued<'a>(items: &[Item<'a>]) -> usize {
+    let text = |item: &Item<'a>| match item.kind {
         ItemKind::Text(content) if !content.text.is_empty() => Some(content),
         _ => None,
-    });
-    let texts = texts.collect::<Vec<_>>();
-    let pairs = texts.windows(2).take_while(|pair| {
-        let is_joined = is_joined(pair[0].text).1 || is_joined(pair[1].text).0;
-        is_joined && pair[0].divert.is_none()
-    });
-    let count = pairs.count() + 1;
-    let joined = texts.iter().take(count);
-    let tags = joined.flat_map(|content| hashtags(content.tags));
-    if tags.filter(|tag| tag.key == ID).count() > 1 {
+    };
+    let ids = |content: &Content<'_>| {
+        let tags = hashtags(content.tags);
+        tags.iter().filter(|tag| tag.key == ID).count()
+    };
+    let mut texts = items.iter().map_while(text);
+    let Some(mut before) = texts.next() else {
         return 1;
+    };
+    let mut count = 1;
+    let mut id_count = ids(&before);
+    for content in texts {
+        let is_glued = is_joined(before.text).1 || is_joined(content.text).0;
+        if !is_glued || before.divert.is_some() {
+            break;
+        }
+        id_count += ids(&content);
+        if id_count > 1 {
+            return 1;
+        }
+        count += 1;
+        before = content;
     }
     count
 }

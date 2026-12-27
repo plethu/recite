@@ -176,7 +176,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         statements: &'n [Statement<'s>],
         next: &Next,
     ) -> Result<Vec<Record<'static>>, ImportError> {
-        let mut records = Vec::with_capacity(statements.len());
+        let mut records = Vec::new();
         for (index, statement) in statements.iter().enumerate() {
             let rest = &statements[index + 1..];
             if let StatementKind::Label(title) = &statement.kind {

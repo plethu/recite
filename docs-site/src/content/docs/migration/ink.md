@@ -120,6 +120,7 @@ Recite can't convert these. It imports the rest of the knot and leaves each one 
 - calculations, such as `{gold + 1}` or `~ gold = price * 2`, and comparisons between two variables
 - `RANDOM()`, `TURNS_SINCE()` and Ink's other built-in functions
 - choices with a condition in their text
+- jumps and tags in `{…}` partway through a line
 - choices inside `{…}`, unless more choices follow them
 
 ```text title="square.ink"
@@ -154,6 +155,8 @@ These import with a warning:
 - Functions that only change variables become those changes. Other functions in the story are left
   out. Write them in your game.
 - Tags for the whole story and tags with variables are left out.
+- Ink plays the lines at the top of an `INCLUDE` file where it's included. In Recite, jump to them
+  there.
 - If you use a function or tag in two different ways, such as `fade()` and `fade(2)`, you get no
   schema or game code. Use it the same way everywhere, then import again.
 - Without `--game`, the first value of a `VAR` is left out, unless it's `0`, `false` or empty text.

@@ -3,9 +3,10 @@ use std::slice;
 
 use super::convert::Converter;
 use super::expression::not;
-use super::said::said;
+use super::said::{ID, said};
 use super::syntax::{Branch as InkBranch, Choice as InkChoice, Item, ItemKind};
-use super::text::{Wording, hashtags};
+use super::tags::hashtags;
+use super::text::Wording;
 use super::together::{After, offered_together, offers_choices, waits};
 use crate::VariableAccess as Access;
 use crate::script::expression::{Asks, Assignment, Expression, Literal, Question};
@@ -52,18 +53,28 @@ impl<'a> Converter<'_, '_, 'a> {
                 from: first.at,
                 at: first.at,
                 last: first.last,
-                kind: self.branches(branches, after),
+                kind: StatementKind::If(self.branches(branches, <[Item<'_>]>::len, after)),
             });
             return 1;
         }
         let Some(count) = offered_together(items, after) else {
             let detail = "Ink offers these choices along with any after them. Put them all \
                           together, with a condition on each.";
-            statements.push(self.held(first, detail.to_owned()));
-            return 1;
+            let count = match items.get(1).map(|item| &item.kind) {
+                Some(ItemKind::Wait) => 2,
+                _ => 1,
+            };
+            let held = self.held(first, detail.to_owned());
+            statements.push(Statement {
+                last: items[count - 1].last,
+                ..held
+            });
+            return count;
         };
         let mut offered = Vec::new();
-        for item in &items[..count] {
+        // What's said between choices is converted together, as Ink can show it as one line.
+        for items in items[..count].chunk_by(|a, b| !(offers_choices(a) || offers_choices(b))) {
+            let item = &items[0];
             match &item.kind {
                 ItemKind::Choices(choices) => offered.extend(Offered::all(choices, &[])),
                 ItemKind::Branches(branches) if offers_choices(item) => {
@@ -75,7 +86,7 @@ impl<'a> Converter<'_, '_, 'a> {
                     statements.extend(self.before_choices(item, branches));
                     self.guarded(branches, &mut offered);
                 }
-                _ => statements.append(&mut self.items(slice::from_ref(item), After::More)),
+                _ => statements.append(&mut self.items(items, After::More)),
             }
         }
         let last = items[..count].last().map_or(first.last, |item| item.last);
@@ -87,11 +98,15 @@ impl<'a> Converter<'_, '_, 'a> {
     /// `item` as something to convert by hand, with the labels in it.
     fn held(&mut self, item: &Item<'a>, detail: String) -> Statement<'a> {
         let tagged = self.first_tag();
+        let has_run_on = self.shared.has_run_on;
+        let loss_count = self.shared.losses.len();
         let branch = Branch {
             at: item.at,
             condition: Some(Err(detail)),
             body: self.items(slice::from_ref(item), After::End),
         };
+        self.shared.has_run_on = has_run_on;
+        self.shared.losses.truncate(loss_count);
         Statement {
             from: self.start(tagged, item.at),
             at: item.at,
@@ -106,16 +121,11 @@ impl<'a> Converter<'_, '_, 'a> {
         item: &Item<'a>,
         branches: &[InkBranch<'a>],
     ) -> Option<Statement<'a>> {
-        let branches = branches.iter().map(|branch| {
-            let items = branch.items.iter();
-            let count = items.take_while(|item| !offers_choices(item)).count();
-            Branch {
-                at: branch.at,
-                condition: self.asked(branch.asks),
-                body: self.items(&branch.items[..count], After::More),
-            }
-        });
-        let branches = branches.collect::<Vec<_>>();
+        let count = |items: &[Item<'_>]| {
+            let items = items.iter();
+            items.take_while(|item| !offers_choices(item)).count()
+        };
+        let branches = self.branches(branches, count, After::More);
         let is_silent = branches.iter().all(|branch| branch.body.is_empty());
         (!is_silent).then_some(Statement {
             from: item.at,
@@ -148,6 +158,7 @@ impl<'a> Converter<'_, '_, 'a> {
         after: After,
         statements: &mut Vec<Statement<'a>>,
     ) {
+        self.leave_out_waiting();
         let (fallbacks, offered) = offered
             .iter()
             .partition::<Vec<_>, _>(|offer| offer.choice.is_fallback());
@@ -182,7 +193,7 @@ impl<'a> Converter<'_, '_, 'a> {
             Some(conditions) if conditions.is_empty() => Vec::new(),
             Some(conditions) => vec![Branch {
                 at,
-                condition: Some(joined(conditions, Expression::Any)),
+                condition: Some(combined(conditions, Expression::Any)),
                 body: vec![options],
             }],
         };
@@ -248,7 +259,7 @@ impl<'a> Converter<'_, '_, 'a> {
                 body.push(Statement::on(choice.at, StatementKind::Set(set)));
             }
         }
-        let condition = (!conditions.is_empty()).then(|| joined(conditions, Expression::All));
+        let condition = (!conditions.is_empty()).then(|| combined(conditions, Expression::All));
         (condition, body)
     }
 
@@ -276,7 +287,7 @@ impl<'a> Converter<'_, '_, 'a> {
             };
         if says && !echoes {
             said_tags.splice(0..0, tags[..shared_tags].iter().cloned());
-            said_tags.retain(|tag| tag.key != "id" || !tags.contains(tag));
+            said_tags.retain(|tag| tag.key != ID || !tags.contains(tag));
             let line = self.line(
                 choice.at,
                 &[choice.shared.text, choice.said.text],
@@ -285,7 +296,7 @@ impl<'a> Converter<'_, '_, 'a> {
             body.push(line);
         }
         if says {
-            self.joins(choice.at, choice.divert());
+            self.runs_on(choice.at, choice.divert());
         }
         body.append(&mut self.body(choice, after));
         let option = Choice {
@@ -355,12 +366,13 @@ impl<'a> Converter<'_, '_, 'a> {
             After::End | After::Wait => After::End,
         };
         body.append(&mut self.items(&choice.body, after));
+        self.leave_out_waiting();
         body
     }
 }
 
 /// One condition for all of `conditions`, which `join` puts together.
-fn joined<'a>(
+fn combined<'a>(
     all: Vec<Asked<'a>>,
     join: impl FnOnce(Vec<Expression<'a>>) -> Expression<'a>,
 ) -> Asked<'a> {

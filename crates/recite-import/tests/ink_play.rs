@@ -30,7 +30,7 @@ macro_rules! plays_as_in_ink {
 }
 
 plays_as_in_ink!(
-    braces, conditions, joined, labels, once, text, visits, weave
+    braces, conditions, joined, labels, once, text, values, visits, weave
 );
 
 fn check(story: &str, transcript: &str) {

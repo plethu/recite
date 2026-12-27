@@ -22,7 +22,7 @@ VAR coins = 2
 * {coins} [Look around]
   Nothing much.
   -> browse
-* {coins == 2} -> 
+* {coins == 2} ->
   You're rich.
   -> leave
 * -> leave

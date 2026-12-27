@@ -201,3 +201,30 @@ fn details(report: &ImportReport) -> Vec<&str> {
         .filter_map(|item| item.diagnostic.compatibility_message())
         .collect()
 }
+
+/// Whichever branch plays, its first line has the tags above the braces.
+#[test]
+fn tags_above_braces_go_in_each_branch() {
+    let report = read(
+        "VAR met = false\n=== a\nLoud.\n# tone: dry\n{met:\nHi.\n- else:\nHo.\n}\n{met: Hey # tone: warm|Bye}\n-> END\n",
+    );
+    let source = &report.files[0].source;
+    assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
+    assert_eq!(source.matches("tone=dry").count(), 2, "{source}");
+    assert_eq!(source.matches("tone=warm").count(), 1, "{source}");
+}
+
+#[test]
+fn an_included_file_says_where_its_first_lines_play() {
+    let files = [
+        ImportFile::new("main.ink", "src/main.recite", "INCLUDE part.ink\n-> k\n"),
+        ImportFile::new(
+            "part.ink",
+            "src/part.recite",
+            "VAR met = false\nHello.\n=== k\nHi.\n-> END\n",
+        ),
+    ];
+    let report = import(&ImportRequest::new(SourceFamily::Ink, &files)).expect("import");
+    let expected = "Ink plays this where the file is included. In Recite, jump to `start` there.";
+    assert!(details(&report).contains(&expected), "{report:#?}");
+}

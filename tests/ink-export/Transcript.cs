@@ -39,7 +39,7 @@ static class Transcript
     {
         while (true)
         {
-            var text = Regex.Replace(story.ContinueMaximally(), @"\s+", " ").Trim();
+            var text = Regex.Replace(story.ContinueMaximally(), @"[ \t\n]+", " ").Trim();
             if (text != "")
             {
                 yield return text;

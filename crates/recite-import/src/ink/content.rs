@@ -97,8 +97,7 @@ pub(super) enum Braced<'a> {
 const SEQUENCES: [&str; 4] = ["cycle", "once", "shuffle", "stopping"];
 
 pub(super) fn is_sequence(text: &str) -> bool {
-    text.starts_with(['&', '~', '$'])
-        || text.starts_with('!') && alternatives(text).len() > 1
+    text.starts_with(['&', '~', '$', '!'])
         || text
             .split_whitespace()
             .next()
@@ -137,16 +136,17 @@ pub(super) fn conditions(text: &str) -> (Vec<&str>, &str) {
     let mut conditions = Vec::new();
     let mut rest = text;
     while let Some((inner, after)) = braced(rest)
-        && let Braced::Value(condition) = read_braces(inner)
+        // In front of a choice, a `!` is a `not`.
+        && let Braced::Value(_) = read_braces(inner.trim_start().trim_start_matches('!'))
     {
-        conditions.push(condition);
+        conditions.push(inner.trim());
         rest = after.trim_start();
     }
     (conditions, rest)
 }
 
-/// Whether a divert is somewhere in the braces of `text`.
-pub(super) fn diverts_inside(text: &str) -> bool {
+/// Whether a divert or tag is somewhere in the braces of `text`.
+pub(super) fn has_jump_or_tag_inside(text: &str) -> bool {
     let mut rest = text;
     loop {
         rest = &rest[find(rest, |rest| rest.starts_with('{'))..];
@@ -154,10 +154,11 @@ pub(super) fn diverts_inside(text: &str) -> bool {
             return false;
         };
         if let Braced::Either { met, otherwise, .. } = read_braces(inner) {
-            let has_divert = |text: &str| {
-                find(text, |rest| rest.starts_with("->")) < text.len() || diverts_inside(text)
+            let is_wanted = |text: &str| {
+                find(text, |rest| rest.starts_with("->") || rest.starts_with('#')) < text.len()
+                    || has_jump_or_tag_inside(text)
             };
-            if has_divert(met) || otherwise.is_some_and(has_divert) {
+            if is_wanted(met) || otherwise.is_some_and(is_wanted) {
                 return true;
             }
         }

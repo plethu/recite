@@ -2,16 +2,15 @@
 use std::collections::BTreeSet;
 
 use super::expression::Expressions;
-use super::said::{ID, SPEAKER, joined};
+use super::said::{ID, SPEAKER, glued};
 use super::story::{Scope, Story};
-use super::syntax::{Asks, Branch as InkBranch, Divert, Flow, Item, ItemKind};
-use super::text::{Words, hashtags};
+use super::syntax::{Asks, Divert, Flow, Item, ItemKind};
+use super::tags::{Waiting, hashtags};
+use super::text::Words;
 use super::together::{After, offers_choices};
 use crate::names::TakenNames;
 use crate::script::expression::{Assignment, Expression, Literal};
-use crate::script::syntax::{
-    Branch, Hashtag, Header, Problem, SourceLine, Statement, StatementKind,
-};
+use crate::script::syntax::{Header, Problem, SourceLine, Statement, StatementKind};
 use crate::script::text::Tags;
 
 /// What's the same all through a story.
@@ -25,14 +24,14 @@ pub(super) struct Shared<'s, 'a> {
     pub(super) taken: &'s mut TakenNames,
     pub(super) losses: Vec<Problem<'a>>,
     /// Whether anything was said about a line that runs into the one it jumps to.
-    pub(super) has_joined: bool,
+    pub(super) has_run_on: bool,
 }
 
 pub(super) struct Converter<'c, 's, 'a> {
     pub(super) shared: &'c mut Shared<'s, 'a>,
     pub(super) scope: Scope<'a>,
     /// Tags on lines of their own, which go with the next line of text.
-    pub(super) waiting: Vec<(SourceLine<'a>, Hashtag<'a>)>,
+    pub(super) waiting: Vec<Waiting<'a>>,
 }
 
 impl<'s, 'a> Converter<'_, 's, 'a> {
@@ -90,9 +89,7 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
         }
         statements.extend(self.visited(at, &self.scope.title()));
         statements.append(&mut self.items(&flow.items[start..], After::End));
-        for (at, tag) in std::mem::take(&mut self.waiting) {
-            self.left_out(at, &tag);
-        }
+        self.leave_out_waiting();
         (headers, statements)
     }
 
@@ -133,12 +130,16 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
     pub(super) fn items(&mut self, items: &[Item<'a>], after: After) -> Vec<Statement<'a>> {
         let mut statements = Vec::with_capacity(items.len());
         let mut index = 0;
+        let mut has_offered = false;
         while let Some(item) = items.get(index) {
             let rest = &items[index..];
             let taken = if offers_choices(item) {
+                has_offered = true;
                 self.offers(rest, after, &mut statements)
-            } else if let count @ 2.. = joined(rest) {
-                self.joined(&rest[..count], &mut statements);
+            } else if has_offered && matches!(item.kind, ItemKind::Wait) {
+                1
+            } else if let count @ 2.. = glued(rest) {
+                self.glued(&rest[..count], &mut statements);
                 count
             } else {
                 let after = if rest.len() == 1 { after } else { After::More };
@@ -178,7 +179,9 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
                 statements.append(&mut self.arrive(item.at, &self.scope.label(label)));
                 return;
             }
-            ItemKind::Branches(branches) => self.branches(branches, after),
+            ItemKind::Branches(branches) => {
+                StatementKind::If(self.branches(branches, <[Item<'_>]>::len, after))
+            }
             ItemKind::Unsupported { detail, ends } => {
                 // It can say something, which the tags before it are for.
                 self.waiting.clear();
@@ -187,8 +190,11 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
                     ends: *ends,
                 }
             }
+            ItemKind::Wait => StatementKind::Unsupported {
+                detail: "Recite can't ask how many choices there are.".into(),
+                ends: false,
+            },
             ItemKind::Choices(_)
-            | ItemKind::Wait
             | ItemKind::Constant(_)
             | ItemKind::External(_)
             | ItemKind::Include(_) => return,
@@ -199,19 +205,6 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
             last: item.last,
             kind,
         });
-    }
-
-    pub(super) fn branches(
-        &mut self,
-        branches: &[InkBranch<'a>],
-        after: After,
-    ) -> StatementKind<'a> {
-        let branches = branches.iter().map(|branch| Branch {
-            at: branch.at,
-            condition: self.asked(branch.asks),
-            body: self.items(&branch.items, after),
-        });
-        StatementKind::If(branches.collect())
     }
 
     pub(super) fn asked(&self, asks: Asks<'a>) -> Option<Result<Expression<'a>, String>> {
@@ -248,24 +241,5 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
             expressions: Some(self.expressions()),
             tags: self.shared.tags,
         }
-    }
-
-    /// The first tag that's waiting for a line.
-    pub(super) fn first_tag(&self) -> Option<SourceLine<'a>> {
-        self.waiting.first().map(|(at, _)| *at)
-    }
-
-    /// The first line of a statement at `at`, which can have used the tags that were waiting.
-    pub(super) fn start(
-        &self,
-        tagged: Option<SourceLine<'a>>,
-        at: SourceLine<'a>,
-    ) -> SourceLine<'a> {
-        tagged.filter(|_| self.waiting.is_empty()).unwrap_or(at)
-    }
-
-    pub(super) fn left_out(&mut self, at: SourceLine<'a>, tag: &Hashtag<'a>) {
-        let detail = format!("The tag `#{}` is left out.", tag.written);
-        self.shared.losses.push(Problem::new(at, detail));
     }
 }

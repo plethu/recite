@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use allocation_counter::measure;
+use allocation_counter::{AllocationInfo, measure};
 use recite_import::{
     ImportFile, ImportRequest, ImportStatus, SourceFamily, import, unconverted_text,
 };
@@ -28,6 +28,7 @@ fn an_ink_import_costs_the_same_for_each_choice_and_knot() -> Result<(), Box<dyn
             in_a_loop,
             with_counted_knots,
             in_braces,
+            in_lines,
         ],
     )
 }
@@ -39,11 +40,16 @@ fn assert_grows_evenly(
     for script in scripts {
         let small = cost(family, &script(OPTIONS))?;
         let large = cost(family, &script(OPTIONS * GROWTH))?;
-        eprintln!("small={small} large={large}");
-        assert!(
-            large * 10 <= small * GROWTH * 11,
-            "{GROWTH} times the script took {small} allocations to {large}"
-        );
+        for (small, large, unit) in [
+            (small.count_total, large.count_total, "allocations"),
+            (small.bytes_total, large.bytes_total, "bytes"),
+        ] {
+            eprintln!("small={small} large={large} {unit}");
+            assert!(
+                large * 10 <= small * GROWTH * 11,
+                "{GROWTH} times the script took {small} {unit} to {large}"
+            );
+        }
     }
     Ok(())
 }
@@ -92,7 +98,7 @@ fn cost_of_unconverted(
     Ok(cost.count_total)
 }
 
-fn cost(family: SourceFamily, script: &str) -> Result<u64, Box<dyn Error>> {
+fn cost(family: SourceFamily, script: &str) -> Result<AllocationInfo, Box<dyn Error>> {
     let files = [ImportFile::new("story.yarn", "story.recite", script)];
     let mut report = None;
     let cost = measure(|| {
@@ -104,7 +110,7 @@ fn cost(family: SourceFamily, script: &str) -> Result<u64, Box<dyn Error>> {
         report.files[0].source.matches("Yes ").count(),
         script.matches("Yes ").count()
     );
-    Ok(cost.count_total)
+    Ok(cost)
 }
 
 fn in_one_group(options: u64) -> String {
@@ -155,6 +161,10 @@ fn in_braces(choices: u64) -> String {
         format!("{{\n- met:\n  + A\n    Yes {choice}.\n    -> END\n}}\n")
     });
     format!("VAR met = false\n{choices}+ B\n- -> END\n")
+}
+
+fn in_lines(lines: u64) -> String {
+    each(lines, |line| format!("Yes {line}.\n")) + "-> END\n"
 }
 
 fn node(body: &str) -> String {

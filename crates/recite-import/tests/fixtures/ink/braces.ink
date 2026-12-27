@@ -49,7 +49,7 @@ Nobody comes.
 {tired > 1: You sit down again.|You sit down.}
 + {tries < 3} [Kick once more]
   ~ tries += 1
-+ -> 
++ ->
   You stay.
 - -> door
 

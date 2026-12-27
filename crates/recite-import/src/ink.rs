@@ -12,6 +12,7 @@ mod scan;
 mod spoken;
 mod story;
 mod syntax;
+mod tags;
 mod text;
 mod together;
 mod visits;
@@ -22,12 +23,14 @@ use std::collections::BTreeSet;
 use crate::export::INK_NAMES;
 use crate::names::TakenNames;
 use crate::script::Tool;
+use crate::script::expression::Expression;
 use crate::script::syntax::{Node, Problem, Script, SourceLine, Statement, StatementKind};
 use crate::script::text::Tags;
+use crate::script::variables;
 use crate::{ImportFile, SourceFamily};
 use convert::{Converter, Shared};
 use story::{Scope, Story};
-use syntax::{Content, Divert, File, Flow, Item, ItemKind, visit};
+use syntax::{Content, Divert, File, Flow, Item, ItemKind};
 
 pub(crate) const INK: Tool = Tool {
     family: SourceFamily::Ink,
@@ -60,7 +63,7 @@ fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
         jumped_to: &jumped_to(&files, &story),
         taken: &mut taken,
         losses: Vec::new(),
-        has_joined: false,
+        has_run_on: false,
     };
     let included = included(&files, inputs);
     let mut scripts = Vec::with_capacity(files.len());
@@ -69,37 +72,79 @@ fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
         let mut script = script(file, &mut shared);
         missing(file, inputs, &mut shared.losses);
         // Ink only starts at the file that includes the others.
-        if included.contains(&index) || has_start {
+        if included.contains(&index) {
+            shared.losses.extend(played_where_included(file, &script));
+            script.start = None;
+        }
+        if has_start {
             script.start = None;
         }
         has_start |= script.start.is_some();
         script.losses = std::mem::take(&mut shared.losses);
-        script.losses.sort_by_key(|loss| loss.at.line_number);
         scripts.push(script);
+    }
+    let called = called(&scripts);
+    for (file, script) in files.iter().zip(&mut scripts) {
+        script.losses.extend(left_functions(file, &story, &called));
+        script.losses.sort_by_key(|loss| loss.at.line_number);
     }
     scripts
 }
 
+/// The functions that `scripts` leave to the game.
+fn called(scripts: &[Script<'_>]) -> BTreeSet<String> {
+    let mut called = BTreeSet::new();
+    variables::visit(scripts, &mut |statement| {
+        if let StatementKind::Effect(effect) = &statement.kind {
+            called.insert(effect.function.to_string());
+        }
+    });
+    variables::conditions(scripts, &mut |condition| {
+        condition.visit(&mut |part| {
+            if let Expression::Call(call) | Expression::Equals(call, _) = part {
+                called.insert(call.function.to_owned());
+            }
+        });
+    });
+    called
+}
+
+/// Reports the functions in `file` that don't go wherever they're called.
+fn left_functions<'a>(
+    file: &File<'a>,
+    story: &Story<'_>,
+    called: &BTreeSet<String>,
+) -> impl Iterator<Item = Problem<'a>> {
+    let functions = file.functions.iter().filter(|function| {
+        let is_left = function.logic.is_none() || called.contains(function.name);
+        is_left && !story.is_external(function.name)
+    });
+    functions.map(|function| {
+        let detail = format!(
+            "The function `{}` is left out. Write it in your game.",
+            function.name
+        );
+        Problem::new(function.at, detail)
+    })
+}
+
+/// Reports that Ink plays what's before the first knot of `file` in the middle of another file.
+fn played_where_included<'a>(file: &File<'a>, script: &Script<'a>) -> Option<Problem<'a>> {
+    let start = script.start.as_ref()?;
+    let first = file.opening.items.iter().find(|item| !declares(item))?;
+    let detail =
+        format!("Ink plays this where the file is included. In Recite, jump to `{start}` there.");
+    Some(Problem::new(first.at, detail))
+}
+
 /// The titles that anything jumps to.
 fn jumped_to(files: &[File<'_>], story: &Story<'_>) -> BTreeSet<String> {
-    let mut titles = BTreeSet::new();
-    for (scope, flow) in files.iter().flat_map(File::flows) {
-        let mut add = |divert: Option<Divert<'_>>| {
-            if let Some(Divert::To(target)) = divert {
-                titles.extend(story.target(scope, target).map(str::to_owned));
-            }
-        };
-        visit(&flow.items, &mut |item| match &item.kind {
-            ItemKind::Text(content) => add(content.divert),
-            ItemKind::Choices(choices) => {
-                for choice in choices {
-                    add(choice.divert());
-                }
-            }
-            _ => {}
-        });
-    }
-    titles
+    let flows = files.iter().flat_map(File::flows);
+    flows
+        .flat_map(|(scope, flow)| flow.jumps().into_iter().map(move |path| (scope, path)))
+        .filter_map(|(scope, path)| story.target(scope, path))
+        .map(str::to_owned)
+        .collect()
 }
 
 fn script<'a>(file: &File<'a>, shared: &mut Shared<'_, 'a>) -> Script<'a> {
@@ -116,7 +161,9 @@ fn script<'a>(file: &File<'a>, shared: &mut Shared<'_, 'a>) -> Script<'a> {
         };
         // Ink goes straight to the first stitch.
         let is_passed = knot.flow.is_silent() && !knot.stitches.is_empty();
-        if !is_passed {
+        if is_passed {
+            Converter::new(shared, scope).passed(&knot.flow);
+        } else {
             script.nodes.push(node(shared, scope, knot.at, &knot.flow));
         }
         for stitch in &knot.stitches {
@@ -128,18 +175,6 @@ fn script<'a>(file: &File<'a>, shared: &mut Shared<'_, 'a>) -> Script<'a> {
             script.nodes.push(node);
         }
     }
-    let functions = file.functions.iter();
-    let own = functions.filter(|function| {
-        // What it does goes wherever it's called.
-        function.logic.is_none() && !shared.story.is_external(function.name)
-    });
-    script.losses.extend(own.map(|function| {
-        let detail = format!(
-            "The function `{}` is left out. Write it in your game.",
-            function.name
-        );
-        Problem::new(function.at, detail)
-    }));
     shared.losses.append(&mut script.losses);
     script
 }
@@ -169,24 +204,26 @@ fn problems<'a>(flow: &Flow<'a>) -> Vec<Problem<'a>> {
         .collect()
 }
 
+/// Whether nothing plays because of `item`.
+const fn declares(item: &Item<'_>) -> bool {
+    matches!(
+        item.kind,
+        ItemKind::Comment(_)
+            | ItemKind::Tags(_)
+            | ItemKind::Variable(_)
+            | ItemKind::List(_)
+            | ItemKind::Constant(_)
+            | ItemKind::External(_)
+            | ItemKind::Include(_)
+            | ItemKind::Unsupported { .. }
+    )
+}
+
 /// Reads what's before the first knot.
 fn opening<'a>(file: &File<'a>, shared: &mut Shared<'_, 'a>, script: &mut Script<'a>) {
     let flow = &file.opening;
     let Some(at) = flow.lines.first().copied() else {
         return;
-    };
-    let declares = |item: &Item<'_>| {
-        matches!(
-            item.kind,
-            ItemKind::Comment(_)
-                | ItemKind::Tags(_)
-                | ItemKind::Variable(_)
-                | ItemKind::List(_)
-                | ItemKind::Constant(_)
-                | ItemKind::External(_)
-                | ItemKind::Include(_)
-                | ItemKind::Unsupported { .. }
-        )
     };
     // Where the story goes, when that's all these lines say.
     let goes = |item: &Item<'a>| match item.kind {

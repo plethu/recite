@@ -7,15 +7,24 @@ use super::INK;
 use super::block::SEQUENCE;
 use super::content::{Braced, read_braces};
 use super::expression::Expressions;
-use super::scan::{braced, find, unescaped};
+use super::scan::{braced, depth, find, unescaped};
 use super::story::Kind;
 use crate::VariableAccess as Access;
 use crate::script::expression::{Asks, Expression, Literal, Question, Token, literal};
-use crate::script::syntax::Hashtag;
+use crate::script::syntax::MAX_NESTING;
 use crate::script::text::{Plural, Tags, Text, placeholder, shown};
 
 /// The most versions of a line to write for the conditions in its text.
 const MOST_VERSIONS: usize = 4;
+
+/// The most cases to work out for a line, whether or not it says anything in them.
+const MOST_CASES: usize = 64;
+
+/// What's left before a line has too many conditions.
+struct Left {
+    versions: usize,
+    cases: usize,
+}
 
 /// What a line says, which conditions can choose between.
 pub(super) enum Wording<'a> {
@@ -51,26 +60,30 @@ impl<'a> Words<'_, '_, 'a> {
     pub(super) fn wording(&self, texts: &[&'a str]) -> Result<Wording<'a>, String> {
         let mut pieces = Vec::new();
         for text in texts {
+            if depth(text) > MAX_NESTING {
+                return Err(CONDITIONS.to_owned());
+            }
             self.read(text, &mut pieces)?;
         }
-        self.versions(pieces, &mut { MOST_VERSIONS })
+        let mut left = Left {
+            versions: MOST_VERSIONS,
+            cases: MOST_CASES,
+        };
+        self.versions(pieces, &mut left)
     }
 
-    /// What `pieces` say in each case. `left` is how many more versions there can be.
-    fn versions(
-        &self,
-        mut pieces: Vec<Piece<'a>>,
-        left: &mut usize,
-    ) -> Result<Wording<'a>, String> {
+    /// What `pieces` say in each case.
+    fn versions(&self, mut pieces: Vec<Piece<'a>>, left: &mut Left) -> Result<Wording<'a>, String> {
         let is_either = |piece: &Piece<'_>| matches!(piece, Piece::Either { .. });
         let at = pieces.iter().position(is_either);
         let Some((at, piece)) = at.map(|at| (at, pieces.remove(at))) else {
+            left.cases = left.cases.checked_sub(1).ok_or(CONDITIONS)?;
             let is_blank =
                 |piece: &Piece<'_>| matches!(piece, Piece::Text(text) if text.trim().is_empty());
             if pieces.iter().all(is_blank) {
                 return Ok(Wording::Nothing);
             }
-            *left = left.checked_sub(1).ok_or(CONDITIONS)?;
+            left.versions = left.versions.checked_sub(1).ok_or(CONDITIONS)?;
             return self.text(&pieces).map(Wording::Always);
         };
         let Piece::Either {
@@ -113,6 +126,12 @@ impl<'a> Words<'_, '_, 'a> {
         loop {
             let end = find(rest, |rest| rest.starts_with('{') || rest.starts_with(GLUE));
             let (plain, special) = rest.split_at(end);
+            if find(plain, |rest| rest.starts_with("->")) < plain.len() {
+                return Err(JUMP.to_owned());
+            }
+            if find(plain, |rest| rest.starts_with('#')) < plain.len() {
+                return Err(TAG.to_owned());
+            }
             if !plain.is_empty() {
                 pieces.push(Piece::Text(plain.into()));
             }
@@ -162,7 +181,7 @@ impl<'a> Words<'_, '_, 'a> {
         Ok(Piece::Text(match literal(&tokens) {
             // The text is read as a line's, where a backslash is an escape.
             Some(Literal::Text(text)) => text.replace('\\', "\\\\").into(),
-            Some(Literal::Number(number)) => number.into(),
+            Some(Literal::Number(number)) => as_shown(number).into(),
             Some(Literal::Boolean(value)) => value.to_string().into(),
             None => {
                 return Err(format!(
@@ -215,7 +234,7 @@ impl<'a> Words<'_, '_, 'a> {
                     }
                 }
                 // Ink shows any number of spaces as one.
-                character if character.is_whitespace() => {
+                ' ' | '\t' => {
                     if !text.is_empty() && !text.ends_with(' ') {
                         text.push(' ');
                     }
@@ -302,6 +321,19 @@ fn count<'c>(
     (is_one && is_number).then_some((variable, is_met_by_one))
 }
 
+/// `number` as Ink writes it, without zeros that make no difference.
+fn as_shown(number: String) -> String {
+    if number.contains('.') {
+        let shown = number.parse::<f32>().map(|number| number.to_string());
+        return shown.unwrap_or(number);
+    }
+    let shown = number.parse::<i32>().map(|number| number.to_string());
+    shown.unwrap_or(number)
+}
+
+const JUMP: &str = "A line in Recite can't jump partway through its text. Put the `->` on a line of \
+                    its own, with its condition.";
+const TAG: &str = "A tag in Recite can't have a condition. Write a line for each case.";
 const CONDITIONS: &str = "This text has too many conditions. Write a line for each case.";
 
 /// What joins a line to the one before or after it.
@@ -335,34 +367,4 @@ fn plural(count: String, one: Text, other: Text) -> Result<Text, String> {
         ..Text::default()
     };
     text.checked(&INK)
-}
-
-/// The tags in `source`, which starts with a `#`.
-pub(super) fn hashtags(source: &str) -> Vec<Hashtag<'_>> {
-    let mut hashtags = Vec::new();
-    let mut rest = source;
-    while let Some(tag) = rest.strip_prefix('#') {
-        let end = find(tag, |rest| rest.starts_with('#'));
-        let written = tag[..end].trim();
-        rest = &tag[end..];
-        if written.is_empty() {
-            continue;
-        }
-        let (key, value) = match written.split_once(':') {
-            Some((key, value)) => (key.trim(), value.trim()),
-            None => (written, "true"),
-        };
-        // What braces show can change, and metadata can't.
-        let is_fixed = find(written, |rest| rest.starts_with('{')) == written.len();
-        hashtags.push(Hashtag {
-            key: if is_fixed {
-                unescaped(key).into()
-            } else {
-                Cow::Borrowed("")
-            },
-            value: unescaped(value).into(),
-            written,
-        });
-    }
-    hashtags
 }

@@ -88,14 +88,50 @@ impl<'a> Expressions<'_, 'a> {
 
     /// Whether `subject` is `value`.
     pub(super) fn case(&self, subject: &'a str, value: &'a str) -> Result<Expression<'a>, String> {
-        let mut tokens = self.tokens(subject)?;
+        let mut tokens = grouped(self.tokens(subject)?);
         tokens.push(Token::Symbol("=="));
-        tokens.extend(self.tokens(value)?);
+        tokens.append(&mut grouped(self.tokens(value)?));
         self.asked(&tokens)
     }
 
     fn asked(&self, tokens: &[Token<'a>]) -> Result<Expression<'a>, String> {
-        self.truth(expression::condition(&INK, tokens)?)
+        self.truth(expression::condition(&INK, &self.comparable(tokens))?)
+    }
+
+    /// `tokens` where each variable is compared with a value of its own kind. In Ink, true is 1
+    /// and false is 0.
+    fn comparable(&self, tokens: &[Token<'a>]) -> Vec<Token<'a>> {
+        let mut comparable = tokens.to_vec();
+        for (at, token) in tokens.iter().enumerate() {
+            if at == 0 || !matches!(token, Token::Symbol("==" | "!=")) {
+                continue;
+            }
+            // A `not` before the variable is part of what's compared.
+            let is_negated =
+                at > 1 && matches!(tokens[at - 2], Token::Name("not") | Token::Symbol("!"));
+            let pairs = [(at - 1, at + 1), (at + 1, at - 1)];
+            for (variable, value) in pairs.into_iter().skip(usize::from(is_negated)) {
+                if let Some(Token::Variable(variable)) = tokens.get(variable)
+                    && let Some(alike) = tokens
+                        .get(value)
+                        .and_then(|value| self.alike(variable, value))
+                {
+                    comparable[value] = alike;
+                }
+            }
+        }
+        comparable
+    }
+
+    /// `value` as the kind of value that `variable` has, if it's written as another.
+    fn alike(&self, variable: &str, value: &Token<'a>) -> Option<Token<'a>> {
+        Some(match (self.story.kind(variable)?, value) {
+            (Kind::Number | Kind::Count, Token::Name("true")) => Token::Number("1"),
+            (Kind::Number | Kind::Count, Token::Name("false")) => Token::Number("0"),
+            (Kind::Boolean, Token::Number("1")) => Token::Name("true"),
+            (Kind::Boolean, Token::Number("0")) => Token::Name("false"),
+            _ => return None,
+        })
     }
 
     /// `expression` where a number is true unless it's 0, as it is in Ink.
@@ -217,6 +253,15 @@ impl<'a> Expressions<'_, 'a> {
             _ => Err(format!("`VAR {source}` is left out.")),
         }
     }
+}
+
+/// `tokens` as one side of a comparison.
+fn grouped(mut tokens: Vec<Token<'_>>) -> Vec<Token<'_>> {
+    if tokens.len() > 1 && expression::literal(&tokens).is_none() {
+        tokens.insert(0, Token::Symbol("("));
+        tokens.push(Token::Symbol(")"));
+    }
+    tokens
 }
 
 fn effect_args<'a>(function: &str, tokens: &[Token<'a>]) -> Result<Args<'a>, String> {

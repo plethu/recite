@@ -2,10 +2,10 @@
 use std::collections::VecDeque;
 
 use super::content::{
-    Braced, Bullet, bullets, conditions, content, diverts_inside, label, read_braces,
+    Braced, Bullet, bullets, conditions, content, has_jump_or_tag_inside, label, read_braces,
 };
 use super::lines::Line;
-use super::scan::{after_word, braced, find, unclosed};
+use super::scan::{after_word, braced, depth, find, unclosed};
 use super::syntax::{Asks, Branch, Choice, Content, Flow, Item, ItemKind};
 use crate::script::syntax::{MAX_NESTING, Problem, SourceLine};
 
@@ -32,6 +32,13 @@ pub(super) fn flow<'a>(lines: Vec<Line<'a>>, choices: &mut usize) -> Flow<'a> {
         open_levels: 0,
         problems: Vec::new(),
     };
+    let deep = reader
+        .lines
+        .iter()
+        .find(|line| depth(line.text) > MAX_NESTING);
+    if let Some(at) = deep.map(|line| line.at) {
+        reader.give_up(at);
+    }
     let items = reader.items();
     Flow {
         lines: written,
@@ -224,32 +231,10 @@ impl<'a> Reader<'_, 'a> {
 
     /// An item that's all on one line, unless it does nothing.
     fn one_line(&mut self, at: SourceLine<'a>, text: &'a str) -> Option<Item<'a>> {
-        let declared = |word| after_word(text, word);
-        let kind = if text.starts_with('#') {
-            ItemKind::Tags(text)
-        } else if let Some(logic) = text.strip_prefix('~') {
-            ItemKind::Logic(logic.trim())
-        } else if let Some(variable) = declared("VAR") {
-            ItemKind::Variable(variable)
-        } else if let Some(constant) = declared("CONST") {
-            ItemKind::Constant(constant)
-        } else if let Some(external) = declared("EXTERNAL") {
-            ItemKind::External(external)
-        } else if let Some(path) = declared("INCLUDE") {
-            ItemKind::Include(path)
-        } else if let Some(list) = declared("LIST") {
-            ItemKind::List(list)
-        } else if text.starts_with("TODO:") {
-            ItemKind::Comment(text)
-        } else if text.starts_with("<-") {
-            return Some(Item::unsupported(
-                at,
-                "Recite has no threads, so it can't gather choices from somewhere else.",
-            ));
-        } else {
-            return self.text(at, text);
-        };
-        Some(Item::on(at, kind))
+        match silent(text) {
+            Some(kind) => Some(Item::on(at, kind)),
+            None => self.text(at, text),
+        }
     }
 
     fn text(&mut self, at: SourceLine<'a>, text: &'a str) -> Option<Item<'a>> {
@@ -264,10 +249,11 @@ impl<'a> Reader<'_, 'a> {
             if condition == "false" && is_empty {
                 return None;
             }
-            if condition == WAIT && content(met).text.is_empty() {
+            let target = met.trim().strip_prefix("->").map(str::trim);
+            if condition == WAIT && target == Some("DONE") && otherwise.is_none() {
                 return Some(Item::on(at, ItemKind::Wait));
             }
-            if diverts_inside(text) {
+            if has_jump_or_tag_inside(text) {
                 let mut branch = |asks, text: &'a str| {
                     let mut items = Vec::new();
                     self.line(Line::rest(at, text.trim()), &mut items);
@@ -281,6 +267,35 @@ impl<'a> Reader<'_, 'a> {
         let content: Content<'a> = content(text);
         Some(Item::on(at, ItemKind::Text(content)))
     }
+}
+
+/// What a line does when it shows no text of its own.
+pub(super) fn silent(text: &str) -> Option<ItemKind<'_>> {
+    let declared = |word| after_word(text, word);
+    Some(if text.starts_with('#') {
+        ItemKind::Tags(text)
+    } else if let Some(logic) = text.strip_prefix('~') {
+        ItemKind::Logic(logic.trim())
+    } else if let Some(variable) = declared("VAR") {
+        ItemKind::Variable(variable)
+    } else if let Some(constant) = declared("CONST") {
+        ItemKind::Constant(constant)
+    } else if let Some(external) = declared("EXTERNAL") {
+        ItemKind::External(external)
+    } else if let Some(path) = declared("INCLUDE") {
+        ItemKind::Include(path)
+    } else if let Some(list) = declared("LIST") {
+        ItemKind::List(list)
+    } else if text.starts_with("TODO:") {
+        ItemKind::Comment(text)
+    } else if text.starts_with("<-") {
+        ItemKind::Unsupported {
+            detail: "Recite has no threads, so it can't gather choices from somewhere else.".into(),
+            ends: false,
+        }
+    } else {
+        return None;
+    })
 }
 
 impl<'a> Item<'a> {

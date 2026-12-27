@@ -97,13 +97,14 @@ fn ink(line: &str, is_problem: bool) -> Vec<(bool, Pattern)> {
     ]
 }
 
-/// Whether the first braces in `text` choose one text after another, not by a condition.
+/// Whether any braces in `text` choose one text after another, not by a condition.
 fn is_sequence(text: &str) -> bool {
-    let inner = text.split_once('{').map_or("", |(_, inner)| inner);
-    let inner = inner.split_once('}').map_or(inner, |(inner, _)| inner);
-    let inner = inner.trim_start();
-    let words = ["stopping", "shuffle", "cycle", "once"];
-    inner.starts_with(['&', '~', '!', '$'])
-        || words.iter().any(|word| inner.starts_with(word))
-        || inner.contains('|') && !inner.contains(':')
+    const WORDS: [&str; 4] = ["stopping", "shuffle", "cycle", "once"];
+    text.split('{').skip(1).any(|inner| {
+        let inner = inner.split_once('}').map_or(inner, |(inner, _)| inner);
+        let inner = inner.trim_start();
+        inner.starts_with(['&', '~', '!', '$'])
+            || WORDS.iter().any(|word| inner.starts_with(word))
+            || inner.contains('|') && !inner.contains(':')
+    })
 }

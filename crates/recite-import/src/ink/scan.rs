@@ -45,6 +45,38 @@ pub(super) fn braces(text: &str, mut depth: usize) -> Braces {
     Braces::Open(depth)
 }
 
+/// How many braces in `text` are inside each other, at most.
+pub(super) fn depth(text: &str) -> usize {
+    let (mut depth, mut deepest) = (0_usize, 0);
+    let mut is_escaped = false;
+    for character in text.chars() {
+        match character {
+            _ if is_escaped => is_escaped = false,
+            '\\' => is_escaped = true,
+            '{' => {
+                depth += 1;
+                deepest = deepest.max(depth);
+            }
+            '}' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    deepest
+}
+
+/// Each path that an arrow in `text` points to, whatever is around it.
+pub(super) fn arrows(text: &str) -> impl Iterator<Item = &str> {
+    let arrows = text.match_indices("->").chain(text.match_indices("<-"));
+    arrows.filter_map(|(at, arrow)| {
+        let rest = text[at + arrow.len()..].trim_start();
+        let is_path =
+            |character: char| matches!(character, '_' | '.') || character.is_alphanumeric();
+        let end = rest.find(|character| !is_path(character));
+        let path = &rest[..end.unwrap_or(rest.len())];
+        (!path.is_empty()).then_some(path)
+    })
+}
+
 /// What's in the braces at the start of `text`, and what follows them.
 pub(super) fn braced(text: &str) -> Option<(&str, &str)> {
     let inner = text.strip_prefix('{')?;
