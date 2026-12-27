@@ -74,7 +74,7 @@ pub(crate) struct Statement<'a> {
 
 /// What can't be read says why.
 pub(crate) enum StatementKind<'a> {
-    Line(Said<'a>),
+    Line(Box<Said<'a>>),
     Options(Options<'a>),
     If(Vec<Branch<'a>>),
     Jump(Cow<'a, str>),

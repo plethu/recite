@@ -141,7 +141,7 @@ impl<'a> Reader<'a> {
             );
             let kind = match line.content {
                 Content::Comment(comment) => StatementKind::Comment(comment),
-                Content::Line(said) => StatementKind::Line(said),
+                Content::Line(said) => StatementKind::Line(said.into()),
                 Content::Command(Command::Statement(kind)) => *kind,
                 Content::Command(Command::If(condition)) => {
                     let (branches, comment) = self.branches(at, condition);

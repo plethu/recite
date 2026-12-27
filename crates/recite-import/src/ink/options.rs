@@ -1,8 +1,9 @@
 //! Ink's choices as options, along with those that Ink offers at the same time.
 use std::slice;
 
-use super::convert::{Converter, said};
+use super::convert::Converter;
 use super::expression::not;
+use super::said::said;
 use super::syntax::{Branch as InkBranch, Choice as InkChoice, Item, ItemKind};
 use super::text::{Wording, hashtags};
 use super::together::{After, offered_together, offers_choices, waits};
@@ -116,7 +117,7 @@ impl<'a> Converter<'_, '_, 'a> {
         });
         let branches = branches.collect::<Vec<_>>();
         let is_silent = branches.iter().all(|branch| branch.body.is_empty());
-        (!is_silent).then(|| Statement {
+        (!is_silent).then_some(Statement {
             from: item.at,
             at: item.at,
             last: item.last,

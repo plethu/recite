@@ -117,7 +117,7 @@ impl DialogueContext for Game {
         let (variable, access) = &self.functions[query.function()];
         let value = self.variables[variable].borrow();
         let number = |value: &ScalarValue| match value {
-            ScalarValue::Integer(value) => *value as f64,
+            ScalarValue::Integer(value) => i32::try_from(*value).expect("small number").into(),
             ScalarValue::Float(value) => *value,
             value => panic!("{value:?}"),
         };

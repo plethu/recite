@@ -63,9 +63,8 @@ pub(super) fn unclosed(text: &str) -> Option<usize> {
         if rest.is_empty() {
             return None;
         }
-        let (_, after) = match braced(rest) {
-            Some(parts) => parts,
-            None => return Some(at),
+        let Some((_, after)) = braced(rest) else {
+            return Some(at);
         };
         at = text.len() - after.len();
     }
