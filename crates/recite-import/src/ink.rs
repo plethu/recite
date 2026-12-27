@@ -121,7 +121,7 @@ fn left_functions<'a>(
     });
     functions.map(|function| {
         let detail = format!(
-            "The function `{}` is left out. Write it in your game.",
+            "Recite doesn't import the function `{}`. Write it in your game.",
             function.name
         );
         Problem::new(function.at, detail)
@@ -257,7 +257,7 @@ fn opening<'a>(file: &File<'a>, shared: &mut Shared<'_, 'a>, script: &mut Script
     let (tags, declarations) = converter.flow(at, flow);
     for tag in tags {
         let detail = format!(
-            "Recite has no tags for a whole story, so `{}` is left out.",
+            "Recite has no tags for a whole story. If you use `{}`, store it in your game.",
             tag.key
         );
         script.losses.push(Problem::new(tag.at, detail));

@@ -108,7 +108,9 @@ impl<'a> Reader<'_, 'a> {
 
     pub(super) fn give_up(&mut self, at: SourceLine<'a>) {
         self.lines.clear();
-        let detail = format!("This is nested more than {MAX_NESTING} deep.");
+        let detail = format!(
+            "This is nested more than {MAX_NESTING} levels deep. Move some of it to another knot."
+        );
         self.problems.push(Problem::new(at, detail));
     }
 
@@ -290,7 +292,7 @@ pub(super) fn silent(text: &str) -> Option<ItemKind<'_>> {
         ItemKind::Comment(text)
     } else if text.starts_with("<-") {
         ItemKind::Unsupported {
-            detail: "Recite has no threads, so it can't gather choices from somewhere else.".into(),
+            detail: "Recite has no threads. Copy the thread's lines and choices here.".into(),
             ends: false,
         }
     } else {

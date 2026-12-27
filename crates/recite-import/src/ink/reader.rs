@@ -138,7 +138,7 @@ impl<'a> Named<'a> {
         let mut flow = flow(body, choices);
         if !self.rest.is_empty() {
             let detail = format!(
-                "Recite's blocks have no parameters, unlike `{}{}`. Use a `VAR`.",
+                "Recite's blocks have no parameters. Use a `VAR` for each parameter in `{}{}`.",
                 self.name, self.rest
             );
             flow.problems.insert(0, Problem::new(start, detail));

@@ -56,11 +56,14 @@ fn divert(text: &str) -> Option<Divert<'_>> {
     let ends = |detail| Some(Divert::Unsupported { detail, ends: true });
     let rest = text.trim_prefix("->").trim();
     if rest.starts_with("->") {
-        return ends("Recite has no tunnels, so `->->` can't return.");
+        return ends(
+            "Recite has no tunnels. Replace `->->` with a jump to where the story continues.",
+        );
     }
     if let Some((_, after)) = rest.split_once("->") {
         return Some(Divert::Unsupported {
-            detail: "Recite has no tunnels, so a jump can't come back.",
+            detail: "Recite has no tunnels. Put what comes next in a new knot, and jump to it \
+                     at the end of the tunnel.",
             ends: !after.trim().is_empty(),
         });
     }
@@ -73,7 +76,7 @@ fn divert(text: &str) -> Option<Divert<'_>> {
         "" => None,
         "END" | "DONE" => Some(Divert::End),
         target if is_path(target) => Some(Divert::To(target)),
-        _ => ends("Recite's blocks have no parameters. Use a `VAR`."),
+        _ => ends("Recite's blocks have no parameters. Set a `VAR` before the jump instead."),
     }
 }
 

@@ -55,7 +55,8 @@ impl<'a> Converter<'_, '_, 'a> {
         } else if !is_always_used {
             for (at, tag) in tags {
                 let detail = format!(
-                    "In Recite, `#{}` only goes on the lines inside the braces after it.",
+                    "Recite only adds `#{}` to the lines in the braces below. If the line after them \
+                     needs it, add it there too.",
                     tag.written
                 );
                 self.shared.losses.push(Problem::new(at, detail));
@@ -97,7 +98,10 @@ impl<'a> Converter<'_, '_, 'a> {
     }
 
     pub(super) fn left_out(&mut self, at: SourceLine<'a>, tag: &Hashtag<'a>) {
-        let detail = format!("The tag `#{}` is left out.", tag.written);
+        let detail = format!(
+            "Recite leaves out `#{}`. Put it at the end of a line to keep it.",
+            tag.written
+        );
         self.shared.losses.push(Problem::new(at, detail));
     }
 }

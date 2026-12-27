@@ -146,7 +146,7 @@ impl<'a> Words<'_, '_, 'a> {
             pieces.push(match read_braces(inner) {
                 Braced::Sequence => return Err(SEQUENCE.to_owned()),
                 Braced::Unreadable => {
-                    return Err("Only one `|` can be in a condition's braces.".to_owned());
+                    return Err("Use only one `|` in braces with a condition.".to_owned());
                 }
                 Braced::Value(source) => self.value(source)?,
                 Braced::Either {
@@ -185,7 +185,7 @@ impl<'a> Words<'_, '_, 'a> {
             Some(Literal::Boolean(value)) => value.to_string().into(),
             None => {
                 return Err(format!(
-                    "Recite can only show a variable here, not `{source}`."
+                    "Recite can only show a variable here. Work out `{source}` in your game."
                 ));
             }
         }))

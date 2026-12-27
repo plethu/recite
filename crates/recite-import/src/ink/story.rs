@@ -194,7 +194,9 @@ impl<'a> Story<'a> {
             },
             None if INK.functions.contains(&name) => vec![Token::Name(name)],
             None if self.is_in_list(name) => {
-                return Err(format!("Recite has no lists, so it can't use `{name}`."));
+                return Err(format!(
+                    "Recite has no lists. Check or change `{name}` with a function in your game."
+                ));
             }
             None => return Err(format!("No `VAR`, knot or label is called `{name}`.")),
         })

@@ -143,4 +143,5 @@ fn parts(lines: Vec<Line<'_>>) -> (Vec<Line<'_>>, Vec<Part<'_>>) {
 
 pub(super) const SEQUENCE: &str =
     "Recite has no sequences, cycles or shuffles. Use a condition to choose between texts.";
-const UNREADABLE: &str = "Recite can't tell what these braces do.";
+const UNREADABLE: &str =
+    "Recite can't convert these braces. Put a condition or `else` before each branch.";

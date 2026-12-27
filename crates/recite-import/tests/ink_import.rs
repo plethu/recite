@@ -117,8 +117,8 @@ fn a_tag_that_belongs_to_nothing_is_reported() {
     assert_eq!(
         details(&report),
         [
-            "Recite has no tags for a whole story, so `author` is left out.",
-            "The tag `#dry` is left out.",
+            "Recite has no tags for a whole story. If you use `author`, store it in your game.",
+            "Recite leaves out `#dry`. Put it at the end of a line to keep it.",
         ]
     );
 }

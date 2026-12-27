@@ -77,7 +77,7 @@ impl<'a> Converter<'_, '_, 'a> {
         let last = texts.iter().rfind(|text| !text.is_empty());
         if first.is_some_and(|text| is_joined(text).0) || last.is_some_and(|text| is_joined(text).1)
         {
-            let detail = "Ink joins two lines here with `<>`. Recite shows them separately.";
+            let detail = "Ink joins two lines here with `<>`. To keep them together, write them as one line.";
             self.shared.losses.push(Problem::new(at, detail));
         }
         let mut tags = tags;

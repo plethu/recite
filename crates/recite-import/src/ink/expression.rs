@@ -24,7 +24,9 @@ pub(super) fn parts(source: &str) -> Result<Vec<Token<'_>>, String> {
             }
             let text = &inner[..len];
             if find(text, |rest| rest.starts_with('{')) < text.len() {
-                return Err(format!("Recite can't work out `\"{text}\"`."));
+                return Err(format!(
+                    "Recite can't fill in `\"{text}\"` here. Build this text in your game."
+                ));
             }
             (Token::Text(unescaped(text).into()), len + 2)
         } else if first.is_ascii_digit() {
@@ -154,7 +156,8 @@ impl<'a> Expressions<'_, 'a> {
                 Some(Kind::Count) => compared(variable, Access::Over),
                 Some(Kind::Text) => {
                     return Err(format!(
-                        "`{variable}` is text, so Recite can't ask whether it's true."
+                        "`{variable}` is text. Compare it with something, such as \
+                         `{variable} != \"\"`."
                     ));
                 }
                 Some(Kind::Boolean) | None => Expression::Variable(Question {
@@ -221,7 +224,9 @@ impl<'a> Expressions<'_, 'a> {
             Some(("temp", _)) => {
                 return unsupported("Recite has no temporary variables. Use a `VAR`.");
             }
-            Some(("return", _)) => return unsupported("Recite has no functions to return from."),
+            Some(("return", _)) => {
+                return unsupported("Ink only allows `return` in a function. Use a jump here.");
+            }
             _ => {}
         }
         let tokens = match self.tokens(source) {
@@ -236,8 +241,8 @@ impl<'a> Expressions<'_, 'a> {
         }
         StatementKind::Set(expression::assignment(&tokens).ok_or_else(|| {
             format!(
-                "Recite can't work out `{source}`. It can give a variable a value, add to it or \
-                 take away from it."
+                "Recite can only set a variable, add to it or subtract from it. Do `{source}` in \
+                 your game."
             )
         }))
     }
@@ -250,7 +255,9 @@ impl<'a> Expressions<'_, 'a> {
         let tokens = self.tokens(source).unwrap_or_default();
         match expression::assignment(&tokens) {
             Some((variable, Assignment::Set(value))) => Ok((variable, value)),
-            _ => Err(format!("`VAR {source}` is left out.")),
+            _ => Err(format!(
+                "Recite can't convert `VAR {source}`. Set it to a number, text, `true` or `false`."
+            )),
         }
     }
 }
@@ -273,7 +280,7 @@ fn effect_args<'a>(function: &str, tokens: &[Token<'a>]) -> Result<Args<'a>, Str
     match expression::condition(&INK, tokens)? {
         Expression::Call(call) => Ok(Args::Values(call.args)),
         _ => Err(format!(
-            "Recite can only ask your game to do one thing here, such as `{function}()`."
+            "Put only one function call here, such as `{function}()`."
         )),
     }
 }

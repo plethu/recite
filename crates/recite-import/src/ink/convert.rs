@@ -172,9 +172,9 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
             ItemKind::Variable(source) => {
                 StatementKind::Declare(self.expressions().declaration(source))
             }
-            ItemKind::List(source) => {
-                StatementKind::Declare(Err(format!("`LIST {source}` is left out.")))
-            }
+            ItemKind::List(source) => StatementKind::Declare(Err(format!(
+                "Recite has no lists. Store `LIST {source}` in your game."
+            ))),
             ItemKind::Label(label) => {
                 statements.append(&mut self.arrive(item.at, &self.scope.label(label)));
                 return;
@@ -191,7 +191,7 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
                 }
             }
             ItemKind::Wait => StatementKind::Unsupported {
-                detail: "Recite can't check how many choices there are.".into(),
+                detail: "Recite can't count choices. Put them all in one group instead.".into(),
                 ends: false,
             },
             ItemKind::Choices(_)
@@ -224,7 +224,9 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
             },
             Divert::To(target) if self.shared.story.is_variable(target) => {
                 StatementKind::Unsupported {
-                    detail: "A jump in Recite can't go to a variable.".into(),
+                    detail: "Recite can't jump to a variable. Write a jump to each knot it can go \
+                             to, with a condition for each."
+                        .into(),
                     ends: true,
                 }
             }

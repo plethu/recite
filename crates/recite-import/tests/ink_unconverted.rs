@@ -22,16 +22,16 @@ fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
         ),
         (
             "<- aside\n{CHOICE_COUNT() > 0: -> DONE}",
-            "how many choices",
+            "can't count choices",
         ),
-        ("-> aside ->", "a jump can't come back"),
+        ("-> aside ->", "at the end of the tunnel"),
         ("<- aside", "no threads"),
         ("-> aside(3)", "have no parameters"),
         ("{gold + 1} coins.", "only show a variable"),
-        ("{\"{gold}\" == \"3\": Hi.}", "can't work out `\"{gold}\"`"),
+        ("{\"{gold}\" == \"3\": Hi.}", "can't fill in `\"{gold}\"`"),
         ("~ temp x = 1", "no temporary variables"),
-        ("~ gold = gold * 2", "can't work out `gold = gold * 2`"),
-        ("~ gold = RANDOM(1, 6)", "can't work out"),
+        ("~ gold = gold * 2", "Do `gold = gold * 2` in your game"),
+        ("~ gold = RANDOM(1, 6)", "Do `gold = RANDOM(1, 6)`"),
         ("~ give(gold)", "look up `gold`"),
         ("~ SEED_RANDOM(3)", "`SEED_RANDOM` is built into Ink"),
         ("{TURNS(): Hi.}", "built into Ink"),
@@ -41,11 +41,11 @@ fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
             "too many conditions",
         ),
         ("~ add(gold, met)", "look up `gold`"),
-        ("{gold: a|b|c}", "Only one `|`"),
+        ("{gold: a|b|c}", "only one `|`"),
         ("-> nowhere", "No knot is called `nowhere`"),
         (
             "LIST mood = calm, (angry)\n~ mood = angry",
-            "can't use `mood`",
+            "Check or change `mood`",
         ),
         ("Hi. /* there */ Hello.", "comment on a line of its own"),
         ("Hi {gold:\nHo.\n}", "braces on one line"),
@@ -90,10 +90,7 @@ fn a_choice_that_cannot_be_converted_is_left_with_what_follows_it() {
 fn a_knot_with_no_way_to_tell_what_is_in_it_is_left_whole() {
     for (ink, reason) in [
         ("=== a\nLoud.\n{gold:\nHi.\n", "has no `}`"),
-        (
-            "=== a(x)\nLoud.\nHi.\n",
-            "have no parameters, unlike `a(x)`",
-        ),
+        ("=== a(x)\nLoud.\nHi.\n", "for each parameter in `a(x)`"),
     ] {
         let report = read(&format!("VAR gold = 1\n{ink}"));
         assert_reason(&report, ink, reason);
@@ -121,26 +118,26 @@ fn what_is_left_out_is_reported() {
             "If no option here is available, Ink stops",
         ),
         ("Hi. <>\n* [A] <> Ho.\n-", "joins two lines here"),
-        ("LIST mood = calm", "`LIST mood = calm` is left out"),
+        ("LIST mood = calm", "Store `LIST mood = calm` in your game"),
         ("Hi. #tone:{gold}", "`#tone:{gold}` is left out"),
         ("-> END\nHi.", "Nothing leads to lines 7 to 9"),
         (
             "=== function double(x)\n~ return x * 2",
-            "function `double` is left out",
+            "doesn't import the function `double`",
         ),
         (
             "~ pay()\n=== function pay\n~ gold = gold * 2",
-            "function `pay` is left out",
+            "doesn't import the function `pay`",
         ),
-        ("# tone: dry\n* [A]\n-", "`#tone: dry` is left out"),
-        ("* [A]\n  # tone: dry\n* [B]\n-", "`#tone: dry` is left out"),
+        ("# tone: dry\n* [A]\n-", "leaves out `#tone: dry`"),
+        ("* [A]\n  # tone: dry\n* [B]\n-", "leaves out `#tone: dry`"),
         (
             "# tone: dry\n{gold:\nHi.\n}",
-            "`#tone: dry` only goes on the lines inside",
+            "only adds `#tone: dry` to the lines in the braces",
         ),
         (
             "=== b\n# place: here\n= c\nHi.\n-> END",
-            "`#place: here` is left out",
+            "leaves out `#place: here`",
         ),
     ] {
         assert_reason(&knot(ink), ink, reason);
