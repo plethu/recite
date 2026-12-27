@@ -24,14 +24,18 @@ pub(crate) fn unconverted_text(
         let imported = report.files.iter();
         let imported = imported.filter(|imported| imported.file == file.source_id);
         let left = imported.flat_map(left_lines).collect::<BTreeSet<_>>();
-        for line in script.nodes.iter().flat_map(|node| &node.lines) {
-            let provenance = provenance(file.source_id, &[*line])?;
-            if !lines(&provenance).is_some_and(|lines| left.contains(lines.start())) {
-                continue;
-            }
-            let Some(Spoken { id, original, text }) = (tool.spoken)(line.text) else {
-                continue;
-            };
+        let lines = script.nodes.iter().flat_map(|node| &node.lines).copied();
+        let lines = lines
+            .filter(|line| u32::try_from(line.line_number).is_ok_and(|line| left.contains(&line)))
+            .collect::<Vec<_>>();
+        for Spoken {
+            at,
+            id,
+            original,
+            text,
+        } in (tool.spoken)(&lines)
+        {
+            let provenance = provenance(file.source_id, &[at])?;
             let id = id.as_deref().and_then(normalised_original);
             let speaker = text.as_ref().and_then(|text| text.speaker.as_deref());
             said.push(UnconvertedText {

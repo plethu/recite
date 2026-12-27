@@ -237,8 +237,8 @@ impl<'a> Reader<'_, 'a> {
             ItemKind::External(external)
         } else if let Some(path) = declared("INCLUDE") {
             ItemKind::Include(path)
-        } else if declared("LIST").is_some() {
-            return Some(Item::unsupported(at, "Recite has no lists."));
+        } else if let Some(list) = declared("LIST") {
+            ItemKind::List(list)
         } else if text.starts_with("TODO:") {
             ItemKind::Comment(text)
         } else if text.starts_with("<-") {

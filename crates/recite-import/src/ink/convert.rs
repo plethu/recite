@@ -151,6 +151,7 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
     }
 
     fn item(&mut self, item: &Item<'a>, after: After, statements: &mut Vec<Statement<'a>>) {
+        let tagged = self.first_tag();
         let kind = match &item.kind {
             ItemKind::Comment(comment) => StatementKind::Comment(comment),
             ItemKind::Tags(source) => {
@@ -166,15 +167,22 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
             ItemKind::Variable(source) => {
                 StatementKind::Declare(self.expressions().declaration(source))
             }
+            ItemKind::List(source) => {
+                StatementKind::Declare(Err(format!("`LIST {source}` is left out.")))
+            }
             ItemKind::Label(label) => {
                 statements.append(&mut self.arrive(item.at, &self.scope.label(label)));
                 return;
             }
             ItemKind::Branches(branches) => self.branches(branches, after),
-            ItemKind::Unsupported { detail, ends } => StatementKind::Unsupported {
-                detail: detail.clone(),
-                ends: *ends,
-            },
+            ItemKind::Unsupported { detail, ends } => {
+                // It can say something, which the tags before it are for.
+                self.waiting.clear();
+                StatementKind::Unsupported {
+                    detail: detail.clone(),
+                    ends: *ends,
+                }
+            }
             ItemKind::Choices(_)
             | ItemKind::Wait
             | ItemKind::Constant(_)
@@ -182,6 +190,7 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
             | ItemKind::Include(_) => return,
         };
         statements.push(Statement {
+            from: self.start(tagged, item.at),
             at: item.at,
             last: item.last,
             kind,
@@ -265,11 +274,17 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
         texts: &[&'a str],
         tags: Vec<Hashtag<'a>>,
     ) -> Statement<'a> {
+        let from = self.first_tag().unwrap_or(at);
         let waiting = std::mem::take(&mut self.waiting).into_iter();
         let tags = waiting.map(|(_, tag)| tag).chain(tags).collect();
         let (condition, met, otherwise) = match self.words().wording(texts) {
             Ok(Wording::Always(text)) => return said_on(at, Ok(text), tags),
-            Err(problem) => return said_on(at, Err(problem), tags),
+            Err(problem) => {
+                return Statement {
+                    from,
+                    ..said_on(at, Err(problem), tags)
+                };
+            }
             Ok(Wording::Either {
                 condition,
                 met,
@@ -305,14 +320,31 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
             }
             (None, None) => Vec::new(),
         };
-        Statement::on(at, StatementKind::If(branches))
+        Statement {
+            from,
+            ..Statement::on(at, StatementKind::If(branches))
+        }
     }
 
     pub(super) fn words(&self) -> Words<'s, 's, 'a> {
         Words {
-            expressions: self.expressions(),
+            expressions: Some(self.expressions()),
             tags: self.shared.tags,
         }
+    }
+
+    /// The first tag that's waiting for a line.
+    pub(super) fn first_tag(&self) -> Option<SourceLine<'a>> {
+        self.waiting.first().map(|(at, _)| *at)
+    }
+
+    /// The first line of a statement at `at`, which can have used the tags that were waiting.
+    pub(super) fn start(
+        &self,
+        tagged: Option<SourceLine<'a>>,
+        at: SourceLine<'a>,
+    ) -> SourceLine<'a> {
+        tagged.filter(|_| self.waiting.is_empty()).unwrap_or(at)
     }
 
     pub(super) fn left_out(&mut self, at: SourceLine<'a>, tag: &Hashtag<'a>) {

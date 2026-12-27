@@ -5,10 +5,11 @@ use std::fs;
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 
+use clap::ValueEnum;
 use recite_import::{ImportItem, ImportReport, ImportedSource};
 use recite_import::{Location, Provenance, SourceMapping};
 
-use super::Inputs;
+use super::{Family, Inputs};
 use crate::error::CliError;
 use crate::fs::{display_path, relative_to};
 use crate::shell;
@@ -17,10 +18,39 @@ mod patterns;
 
 use patterns::Pattern;
 
-/// The whole file, with every pattern.
+/// The whole file, apart from the patterns and the passages.
 const TEMPLATE: &str = include_str!("instructions.md");
-const PATTERNS: &str = "## Patterns\n\n";
 const SCHEMA: &str = "## Add to the schema\n";
+
+/// What depends on the tool that a script is from.
+struct Guide {
+    tool: &'static str,
+    /// The tag that has a line's ID.
+    id_tag: &'static str,
+    a_tag: &'static str,
+    /// Every pattern, each under its own heading.
+    patterns: &'static str,
+}
+
+impl Guide {
+    const fn of(family: Family) -> Self {
+        let tool = family.tool();
+        match family {
+            Family::Ink => Self {
+                tool,
+                id_tag: "#id:",
+                a_tag: "an `#id:` tag",
+                patterns: include_str!("instructions/ink.md"),
+            },
+            _ => Self {
+                tool,
+                id_tag: "#line:",
+                a_tag: "a `#line:` tag",
+                patterns: include_str!("instructions/yarn.md"),
+            },
+        }
+    }
+}
 
 /// What's wrong with each line of the files that were imported.
 type Problems<'a> = BTreeMap<(&'a str, u32), Vec<&'a ImportItem>>;
@@ -36,6 +66,7 @@ struct Passage<'a> {
 }
 
 pub(super) struct Instructions<'a> {
+    guide: Guide,
     passages: Vec<Passage<'a>>,
     /// The command that compares the project with the files it came from.
     check: String,
@@ -65,7 +96,13 @@ impl<'a> Instructions<'a> {
             let written = file.source.lines().collect::<Vec<_>>();
             for mapping in &file.mappings {
                 if mapping.construct == SourceMapping::TODO {
-                    passages.push(Passage::new(file, &written, mapping, &problems));
+                    passages.push(Passage::new(
+                        inputs.family,
+                        file,
+                        &written,
+                        mapping,
+                        &problems,
+                    ));
                 }
             }
         }
@@ -73,6 +110,7 @@ impl<'a> Instructions<'a> {
             return Ok(None);
         }
         Ok(Some(Self {
+            guide: Guide::of(inputs.family),
             passages,
             check: check(root, inputs, has_own_schema)?,
         }))
@@ -85,6 +123,7 @@ impl<'a> Instructions<'a> {
 
 impl<'a> Passage<'a> {
     fn new(
+        family: Family,
         file: &'a ImportedSource,
         written: &[&'a str],
         mapping: &'a SourceMapping,
@@ -117,7 +156,7 @@ impl<'a> Passage<'a> {
                 reasons.push(reason);
             }
             let is_problem = problems.iter().any(|item| item.construct == "held_back");
-            patterns.extend(Pattern::of(text, is_problem));
+            patterns.extend(Pattern::of(family, text, is_problem));
         }
         Self {
             file,
@@ -140,16 +179,15 @@ fn lines(provenance: &Provenance) -> RangeInclusive<u32> {
 fn check(root: &Path, inputs: &Inputs, has_own_schema: bool) -> Result<String, CliError> {
     let root = absolute(root)?;
     let mut words = vec!["recite import".to_owned()];
-    let mut is_yarn = true;
+    let mut is_named = true;
     for path in inputs.paths() {
-        is_yarn &= path
-            .extension()
-            .is_some_and(|extension| extension == "yarn");
+        is_named &= Family::of_path(path) == Some(inputs.family);
         let path = relative_to(&root, &absolute(path)?);
         words.push(shell::word(&display_path(&path)));
     }
-    if !is_yarn {
-        words.push("--from yarn".to_owned());
+    if !is_named {
+        let family = inputs.family.to_possible_value();
+        words.extend(family.map(|family| format!("--from {}", family.get_name())));
     }
     if has_own_schema {
         words.push("--schema schema.json".to_owned());
@@ -177,14 +215,23 @@ fn absolute(path: &Path) -> Result<PathBuf, CliError> {
 
 impl fmt::Display for Instructions<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let (introduction, rest) = TEMPLATE.split_once(PATTERNS).ok_or(fmt::Error)?;
-        let (patterns, schema) = rest.split_once(SCHEMA).ok_or(fmt::Error)?;
+        let (introduction, schema) = TEMPLATE.split_once(SCHEMA).ok_or(fmt::Error)?;
         let count = match self.count() {
             1 => "1 passage".to_owned(),
             count => format!("{count} passages"),
         };
-        let introduction = introduction.replace("{count}", &count);
-        formatter.write_str(&introduction.replace("{check}", &self.check))?;
+        let introduction = [
+            ("{count}", count.as_str()),
+            ("{tool}", self.guide.tool),
+            ("{a_tag}", self.guide.a_tag),
+            ("{tag}", self.guide.id_tag),
+            ("{check}", &self.check),
+        ]
+        .into_iter()
+        .fold(introduction.to_owned(), |introduction, (name, text)| {
+            introduction.replace(name, text)
+        });
+        formatter.write_str(&introduction)?;
         let mut file = None;
         for passage in &self.passages {
             if file != Some(&passage.file.path) {
@@ -198,18 +245,15 @@ impl fmt::Display for Instructions<'_> {
         }
         let used = self.passages.iter().flat_map(|passage| &passage.patterns);
         let used = used.map(|pattern| pattern.title()).collect::<BTreeSet<_>>();
-        if !used.is_empty() {
-            write!(formatter, "\n{PATTERNS}")?;
-        } else {
-            formatter.write_char('\n')?;
+        formatter.write_char('\n')?;
+        let mut sections = self.guide.patterns.split("\n## ");
+        if let Some(title) = sections.next().filter(|_| !used.is_empty()) {
+            writeln!(formatter, "#{title}")?;
         }
-        for section in patterns.split("### ").skip(1) {
-            if section
-                .lines()
-                .next()
-                .is_some_and(|title| used.contains(title))
-            {
-                write!(formatter, "### {section}")?;
+        for section in sections {
+            let title = section.lines().next();
+            if title.is_some_and(|title| used.contains(title)) {
+                writeln!(formatter, "### {}\n", section.trim_end())?;
             }
         }
         write!(formatter, "{SCHEMA}{schema}")

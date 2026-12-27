@@ -46,7 +46,8 @@ struct Choice<'a> {
 }
 
 pub(super) struct Words<'w, 's, 'a> {
-    pub(super) expressions: Expressions<'s, 'a>,
+    /// None where nothing says what the names in it are, so any expression is only a placeholder.
+    pub(super) expressions: Option<Expressions<'s, 'a>>,
     pub(super) tags: &'w Tags<'w>,
 }
 
@@ -61,7 +62,8 @@ impl<'a> Words<'_, '_, 'a> {
             return self.text(&[&read.pieces]).map(Wording::Always);
         };
         let (before, after) = read.pieces.split_at(choice.at);
-        let condition = self.expressions.condition(choice.condition)?;
+        let expressions = self.expressions.ok_or(ONE_CONDITION)?;
+        let condition = expressions.condition(choice.condition)?;
         let with = |middle: &[Piece<'a>]| {
             let pieces = [before, middle, after];
             let is_silent = pieces
@@ -73,7 +75,7 @@ impl<'a> Words<'_, '_, 'a> {
         };
         let met = with(&choice.met)?;
         let otherwise = with(choice.otherwise.as_deref().unwrap_or_default())?;
-        Ok(match (self.count(&condition), met, otherwise) {
+        Ok(match (count(expressions, &condition), met, otherwise) {
             (Some((count, is_one)), Some(met), Some(otherwise)) => {
                 let (one, other) = if is_one {
                     (met, otherwise)
@@ -88,22 +90,6 @@ impl<'a> Words<'_, '_, 'a> {
                 otherwise,
             },
         })
-    }
-
-    /// The variable that `condition` compares with 1, which is how a plural is chosen, and whether
-    /// it has to be 1.
-    fn count<'c>(&self, condition: &'c Expression<'a>) -> Option<(&'c str, bool)> {
-        let (question, is_met_by_one) = match condition {
-            Expression::Not(inner) => (&**inner, false),
-            condition => (condition, true),
-        };
-        let Expression::Variable(Question { variable, asks }) = question else {
-            return None;
-        };
-        let is_one = matches!(asks, Asks::Compares(Access::Is, Literal::Number(one)) if one == "1");
-        let kind = self.expressions.story.kind(variable);
-        let is_number = matches!(kind, Some(Kind::Number | Kind::Count));
-        (is_one && is_number).then_some((variable, is_met_by_one))
     }
 
     fn read(&self, text: &'a str, read: &mut Pieces<'a>) -> Result<(), String> {
@@ -159,7 +145,10 @@ impl<'a> Words<'_, '_, 'a> {
 
     /// What braces around `source` show.
     fn value(&self, source: &'a str) -> Result<Piece<'a>, String> {
-        let tokens = self.expressions.tokens(source)?;
+        let Some(expressions) = self.expressions else {
+            return Ok(Piece::Variable("value".into()));
+        };
+        let tokens = expressions.tokens(source)?;
         if let [Token::Variable(variable)] = tokens.as_slice() {
             return Ok(Piece::Variable(variable.clone()));
         }
@@ -257,6 +246,25 @@ impl<'a> Words<'_, '_, 'a> {
         };
         is_known.then_some(tag)
     }
+}
+
+/// The variable that `condition` compares with 1, which is how a plural is chosen, and whether
+/// it has to be 1.
+fn count<'c>(
+    expressions: Expressions<'_, '_>,
+    condition: &'c Expression<'_>,
+) -> Option<(&'c str, bool)> {
+    let (question, is_met_by_one) = match condition {
+        Expression::Not(inner) => (&**inner, false),
+        condition => (condition, true),
+    };
+    let Expression::Variable(Question { variable, asks }) = question else {
+        return None;
+    };
+    let is_one = matches!(asks, Asks::Compares(Access::Is, Literal::Number(one)) if one == "1");
+    let kind = expressions.story.kind(variable);
+    let is_number = matches!(kind, Some(Kind::Number | Kind::Count));
+    (is_one && is_number).then_some((variable, is_met_by_one))
 }
 
 const ONE_CONDITION: &str =

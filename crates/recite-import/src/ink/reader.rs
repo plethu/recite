@@ -103,10 +103,16 @@ impl<'a> File<'a> {
 
 impl<'a> Named<'a> {
     fn flow(&self, body: Vec<Line<'a>>, choices: &mut usize) -> Flow<'a> {
+        // Where the author converts it by hand.
+        let start = body.iter().find(|line| !line.text.is_empty());
+        let start = start.map_or(self.at, |line| line.at);
         let mut flow = flow(body, choices);
         if !self.rest.is_empty() {
-            let detail = "Recite's blocks can't be given values. Use a condition, or a `VAR`.";
-            flow.problems.insert(0, Problem::new(self.at, detail));
+            let detail = format!(
+                "Recite's blocks can't be given values, as in `{}{}`. Use a condition, or a `VAR`.",
+                self.name, self.rest
+            );
+            flow.problems.insert(0, Problem::new(start, detail));
         }
         flow
     }

@@ -83,7 +83,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         let is_converted = converted.is_some();
         match converted {
             Some(record) => records.push(record),
-            None => records.push(self.todo(at, statement.last)?),
+            None => records.push(self.todo(statement.from, statement.last)?),
         }
         Ok(is_converted)
     }

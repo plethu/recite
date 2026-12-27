@@ -177,6 +177,7 @@ fn opening<'a>(file: &File<'a>, shared: &mut Shared<'_, 'a>, script: &mut Script
             ItemKind::Comment(_)
                 | ItemKind::Tags(_)
                 | ItemKind::Variable(_)
+                | ItemKind::List(_)
                 | ItemKind::Constant(_)
                 | ItemKind::External(_)
                 | ItemKind::Include(_)

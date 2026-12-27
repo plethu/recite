@@ -66,6 +66,8 @@ pub(super) enum Kind {
 pub(super) struct Story<'a> {
     variables: BTreeMap<&'a str, Option<Kind>>,
     constants: BTreeMap<&'a str, Vec<Token<'a>>>,
+    /// Every `LIST`, and what can be in one.
+    lists: BTreeSet<&'a str>,
     /// The title of each place that can be jumped to, by each path to it.
     places: BTreeMap<String, String>,
     /// The functions that a story leaves to its game.
@@ -79,6 +81,7 @@ impl<'a> Story<'a> {
         let mut story = Self {
             variables: BTreeMap::new(),
             constants: BTreeMap::new(),
+            lists: BTreeSet::new(),
             places: places(files),
             externals: BTreeSet::new(),
             visits: Visits::default(),
@@ -96,6 +99,10 @@ impl<'a> Story<'a> {
                         taken.claim(name);
                         story.constants.insert(name, value);
                     }
+                }
+                ItemKind::List(source) => {
+                    let names = source.split(['=', ',', '(', ')']).map(str::trim);
+                    story.lists.extend(names.filter(|name| !name.is_empty()));
                 }
                 ItemKind::External(source) => {
                     let name = scan::name(source).map(|(name, _)| name);
@@ -139,6 +146,10 @@ impl<'a> Story<'a> {
         self.externals.contains(function)
     }
 
+    fn is_in_list(&self, name: &str) -> bool {
+        name.split('.').all(|name| self.lists.contains(name))
+    }
+
     pub(super) fn is_variable(&self, name: &str) -> bool {
         self.variables.contains_key(name) || self.constants.contains_key(name)
     }
@@ -165,6 +176,9 @@ impl<'a> Story<'a> {
                 None => vec![Token::Name(name)],
             },
             None if INK.functions.contains(&name) => vec![Token::Name(name)],
+            None if self.is_in_list(name) => {
+                return Err(format!("Recite has no lists, so it can't use `{name}`."));
+            }
             None => return Err(format!("No `VAR`, knot or label is called `{name}`.")),
         })
     }

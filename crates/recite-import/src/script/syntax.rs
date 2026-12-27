@@ -64,6 +64,8 @@ pub(crate) struct Header<'a> {
 }
 
 pub(crate) struct Statement<'a> {
+    /// Its first line if it's left to convert, such as one with tags for it.
+    pub(crate) from: SourceLine<'a>,
     pub(crate) at: SourceLine<'a>,
     /// Its last line, such as the `<<endif>>` of a Yarn `<<if>>`.
     pub(crate) last: SourceLine<'a>,
@@ -175,7 +177,12 @@ impl Node<'_> {
 impl<'a> Statement<'a> {
     /// A statement that's all on one line.
     pub(crate) const fn on(at: SourceLine<'a>, kind: StatementKind<'a>) -> Self {
-        Self { at, last: at, kind }
+        Self {
+            from: at,
+            at,
+            last: at,
+            kind,
+        }
     }
 
     pub(crate) const fn of_comment(at: SourceLine<'a>, comment: &'a str) -> Self {

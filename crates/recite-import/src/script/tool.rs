@@ -1,7 +1,7 @@
 //! What tells one tool's scripts from another's.
 use std::borrow::Cow;
 
-use super::syntax::Script;
+use super::syntax::{Script, SourceLine};
 use super::text::{Tags, Text};
 use crate::{ImportFile, SourceFamily};
 
@@ -20,12 +20,13 @@ pub(crate) struct Tool {
     pub(crate) functions: &'static [&'static str],
     /// Reads each file.
     pub(crate) parse: for<'a> fn(&[ImportFile<'a>], &Tags<'_>) -> Vec<Script<'a>>,
-    /// What a line of a script says.
-    pub(crate) spoken: for<'a> fn(&'a str) -> Option<Spoken<'a>>,
+    /// What's said in some lines of a script.
+    pub(crate) spoken: for<'a> fn(&[SourceLine<'a>]) -> Vec<Spoken<'a>>,
 }
 
 /// What's said in a line that's left to convert.
 pub(crate) struct Spoken<'a> {
+    pub(crate) at: SourceLine<'a>,
     pub(crate) id: Option<Cow<'a, str>>,
     pub(crate) original: &'a str,
     /// Unknown when Recite can't read it.

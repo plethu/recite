@@ -67,6 +67,8 @@ pub(super) enum ItemKind<'a> {
     /// What follows a `VAR`.
     Variable(&'a str),
     /// What follows a `CONST`.
+    /// What a `LIST` declares.
+    List(&'a str),
     Constant(&'a str),
     External(&'a str),
     Include(&'a str),

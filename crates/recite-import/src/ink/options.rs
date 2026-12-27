@@ -48,6 +48,7 @@ impl<'a> Converter<'_, '_, 'a> {
             && let Some(after) = waits(&items[1..], after)
         {
             statements.push(Statement {
+                from: first.at,
                 at: first.at,
                 last: first.last,
                 kind: self.branches(branches, after),
@@ -84,12 +85,14 @@ impl<'a> Converter<'_, '_, 'a> {
 
     /// `item` as something to convert by hand, with the labels in it.
     fn held(&mut self, item: &Item<'a>, detail: String) -> Statement<'a> {
+        let tagged = self.first_tag();
         let branch = Branch {
             at: item.at,
             condition: Some(Err(detail)),
             body: self.items(slice::from_ref(item), After::End),
         };
         Statement {
+            from: self.start(tagged, item.at),
             at: item.at,
             last: item.last,
             kind: StatementKind::If(vec![branch]),
@@ -114,6 +117,7 @@ impl<'a> Converter<'_, '_, 'a> {
         let branches = branches.collect::<Vec<_>>();
         let is_silent = branches.iter().all(|branch| branch.body.is_empty());
         (!is_silent).then(|| Statement {
+            from: item.at,
             at: item.at,
             last: item.last,
             kind: StatementKind::If(branches),
@@ -154,6 +158,7 @@ impl<'a> Converter<'_, '_, 'a> {
             choices.push(choice);
         }
         let options = Statement {
+            from: at,
             at,
             last,
             kind: StatementKind::Options(Options {
@@ -207,6 +212,7 @@ impl<'a> Converter<'_, '_, 'a> {
         }
         if !branches.is_empty() {
             statements.push(Statement {
+                from: at,
                 at,
                 last,
                 kind: StatementKind::If(branches),

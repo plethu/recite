@@ -4,10 +4,15 @@ use std::borrow::Cow;
 use super::scan::{expression_len, text_end};
 use super::text;
 use crate::script::Spoken;
+use crate::script::syntax::SourceLine;
 use crate::script::text::Tags;
 
-pub(super) fn spoken(line: &str) -> Option<Spoken<'_>> {
-    let line = line.trim();
+pub(super) fn spoken<'a>(left: &[SourceLine<'a>]) -> Vec<Spoken<'a>> {
+    left.iter().filter_map(|at| said(*at)).collect()
+}
+
+fn said(at: SourceLine<'_>) -> Option<Spoken<'_>> {
+    let line = at.text.trim();
     if line.is_empty() || line.starts_with("//") || line.starts_with("<<") {
         return None;
     }
@@ -24,7 +29,12 @@ pub(super) fn spoken(line: &str) -> Option<Spoken<'_>> {
     let text = text::read(original, &tags)
         .or_else(|_| text::read(&with_variables(original), &tags))
         .ok();
-    Some(Spoken { id, original, text })
+    Some(Spoken {
+        at,
+        id,
+        original,
+        text,
+    })
 }
 
 /// `text` with a variable for each expression, which Recite can read wherever it can't work the

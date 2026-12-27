@@ -6,6 +6,7 @@ use std::path::{Component, Path, PathBuf};
 
 use recite_import::ImportFile;
 
+use super::Family;
 use crate::error::{CliError, ImportInputError};
 
 /// The folder generated sources go in, relative to the project root.
@@ -19,10 +20,13 @@ struct Input {
     source: String,
 }
 
-pub(crate) struct Inputs(Vec<Input>);
+pub(crate) struct Inputs {
+    pub(super) family: Family,
+    files: Vec<Input>,
+}
 
 impl Inputs {
-    pub(crate) fn read(paths: &[PathBuf]) -> Result<Self, CliError> {
+    pub(crate) fn read(paths: &[PathBuf], family: Family) -> Result<Self, CliError> {
         let cwd = std::env::current_dir()?;
         let absolute = paths
             .iter()
@@ -63,23 +67,26 @@ impl Inputs {
                 source,
             });
         }
-        Ok(Self(inputs))
+        Ok(Self {
+            family,
+            files: inputs,
+        })
     }
 
     pub(crate) fn files(&self) -> Vec<ImportFile<'_>> {
-        self.0
+        self.files
             .iter()
             .map(|input| ImportFile::new(&input.source_id, &input.recite_path, &input.source))
             .collect()
     }
 
     pub(super) fn paths(&self) -> impl Iterator<Item = &Path> {
-        self.0.iter().map(|input| input.path.as_path())
+        self.files.iter().map(|input| input.path.as_path())
     }
 
     /// The path the caller gave for the input with `source_id`.
     pub(crate) fn path_of(&self, source_id: &str) -> Option<&Path> {
-        self.0
+        self.files
             .iter()
             .find(|input| input.source_id == source_id)
             .map(|input| input.path.as_path())

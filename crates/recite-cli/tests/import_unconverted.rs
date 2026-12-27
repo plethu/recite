@@ -12,14 +12,19 @@ use crate::support;
 use support::*;
 
 const UNSUPPORTED: &str = include_str!("../../../fixtures/import/unsupported.yarn");
+const UNSUPPORTED_INK: &str = include_str!("../../../fixtures/import/unsupported.ink");
 
 const SCRIPT: &str = "title: Start\n---\nNadia: Back again? #line:again\n<<once>>\n    Nadia: Rye, {$gold + 1}.\n<<endonce>>\n===\n";
 
 fn import(folder: &Path, script: &str) -> PathBuf {
-    write_file(folder, "shop.yarn", script);
+    import_file(folder, "shop.yarn", script)
+}
+
+fn import_file(folder: &Path, name: &str, script: &str) -> PathBuf {
+    write_file(folder, name, script);
     let output = run(recite().current_dir(folder).args([
         "import",
-        "shop.yarn",
+        name,
         "--accept-partial",
         "--output",
         "shop",
@@ -59,16 +64,21 @@ fn instructions_list_each_passage_and_the_command_that_checks_them() {
     run(recite().args(["project", "validate"]).arg(project)).assert_success();
 }
 
-/// The script has something for each pattern.
+/// Each script has something for each pattern.
 #[test]
 fn every_example_in_the_instructions_is_valid() {
+    assert_examples_are_valid("shop.yarn", UNSUPPORTED, 8);
+    assert_examples_are_valid("shop.ink", UNSUPPORTED_INK, 7);
+}
+
+fn assert_examples_are_valid(name: &str, script: &str, count: usize) {
     let temp = TempDir::new().expect("tempdir");
-    let project = import(temp.path(), UNSUPPORTED);
+    let project = import_file(temp.path(), name, script);
     let instructions = fs::read_to_string(project.join("MIGRATION.md")).expect("instructions");
     let examples = instructions.split("```recite\n").skip(1);
     let examples = examples.filter_map(|rest| rest.split("```").next());
     let examples = examples.collect::<Vec<_>>();
-    assert_eq!(examples.len(), 8, "{instructions}");
+    assert_eq!(examples.len(), count, "{instructions}");
     for example in examples {
         let file = write_file(temp.path(), "example.recite", example);
         run(recite().arg("validate").arg(&file)).assert_success();
@@ -173,6 +183,36 @@ fn a_check_finds_lines_whose_generated_ids_have_changed() {
 }
 
 #[test]
+fn a_check_compares_an_ink_story() {
+    let temp = TempDir::new().expect("tempdir");
+    let story =
+        "=== shop\n# speaker: ada\n{Rye.|Oats.} #id:rye\n{gold + 1}, please. #id:pay\n-> END\n";
+    let project = import_file(temp.path(), "shop.ink", story);
+    let instructions = fs::read_to_string(project.join("MIGRATION.md")).expect("instructions");
+    for text in [
+        "converted from Ink.",
+        "has an `#id:` tag",
+        "\nrecite import ../shop.ink --check .\n",
+    ] {
+        assert!(instructions.contains(text), "{text}\n{instructions}");
+    }
+    let check = || {
+        run(recite()
+            .current_dir(&project)
+            .args(["import", "../shop.ink", "--check", "."]))
+    };
+    let output = check();
+    output.assert_failure();
+    output.assert_stderr_contains("shop.ink:3: `@rye` isn't in the project");
+    let source =
+        ":: shop default\n> speaker=ada @rye\n  Rye.\n> @pay\n  {price}, please.\n-> END\n";
+    write_file(&project, "src/shop.recite", source);
+    let output = check();
+    output.assert_success();
+    output.assert_stderr_contains("the same text for the other 1 line or choice");
+}
+
+#[test]
 fn a_check_refuses_other_formats() {
     let temp = TempDir::new().expect("tempdir");
     let project = import(temp.path(), "title: Start\n---\nHi.\n===\n");
@@ -182,7 +222,7 @@ fn a_check_refuses_other_formats() {
             .current_dir(&project)
             .args(["import", "../shop.twee", "--check", "."]));
     output.assert_failure();
-    output.assert_stderr_contains("--check only compares .yarn files");
+    output.assert_stderr_contains("--check only compares .ink and .yarn files");
 }
 
 #[cfg(unix)]

@@ -146,6 +146,7 @@ impl<'a> Reader<'a> {
                 Content::Command(Command::If(condition)) => {
                     let (branches, comment) = self.branches(at, condition);
                     statements.push(Statement {
+                        from: at,
                         at,
                         last: self.last.unwrap_or(at),
                         kind: StatementKind::If(branches),
@@ -169,6 +170,7 @@ impl<'a> Reader<'a> {
                 Content::Broken(_) | Content::Option(_) | Content::Command(_) => continue,
             };
             statements.push(Statement {
+                from: at,
                 at,
                 last: self.last.unwrap_or(at),
                 kind,
@@ -270,6 +272,7 @@ impl<'a> Reader<'a> {
             options.choices.push(choice);
         } else {
             statements.push(Statement {
+                from: at,
                 at,
                 last,
                 kind: StatementKind::Options(Options {

@@ -27,7 +27,10 @@ fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
         ("{gold: a|b} {gold: c|d}", "can't have several conditions"),
         ("{gold: a|b|c}", "Only one `|`"),
         ("-> nowhere", "No knot is called `nowhere`"),
-        ("LIST mood = calm", "no lists"),
+        (
+            "LIST mood = calm, (angry)\n~ mood = angry",
+            "can't use `mood`",
+        ),
         ("Hi. /* there */ Hello.", "comment on a line of its own"),
         ("Hi {gold:\nHo.\n}", "braces on one line"),
         ("{gold:\nHi.\n} Ho.", "what follows this `}`"),
@@ -98,6 +101,7 @@ fn what_is_left_out_is_reported() {
             "* {gold} [A]\n-",
             "If no option here is available, Ink stops",
         ),
+        ("LIST mood = calm", "`LIST mood = calm` is left out"),
         ("Hi. #tone:{gold}", "`#tone:{gold}` is left out"),
         ("-> END\nHi.", "Nothing leads to lines 6 to 8"),
         (
@@ -163,6 +167,29 @@ fn what_is_left_says_what_the_story_says() {
             (None, None, Some("Bye."), "Bye."),
         ]
     );
+}
+
+/// Tags on lines of their own go with the next text.
+#[test]
+fn tags_stay_with_the_line_that_is_left() {
+    let story = "=== a\nLoud.\n# speaker: ada\n# id: hi\n{Hi.|Hello.}\n~ x = 1\nBye.\n-> END\n";
+    let files = [ImportFile::new("a.ink", "src/a.recite", story)];
+    let report = import(&ImportRequest::new(SourceFamily::Ink, &files)).expect("import");
+    let source = &report.files[0].source;
+    let left =
+        "\n# TODO: # speaker: ada\n#       # id: hi\n#       {Hi.|Hello.}\n# TODO: ~ x = 1\n> @";
+    assert!(source.contains(left), "{source}");
+
+    let story = "=== a\n# speaker: ada\n# id: hi\n{x: Hi.}\n-> END\n";
+    let files = [ImportFile::new("a.ink", "src/a.recite", story)];
+    let report = import(&ImportRequest::new(SourceFamily::Ink, &files)).expect("import");
+    let said = unconverted_text(&report, &files, None).expect("text");
+    let [said] = &said[..] else {
+        panic!("{said:#?}")
+    };
+    assert_eq!(said.id.as_deref(), Some("hi"));
+    assert_eq!(said.speaker.as_deref(), Some("ada"));
+    assert_eq!(said.text.as_deref(), Some("Hi."));
 }
 
 fn assert_reason(report: &ImportReport, ink: &str, reason: &str) {

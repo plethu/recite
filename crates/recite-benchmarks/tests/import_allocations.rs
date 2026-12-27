@@ -11,9 +11,34 @@ const GROWTH: u64 = 4;
 /// Each option needs a block with a free name, and nodes with the same letters need one too.
 #[test]
 fn a_yarn_import_costs_the_same_for_each_option_and_node() -> Result<(), Box<dyn Error>> {
-    for script in [in_one_group, in_groups, with_similar_titles] {
-        let small = cost(&script(OPTIONS))?;
-        let large = cost(&script(OPTIONS * GROWTH))?;
+    assert_grows_evenly(
+        SourceFamily::Yarn,
+        &[in_one_group, in_groups, with_similar_titles],
+    )
+}
+
+/// A knot or choice can count its visits, and any of them can lead to any other.
+#[test]
+fn an_ink_import_costs_the_same_for_each_choice_and_knot() -> Result<(), Box<dyn Error>> {
+    assert_grows_evenly(
+        SourceFamily::Ink,
+        &[
+            in_one_weave,
+            in_gathers,
+            in_a_loop,
+            with_counted_knots,
+            in_braces,
+        ],
+    )
+}
+
+fn assert_grows_evenly(
+    family: SourceFamily,
+    scripts: &[fn(u64) -> String],
+) -> Result<(), Box<dyn Error>> {
+    for script in scripts {
+        let small = cost(family, &script(OPTIONS))?;
+        let large = cost(family, &script(OPTIONS * GROWTH))?;
         eprintln!("small={small} large={large}");
         assert!(
             large * 10 <= small * GROWTH * 11,
@@ -26,25 +51,39 @@ fn a_yarn_import_costs_the_same_for_each_option_and_node() -> Result<(), Box<dyn
 /// Each line that can't be converted is found among all the others.
 #[test]
 fn what_an_import_leaves_costs_the_same_for_each_line() -> Result<(), Box<dyn Error>> {
-    let small = cost_of_unconverted(OPTIONS)?;
-    let large = cost_of_unconverted(OPTIONS * GROWTH)?;
-    eprintln!("small={small} large={large}");
-    assert!(
-        large * 10 <= small * GROWTH * 11,
-        "{GROWTH} times the script took {small} allocations to {large}"
-    );
+    let in_yarn: fn(u64) -> String = |lines| {
+        node(&each(lines, |line| {
+            format!("Yes {line}.\n<<once>>\n    No {line}.\n<<endonce>>\n")
+        }))
+    };
+    let in_ink: fn(u64) -> String = |lines| {
+        each(lines, |line| {
+            format!("Yes {line}.\n{{ once:\n- No {line}.\n}}\n")
+        })
+    };
+    for (family, script) in [(SourceFamily::Yarn, in_yarn), (SourceFamily::Ink, in_ink)] {
+        let small = cost_of_unconverted(family, &script(OPTIONS), OPTIONS)?;
+        let lines = OPTIONS * GROWTH;
+        let large = cost_of_unconverted(family, &script(lines), lines)?;
+        eprintln!("small={small} large={large}");
+        assert!(
+            large * 10 <= small * GROWTH * 11,
+            "{GROWTH} times the script took {small} allocations to {large}"
+        );
+    }
     Ok(())
 }
 
-fn cost_of_unconverted(lines: u64) -> Result<u64, Box<dyn Error>> {
-    let script = node(&each(lines, |line| {
-        format!("Yes {line}.\n<<once>>\n    No {line}.\n<<endonce>>\n")
-    }));
-    let files = [ImportFile::new("story.yarn", "story.recite", &script)];
+fn cost_of_unconverted(
+    family: SourceFamily,
+    script: &str,
+    lines: u64,
+) -> Result<u64, Box<dyn Error>> {
+    let files = [ImportFile::new("story.yarn", "story.recite", script)];
     let mut left = None;
     let cost = measure(|| {
         left = Some(
-            import(&ImportRequest::new(SourceFamily::Yarn, &files))
+            import(&ImportRequest::new(family, &files))
                 .and_then(|report| unconverted_text(&report, &files, None)),
         );
     });
@@ -53,11 +92,11 @@ fn cost_of_unconverted(lines: u64) -> Result<u64, Box<dyn Error>> {
     Ok(cost.count_total)
 }
 
-fn cost(script: &str) -> Result<u64, Box<dyn Error>> {
+fn cost(family: SourceFamily, script: &str) -> Result<u64, Box<dyn Error>> {
     let files = [ImportFile::new("story.yarn", "story.recite", script)];
     let mut report = None;
     let cost = measure(|| {
-        report = Some(import(&ImportRequest::new(SourceFamily::Yarn, &files)));
+        report = Some(import(&ImportRequest::new(family, &files)));
     });
     let report = report.ok_or("the import did not run")??;
     assert_eq!(report.status, ImportStatus::Complete);
@@ -88,6 +127,34 @@ fn with_similar_titles(nodes: u64) -> String {
             String::from_iter(marks)
         )
     })
+}
+
+fn in_one_weave(choices: u64) -> String {
+    each(choices, |choice| format!("* A\n  Yes {choice}.\n")) + "- -> END\n"
+}
+
+fn in_gathers(choices: u64) -> String {
+    each(choices, |choice| format!("* A\n  Yes {choice}.\n-\n")) + "-> END\n"
+}
+
+fn in_a_loop(choices: u64) -> String {
+    let choices = each(choices, |choice| format!("* A\n  Yes {choice}.\n"));
+    format!("-> a\n=== a\n{choices}+ B\n- -> a\n")
+}
+
+fn with_counted_knots(knots: u64) -> String {
+    let story = each(knots, |knot| {
+        let next = (knot + 1) % knots;
+        format!("=== a{knot}\n{{a{knot} > 1: Yes {knot}.}}\n+ A\n- -> a{next}\n")
+    });
+    format!("-> a0\n{story}")
+}
+
+fn in_braces(choices: u64) -> String {
+    let choices = each(choices, |choice| {
+        format!("{{\n- met:\n  + A\n    Yes {choice}.\n    -> END\n}}\n")
+    });
+    format!("VAR met = false\n{choices}+ B\n- -> END\n")
 }
 
 fn node(body: &str) -> String {
