@@ -379,13 +379,21 @@ fn function(call: &Call<'_>) -> String {
 
 fn expression(condition: &Condition<'_>) -> String {
     let joined = |conditions: &[Condition<'_>], operator: &str| {
-        let conditions = conditions.iter().map(expression).collect::<Vec<_>>();
-        format!("({})", conditions.join(operator))
+        let conditions = conditions.iter().map(nested).collect::<Vec<_>>();
+        conditions.join(operator)
     };
     match condition {
         Condition::Call(call) => function(call),
         Condition::All(conditions) => joined(conditions, " and "),
         Condition::Any(conditions) => joined(conditions, " or "),
-        Condition::Not(condition) => format!("not {}", expression(condition)),
+        Condition::Not(condition) => format!("not {}", nested(condition)),
+    }
+}
+
+/// A condition inside another.
+fn nested(condition: &Condition<'_>) -> String {
+    match condition {
+        Condition::All(_) | Condition::Any(_) => format!("({})", expression(condition)),
+        Condition::Call(_) | Condition::Not(_) => expression(condition),
     }
 }

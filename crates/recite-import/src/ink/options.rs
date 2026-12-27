@@ -57,17 +57,7 @@ impl<'a> Converter<'_, '_, 'a> {
         let Some(count) = offered_together(items, after) else {
             let detail = "Ink offers these choices along with any after them. Put them all \
                           together, with a condition on each.";
-            // The branch is only there for the labels in it.
-            let branch = Branch {
-                at: first.at,
-                condition: Some(Err(detail.to_owned())),
-                body: self.items(slice::from_ref(first), After::End),
-            };
-            statements.push(Statement {
-                at: first.at,
-                last: first.last,
-                kind: StatementKind::If(vec![branch]),
-            });
+            statements.push(self.held(first, detail.to_owned()));
             return 1;
         };
         let mut offered = Vec::new();
@@ -75,6 +65,11 @@ impl<'a> Converter<'_, '_, 'a> {
             match &item.kind {
                 ItemKind::Choices(choices) => offered.extend(Offered::all(choices, &[])),
                 ItemKind::Branches(branches) if offers_choices(item) => {
+                    let mut asked = branches.iter().filter_map(|branch| self.asked(branch.asks));
+                    if let Some(detail) = asked.find_map(Result::err) {
+                        statements.push(self.held(item, detail));
+                        continue;
+                    }
                     statements.extend(self.before_choices(item, branches));
                     self.guarded(branches, &mut offered);
                 }
@@ -85,6 +80,20 @@ impl<'a> Converter<'_, '_, 'a> {
         let after = waits(&items[count..], after).unwrap_or(After::More);
         self.options(first.at, last, &offered, after, statements);
         count
+    }
+
+    /// `item` as something to convert by hand, with the labels in it.
+    fn held(&mut self, item: &Item<'a>, detail: String) -> Statement<'a> {
+        let branch = Branch {
+            at: item.at,
+            condition: Some(Err(detail)),
+            body: self.items(slice::from_ref(item), After::End),
+        };
+        Statement {
+            at: item.at,
+            last: item.last,
+            kind: StatementKind::If(vec![branch]),
+        }
     }
 
     /// What `branches` say before their choices, which Ink shows before it offers any.

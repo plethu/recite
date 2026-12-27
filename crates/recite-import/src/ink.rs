@@ -73,6 +73,7 @@ fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
         }
         has_start |= script.start.is_some();
         script.losses = std::mem::take(&mut shared.losses);
+        script.losses.sort_by_key(|loss| loss.at.line_number);
         scripts.push(script);
     }
     scripts

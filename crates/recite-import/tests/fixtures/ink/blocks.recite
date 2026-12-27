@@ -1,0 +1,31 @@
+# At dusk.
+
+:: market default place=harbour
+> speaker=mira tone=dry @hello
+  Evening, {gold} \{coins\}.
+  ? requires=(not picked_buy_bread()) tone=warm @ph9028y
+    Buy bread
+    -> market_2
+  ? requires=(gold_over(3) and is_open("ship")) @b4b371e
+    Board.
+    -> market_3
+  ? @kdm78pe
+    Leave
+    -> END
+
+:: market_2
+! blocking set_picked_buy_bread(true)
+> speaker=mira @rch7k6s
+  "Here."
+! blocking give("bread", 1)
+-> market
+
+:: market_3
+> @g218ghq
+  Board now
+-> ship.deck
+
+:: ship.deck
+> @edt4ghj
+  The deck.
+-> END

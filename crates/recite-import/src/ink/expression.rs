@@ -2,7 +2,7 @@
 use std::borrow::Cow;
 
 use super::INK;
-use super::scan::{find, unescaped};
+use super::scan::{self, find, unescaped};
 use super::story::{Kind, Scope, Story};
 use crate::VariableAccess as Access;
 use crate::script::expression::{self, Asks, Assignment, Expression, Literal, Question, Token};
@@ -133,24 +133,22 @@ impl<'a> Expressions<'_, 'a> {
             detail: detail.into(),
             ends: false,
         };
+        match scan::name(source) {
+            Some(("temp", _)) => {
+                return unsupported("Recite has no temporary variables. Use a `VAR`.");
+            }
+            Some(("return", _)) => return unsupported("Recite has nothing for this to return to."),
+            _ => {}
+        }
         let tokens = match self.tokens(source) {
             Ok(tokens) => tokens,
             Err(detail) => return StatementKind::Set(Err(detail)),
         };
-        match tokens.as_slice() {
-            [Token::Name("temp"), ..] => {
-                return unsupported("Recite has no temporary variables. Use a `VAR`.");
-            }
-            [Token::Name("return"), ..] => {
-                return unsupported("Recite has nothing for this to return to.");
-            }
-            [Token::Name(function), Token::Symbol("("), ..] => {
-                return StatementKind::Effect(Effect {
-                    function: Cow::Borrowed(function),
-                    args: effect_args(function, &tokens),
-                });
-            }
-            _ => {}
+        if let [Token::Name(function), Token::Symbol("("), ..] = tokens.as_slice() {
+            return StatementKind::Effect(Effect {
+                function: Cow::Borrowed(function),
+                args: effect_args(function, &tokens),
+            });
         }
         StatementKind::Set(expression::assignment(&tokens).ok_or_else(|| {
             format!(

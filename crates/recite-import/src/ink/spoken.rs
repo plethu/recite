@@ -1,5 +1,7 @@
 //! What a line that's left to convert says.
-use super::content::{bullets, conditions, content, label};
+use std::borrow::Cow;
+
+use super::content::{Bullet, bullets, conditions, content, label};
 use super::expression::Expressions;
 use super::lines::lines;
 use super::scan::{condition, find, unclosed};
@@ -8,60 +10,45 @@ use super::text::{Wording, Words, hashtags};
 use crate::names::TakenNames;
 use crate::script::Spoken;
 use crate::script::text::Tags;
+const DECLARATIONS: [&str; 6] = ["VAR ", "CONST ", "LIST ", "EXTERNAL ", "INCLUDE ", "TODO:"];
 
 pub(super) fn spoken(line: &str) -> Option<Spoken<'_>> {
-    let mut text = lines(line).first()?.text;
-    let is_choice = !matches!(
-        bullets(text),
-        None | Some((super::content::Bullet::Gather, ..))
-    );
-    if let Some((_, _, rest)) = bullets(text) {
-        let (_, rest) = label(rest);
-        text = rest;
-    }
-    if is_choice {
-        (_, text) = conditions(text);
+    let read = lines(line).into_iter().next()?;
+    let (is_choice, text) = match bullets(read.text) {
+        Some((bullet, _, rest)) => (bullet != Bullet::Gather, label(rest).1),
+        None => (false, read.text),
+    };
+    let text = if is_choice {
+        conditions(text).1
     } else {
-        text = text.trim_prefix('{').trim_start();
-        // The start of a branch can have text after its condition.
-        if unclosed(text).is_none()
-            && line.trim_start().starts_with(['{', '-'])
-            && !line.contains('}')
-            && let Some((_, rest)) = condition(text)
-        {
-            text = rest.trim();
-        }
-    }
+        after_condition(read.text, text)
+    };
     let is_logic = text.starts_with(['~', '=', '}', '#']) || text.starts_with("<-");
-    let is_declaration = ["VAR ", "CONST ", "LIST ", "EXTERNAL ", "INCLUDE ", "TODO:"]
-        .iter()
-        .any(|word| text.starts_with(word));
-    if is_logic || is_declaration {
+    if is_logic || DECLARATIONS.iter().any(|word| text.starts_with(word)) {
         return None;
     }
-    let (before, bracketed) = match is_choice {
-        true => text.split_at(find(text, |rest| rest.starts_with('['))),
-        false => (text, ""),
+    let bracket = if is_choice {
+        find(text, |rest| rest.starts_with('['))
+    } else {
+        text.len()
     };
+    let (before, bracketed) = text.split_at(bracket);
     let inner = bracketed.trim_prefix('[');
     let inner = &inner[..find(inner, |rest| rest.starts_with(']'))];
     let (before, inner) = (content(before), content(inner));
-    let original = if inner.text.is_empty() {
-        before.text
-    } else {
-        inner.text
+    let original = match (before.text.trim(), inner.text.trim()) {
+        ("", "") => return None,
+        (before, "") => before,
+        ("", inner) => inner,
+        _ => text,
     };
-    if original.is_empty() {
-        return None;
-    }
     let tags = hashtags(before.tags)
         .into_iter()
         .chain(hashtags(inner.tags));
     let tags = tags.collect::<Vec<_>>();
     let value = |key: &str| {
-        tags.iter()
-            .find(|tag| tag.key == key)
-            .map(|tag| tag.value.clone())
+        let tag = tags.iter().find(|tag| tag.key == key);
+        tag.map(|tag| tag.value.clone())
     };
     let story = Story::new(&[], &mut TakenNames::default());
     let words = Words {
@@ -72,8 +59,8 @@ pub(super) fn spoken(line: &str) -> Option<Spoken<'_>> {
         tags: &Tags::default(),
     };
     let text = match words.wording(&[before.text, inner.text]) {
-        Ok(Wording::Always(mut text)) => {
-            text.speaker = value("speaker").map(|speaker| speaker.into_owned());
+        Ok(Wording::Always(mut text)) if !read.is_split => {
+            text.speaker = value("speaker").map(Cow::into_owned);
             Some(text)
         }
         _ => None,
@@ -83,4 +70,14 @@ pub(super) fn spoken(line: &str) -> Option<Spoken<'_>> {
         original,
         text,
     })
+}
+
+/// What `text` says after the condition of a branch, which can start or be all of `line`.
+fn after_condition<'a>(line: &str, text: &'a str) -> &'a str {
+    let inner = match text.strip_prefix('{') {
+        Some(inner) if unclosed(text) == Some(0) => inner,
+        None if line.starts_with('-') => text,
+        _ => return text,
+    };
+    condition(inner).map_or(inner, |(_, rest)| rest).trim()
 }

@@ -6,7 +6,7 @@ pub(super) struct Line<'a> {
     pub(super) at: SourceLine<'a>,
     pub(super) text: &'a str,
     pub(super) comments: Vec<&'a str>,
-    /// Whether there's a comment in the middle of the text.
+    /// Whether there's more text after a comment.
     pub(super) is_split: bool,
 }
 
@@ -53,8 +53,11 @@ fn read<'a>(at: SourceLine<'a>, in_comment: &mut bool) -> Line<'a> {
         let start = comment_start(rest);
         let (text, comment) = rest.split_at(start);
         if !text.trim().is_empty() {
-            line.is_split |= !line.text.is_empty();
-            line.text = text.trim();
+            if line.text.is_empty() {
+                line.text = text.trim();
+            } else {
+                line.is_split = true;
+            }
         }
         if let Some(comment) = comment.strip_prefix("//") {
             line.comments.push(comment.trim());

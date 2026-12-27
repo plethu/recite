@@ -30,7 +30,7 @@ fn a_comparison_becomes_a_condition() {
         ("$mood == \"calm\"", "mood_is(\"calm\")"),
         (
             "$met and ($gold > 3 or a())",
-            "(met() and (gold_over(3) or a()))",
+            "met() and (gold_over(3) or a())",
         ),
     ] {
         let report = node(&format!("<<if {yarn}>>\nHi.\n<<endif>>"));
@@ -102,7 +102,7 @@ fn a_variable_does_not_take_a_functions_name() {
         node("<<if gold_over(1) and $gold > 1>>\n<<set_gold 1>>\n<<set $gold = 1>>\n<<endif>>");
     let source = &report.files[0].source;
     for expected in [
-        ":if (gold_over(1) and gold_over_2(1))\n",
+        ":if gold_over(1) and gold_over_2(1)\n",
         "! blocking set_gold(1)\n",
         "! blocking set_gold_2(1)\n",
     ] {

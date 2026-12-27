@@ -1,0 +1,188 @@
+#![cfg(test)]
+//! What's left of an Ink story when Recite can't convert all of it.
+use recite_import::{ImportFile, ImportReport, ImportRequest, ImportStatus, SourceFamily};
+use recite_import::{import, unconverted_text};
+
+#[test]
+fn a_passage_that_cannot_be_converted_is_left_as_a_comment() {
+    for (ink, reason) in [
+        ("{~one|two}", "no sequences"),
+        ("{&one|two}", "no sequences"),
+        ("{one|two}", "no sequences"),
+        ("{!one|two}", "no sequences"),
+        ("{ shuffle once:\n- One.\n- Two.\n}", "no sequences"),
+        ("Hi <>", "can't join lines"),
+        ("-> aside ->", "a jump can't come back"),
+        ("<- aside", "no threads"),
+        ("-> aside(3)", "can't pass values on"),
+        ("{gold + 1} coins.", "only show a variable"),
+        ("{\"{gold}\" == \"3\": Hi.}", "can't work out `\"{gold}\"`"),
+        ("~ temp x = 1", "no temporary variables"),
+        ("~ gold = gold * 2", "can't work out `gold = gold * 2`"),
+        ("~ gold = RANDOM(1, 6)", "can't work out"),
+        ("~ give(gold)", "look up `gold`"),
+        ("~ SEED_RANDOM(3)", "`SEED_RANDOM` is built into Ink"),
+        ("{TURNS(): Hi.}", "built into Ink"),
+        ("{nothing: Hi.}", "is called `nothing`"),
+        ("{gold: a|b} {gold: c|d}", "can't have several conditions"),
+        ("{gold: a|b|c}", "Only one `|`"),
+        ("-> nowhere", "No knot is called `nowhere`"),
+        ("LIST mood = calm", "no lists"),
+        ("Hi. /* there */ Hello.", "comment on a line of its own"),
+        ("Hi {gold:\nHo.\n}", "braces on one line"),
+        ("{gold:\nHi.\n} Ho.", "what follows this `}`"),
+        (
+            "{gold:\n* [A] -> aside\n}\n~ gold = 1\n* [B] -> aside",
+            "along with any after them",
+        ),
+        ("One. #id:a\nTwo. #id:a", "Another line has `#id:a`"),
+        ("\\# Hi.", "start a line's text with `#`"),
+    ] {
+        let report = knot(ink);
+        assert_reason(&report, ink, reason);
+        let source = &report.files[0].source;
+        assert!(source.contains("\n  Loud.\n"), "{ink}\n{source}");
+        assert!(source.contains("\n# TODO: "), "{ink}\n{source}");
+    }
+}
+
+#[test]
+fn a_choice_that_cannot_be_converted_is_left_with_what_follows_it() {
+    for (ink, reason) in [
+        ("* [Go {gold: on|back}]\n  Hi.", "a condition in its text"),
+        ("* [Go\n  Hi.", "has no `]`"),
+        ("* [Go] /* a */ Hi.", "comment on a line of its own"),
+        ("* {gold * 2 > 3} [Go]\n  Hi.", "can't have `*` here"),
+        ("* [Go {gold:\n  Hi.\n}]", "braces on one line"),
+    ] {
+        let report = knot(&format!("{ink}\n* [Stay]\n-"));
+        assert_reason(&report, ink, reason);
+        let source = &report.files[0].source;
+        let first = ink.lines().next().unwrap_or_default();
+        assert!(
+            source.contains(&format!("\n# TODO: {first}\n")),
+            "{ink}\n{source}"
+        );
+        assert!(source.contains("\n# -> a_2\n"), "{ink}\n{source}");
+    }
+}
+
+#[test]
+fn a_knot_with_no_way_to_tell_what_is_in_it_is_left_whole() {
+    for (ink, reason) in [
+        ("=== a\nLoud.\n{gold:\nHi.\n", "has no `}`"),
+        ("=== a(x)\nLoud.\nHi.\n", "can't be given values"),
+    ] {
+        let report = read(&format!("VAR gold = 1\n{ink}"));
+        assert_reason(&report, ink, reason);
+        let source = &report.files[0].source;
+        assert!(
+            source.contains(":: a default\n# TODO: Loud.\n#       "),
+            "{ink}\n{source}"
+        );
+        assert!(
+            source.ends_with("\n#       Hi.\n-> END\n"),
+            "{ink}\n{source}"
+        );
+    }
+}
+
+#[test]
+fn what_is_left_out_is_reported() {
+    for (ink, reason) in [
+        (
+            "* [A]\n+ [B]\n* -> END\n-",
+            "Another choice is always available",
+        ),
+        (
+            "* {gold} [A]\n-",
+            "If no option here is available, Ink stops",
+        ),
+        ("Hi. #tone:{gold}", "`#tone:{gold}` is left out"),
+        ("-> END\nHi.", "Nothing leads to lines 6 to 8"),
+        (
+            "=== function double(x)\n~ return x * 2",
+            "function `double` is left out",
+        ),
+    ] {
+        assert_reason(&knot(ink), ink, reason);
+    }
+}
+
+/// A jump from elsewhere can still go to a label in something that's left to convert.
+#[test]
+fn a_label_in_what_is_left_can_be_jumped_to() {
+    let report = knot(concat!(
+        "{gold * 2 > 3:\n* (deep) [In] Hi.\n  -> aside\n}\n",
+        "* [Out {gold: a|b}]\n  - - (deeper) Ho.\n",
+        "* [On]\n- -> aside\n=== b\n+ [One] -> a.deep\n+ [Two] -> a.deeper\n",
+    ));
+    let source = &report.files[0].source;
+    for expected in [
+        "\n:: a.deep\n> @",
+        "\n:: a.deeper\n> @",
+        "\n  -> a.deep\n",
+        "\n  -> a.deeper\n",
+    ] {
+        assert!(source.contains(expected), "{expected}\n{source}");
+    }
+    assert!(report.native_diagnostics.is_empty(), "{report:#?}");
+}
+
+#[test]
+fn an_authors_own_todo_is_only_a_comment() {
+    let report = read("=== a\nTODO: more bread\nHi.\n-> END\n");
+    assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
+    assert_eq!(report.files[0].count("todo"), 0);
+}
+
+#[test]
+fn what_is_left_says_what_the_story_says() {
+    let story = concat!(
+        "=== a(x)\nSaid. #speaker:nadia #id:Rye\n~ x = 1\n",
+        "* (no) {x > 1} [Go \\{on\\}.] Gone. #id:no\n{x: Rye|Oats}, {x + 1}.\n",
+        "- (then) Bye. -> END\n// Hm.\n",
+    );
+    let files = [ImportFile::new("a.ink", "src/a.recite", story)];
+    let report = import(&ImportRequest::new(SourceFamily::Ink, &files)).expect("import");
+    let said = unconverted_text(&report, &files, None).expect("text");
+    let said = said.iter().map(|said| {
+        (
+            said.id.as_deref(),
+            said.speaker.as_deref(),
+            said.text.as_deref(),
+            &*said.original,
+        )
+    });
+    assert_eq!(
+        said.collect::<Vec<_>>(),
+        [
+            (Some("rye"), Some("nadia"), Some("Said."), "Said."),
+            (None, None, Some("Go \\{on\\}."), "Go \\{on\\}."),
+            (None, None, None, "{x: Rye|Oats}, {x + 1}."),
+            (None, None, Some("Bye."), "Bye."),
+        ]
+    );
+}
+
+fn assert_reason(report: &ImportReport, ink: &str, reason: &str) {
+    assert_eq!(report.status, ImportStatus::Partial, "{ink}\n{report:#?}");
+    let details = report.items.iter();
+    let mut details = details.filter_map(|item| item.diagnostic.compatibility_message());
+    assert!(
+        details.any(|detail| detail.contains(reason)),
+        "{ink}\n{report:#?}"
+    );
+}
+
+/// A story with `body` in its first knot.
+fn knot(body: &str) -> ImportReport {
+    read(&format!(
+        "VAR gold = 0\n-> a\n=== a\nLoud.\n{body}\nBye.\n-> END\n=== aside\nHm.\n-> END\n"
+    ))
+}
+
+fn read(source: &str) -> ImportReport {
+    let files = [ImportFile::new("left.ink", "src/left.recite", source)];
+    import(&ImportRequest::new(SourceFamily::Ink, &files)).expect("import")
+}
