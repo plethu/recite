@@ -6150,6 +6150,7 @@ dependencies = [
  "recite-runtime",
  "recite-ui",
  "recite-writer-model",
+ "serde",
  "serde_json",
  "tempfile",
  "toml_edit",

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.lsp.lsp_tools import measurement, performance, regression
+from scripts.lsp.lsp_tools import measurement, performance, refusal, regression
 
 
 def pairs():
@@ -119,6 +119,41 @@ class RegressionTests(unittest.TestCase):
                 regression.regressions(observations, 1.2, 2, {"prose"})
 
 
+class RefusalTests(unittest.TestCase):
+    def test_the_first_problem_left_once_every_file_is_open_is_reported(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "src").mkdir()
+            paths = [root / "src" / name for name in ("a.recite", "b.recite")]
+            for path in paths:
+                path.write_text(":: start\n-> END\n")
+
+            def published(path, version, *messages):
+                return {
+                    "method": "textDocument/publishDiagnostics",
+                    "params": {
+                        "uri": path.as_uri(),
+                        "version": version,
+                        "diagnostics": [
+                            {"message": message, "range": {"start": {"line": 1}}}
+                            for message in messages
+                        ],
+                    },
+                }
+
+            with patch.object(refusal, "Client") as client:
+                client.return_value.notifications = [
+                    published(paths[0], 1, "unknown block"),
+                    published(paths[0], 2),
+                    published(paths[1], 2),
+                ]
+                self.assertIsNone(refusal.refusal(Path("server"), root))
+                client.return_value.notifications[2] = published(paths[1], 2, "unknown syntax")
+                self.assertEqual(
+                    refusal.refusal(Path("server"), root), "src/b.recite:2: unknown syntax"
+                )
+
+
 class ConfirmationTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -134,7 +169,7 @@ class ConfirmationTests(unittest.TestCase):
         self.policy = json.loads(Path("scripts/lsp/lsp-performance-policy.json").read_text())
         self.calls = []
 
-    def compare(self, slow_rounds, *, interrupt=False, corrupt=False, mutate=False):
+    def compare(self, slow_rounds, *, interrupt=False, corrupt=False, mutate=False, refusals=None):
         def measure(binary, root, policy, workloads):
             round_index = len(self.calls) // 6
             if interrupt and round_index == 1:
@@ -158,10 +193,30 @@ class ConfirmationTests(unittest.TestCase):
                 result["files"]["scene.recite"] = "changed"
             return result
 
-        with patch.object(performance, "measure", side_effect=measure):
+        def refusal(binary, _root):
+            return (refusals or {}).get(binary.name)
+
+        with (
+            patch.object(performance, "measure", side_effect=measure),
+            patch.object(performance, "refusal", side_effect=refusal),
+        ):
             return performance.compare(
                 self.control, self.candidate, self.root, self.output, self.policy
             )
+
+    def test_a_fixture_only_the_control_refuses_waives_the_comparison(self):
+        problem = "src/a.recite:3: unknown syntax"
+        self.assertTrue(self.compare([], refusals={"control": problem}))
+        self.assertEqual(self.calls, [])
+        report = json.loads(self.output.read_text())
+        self.assertEqual(report["status"], "waived")
+        self.assertIn(problem, report["reason"])
+
+    def test_a_fixture_the_candidate_refuses_fails(self):
+        problem = "src/a.recite:3: unknown syntax"
+        with self.assertRaisesRegex(ValueError, problem):
+            self.compare([], refusals={"control": problem, "candidate": problem})
+        self.assertEqual(json.loads(self.output.read_text())["status"], "incomplete")
 
     def test_clean_round_does_not_repeat(self):
         self.assertTrue(self.compare([set()]))

@@ -135,8 +135,8 @@ binaries=("${benches[@]}")
 targets=(-p recite-perf --features recite-perf/writer)
 for bench in "${benches[@]}"; do targets+=(--bench "$bench"); done
 if selected workflows; then
-  binaries+=(compiler_allocations workflow_evidence)
-  targets+=(-p recite-benchmarks --example compiler_allocations --example workflow_evidence)
+  binaries+=(source_reads compiler_allocations workflow_evidence)
+  targets+=(--example source_reads -p recite-benchmarks --example compiler_allocations --example workflow_evidence)
 fi
 for side in control candidate; do
   root="$repo_root"
@@ -155,6 +155,25 @@ for bench in "${benches[@]}"; do
 done
 # Both binaries and fixtures are ready. No Cargo builds run in this measurement window.
 export RECITE_BENCH_SCALES="$fixtures"
+# A pull request's sources can use syntax its base can't read. Those cases have no control, so they
+# are measured on the candidate alone. The candidate must read every source.
+shared_fixtures='[]'
+if selected workflows; then
+  for side in control candidate; do
+    "$output/$side-source_reads" >"$evidence/$side-source-reads.jsonl"
+  done
+  jq -r 'select(.refusal != null) | "The base cannot read \(.source), so \(.bench)::\(.case) has no comparison: \(.refusal)"' "$evidence/control-source-reads.jsonl"
+  jq -r 'select(.refusal != null) | "This revision cannot read \(.source): \(.refusal)"' "$evidence/candidate-source-reads.jsonl" >"$evidence/unread-sources"
+  [[ ! -s "$evidence/unread-sources" ]] || {
+    cat "$evidence/unread-sources" >&2
+    exit 1
+  }
+  shared_fixtures="$(jq -sc '[.[] | select(.bench == "workflows" and .refusal == null) | .source]' "$evidence/control-source-reads.jsonl")"
+fi
+# The filters for the cases of one bench whose source the control read.
+control_filters() {
+  jq -r --arg bench "$1" 'select(.bench == $bench and .refusal == null) | "*::" + .case' "$evidence/control-source-reads.jsonl"
+}
 limit_missed=3
 failure=0
 for side in control candidate; do
@@ -164,6 +183,12 @@ for side in control candidate; do
     filters=('*')
     if [[ "$bench" == workflows ]]; then
       filters=("${parameters[@]/#/*::}" '*::sources_400')
+    fi
+    if [[ "$side" == control ]]; then
+      case "$bench" in
+        workflows) mapfile -t filters < <(control_filters workflows && echo '*::sources_400') ;;
+        bound_text) mapfile -t filters < <(control_filters bound_text) ;;
+      esac
     fi
     : >"$evidence/$side-$bench.jsonl"
     baseline=(--save-baseline=control)
@@ -177,21 +202,30 @@ for side in control candidate; do
     done
   done
   if selected workflows; then
-    "$output/$side-compiler_allocations" >"$evidence/$side-compiler-allocations.json"
-    "$output/$side-workflow_evidence" >"$evidence/$side-preview.json"
-    jq -S '[.[] | {fixture, asset_hash, inspection_json_hash}] | sort_by(.fixture)' "$evidence/$side-compiler-allocations.json" >"$evidence/$side-assets.json"
-    jq -S 'sort_by(.fixture)' "$evidence/$side-preview.json" >"$evidence/$side-events.json"
+    readable="$fixtures"
+    [[ "$side" != control ]] || readable="$(jq -r 'join(",")' <<<"$shared_fixtures")"
+    if [[ -n "$readable" ]]; then
+      RECITE_BENCH_SCALES="$readable" "$output/$side-compiler_allocations" >"$evidence/$side-compiler-allocations.json"
+      RECITE_BENCH_SCALES="$readable" "$output/$side-workflow_evidence" >"$evidence/$side-preview.json"
+    else
+      echo '[]' | tee "$evidence/$side-compiler-allocations.json" >"$evidence/$side-preview.json"
+    fi
+    shared='[.[] | select(.fixture | IN($shared[]))] | sort_by(.fixture)'
+    jq -S --argjson shared "$shared_fixtures" "$shared | map({fixture, asset_hash, inspection_json_hash})" "$evidence/$side-compiler-allocations.json" >"$evidence/$side-assets.json"
+    jq -S --argjson shared "$shared_fixtures" "$shared" "$evidence/$side-preview.json" >"$evidence/$side-events.json"
   fi
 done
+uncompared=(--new-cases "$evidence/new-cases")
 if selected workflows; then
+  uncompared+=(--source-reads "$evidence/control-source-reads.jsonl")
   diff -u "$evidence/control-assets.json" "$evidence/candidate-assets.json"
   diff -u "$evidence/control-events.json" "$evidence/candidate-events.json"
   corpus="pr"
   [[ "$scope" != full ]] || corpus="full"
-  "$checker" check "$corpus" "$evidence/candidate-workflows.jsonl" --new-cases "$evidence/new-cases"
+  "$checker" check "$corpus" "$evidence/candidate-workflows.jsonl" "${uncompared[@]}"
 fi
 for bench in "${benches[@]}"; do
   [[ "$bench" != workflows ]] || continue
-  "$checker" check "${bench/_/-}" "$evidence/candidate-$bench.jsonl" --new-cases "$evidence/new-cases"
+  "$checker" check "${bench/_/-}" "$evidence/candidate-$bench.jsonl" "${uncompared[@]}"
 done
 exit "$failure"

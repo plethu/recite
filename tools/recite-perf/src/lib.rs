@@ -1,6 +1,8 @@
 //! Coverage checks around the upstream Gungraun measurement/report owner.
 mod heap_peak;
+mod uncompared;
 pub use heap_peak::check_heap_peaks;
+pub use uncompared::{SourceRead, Uncompared};
 
 use std::collections::BTreeSet;
 use std::io::BufRead;
@@ -158,12 +160,12 @@ fn expected(scope: Scope) -> BTreeSet<String> {
 ///
 /// Gungraun intentionally creates a baseline when a requested one is missing. CI must instead
 /// require comparisons, including for a newly added workload or renamed benchmark. The one
-/// exception is `new_cases`: benchmark functions the control harness left out because the control
-/// predates what they measure. Those still need the candidate's counters, with no control.
+/// exception is `uncompared`: the cases the control can't run. Those still need the candidate's
+/// counters.
 pub fn check_summaries(
     reader: impl BufRead,
     scope: Scope,
-    new_cases: &BTreeSet<String>,
+    uncompared: &Uncompared,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut seen = BTreeSet::new();
     for line in reader.lines() {
@@ -172,7 +174,7 @@ pub fn check_summaries(
             continue;
         }
         let summary: BenchmarkSummary = serde_json::from_str(&line)?;
-        let pairing = if new_cases.contains(&summary.function_name) {
+        let pairing = if uncompared.contains(&summary) {
             Pairing::CandidateOnly
         } else {
             Pairing::WithControl

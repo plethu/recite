@@ -85,8 +85,12 @@ impl CompilerProject {
                 .asset()?;
         if !report.is_ok() {
             return Err(error(format!(
-                "compile fixture produced {} diagnostics",
-                report.diagnostics.len()
+                "compile fixture produced {} diagnostics; first: {}",
+                report.diagnostics.len(),
+                report
+                    .diagnostics
+                    .first()
+                    .map_or("none", |diagnostic| diagnostic.message.as_str())
             )));
         }
         let Some(asset) = report.asset else {
@@ -193,11 +197,13 @@ fn lower_sources(inputs: &[CompileInput]) -> BenchmarkResult<Vec<SourceFile>> {
     for input in inputs {
         let parse = parse(&input.path, &input.source);
         let lowered = parse.lower_source_file();
-        if !lowered.diagnostics.is_empty() {
+        if let Some(diagnostic) = lowered.diagnostics.first() {
             return Err(error(format!(
-                "source fixture `{}` produced {} parse diagnostics",
+                "source fixture `{}` produced {} parse diagnostics; line {}: {}",
                 input.path,
-                lowered.diagnostics.len()
+                lowered.diagnostics.len(),
+                diagnostic.span.start.line(),
+                diagnostic.message
             )));
         }
         source_files.push(lowered.source_file);

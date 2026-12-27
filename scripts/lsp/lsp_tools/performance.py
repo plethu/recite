@@ -11,6 +11,7 @@ from . import edits, latency
 from .fanout import generate as generate_fanout
 from .lifecycle import measure as measure_lifecycle
 from .measurement import environment, fixture_files, provenance
+from .refusal import refusal
 from .regression import regressions
 
 
@@ -82,6 +83,14 @@ def compare(control, candidate, root, output, policy):
 
     save()
     try:
+        if reason := refusal(candidate, root):
+            raise ValueError(f"this revision cannot read the fixture: {reason}")
+        # A pull request's fixture can use syntax its base can't read.
+        if reason := refusal(control, root):
+            report["status"] = "waived"
+            report["reason"] = f"the base cannot read the fixture: {reason}"
+            print(f"Skipping the comparison: {report['reason']}", flush=True)
+            return True
         workloads = policy["workloads"]
         suspected = []
         for round_index in range(2):

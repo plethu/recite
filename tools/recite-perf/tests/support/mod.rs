@@ -94,3 +94,24 @@ pub(super) fn writer() -> Vec<BenchmarkSummary> {
     .map(|(function, id)| summary(function, id))
     .collect()
 }
+
+/// The benchmark functions measured on every project fixture.
+pub(super) const PROJECT_WORKFLOWS: [&str; 8] = [
+    "compile",
+    "encode",
+    "decode",
+    "next_line",
+    "localised_next",
+    "choose",
+    "traverse",
+    "preview_recovery",
+];
+
+/// A complete pull request comparison, its adapter case last.
+pub(super) fn pr() -> Vec<BenchmarkSummary> {
+    PROJECT_WORKFLOWS
+        .into_iter()
+        .flat_map(|function| ["small", "realistic"].map(|id| summary(function, id)))
+        .chain([summary("adapter_choice", "sources_400")])
+        .collect()
+}
