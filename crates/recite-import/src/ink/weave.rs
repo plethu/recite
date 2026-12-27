@@ -5,7 +5,7 @@ use super::content::{
     Braced, Bullet, bullets, conditions, content, has_jump_or_tag_inside, label, read_braces,
 };
 use super::lines::Line;
-use super::scan::{after_word, braced, depth, find, unclosed};
+use super::scan::{self, after_word, braced, find, unclosed};
 use super::syntax::{Asks, Branch, Choice, Content, Flow, Item, ItemKind};
 use crate::script::syntax::{MAX_NESTING, Problem, SourceLine};
 
@@ -35,7 +35,7 @@ pub(super) fn flow<'a>(lines: Vec<Line<'a>>, choices: &mut usize) -> Flow<'a> {
     let deep = reader
         .lines
         .iter()
-        .find(|line| depth(line.text) > MAX_NESTING);
+        .find(|line| scan::depth(line.text) > MAX_NESTING);
     if let Some(at) = deep.map(|line| line.at) {
         reader.give_up(at);
     }
@@ -63,7 +63,7 @@ impl<'a> Reader<'_, 'a> {
     }
 
     /// Reads up to a line that belongs to an outer level.
-    fn level(&mut self, level: usize, items: &mut Vec<Item<'a>>) {
+    fn level(&mut self, depth: usize, items: &mut Vec<Item<'a>>) {
         while let Some(line) = self.lines.front() {
             let at = line.at;
             let Some((bullet, count, rest)) = bullets(line.text) else {
@@ -72,14 +72,14 @@ impl<'a> Reader<'_, 'a> {
                 }
                 continue;
             };
-            if count < level {
+            if count < depth {
                 return;
             }
             if self.open_levels == MAX_NESTING {
                 self.give_up(at);
                 return;
             }
-            if count > level {
+            if count > depth {
                 self.open_levels += 1;
                 self.level(count, items);
                 self.open_levels -= 1;
@@ -87,7 +87,7 @@ impl<'a> Reader<'_, 'a> {
             }
             match bullet {
                 Bullet::Choice { .. } => {
-                    let choices = self.choices(level);
+                    let choices = self.choices(depth);
                     items.push(Item {
                         at,
                         last: self.last.unwrap_or(at),
@@ -113,11 +113,11 @@ impl<'a> Reader<'_, 'a> {
     }
 
     /// Reads the choices that are offered together.
-    fn choices(&mut self, level: usize) -> Vec<Choice<'a>> {
+    fn choices(&mut self, depth: usize) -> Vec<Choice<'a>> {
         let mut choices = Vec::new();
         while let Some(line) = self.lines.front()
             && let Some((Bullet::Choice { is_sticky }, count, rest)) = bullets(line.text)
-            && count == level
+            && count == depth
             && let Some(line) = self.next()
         {
             choices.push(self.choice(line, is_sticky, rest));
@@ -171,8 +171,8 @@ impl<'a> Reader<'_, 'a> {
         };
         let mut body = Vec::new();
         self.open_levels += 1;
-        let level = bullets(line.text).map_or(1, |(_, count, _)| count);
-        self.level(level + 1, &mut body);
+        let depth = bullets(line.text).map_or(1, |(_, count, _)| count);
+        self.level(depth + 1, &mut body);
         self.open_levels -= 1;
         Choice {
             index,

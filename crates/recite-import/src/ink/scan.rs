@@ -25,9 +25,9 @@ pub(super) fn find(text: &str, is_wanted: impl Fn(&str) -> bool) -> usize {
 /// How the braces of a line leave a passage that has `depth` open.
 pub(super) enum Braces {
     /// How many are still open.
-    Open(usize),
+    Depth(usize),
     /// Where the last one closes.
-    Closed(usize),
+    End(usize),
 }
 
 pub(super) fn braces(text: &str, mut depth: usize) -> Braces {
@@ -37,12 +37,12 @@ pub(super) fn braces(text: &str, mut depth: usize) -> Braces {
             _ if is_escaped => is_escaped = false,
             '\\' => is_escaped = true,
             '{' => depth += 1,
-            '}' if depth == 1 => return Braces::Closed(index),
+            '}' if depth == 1 => return Braces::End(index),
             '}' => depth = depth.saturating_sub(1),
             _ => {}
         }
     }
-    Braces::Open(depth)
+    Braces::Depth(depth)
 }
 
 /// How many braces in `text` are inside each other, at most.
@@ -81,8 +81,8 @@ pub(super) fn arrows(text: &str) -> impl Iterator<Item = &str> {
 pub(super) fn braced(text: &str) -> Option<(&str, &str)> {
     let inner = text.strip_prefix('{')?;
     match braces(inner, 1) {
-        Braces::Closed(end) => Some((&inner[..end], &inner[end + 1..])),
-        Braces::Open(_) => None,
+        Braces::End(end) => Some((&inner[..end], &inner[end + 1..])),
+        Braces::Depth(_) => None,
     }
 }
 

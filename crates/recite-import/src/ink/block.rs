@@ -20,16 +20,16 @@ impl<'a> Reader<'_, 'a> {
     pub(super) fn enclosed(&mut self, first: &'a str) -> (Vec<Line<'a>>, &'a str) {
         let start = self.last;
         let mut lines = Vec::new();
-        let Braces::Open(mut depth) = braces(first, 1) else {
+        let Braces::Depth(mut depth) = braces(first, 1) else {
             return (lines, "");
         };
         while let Some(line) = self.next() {
             match braces(line.text, depth) {
-                Braces::Open(open) => {
+                Braces::Depth(open) => {
                     depth = open;
                     lines.push(line);
                 }
-                Braces::Closed(end) => {
+                Braces::End(end) => {
                     let (text, after) = (line.text[..end].trim_end(), line.text[end + 1..].trim());
                     if !(text.is_empty() && line.comments.is_empty()) {
                         lines.push(Line { text, ..line });
@@ -118,7 +118,7 @@ fn parts(lines: Vec<Line<'_>>) -> (Vec<Line<'_>>, Vec<Part<'_>>) {
     for line in lines {
         let is_outside = depth == 0;
         // The lines are what one pair of braces is around, so another is always open.
-        if let Braces::Open(open) = braces(line.text, depth + 1) {
+        if let Braces::Depth(open) = braces(line.text, depth + 1) {
             depth = open - 1;
         }
         let starts_part = is_outside && line.text.starts_with('-') && !line.text.starts_with("->");
