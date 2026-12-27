@@ -46,12 +46,6 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: rust just python uv aqua:jqlang/jq aqua:axodotdev/cargo-dist cargo:cargo-about ${{ runner.os == 'Windows' && 'powershell' || '' }}
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          key: dist-${{ matrix.target }}
-          # Preserve scarce cache space for Writer/Nix; these precise builds are infrequent.
-          cache-targets: false
       - run: just release build '${{ matrix.target }}'
       - name: Run CLI and LSP from the distribution archives
         run: |
