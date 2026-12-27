@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks exported projects with Ink's own compiler and runtime.
+# Checks exported projects, and the stories that the import's tests play, with Ink's own compiler and
+# runtime.
 set -euo pipefail
 repo_root="${1:-$(git rev-parse --show-toplevel)}"
 cli="${CARGO_TARGET_DIR:-$repo_root/target}/debug/recite"
@@ -30,6 +31,15 @@ done
 # old one when a difference is meant.
 diff -u "$repo_root/tests/ink-export/transcript.txt" \
   "$check_dir/crates-recite-import-tests-fixtures-export.transcript"
+
+# The stories that the import's tests play, which have to match what Ink plays.
+stories="crates/recite-import/tests/fixtures/ink"
+mkdir "$check_dir/played"
+dotnet "$check_dir/artifacts/bin/InkExport/debug/InkExport.dll" --stories "$repo_root/$stories" \
+  "$check_dir/played"
+for transcript in "$repo_root/$stories"/*.txt; do
+  diff -u "$transcript" "$check_dir/played/${transcript##*/}"
+done
 
 # The code that --game writes, compiled as Unity would and used by a small game.
 exported="$check_dir/exported-game"

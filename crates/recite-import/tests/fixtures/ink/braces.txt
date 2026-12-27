@@ -1,0 +1,17 @@
+The door is shut.
+? Kick it
+? Look under the mat
+> 1
+Thud. A bird flies off.
+? Again
+? Wait
+> 1
+Thud. You sit down.
+? Kick once more
+> 1
+The door is still shut.
+? Give up
+? Look under the mat
+> 1
+You go home. You kicked it twice.
+END

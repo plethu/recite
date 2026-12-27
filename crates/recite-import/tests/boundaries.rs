@@ -8,15 +8,9 @@ use recite_import::{
 fn text_whitespace_loss_keeps_provenance_and_requires_review() {
     for (family, source, row) in [
         (SourceFamily::Twee, ":: Start\n  Hello.  \n", 2),
-        (SourceFamily::Ink, "=== Start ===\n  Hello.  \n-> END\n", 2),
         (
             SourceFamily::Twee,
             ":: Start\nHello.\n[[ Again ->Start]]\n",
-            3,
-        ),
-        (
-            SourceFamily::Ink,
-            "=== Start ===\nHello.\n+ [ Again ] -> Start\n",
             3,
         ),
     ] {

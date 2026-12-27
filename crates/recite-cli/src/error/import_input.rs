@@ -22,7 +22,7 @@ pub(crate) enum ImportInputError {
         second: PathBuf,
         recite_path: String,
     },
-    /// `--check` was given files that aren't from Yarn Spinner.
+    /// `--check` was given files from a tool whose imports leave no comments.
     CheckUnsupported,
 }
 
@@ -30,7 +30,9 @@ impl std::fmt::Display for ImportInputError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NoInputs => formatter.write_str("no files to import"),
-            Self::CheckUnsupported => formatter.write_str("--check only compares .yarn files"),
+            Self::CheckUnsupported => {
+                formatter.write_str("--check only compares .ink and .yarn files")
+            }
             Self::FormatUnknown { path } => write!(
                 formatter,
                 "can't tell which tool {} was written for",

@@ -2,14 +2,7 @@
 use recite_core::markup::is_tag_name_char;
 
 use super::units::{BACKSLASH, Unit};
-
-#[derive(Clone, Copy, Eq, PartialEq)]
-pub(super) enum TagKind {
-    Open,
-    Close,
-    /// Opens and closes at once.
-    Empty,
-}
+use crate::script::text::TagKind;
 
 pub(super) struct Tag {
     /// Empty for `[/]`, which closes every tag.

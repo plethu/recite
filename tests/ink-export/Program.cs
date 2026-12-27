@@ -1,10 +1,18 @@
 // Compiles an exported project with Ink's own compiler, in every language, and plays each knot as
 // a game would. Given a second path, it writes down what the player sees and the game is asked.
+//
+// With --stories, plays the stories in one folder and writes their transcripts to another.
 using System.Text.RegularExpressions;
 using Ink;
 
 int[] counts = [0, 1, 2, 5, 12, 22, 100];
 var failures = new List<string>();
+if (args is ["--stories", var folderOfStories, var output])
+{
+    Transcript.WriteAll(folderOfStories, output, failures);
+    failures.ForEach(Console.Error.WriteLine);
+    return failures.Count == 0 ? 0 : 1;
+}
 using var transcript = args.Length > 1 ? File.CreateText(args[1]) : TextWriter.Null;
 
 var main = Path.GetFullPath(args[0]);

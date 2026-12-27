@@ -1,0 +1,30 @@
+You have light. You hesitate, Ada. You have 1 torch. One torch. One. Hello Ada. Bright. Heavy.
+? Take a torch
+? Be brave
+> 1
+You have light. You hesitate, Ada. You have 2 torches. 2 torches. Many. Hello Ada. Bright. Heavy.
+? Take a torch
+? Be brave
+> 1
+You have light. You hesitate, Ada. You have 3 torches. 3 torches. Many. Hello Ada. Bright. Heavy.
+? Take a torch
+? Be brave
+> 2
+You have light. Forward! You have 3 torches. 3 torches. Ready. Many. Hello Ada. Bold.
+? Go on
+? Take a torch
+> 1
+You walk.
+? Sing
+? Shout
+? Rest
+> 1
+La.
+? Sing
+? Shout
+? Rest
+> 2
+Hey.
+? Rest
+> 1
+END

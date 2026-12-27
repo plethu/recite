@@ -180,33 +180,29 @@ fn fresh_processes_import_and_build_the_same_project_identically() {
 
 #[test]
 fn whitespace_loss_requires_explicit_partial_write_acceptance() {
-    for (family, source) in [
-        ("twee", ":: Start\n  Hello.  \n"),
-        ("ink", "=== Start ===\n  Hello.  \n-> END\n"),
-    ] {
-        let temp = TempDir::new().expect("tempdir");
-        let input = write_file(temp.path(), &format!("input.{family}"), source);
-        let destination = temp.path().join("converted");
-        let refused = run(recite()
-            .arg("import")
-            .arg(&input)
-            .args(["--from", family, "--output"])
-            .arg(&destination));
-        refused.assert_failure();
-        refused.assert_stderr_contains("--accept-partial --output");
-        assert!(!destination.exists());
-        run(recite()
-            .arg("import")
-            .arg(&input)
-            .args(["--from", family, "--accept-partial", "--output"])
-            .arg(&destination))
-        .assert_success();
-        run(recite()
-            .current_dir(&destination)
-            .args(["project", "validate"]))
-        .assert_success();
-        assert_eq!(fs::read_to_string(&input).expect("original source"), source);
-    }
+    let source = ":: Start\n  Hello.  \n";
+    let temp = TempDir::new().expect("tempdir");
+    let input = write_file(temp.path(), "input.twee", source);
+    let destination = temp.path().join("converted");
+    let refused = run(recite()
+        .arg("import")
+        .arg(&input)
+        .args(["--from", "twee", "--output"])
+        .arg(&destination));
+    refused.assert_failure();
+    refused.assert_stderr_contains("--accept-partial --output");
+    assert!(!destination.exists());
+    run(recite()
+        .arg("import")
+        .arg(&input)
+        .args(["--from", "twee", "--accept-partial", "--output"])
+        .arg(&destination))
+    .assert_success();
+    run(recite()
+        .current_dir(&destination)
+        .args(["project", "validate"]))
+    .assert_success();
+    assert_eq!(fs::read_to_string(&input).expect("original source"), source);
 }
 
 #[test]

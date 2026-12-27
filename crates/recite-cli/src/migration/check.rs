@@ -55,7 +55,7 @@ pub(super) fn run(
     messages: &Messages,
 ) -> Result<(), CliError> {
     let family = Family::resolve(args.from, &args.inputs)?;
-    if family != Family::Yarn {
+    if !family.leaves_comments() {
         return Err(ImportInputError::CheckUnsupported.into());
     }
     let converted = convert(&args.inputs, family, None, schema, None)?;

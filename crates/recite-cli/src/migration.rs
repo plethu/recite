@@ -189,9 +189,9 @@ fn convert(
     schema: Option<&ProjectSchema>,
     game: Option<Game>,
 ) -> Result<Converted, CliError> {
-    let inputs = Inputs::read(paths)?;
+    let inputs = Inputs::read(paths, family)?;
     let files = inputs.files();
-    let mut request = ImportRequest::new(family.into(), &files);
+    let mut request = ImportRequest::new(inputs.family.into(), &files);
     request.mapping = mapping;
     request.schema = schema;
     request.writes_game_code = game.is_some();

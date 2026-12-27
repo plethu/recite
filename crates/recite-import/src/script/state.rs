@@ -5,10 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use recite_core::ast::InterpolationType;
 
-use super::expression::{Asks, Expression, Literal, Question};
+use super::Tool;
+use super::expression::{Asks, Assignment, Expression, Literal, Question};
 use super::syntax::{Script, StatementKind};
-use super::text::Tags;
-use super::variables::{self, Assignment, Names, Types};
+use super::variables::{self, Names, Types};
 use crate::dialogue::File;
 use crate::dialogue::visit::{Part, visit};
 use crate::names::TakenNames;
@@ -34,8 +34,8 @@ pub(super) struct Stated<'a> {
     pub(super) value: Option<Literal<'a>>,
 }
 
-#[derive(Default)]
 pub(super) struct State {
+    tool: &'static Tool,
     types: Types,
     /// The first value of each variable that's declared.
     starts: BTreeMap<String, VariableValue>,
@@ -45,13 +45,11 @@ pub(super) struct State {
 }
 
 impl State {
-    pub(super) fn new(scripts: &[Script<'_>], tags: &Tags<'_>) -> Self {
+    pub(super) fn new(tool: &'static Tool, scripts: &[Script<'_>]) -> Self {
         let mut taken = TakenNames::default();
         variables::visit(scripts, &mut |statement| {
-            if let StatementKind::Command(command) = statement.kind
-                && let Some(name) = command.split_whitespace().next()
-            {
-                taken.claim(name);
+            if let StatementKind::Effect(effect) = &statement.kind {
+                taken.claim(&effect.function);
             }
         });
         variables::conditions(scripts, &mut |condition| {
@@ -62,10 +60,12 @@ impl State {
             });
         });
         Self {
-            types: variables::types(scripts, tags),
+            tool,
+            types: variables::types(scripts),
             starts: variables::starting_values(scripts),
+            names: Names::new(tool),
+            functions: BTreeMap::new(),
             taken,
-            ..Self::default()
         }
     }
 
@@ -86,7 +86,8 @@ impl State {
     pub(super) fn count(&mut self, variable: &str) -> Result<String, String> {
         if self.types.get(variable) != Some(&InterpolationType::Integer) {
             return Err(format!(
-                "A plural's count has to be a whole number, and `${variable}` isn't always one."
+                "A plural's count has to be a whole number, and {} isn't always one.",
+                self.tool.variable(variable)
             ));
         }
         self.name(variable)
@@ -97,14 +98,17 @@ impl State {
             Asks::IsTrue => (Access::IsTrue, None),
             Asks::Compares(access, value) => (*access, Some(value.clone())),
         };
-        self.stated(question.variable, access, value)
+        self.stated(&question.variable, access, value)
     }
 
-    pub(super) fn assignment<'a>(&mut self, source: &'a str) -> Result<Stated<'a>, String> {
-        let (variable, assignment) = variables::assignment(source)?;
+    pub(super) fn assignment<'a>(
+        &mut self,
+        variable: &str,
+        assignment: &Assignment<'a>,
+    ) -> Result<Stated<'a>, String> {
         let (access, value) = match assignment {
-            Assignment::Set(value) => (Access::Set, value),
-            Assignment::Change(amount) => (Access::Change, Literal::Number(amount)),
+            Assignment::Set(value) => (Access::Set, value.clone()),
+            Assignment::Change(amount) => (Access::Change, Literal::Number(amount.clone())),
         };
         self.stated(variable, access, Some(value))
     }
@@ -136,7 +140,11 @@ impl State {
             }
             Part::Todo(passage) => {
                 let lines = passage.iter();
-                left.extend(lines.flat_map(|line| mentioned(line)).map(str::to_owned));
+                left.extend(
+                    lines
+                        .flat_map(|line| mentioned(self.tool, line))
+                        .map(str::to_owned),
+                );
             }
             Part::Metadata(..) | Part::Speaker(_) | Part::Text(_) => {}
         });
@@ -170,7 +178,7 @@ impl State {
             .collect()
     }
 
-    /// Yarn Spinner starts a variable with no declaration at nothing.
+    /// A variable with no declaration starts at nothing.
     fn start(&self, variable: &str) -> VariableValue {
         let value_type = self.types.get(variable).copied();
         match (self.starts.get(variable), value_type) {
@@ -198,7 +206,10 @@ impl State {
             (Some(_), None) => true,
         };
         if !fits {
-            return Err(format!("`${variable}` is used as more than one type."));
+            return Err(format!(
+                "{} is used as more than one type.",
+                self.tool.variable(variable)
+            ));
         }
         let value = match value {
             // Recite reads a number with no decimal point as an integer.
@@ -221,12 +232,17 @@ impl State {
     }
 }
 
-/// The variables in a line of a script.
-fn mentioned(line: &str) -> impl Iterator<Item = &str> {
-    line.split('$').skip(1).map(|rest| {
-        let end = rest.find(|character: char| !(character.is_alphanumeric() || character == '_'));
-        &rest[..end.unwrap_or(rest.len())]
-    })
+/// The variables in a line of a script, and any other words when nothing marks a variable.
+fn mentioned<'a>(tool: &Tool, line: &'a str) -> impl Iterator<Item = &'a str> {
+    let is_marked = !tool.sigil.is_empty();
+    let ends = |character: char| !(character.is_alphanumeric() || character == '_');
+    let marked = is_marked.then(|| line.split(tool.sigil).skip(1));
+    let words = (!is_marked).then(|| line.split(ends));
+    marked
+        .into_iter()
+        .flatten()
+        .map(move |rest| &rest[..rest.find(ends).unwrap_or(rest.len())])
+        .chain(words.into_iter().flatten())
 }
 
 fn fits(value: &Literal<'_>, value_type: InterpolationType) -> bool {

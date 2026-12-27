@@ -3,7 +3,7 @@
 use crate::export::names::{Grammar, Names};
 
 /// Words Ink's expressions and statements read as something else, and the functions it defines.
-const RESERVED: &[&str] = &[
+pub(crate) const RESERVED: &[&str] = &[
     "CEILING",
     "CHOICE_COUNT",
     "CONST",

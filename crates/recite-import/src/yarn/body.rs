@@ -4,8 +4,9 @@ use std::vec::IntoIter;
 
 use super::content::{Command, Content, Enclosing, content};
 use super::layout::{Layout, layout};
-use super::syntax::{Branch, Choice, Said, SourceLine, Statement, StatementKind};
-use super::{MAX_NESTING, Problem};
+use super::{MAX_NESTING, Problem, expression};
+use crate::script::syntax::{Branch, Choice, Options, Said, SourceLine, Statement, StatementKind};
+use crate::script::text::Tags;
 
 struct BodyLine<'a> {
     at: SourceLine<'a>,
@@ -15,7 +16,7 @@ struct BodyLine<'a> {
 }
 
 enum Token<'a> {
-    Line(BodyLine<'a>),
+    Line(Box<BodyLine<'a>>),
     Indent,
     Dedent,
     GroupEnd,
@@ -36,18 +37,19 @@ impl<'a> Reader<'a> {
     pub(super) fn read(
         body: &[SourceLine<'a>],
         mut statements: Vec<Statement<'a>>,
+        tags: &Tags<'_>,
     ) -> (Vec<Statement<'a>>, Vec<Problem<'a>>) {
         let tokens = layout(body).into_iter().map(|part| match part {
             Layout::Indent => Token::Indent,
             Layout::Dedent => Token::Dedent,
             Layout::GroupEnd => Token::GroupEnd,
             Layout::Line(at) => {
-                let (content, comment) = content(at.text);
-                Token::Line(BodyLine {
+                let (content, comment) = content(at.text, tags);
+                Token::Line(Box::new(BodyLine {
                     at,
                     content,
                     comment,
-                })
+                }))
             }
         });
         let mut reader = Self {
@@ -139,11 +141,12 @@ impl<'a> Reader<'a> {
             );
             let kind = match line.content {
                 Content::Comment(comment) => StatementKind::Comment(comment),
-                Content::Line(said) => StatementKind::Line(said),
-                Content::Command(Command::Statement(kind)) => kind,
+                Content::Line(said) => StatementKind::Line(said.into()),
+                Content::Command(Command::Statement(kind)) => *kind,
                 Content::Command(Command::If(condition)) => {
                     let (branches, comment) = self.branches(at, condition);
                     statements.push(Statement {
+                        from: at,
                         at,
                         last: self.last.unwrap_or(at),
                         kind: StatementKind::If(branches),
@@ -167,6 +170,7 @@ impl<'a> Reader<'a> {
                 Content::Broken(_) | Content::Option(_) | Content::Command(_) => continue,
             };
             statements.push(Statement {
+                from: at,
                 at,
                 last: self.last.unwrap_or(at),
                 kind,
@@ -249,32 +253,32 @@ impl<'a> Reader<'a> {
                 .collect()
         });
         comments.extend(comment);
-        let (said, problem) = match said {
-            Ok(said) => (said, None),
-            Err(problem) => (Said::default(), Some(problem)),
-        };
         let choice = Choice {
             comments,
             at,
             last,
             said,
-            problem,
+            echoes: false,
             body,
         };
         if group.is_some()
             && let Some(Statement {
-                kind: StatementKind::Options(choices),
+                kind: StatementKind::Options(options),
                 last: group_last,
                 ..
             }) = statements.last_mut()
         {
             *group_last = last;
-            choices.push(choice);
+            options.choices.push(choice);
         } else {
             statements.push(Statement {
+                from: at,
                 at,
                 last,
-                kind: StatementKind::Options(vec![choice]),
+                kind: StatementKind::Options(Options {
+                    choices: vec![choice],
+                    can_be_passed: true,
+                }),
             });
         }
     }
@@ -296,7 +300,7 @@ impl<'a> Reader<'a> {
             self.statements(&mut body);
             branches.push(Branch {
                 at,
-                condition,
+                condition: condition.map(expression::condition),
                 body,
             });
             let is_last = condition.is_none();

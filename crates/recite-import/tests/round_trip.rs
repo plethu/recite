@@ -118,7 +118,7 @@ const VALUES_SCHEMA: &str = r#"{
 }"#;
 
 #[test]
-fn dialogue_comes_back_from_yarn() {
+fn dialogue_comes_back_from_scripts() {
     let source = concat!(
         "# On the quay.\n\n",
         ":: quay default weather=wet\n",
@@ -126,7 +126,7 @@ fn dialogue_comes_back_from_yarn() {
         "  [slow]Morning[/slow], {who}. [pause] Mind the ropes: \\[wet\\] #1 // 50%.\n",
         "> plural=left @left\n  One \"heavy\" crate.\n  | {left} crates.\n",
         "! immediate give(\"boat key\", 2)\n",
-        ":if has(\"lantern\") and (calm() or not late(3))\n",
+        ":if carries(\"lantern\") and (calm() or not late(3))\n",
         "  > @light\n    Mind: bright.\n",
         ":else\n",
         "  :match tide()\n",
@@ -144,7 +144,7 @@ fn dialogue_comes_back_from_yarn() {
           "speakers": { "hale": { "display_name": "Captain Hale" } },
           "inputs": { "who": { "type": "string" }, "left": { "type": "int" } },
           "conditions": {
-            "has": { "params": [{ "name": "item", "type": "string" }] },
+            "carries": { "params": [{ "name": "item", "type": "string" }] },
             "late": { "params": [{ "name": "hours", "type": "int" }] },
             "calm": {}, "tide": { "returns": "enum:tide" }
           },
@@ -162,11 +162,11 @@ fn dialogue_comes_back_from_yarn() {
             "pause": { "requires_closing": false, "translatable": false } }
         }"#,
     );
-    assert_comes_back_from_yarn(source, Some(&schema));
+    assert_comes_back_from_scripts(source, Some(&schema));
 }
 
 #[test]
-fn dialogue_without_a_schema_comes_back_from_yarn() {
+fn dialogue_without_a_schema_comes_back_from_scripts() {
     let source = concat!(
         ":: quay default\n",
         "> bind=(crates:int=$crates) bind=(fee:float=$fee) bind=(open:bool=$open) @price\n",
@@ -174,29 +174,44 @@ fn dialogue_without_a_schema_comes_back_from_yarn() {
         "  ? @pay\n    Pay.\n    -> done\n\n",
         ":: done\n-> END\n",
     );
-    assert_comes_back_from_yarn(source, None);
+    assert_comes_back_from_scripts(source, None);
 }
 
-fn assert_comes_back_from_yarn(source: &str, schema: Option<&ProjectSchema>) {
+fn assert_comes_back_from_scripts(source: &str, schema: Option<&ProjectSchema>) {
+    for (export, import, extension) in [
+        (ExportFamily::Yarn, SourceFamily::Yarn, ".yarn"),
+        (ExportFamily::Ink, SourceFamily::Ink, ".ink"),
+    ] {
+        assert_comes_back_from_script(source, schema, export, import, extension);
+    }
+}
+
+fn assert_comes_back_from_script(
+    source: &str,
+    schema: Option<&ProjectSchema>,
+    exported_as: ExportFamily,
+    imported_as: SourceFamily,
+    extension: &str,
+) {
     let sources = [ExportSource::new("src/quay.recite", source)];
-    let mut request = ExportRequest::new(ExportFamily::Yarn, "quay", &sources);
+    let mut request = ExportRequest::new(exported_as, "quay", &sources);
     request.schema = schema;
     let exported = export(&request).expect("export");
     let scripts = exported
         .files
         .iter()
-        .filter(|file| file.path.ends_with(".yarn"))
+        .filter(|file| file.path.ends_with(extension))
         .collect::<Vec<_>>();
     let paths = scripts
         .iter()
-        .map(|file| file.path.replace(".yarn", ".recite"))
+        .map(|file| file.path.replace(extension, ".recite"))
         .collect::<Vec<_>>();
     let files = scripts
         .iter()
         .zip(&paths)
         .map(|(file, path)| ImportFile::new(&file.path, path, &file.contents))
         .collect::<Vec<_>>();
-    let mut request = ImportRequest::new(SourceFamily::Yarn, &files);
+    let mut request = ImportRequest::new(imported_as, &files);
     request.schema = schema;
     let report = import(&request).expect("import");
     assert_eq!(
@@ -210,6 +225,7 @@ fn assert_comes_back_from_yarn(source: &str, schema: Option<&ProjectSchema>) {
     });
     let schema = schema.or(inferred.as_ref());
     let back = &report.files[0].source;
+    assert_eq!(report.files.len(), 1, "{report:#?}");
     assert_eq!(
         compiled(&[("src/quay.recite", back)], schema),
         compiled(&[("src/quay.recite", source)], schema),

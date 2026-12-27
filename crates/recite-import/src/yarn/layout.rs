@@ -1,5 +1,5 @@
 //! Where options' bodies and groups end, which Yarn works out from indentation.
-use super::syntax::SourceLine;
+use crate::script::syntax::SourceLine;
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Layout<'a> {

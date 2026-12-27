@@ -1,21 +1,18 @@
-//! Yarn nodes as Recite blocks.
+//! A script's nodes as Recite blocks.
 //!
 //! A Recite choice only jumps, so what an option says before the dialogue carries on becomes a
 //! block of its own, and so does whatever comes after a group of options like that.
 use std::borrow::Cow;
 use std::collections::VecDeque;
 
-use super::syntax::{Node, SourceLine, Statement, StatementKind};
+use super::syntax::{Node, Problem, SourceLine, Statement, StatementKind};
 use super::todo::todo;
-use super::{Problem, Project, provenance, values};
+use super::{Project, provenance, values};
 use crate::ImportError;
 use crate::dialogue::statements::{Statement as Record, Target};
 use crate::dialogue::values::Metadata;
 use crate::dialogue::{BlockRecord, Origin};
 use crate::names::FileIndex;
-
-/// Headers that only place a node in an editor.
-const EDITOR_HEADERS: [&str; 2] = ["colorID", "position"];
 
 /// Where a node is.
 #[derive(Clone, Copy)]
@@ -58,13 +55,11 @@ pub(super) fn node<'n, 's>(
     };
     let mut metadata = Metadata::new();
     for header in &node.headers {
-        if header.value.is_empty() || EDITOR_HEADERS.contains(&header.key) {
+        if header.value.is_empty() {
             continue;
         }
         let schema = lowering.project.types;
-        if header.key != "when"
-            && !values::add_metadata(&mut metadata, header.key, header.value, schema)
-        {
+        if !values::add_metadata(&mut metadata, &header.key, &header.value, schema) {
             let detail = format!("The header `{}` is left out.", header.at.text.trim());
             lowering.loss(header.at, detail);
         }
@@ -75,6 +70,7 @@ pub(super) fn node<'n, 's>(
     lowering.lowered.blocks.push(block);
     while let Some(Waiting {
         id,
+        origin,
         statements,
         next,
     }) = lowering.waiting.pop_front()
@@ -86,7 +82,7 @@ pub(super) fn node<'n, 's>(
             speaker: None,
             metadata: Metadata::new(),
             statements,
-            origin: Origin::Added,
+            origin,
         });
     }
     Ok(lowering.lowered)
@@ -117,7 +113,7 @@ pub(super) fn block_of(
         statements,
         origin: Origin::Text {
             provenance: provenance(place.source_id, &[node.at])?,
-            original_id: Some(node.title.to_owned()),
+            original_id: Some(node.title.to_string()),
         },
     })
 }
@@ -125,6 +121,7 @@ pub(super) fn block_of(
 /// Statements that need a block of their own.
 struct Waiting<'n, 's> {
     id: String,
+    origin: Origin,
     statements: &'n [Statement<'s>],
     next: Next,
 }
@@ -179,15 +176,20 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         statements: &'n [Statement<'s>],
         next: &Next,
     ) -> Result<Vec<Record<'static>>, ImportError> {
-        let mut records = Vec::with_capacity(statements.len());
+        let mut records = Vec::new();
         for (index, statement) in statements.iter().enumerate() {
             let rest = &statements[index + 1..];
+            if let StatementKind::Label(title) = &statement.kind {
+                let target = Some(self.labelled(statement.at, title, rest, next)?.into());
+                records.push(Record::Jump { target });
+                return Ok(records);
+            }
             if statement.completes_in_option() {
                 let is_last = rest.iter().all(Statement::is_comment);
                 let next = if is_last {
                     next.clone()
                 } else {
-                    Next::To(Some(self.block(rest, next).into()))
+                    Next::To(Some(self.block(rest, next)?.into()))
                 };
                 let is_converted = self.statement(statement, &next, &mut records)?;
                 if is_last {
@@ -209,8 +211,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 if !is_converted {
                     records.push(Record::Jump { target: None });
                 }
-                self.unreachable(rest);
-                records.extend(comments(rest));
+                records.extend(self.after_jump(rest, next)?);
                 return Ok(records);
             }
         }
@@ -218,28 +219,85 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         Ok(records)
     }
 
+    /// What follows a jump, where only a label can be reached. Returns the comments before that.
+    pub(super) fn after_jump(
+        &mut self,
+        rest: &'n [Statement<'s>],
+        next: &Next,
+    ) -> Result<impl Iterator<Item = Record<'static>> + use<'n, 's>, ImportError> {
+        let label = rest
+            .iter()
+            .position(|statement| matches!(statement.kind, StatementKind::Label(_)));
+        let left_out = &rest[..label.unwrap_or(rest.len())];
+        self.unreachable(left_out);
+        self.keep_labels(rest, next)?;
+        Ok(comments(left_out))
+    }
+
     /// Gives `statements` a block of their own, and returns its ID.
-    pub(super) fn block(&mut self, statements: &'n [Statement<'s>], next: &Next) -> String {
+    pub(super) fn block(
+        &mut self,
+        statements: &'n [Statement<'s>],
+        next: &Next,
+    ) -> Result<String, ImportError> {
+        if let Some((
+            Statement {
+                kind: StatementKind::Label(title),
+                at,
+                ..
+            },
+            rest,
+        )) = statements.split_first()
+        {
+            return self.labelled(*at, title, rest, next);
+        }
         let id = self.project.blocks.unused(&self.node);
         self.waiting.push_back(Waiting {
             id: id.clone(),
+            origin: Origin::Added,
             statements,
             next: next.clone(),
         });
-        id
+        Ok(id)
+    }
+
+    /// Gives the block that a label names what follows it.
+    fn labelled(
+        &mut self,
+        at: SourceLine<'s>,
+        title: &str,
+        statements: &'n [Statement<'s>],
+        next: &Next,
+    ) -> Result<String, ImportError> {
+        let id = self.project.blocks.local(self.place.file, title);
+        self.waiting.push_back(Waiting {
+            id: id.clone(),
+            origin: Origin::Text {
+                provenance: provenance(self.place.source_id, &[at])?,
+                original_id: Some(title.to_owned()),
+            },
+            statements,
+            next: next.clone(),
+        });
+        Ok(id)
     }
 
     pub(super) fn target(&mut self, at: SourceLine<'s>, title: &str) -> Target<'static> {
         match self.project.blocks.resolve(self.place.file, title) {
             Ok(Some(block)) => return Some(block.into()),
-            Ok(None) => self.problem(at, format!("No node is called `{title}`.")),
+            Ok(None) => self.problem(
+                at,
+                format!("No {} is called `{title}`.", self.project.tool.node),
+            ),
             Err(ambiguous) => self.problem(at, ambiguous.detail(title)),
         }
         None
     }
 }
 
-fn comments<'s>(statements: &'s [Statement<'_>]) -> impl Iterator<Item = Record<'static>> + 's {
+fn comments<'n, 's>(
+    statements: &'n [Statement<'s>],
+) -> impl Iterator<Item = Record<'static>> + use<'n, 's> {
     statements
         .iter()
         .filter_map(Statement::comment)

@@ -2,15 +2,7 @@ use crate::builder::Builder;
 use crate::diagnostics::ImportIssue;
 use crate::{ImportError, ImportRequest, Location};
 
-mod ink;
 mod twee;
-
-/// The line-oriented source families; record families have their own reader.
-#[derive(Clone, Copy)]
-pub(super) enum TextFamily {
-    Twee,
-    Ink,
-}
 
 struct Line<'a> {
     line_number: usize,
@@ -25,7 +17,6 @@ struct Node<'a> {
 pub(super) fn read(
     request: &ImportRequest<'_>,
     source: &str,
-    family: TextFamily,
     builder: &mut Builder<'_>,
 ) -> Result<(), ImportError> {
     if request.mapping.is_some() {
@@ -36,10 +27,7 @@ pub(super) fn read(
             "Field mappings apply only to JSON/CSV.",
         );
     }
-    match family {
-        TextFamily::Twee => twee::read(source, builder),
-        TextFamily::Ink => ink::read(source, builder),
-    }
+    twee::read(source, builder)
 }
 
 fn unsupported_node(

@@ -10,7 +10,7 @@ expression: report
     {
       "file": "input",
       "path": "imported.recite",
-      "source": ":: safe default\n> @s25s8wk\n  Hello.\n-> END\n",
+      "source": ":: safe default\n> @s25s8wk\n  Hello.\n-> END\n\n:: unsafe\n# TODO: {flag:\n#       Secret.\n#       }\n-> END\n",
       "mappings": [
         {
           "provenance": {
@@ -68,21 +68,45 @@ expression: report
               "span": {
                 "file": "input",
                 "start": {
-                  "line": 3,
+                  "line": 4,
                   "column": 1
                 },
                 "end": {
-                  "line": 3,
-                  "column": 7
+                  "line": 4,
+                  "column": 15
                 }
               }
             },
-            "record_key": "3"
+            "record_key": "4"
           },
-          "construct": "jump",
+          "construct": "block",
+          "original_id": "unsafe",
+          "generated_id": "unsafe",
+          "generated_line": 6
+        },
+        {
+          "provenance": {
+            "file": "input",
+            "location": {
+              "kind": "text",
+              "span": {
+                "file": "input",
+                "start": {
+                  "line": 5,
+                  "column": 1
+                },
+                "end": {
+                  "line": 7,
+                  "column": 2
+                }
+              }
+            },
+            "record_key": "5"
+          },
+          "construct": "todo",
           "original_id": null,
-          "generated_id": "END",
-          "generated_line": 4
+          "generated_id": "unsafe",
+          "generated_line": 7
         }
       ]
     }
@@ -90,58 +114,6 @@ expression: report
   "default_block": "safe",
   "speakers": [],
   "items": [
-    {
-      "diagnostic": {
-        "version": 1,
-        "code": "RECITE_IMPORT002",
-        "severity": "warning",
-        "span": {
-          "file": "input",
-          "start": {
-            "line": 4,
-            "column": 1
-          },
-          "end": {
-            "line": 4,
-            "column": 15
-          }
-        },
-        "presentation": {
-          "id": "diagnostic-import-002",
-          "arguments": {
-            "detail": {
-              "type": "string",
-              "value": "Only plain named knots, static diverts and sticky menu-only choices are supported; once-only choices, expressions, stitches, tags and weave require manual migration."
-            }
-          }
-        },
-        "related": [],
-        "help": null,
-        "explanation": null,
-        "compatibility_message": "Only plain named knots, static diverts and sticky menu-only choices are supported; once-only choices, expressions, stitches, tags and weave require manual migration."
-      },
-      "provenance": {
-        "file": "input",
-        "location": {
-          "kind": "text",
-          "span": {
-            "file": "input",
-            "start": {
-              "line": 4,
-              "column": 1
-            },
-            "end": {
-              "line": 4,
-              "column": 15
-            }
-          }
-        },
-        "record_key": "4"
-      },
-      "construct": "block",
-      "action": "skipped",
-      "follow_up": "Migrate this construct manually before using the generated source."
-    },
     {
       "diagnostic": {
         "version": 1,
@@ -163,14 +135,14 @@ expression: report
           "arguments": {
             "detail": {
               "type": "string",
-              "value": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
+              "value": "No `VAR`, knot or label is called `flag`."
             }
           }
         },
         "related": [],
         "help": null,
         "explanation": null,
-        "compatibility_message": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
+        "compatibility_message": "No `VAR`, knot or label is called `flag`."
       },
       "provenance": {
         "file": "input",
@@ -193,111 +165,8 @@ expression: report
       "construct": "held_back",
       "action": "skipped",
       "follow_up": "Migrate this construct manually before using the generated source."
-    },
-    {
-      "diagnostic": {
-        "version": 1,
-        "code": "RECITE_IMPORT002",
-        "severity": "warning",
-        "span": {
-          "file": "input",
-          "start": {
-            "line": 6,
-            "column": 1
-          },
-          "end": {
-            "line": 6,
-            "column": 8
-          }
-        },
-        "presentation": {
-          "id": "diagnostic-import-002",
-          "arguments": {
-            "detail": {
-              "type": "string",
-              "value": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
-            }
-          }
-        },
-        "related": [],
-        "help": null,
-        "explanation": null,
-        "compatibility_message": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
-      },
-      "provenance": {
-        "file": "input",
-        "location": {
-          "kind": "text",
-          "span": {
-            "file": "input",
-            "start": {
-              "line": 6,
-              "column": 1
-            },
-            "end": {
-              "line": 6,
-              "column": 8
-            }
-          }
-        },
-        "record_key": "6"
-      },
-      "construct": "held_back",
-      "action": "skipped",
-      "follow_up": "Migrate this construct manually before using the generated source."
-    },
-    {
-      "diagnostic": {
-        "version": 1,
-        "code": "RECITE_IMPORT002",
-        "severity": "warning",
-        "span": {
-          "file": "input",
-          "start": {
-            "line": 7,
-            "column": 1
-          },
-          "end": {
-            "line": 7,
-            "column": 2
-          }
-        },
-        "presentation": {
-          "id": "diagnostic-import-002",
-          "arguments": {
-            "detail": {
-              "type": "string",
-              "value": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
-            }
-          }
-        },
-        "related": [],
-        "help": null,
-        "explanation": null,
-        "compatibility_message": "Block contains unsupported syntax; migrate it as a whole to preserve control flow."
-      },
-      "provenance": {
-        "file": "input",
-        "location": {
-          "kind": "text",
-          "span": {
-            "file": "input",
-            "start": {
-              "line": 7,
-              "column": 1
-            },
-            "end": {
-              "line": 7,
-              "column": 2
-            }
-          }
-        },
-        "record_key": "7"
-      },
-      "construct": "held_back",
-      "action": "skipped",
-      "follow_up": "Migrate this construct manually before using the generated source."
     }
   ],
-  "native_diagnostics": []
+  "native_diagnostics": [],
+  "schema": "{\n  \"schema_version\": 1,\n  \"types\": {},\n  \"registries\": {},\n  \"speakers\": {},\n  \"conditions\": {},\n  \"availability_reasons\": {},\n  \"effects\": {},\n  \"metadata_domains\": {},\n  \"metadata\": {},\n  \"markup\": {},\n  \"projection_queries\": {},\n  \"presentation_projectors\": {}\n}\n"
 }
