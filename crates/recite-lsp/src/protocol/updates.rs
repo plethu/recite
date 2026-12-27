@@ -107,18 +107,16 @@ impl Update {
                 if let Some(refresh) = workspace.save_schema(&p.text_document.uri) {
                     vec![refresh]
                 } else {
-                    workspace.save(p.text_document.uri.clone())
+                    workspace.save(&p.text_document.uri)
                 }
             }
-            Self::Close(p) => workspace.close(p.text_document.uri.clone()),
-            Self::Watch(p) => p
-                .changes
-                .iter()
-                .flat_map(|event| {
+            Self::Close(p) => workspace.close(&p.text_document.uri),
+            Self::Watch(p) => {
+                for event in &p.changes {
                     workspace.catalog_file_changed(&event.uri);
-                    workspace.refresh_watched_uri(&event.uri)
-                })
-                .collect(),
+                }
+                workspace.refresh_files(p.changes.iter().map(|event| &event.uri))
+            }
             #[cfg(feature = "stdio")]
             Self::SaveImpact(batch) => {
                 let mut uris = workspace.apply_save_impact(batch);

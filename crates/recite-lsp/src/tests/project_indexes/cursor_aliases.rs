@@ -46,16 +46,16 @@ pub(crate) fn cursor_queries_match_the_requested_alias_buffer() {
         workspace.change(&real, 12, vec![full_change(real_text)]),
         WorkspaceChangeResult::Accepted(_)
     ));
-    workspace.close(alias.clone());
+    workspace.close(&alias);
     assert_queries(&workspace, &real, cursor, true);
     assert_rename_owner(&workspace, &real, &real, 12);
 
     workspace.open_refreshes(&alias, 2, alias_text.to_owned());
-    workspace.close(real.clone());
+    workspace.close(&real);
     // A saved URI must not interpret its coordinates in an open alias either.
     assert_queries(&workspace, &real, cursor, false);
     assert_queries(&workspace, &alias, cursor, true);
-    workspace.close(alias);
+    workspace.close(&alias);
     assert!(workspace.definition(&real, cursor).is_some());
     assert!(
         workspace

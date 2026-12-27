@@ -86,7 +86,7 @@ pub(crate) fn incomplete_discovery_recomputes_cross_file_validation() {
 
     std::fs::write(&omitted, ":: target\n")
         .unwrap_or_else(|error| panic!("restore complete source: {error}"));
-    workspace.refresh_watched_uri(&super::super::super::support::file_uri(&omitted));
+    workspace.refresh_files([&super::super::super::support::file_uri(&omitted)]);
     assert_eq!(workspace.partition_project_complete(&partition), Some(true));
     let complete = match workspace.change(
         &source_uri,
@@ -121,7 +121,7 @@ pub(crate) fn incomplete_discovery_recomputes_cross_file_validation() {
 
     std::fs::write(&omitted, b":: \xfe")
         .unwrap_or_else(|error| panic!("make source incomplete again: {error}"));
-    workspace.refresh_watched_uri(&super::super::super::support::file_uri(&omitted));
+    workspace.refresh_files([&super::super::super::support::file_uri(&omitted)]);
     assert_eq!(
         workspace.partition_project_complete(&partition),
         Some(false)
@@ -170,11 +170,11 @@ pub(crate) fn malformed_manifest_stays_fail_closed_across_file_lifecycle() {
 
     workspace.open_refreshes(&source_uri, 1, ":: overlay\n".to_owned());
     write_file(temp.path(), "source.recite", ":: changed\n");
-    workspace.save(source_uri.clone());
-    workspace.refresh_watched_uri(&source_uri);
-    workspace.save(manifest_uri);
+    workspace.save(&source_uri);
+    workspace.refresh_files([&source_uri]);
+    workspace.save(&manifest_uri);
     assert_eq!(block_names(&workspace), ["overlay"]);
-    workspace.close(source_uri);
+    workspace.close(&source_uri);
     assert!(workspace.snapshot().summaries().is_empty());
 }
 
@@ -192,15 +192,15 @@ pub(crate) fn manifestless_refresh_preserves_discovery_candidate() {
     assert_eq!(block_names(&workspace), ["source"]);
 
     write_file(temp.path(), "recite.project.toml", "format_version = 1\n");
-    workspace.refresh_watched_uri(&manifest_uri);
+    workspace.refresh_files([&manifest_uri]);
     assert_eq!(block_names(&workspace), ["source"]);
 
     std::fs::remove_file(&manifest).expect("remove manifest");
-    workspace.refresh_watched_uri(&manifest_uri);
+    workspace.refresh_files([&manifest_uri]);
     assert_eq!(block_names(&workspace), ["source"]);
 
     write_file(temp.path(), "recite.project.toml", "format_version = 1\n");
-    workspace.refresh_watched_uri(&manifest_uri);
+    workspace.refresh_files([&manifest_uri]);
     assert_eq!(block_names(&workspace), ["source"]);
 }
 
@@ -222,9 +222,9 @@ pub(crate) fn nested_discovery_start_survives_manifest_transitions() {
     let mut workspace = test_workspace(WorkspaceConfig::from_initialize_params(&params));
     assert_eq!(block_names(&workspace), ["nested"]);
 
-    workspace.refresh_watched_uri(&file_uri(&parent_manifest));
+    workspace.refresh_files([&file_uri(&parent_manifest)]);
     std::fs::remove_file(&parent_manifest).expect("remove parent manifest");
-    workspace.refresh_watched_uri(&file_uri(&parent_manifest));
+    workspace.refresh_files([&file_uri(&parent_manifest)]);
 
     let nested_manifest = nested.join("recite.project.toml");
     write_file(
@@ -232,7 +232,7 @@ pub(crate) fn nested_discovery_start_survives_manifest_transitions() {
         "nested/recite.project.toml",
         "format_version = 1\n",
     );
-    workspace.refresh_watched_uri(&file_uri(&nested_manifest));
+    workspace.refresh_files([&file_uri(&nested_manifest)]);
     let keys = workspace
         .snapshot()
         .summaries()
@@ -242,13 +242,13 @@ pub(crate) fn nested_discovery_start_survives_manifest_transitions() {
     assert_eq!(keys, ["a.recite"]);
 
     std::fs::remove_file(&nested_manifest).expect("remove nested manifest");
-    workspace.refresh_watched_uri(&file_uri(&nested_manifest));
+    workspace.refresh_files([&file_uri(&nested_manifest)]);
     write_file(
         temp.path(),
         "recite.project.toml",
         "format_version = 1\n[discovery]\nsource_roots = [\"nested\"]\n",
     );
-    workspace.refresh_watched_uri(&file_uri(&parent_manifest));
+    workspace.refresh_files([&file_uri(&parent_manifest)]);
     let keys = workspace
         .snapshot()
         .summaries()
@@ -281,7 +281,7 @@ pub(crate) fn manifest_refresh_clears_removed_saved_diagnostics_only() {
         "format_version = 1\n[discovery]\nsource_roots = [\"other\"]\n",
     );
     std::fs::create_dir(temp.path().join("other")).expect("other root");
-    let refreshes = workspace.save(manifest_uri);
+    let refreshes = workspace.save(&manifest_uri);
     assert!(refreshes.iter().any(|refresh| matches!(
         refresh,
         DiagnosticRefresh::Clear { uri, .. } if uri == &closed_uri

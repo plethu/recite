@@ -219,6 +219,11 @@ fn component_text(component: Component<'_>) -> Option<String> {
     }
 }
 
+pub(crate) fn is_recite_path(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|extension| extension == "recite")
+}
+
 pub(crate) fn is_toml_path(path: &Path) -> bool {
     path.extension()
         .is_some_and(|extension| extension == "toml")

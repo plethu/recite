@@ -44,7 +44,7 @@ impl LspBenchmarkConfig {
 }
 
 pub struct LspBenchmarkDriver {
-    workspace: LspWorkspace,
+    pub(super) workspace: LspWorkspace,
 }
 
 impl LspBenchmarkDriver {

@@ -6,17 +6,10 @@ use super::super::{DiagnosticRefresh, LspWorkspace};
 pub(super) fn coalesce_refreshes(refreshes: Vec<DiagnosticRefresh>) -> Vec<DiagnosticRefresh> {
     let mut coalesced = Vec::new();
     for refresh in refreshes {
-        let uri = match &refresh {
-            DiagnosticRefresh::Publish(published) => &published.uri,
-            DiagnosticRefresh::Clear { uri, .. } => uri,
-        };
-        let Some(existing) = coalesced.iter_mut().find(|existing| {
-            let existing_uri = match existing {
-                DiagnosticRefresh::Publish(published) => &published.uri,
-                DiagnosticRefresh::Clear { uri, .. } => uri,
-            };
-            existing_uri == uri
-        }) else {
+        let Some(existing) = coalesced
+            .iter_mut()
+            .find(|existing: &&mut DiagnosticRefresh| existing.uri() == refresh.uri())
+        else {
             coalesced.push(refresh);
             continue;
         };

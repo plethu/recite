@@ -35,30 +35,30 @@ pub(crate) fn source_ownership_is_order_independent() {
     // Alias-first creation and deletion must leave the independently owned
     // canonical source intact.
     symlink(temp.path().join("one.recite"), &alias).expect("alias");
-    workspace.refresh_watched_uri(&alias_uri);
+    workspace.refresh_files([&alias_uri]);
     std::fs::remove_file(&alias).expect("remove alias");
-    workspace.refresh_watched_uri(&alias_uri);
+    workspace.refresh_files([&alias_uri]);
     assert_eq!(block_names(&workspace), ["one"]);
 
     // Target-first refresh must also preserve the alias ownership transition.
     symlink(temp.path().join("one.recite"), &alias).expect("alias again");
-    workspace.refresh_watched_uri(&alias_uri);
+    workspace.refresh_files([&alias_uri]);
     write_file(temp.path(), "one.recite", ":: changed\n");
-    workspace.refresh_watched_uri(&file_uri(&temp.path().join("one.recite")));
+    workspace.refresh_files([&file_uri(&temp.path().join("one.recite"))]);
     std::fs::remove_file(&alias).expect("remove alias again");
-    workspace.refresh_watched_uri(&alias_uri);
+    workspace.refresh_files([&alias_uri]);
     assert_eq!(block_names(&workspace), ["changed"]);
 
     // A direct target deletion invalidates the canonical document even when a
     // stale alias ownership has not emitted its own watcher event.
     symlink(temp.path().join("one.recite"), &alias).expect("alias third time");
     std::fs::remove_file(temp.path().join("one.recite")).expect("remove target");
-    workspace.refresh_watched_uri(&file_uri(&temp.path().join("one.recite")));
+    workspace.refresh_files([&file_uri(&temp.path().join("one.recite"))]);
     assert!(workspace.snapshot().summaries().is_empty());
 
     // The alias can repopulate the document only after its target is valid.
     write_file(temp.path(), "one.recite", ":: restored\n");
-    workspace.refresh_watched_uri(&alias_uri);
+    workspace.refresh_files([&alias_uri]);
     assert_eq!(block_names(&workspace), ["restored"]);
 }
 
@@ -87,7 +87,7 @@ pub(crate) fn canonical_symlink_excludes_apply_to_refreshes() {
     let mut workspace = test_workspace(WorkspaceConfig::from_initialize_params(&params));
     assert_eq!(block_names(&workspace), ["kept"]);
 
-    workspace.refresh_watched_uri(&file_uri(&temp.path().join("alias.recite")));
+    workspace.refresh_files([&file_uri(&temp.path().join("alias.recite"))]);
     assert_eq!(block_names(&workspace), ["kept"]);
 }
 
@@ -108,11 +108,11 @@ pub(crate) fn symlink_alias_replacement_reconciles_canonical_identity() {
     }))
     .unwrap_or_else(|error| panic!("initialize params: {error}"));
     let mut workspace = test_workspace(WorkspaceConfig::from_initialize_params(&params));
-    workspace.save(uri.clone());
+    workspace.save(&uri);
 
     std::fs::remove_file(&alias).expect("remove alias");
     symlink(temp.path().join("two.recite"), &alias).expect("replacement alias");
-    workspace.save(uri);
+    workspace.save(&uri);
     let keys = workspace
         .snapshot()
         .summaries()
@@ -135,25 +135,25 @@ pub(crate) fn symlink_identity_replacements_remove_stale_documents() {
 
     write_file(temp.path(), "target.recite", ":: target\n");
     symlink(&target, &alias).expect("target alias");
-    workspace.refresh_watched_uri(&alias_uri);
+    workspace.refresh_files([&alias_uri]);
     assert_eq!(block_names(&workspace), ["target"]);
 
     std::fs::remove_file(&alias).expect("remove alias");
     write_file(temp.path(), "alias.recite", ":: regular\n");
-    workspace.refresh_watched_uri(&alias_uri);
-    assert_eq!(block_names(&workspace), ["regular"]);
+    workspace.refresh_files([&alias_uri]);
+    assert_eq!(block_names(&workspace), ["regular", "target"]);
 
     std::fs::remove_file(&alias).expect("remove regular alias");
     std::fs::remove_file(&target).expect("remove file target");
     std::fs::create_dir(&target).expect("directory target");
     symlink(&target, &alias).expect("directory alias");
-    workspace.refresh_watched_uri(&alias_uri);
+    workspace.refresh_files([&alias_uri]);
     assert!(workspace.snapshot().summaries().is_empty());
 
     std::fs::remove_file(&alias).expect("remove directory alias");
     std::fs::remove_dir(&target).expect("remove directory target");
     write_file(temp.path(), "target.txt", ":: text\n");
     symlink(temp.path().join("target.txt"), &alias).expect("non-rec ite alias");
-    workspace.refresh_watched_uri(&alias_uri);
+    workspace.refresh_files([&alias_uri]);
     assert!(workspace.snapshot().summaries().is_empty());
 }

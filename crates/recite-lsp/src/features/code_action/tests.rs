@@ -37,6 +37,7 @@ fn indent_lookups(source: &str) -> usize {
         uri: uri.clone(),
         saved_path: None,
         project_relative_path: None,
+        partition: "standalone".to_owned(),
         scope: OpenFileScope::Standalone,
     });
     let summary = FileSummary::from_authoring(identity, None, document);

@@ -9,9 +9,9 @@ use super::schema_index::SchemaIndex;
 use super::{LspWorkspace, SnapshotGeneration};
 use crate::documents::OpenDocumentStore;
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub(super) struct PartitionInputFingerprint {
-    saved: Vec<(String, InputText)>,
+    saved: SavedInputs,
     open: Vec<(String, String, i32, InputText)>,
     schema: SchemaIndex,
     retired: BTreeSet<String>,
@@ -30,10 +30,40 @@ impl PartialEq for InputText {
     }
 }
 
+/// One partition's files in a reading of the project. Readings are shared between edits, so most
+/// comparisons end at the shared reading.
+#[derive(Clone)]
+struct SavedInputs {
+    project: Arc<SavedProjectIndex>,
+    partition: String,
+}
+
+impl SavedInputs {
+    fn files(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.project
+            .documents
+            .values()
+            .filter(|document| document.partition == self.partition)
+            .map(|document| {
+                (
+                    document.identity.project_relative_path.as_str(),
+                    document.text.as_ref(),
+                )
+            })
+    }
+}
+
+impl PartialEq for SavedInputs {
+    fn eq(&self, other: &Self) -> bool {
+        self.partition == other.partition
+            && (Arc::ptr_eq(&self.project, &other.project) || self.files().eq(other.files()))
+    }
+}
+
 impl LspWorkspace {
     pub(super) fn rebuild_for_documents_with_schemas(
         &mut self,
-        saved: SavedProjectIndex,
+        saved: Arc<SavedProjectIndex>,
         documents: OpenDocumentStore,
         schemas: &BTreeMap<String, SchemaIndex>,
     ) -> Result<(), AuthoringError> {
@@ -47,7 +77,7 @@ impl LspWorkspace {
 
     pub(super) fn rebuild_for_documents_with_schemas_and_retired(
         &mut self,
-        saved: SavedProjectIndex,
+        saved: Arc<SavedProjectIndex>,
         documents: OpenDocumentStore,
         schemas: &BTreeMap<String, SchemaIndex>,
         retired: &BTreeMap<String, BTreeSet<String>>,
@@ -124,7 +154,6 @@ impl LspWorkspace {
                 .overlay_for_open_documents(&documents)
                 .unwrap_or_else(|| base_schema.base());
             let open = effective_open_documents(
-                &saved,
                 &documents,
                 &schema,
                 &id,
@@ -222,7 +251,7 @@ impl LspWorkspace {
 }
 
 fn partition_input_fingerprint(
-    saved: &SavedProjectIndex,
+    saved: &Arc<SavedProjectIndex>,
     documents: &OpenDocumentStore,
     partition: &str,
     schema: &SchemaIndex,
@@ -230,22 +259,10 @@ fn partition_input_fingerprint(
     retired: &BTreeSet<String>,
     retired_targets: &BTreeSet<String>,
 ) -> PartitionInputFingerprint {
-    let saved = saved
-        .documents
-        .values()
-        .filter(|document| {
-            saved
-                .partition_for_path(&document.identity.canonical_path)
-                .as_deref()
-                == Some(partition)
-        })
-        .map(|document| {
-            (
-                document.identity.project_relative_path.clone(),
-                InputText(Arc::clone(&document.text)),
-            )
-        })
-        .collect();
+    let saved = SavedInputs {
+        project: Arc::clone(saved),
+        partition: partition.to_owned(),
+    };
     let open = documents
         .documents()
         .filter_map(|document| {

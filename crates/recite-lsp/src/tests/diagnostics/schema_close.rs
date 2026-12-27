@@ -87,9 +87,9 @@ pub(super) fn retired_schema_alias_close_clears_and_reopens() {
         "recite.project.toml",
         "format_version = 1\n[project]\nschema = \"new.toml\"\n",
     );
-    workspace.refresh_watched_uri(&manifest_uri);
+    workspace.refresh_files([&manifest_uri]);
 
-    let close_refreshes = workspace.close(alias_uri.clone());
+    let close_refreshes = workspace.close(&alias_uri);
     assert!(close_refreshes.iter().any(|refresh| matches!(
         refresh,
         DiagnosticRefresh::Clear { uri, .. } if uri == &alias_uri

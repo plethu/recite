@@ -29,17 +29,17 @@ pub(crate) fn manifest_refresh_is_atomic_and_preserves_open_overlay() {
 
     workspace.open_refreshes(&uri, 1, ":: overlay\n".to_owned());
     write_file(temp.path(), "recite.project.toml", "format_version = [\n");
-    let refreshes = workspace.save(manifest_uri.clone());
+    let refreshes = workspace.save(&manifest_uri);
     assert_eq!(refreshes.len(), 1);
     assert_eq!(block_names(&workspace), ["overlay"]);
     assert_eq!(workspace.snapshot().summaries().len(), 1);
     assert_eq!(workspace.snapshot().summaries()[0].version, Some(1));
 
     write_file(temp.path(), "recite.project.toml", "format_version = 1\n");
-    workspace.save(manifest_uri);
+    workspace.save(&manifest_uri);
     assert_eq!(block_names(&workspace), ["overlay"]);
     assert!(workspace.project_diagnostics_all().is_empty());
-    workspace.close(uri);
+    workspace.close(&uri);
     assert_eq!(block_names(&workspace), ["saved"]);
 }
 
@@ -74,7 +74,7 @@ pub(crate) fn manifest_refresh_reuses_unchanged_sibling_kernel() {
         "recite.project.toml",
         "format_version = 1\n[discovery]\nsource_roots = [\"src\"]\n",
     );
-    workspace.refresh_watched_uri(&file_uri(&first.join("recite.project.toml")));
+    workspace.refresh_files([&file_uri(&first.join("recite.project.toml"))]);
 
     assert_eq!(
         workspace.partition_kernel_generation(&second_id),
@@ -91,7 +91,7 @@ pub(crate) fn manifest_refresh_reuses_unchanged_sibling_kernel() {
         .expect("rebuilt first workspace partition");
 
     workspace.exhaust_generation_for_test();
-    workspace.refresh_watched_uri(&file_uri(&first.join("src/main.recite")));
+    workspace.refresh_files([&file_uri(&first.join("src/main.recite"))]);
     assert_eq!(
         workspace.partition_kernel_generation(&first_id),
         Some(first_after),
@@ -122,12 +122,12 @@ pub(crate) fn saved_uri_replacement_removes_old_canonical_entry() {
         }))
         .expect("initialize params"),
     ));
-    workspace.save(uri.clone());
+    workspace.save(&uri);
     assert_eq!(workspace.snapshot().summaries().len(), 1);
 
     std::fs::remove_file(&link).expect("remove inside source");
     symlink(outside.path().join("outside.recite"), &link).expect("outside link");
-    workspace.save(uri);
+    workspace.save(&uri);
     assert!(workspace.snapshot().summaries().is_empty());
 }
 
@@ -142,11 +142,11 @@ pub(crate) fn watched_files_refresh_saved_index_for_create_and_delete() {
     let mut workspace = test_workspace(WorkspaceConfig::from_initialize_params(&params));
     let source = temp.path().join("created.recite");
     write_file(temp.path(), "created.recite", ":: created\n");
-    assert_eq!(workspace.refresh_watched_uri(&file_uri(&source)).len(), 1);
+    assert_eq!(workspace.refresh_files([&file_uri(&source)]).len(), 1);
     assert_eq!(block_names(&workspace), ["created"]);
 
     std::fs::remove_file(&source).expect("remove source");
-    assert_eq!(workspace.refresh_watched_uri(&file_uri(&source)).len(), 1);
+    assert_eq!(workspace.refresh_files([&file_uri(&source)]).len(), 1);
     assert!(workspace.snapshot().summaries().is_empty());
 }
 
@@ -178,7 +178,7 @@ pub(crate) fn did_save_rekeys_new_open_file_without_duplicate_summary() {
     );
 
     write_file(temp.path(), "draft.recite", ":: saved\n");
-    workspace.save(uri);
+    workspace.save(&uri);
 
     assert_eq!(block_names(&workspace), ["live"]);
     let summaries = workspace.snapshot().summaries();
@@ -297,14 +297,18 @@ pub(crate) fn open_alias_owner_switch_reseeds_kernel_version_state() {
     assert_eq!(block_names(&workspace), ["alias-updated"]);
     assert_eq!(workspace.snapshot().summaries()[0].version, Some(2));
 
-    let refreshes = workspace.close(alias_uri);
+    let refreshes = workspace.close(&alias_uri);
     assert_eq!(workspace.snapshot().summaries().len(), 1);
     assert_eq!(block_names(&workspace), ["canonical"]);
     assert_eq!(workspace.snapshot().summaries()[0].version, Some(10));
-    assert_eq!(refreshes.len(), 1);
-    let DiagnosticRefresh::Publish(diagnostics) = &refreshes[0] else {
+    let [
+        DiagnosticRefresh::Clear { uri: cleared, .. },
+        DiagnosticRefresh::Publish(diagnostics),
+    ] = &refreshes[..]
+    else {
         panic!("closing alias should publish the remaining canonical overlay");
     };
+    assert_eq!(*cleared, alias_uri);
     assert_eq!(diagnostics.uri, real_uri);
     assert_eq!(diagnostics.version, Some(10));
     assert_eq!(diagnostics.text.as_ref(), ":: canonical\n");
@@ -320,7 +324,7 @@ pub(crate) fn watched_refresh_publishes_effective_open_payload() {
     workspace.open_refreshes(&uri, 7, "oops\n".to_owned());
     write_file(temp.path(), "scene.recite", ":: watched saved\n");
 
-    let refreshes = workspace.refresh_watched_uri(&uri);
+    let refreshes = workspace.refresh_files([&uri]);
     assert_eq!(refreshes.len(), 1);
     let DiagnosticRefresh::Publish(diagnostics) = &refreshes[0] else {
         panic!("watched source refresh should publish diagnostics");

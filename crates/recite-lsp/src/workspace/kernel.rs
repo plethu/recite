@@ -48,32 +48,12 @@ impl LspWorkspace {
             .collect()
     }
 
-    pub(crate) fn partition_id_for_open(&self, document: &OpenDocument) -> Option<String> {
-        document
-            .identity()
-            .saved_path
-            .as_deref()
-            .and_then(|path| {
-                self.saved.partition_for_open_path(path).or_else(|| {
-                    let (manifest, _) = self.saved.fixture_owner(path)?;
-                    Some(crate::paths::stable_path_identity(manifest.project_root()))
-                })
-            })
-            .or_else(|| Some("standalone".to_owned()))
-    }
-
-    pub(crate) fn partition_id_for_saved(&self, document: &SavedDocument) -> Option<String> {
-        self.saved
-            .partition_for_path(&document.identity.canonical_path)
-            .or_else(|| Some("standalone".to_owned()))
-    }
-
     pub(crate) fn partition_id_for_uri(&self, uri: &lsp_types::Uri) -> Option<String> {
         if let Some(document) = self.documents.document(uri) {
-            return self.partition_id_for_open(document);
+            return Some(document.identity().partition.clone());
         }
         if let Some(document) = self.saved.document_by_uri(uri) {
-            return self.partition_id_for_saved(document);
+            return Some(document.partition.clone());
         }
         self.schema_partition_id(uri)
     }
@@ -87,10 +67,10 @@ impl LspWorkspace {
     }
 
     pub(crate) fn publish_open_document(&self, document: &OpenDocument) -> DiagnosticRefresh {
-        let partition = self.partition_id_for_open(document);
-        let mut diagnostics = partition
-            .as_deref()
-            .and_then(|id| self.partitions.get(id))
+        let partition = document.identity().partition.as_str();
+        let mut diagnostics = self
+            .partitions
+            .get(partition)
             .and_then(|partition| {
                 document_key_for_open(document)
                     .filter(|key| partition.open_owners.get(key) == Some(&document.identity().uri))
@@ -107,9 +87,7 @@ impl LspWorkspace {
                 |doc| doc.diagnostics().to_vec(),
             );
         diagnostics.extend(self.prose_diagnostics(document));
-        if let Some(partition) = &partition {
-            diagnostics.extend(self.translation_diagnostics(document, partition));
-        }
+        diagnostics.extend(self.translation_diagnostics(document, partition));
         #[cfg(feature = "stdio")]
         diagnostics.extend(
             self.save_impact_diagnostics(&document.identity().uri)
@@ -120,8 +98,8 @@ impl LspWorkspace {
 
     pub(crate) fn publish_saved_document(&self, document: &SavedDocument) -> DiagnosticRefresh {
         let diagnostics = self
-            .partition_id_for_saved(document)
-            .and_then(|id| self.partitions.get(&id))
+            .partitions
+            .get(&document.partition)
             .and_then(|partition| {
                 document_key_for_saved(document)
                     .and_then(|key| partition.kernel.snapshot().document(&key))
@@ -144,14 +122,13 @@ impl LspWorkspace {
         key: &DocumentKey,
     ) -> Option<&OpenDocument> {
         self.documents.documents().find(|document| {
-            self.partition_id_for_open(document).as_deref() == Some(partition)
+            document.identity().partition == partition
                 && document_key_for_open(document).as_ref() == Some(key)
         })
     }
 }
 
 pub(super) fn effective_open_documents<'a>(
-    saved: &SavedProjectIndex,
     documents: &'a OpenDocumentStore,
     schema: &SchemaIndex,
     partition: &str,
@@ -173,12 +150,9 @@ pub(super) fn effective_open_documents<'a>(
         )
         .collect::<BTreeSet<_>>();
     for document in documents.documents() {
-        let id = document
-            .identity()
-            .saved_path
-            .as_deref()
-            .and_then(|path| saved.partition_for_open_path(path))
-            .unwrap_or_else(|| "standalone".to_owned());
+        if document.identity().partition != partition {
+            continue;
+        }
         let retired_target = document
             .identity()
             .saved_path
@@ -189,9 +163,6 @@ pub(super) fn effective_open_documents<'a>(
             || retired.contains(document.identity().uri.as_str())
             || retired_target
         {
-            continue;
-        }
-        if id != partition {
             continue;
         }
         let Some(key) = document_key_for_open(document) else {
@@ -211,12 +182,7 @@ pub(super) fn authoring_request(
     let saved = saved_index
         .documents
         .values()
-        .filter(|document| {
-            saved_index
-                .partition_for_path(&document.identity.canonical_path)
-                .as_deref()
-                == Some(partition)
-        })
+        .filter(|document| document.partition == partition)
         .filter_map(|document| {
             Some(recite_compiler::authoring::SavedDocument::from_shared(
                 document_key_for_saved(document)?,
@@ -226,15 +192,6 @@ pub(super) fn authoring_request(
         .collect::<Vec<_>>();
     let open = open_documents
         .iter()
-        .filter(|(_, document)| {
-            document
-                .identity()
-                .saved_path
-                .as_deref()
-                .and_then(|path| saved_index.partition_for_open_path(path))
-                .unwrap_or_else(|| "standalone".to_owned())
-                == partition
-        })
         .map(|(key, document)| {
             KernelOpenDocument::from_shared(
                 key.clone(),

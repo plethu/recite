@@ -1,16 +1,35 @@
+use std::sync::Arc;
+
 use super::super::{DiagnosticRefresh, LspWorkspace};
 
 impl LspWorkspace {
-    pub(crate) fn close(&mut self, uri: lsp_types::Uri) -> Vec<DiagnosticRefresh> {
-        let old_schema_authority = self.schema_authority_for_uri(&uri);
+    pub(crate) fn close(&mut self, uri: &lsp_types::Uri) -> Vec<DiagnosticRefresh> {
+        if self.documents.document(uri).is_none() {
+            return Vec::new();
+        }
+        // From here the file on disk counts, which may have changed unannounced.
+        let mut refreshes = if self.schema_partition_id(uri).is_none() {
+            self.refresh_files([uri])
+        } else {
+            Vec::new()
+        };
+        let closed = self.close_document(uri);
+        refreshes.retain(|refresh| {
+            refresh.uri() != uri && closed.iter().all(|closed| closed.uri() != refresh.uri())
+        });
+        refreshes.extend(closed);
+        refreshes
+    }
+
+    fn close_document(&mut self, uri: &lsp_types::Uri) -> Vec<DiagnosticRefresh> {
+        let old_schema_authority = self.schema_authority_for_uri(uri);
         let mut documents = self.documents.clone();
-        let Some(closed) = documents.close(&uri) else {
+        let Some(closed) = documents.close(uri) else {
             return Vec::new();
         };
         let closed_key = super::super::document_key_for_open(&closed);
-        let mut saved = self.saved.clone();
-        saved.refresh_uri(&uri);
-        let was_retired = self.is_retired_schema_alias(&uri);
+        let saved = Arc::clone(&self.saved);
+        let was_retired = self.is_retired_schema_alias(uri);
         let retired_target = self
             .retired_schema_targets
             .get(uri.as_str())
@@ -79,49 +98,36 @@ impl LspWorkspace {
             // Only the target's active owner had published schema diagnostics.
             // Closing another open alias must not republish the owner under a
             // closed URI (or clear an URI that was never published).
-            if old_schema_authority.as_ref() != Some(&uri) {
+            if old_schema_authority.as_ref() != Some(uri) {
                 return Vec::new();
             }
-            return self.schema_transition(old_schema_authority, self.schema_refresh_for_uri(&uri));
+            return self.schema_transition(old_schema_authority, self.schema_refresh_for_uri(uri));
         }
-        let closed_partition = closed
-            .identity()
-            .saved_path
-            .as_deref()
-            .and_then(|path| self.saved.partition_for_open_path(path))
-            .unwrap_or_else(|| "standalone".to_owned());
         let remaining_open = closed_key
             .as_ref()
-            .and_then(|key| self.effective_open_document_for_partition_key(&closed_partition, key))
+            .and_then(|key| {
+                self.effective_open_document_for_partition_key(&closed.identity().partition, key)
+            })
             .or_else(|| {
                 let closed_path = closed.identity().saved_path.as_ref()?;
                 self.documents
                     .documents()
                     .find(|document| document.identity().saved_path.as_ref() == Some(closed_path))
             });
-        let closed_refresh = was_retired.then_some(DiagnosticRefresh::Clear {
-            uri: uri.clone(),
-            version: None,
-            generation: self.generation,
-        });
-        if let Some(document) = remaining_open {
-            return closed_refresh
-                .into_iter()
-                .chain(std::iter::once(self.publish_open_document(document)))
-                .collect();
-        }
-        if let Some(closed_refresh) = closed_refresh {
-            return vec![closed_refresh];
-        }
-        vec![
+        let successor = if let Some(document) = remaining_open {
+            Some(self.publish_open_document(document))
+        } else if was_retired {
+            None
+        } else {
             self.saved
-                .document_by_uri(&uri)
+                .document_by_uri(uri)
                 .map(|document| self.publish_saved_document(document))
-                .unwrap_or(DiagnosticRefresh::Clear {
-                    uri,
-                    version: None,
-                    generation: self.generation,
-                }),
-        ]
+        };
+        // A link's diagnostics were published at its own URI, which nothing else clears.
+        let cleared = successor
+            .as_ref()
+            .is_none_or(|refresh| refresh.uri() != uri)
+            .then(|| self.clear(uri));
+        cleared.into_iter().chain(successor).collect()
     }
 }

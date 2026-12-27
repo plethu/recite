@@ -83,7 +83,7 @@ fn failed_roots_isolate_open_source_only_partitions() {
         "format_version = 1\n[discovery]\nsource_roots = [\"src\"]\n",
     );
     write_file(&first, "src/live.recite", ":: saved\n");
-    workspace.refresh_watched_uri(&file_uri(&first.join("recite.project.toml")));
+    workspace.refresh_files([&file_uri(&first.join("recite.project.toml"))]);
 
     let first_summary = workspace
         .snapshot()
@@ -201,7 +201,7 @@ fn two_malformed_roots_publish_independent_diagnostics() {
     );
     let first_manifest = first.join("recite.project.toml");
     std::fs::remove_file(&first_manifest).expect("remove first manifest");
-    let refreshes = workspace.refresh_watched_uri(&file_uri(&first_manifest));
+    let refreshes = workspace.refresh_files([&file_uri(&first_manifest)]);
     assert!(refreshes.iter().any(|refresh| matches!(
         refresh,
         DiagnosticRefresh::Clear { uri, .. } if uri == &file_uri(&first_manifest)
@@ -260,7 +260,7 @@ fn nested_valid_manifest_overrides_malformed_outer_root() {
 
         let nested_manifest = nested.join("recite.project.toml");
         write_file(&nested, "recite.project.toml", "format_version = [\n");
-        workspace.refresh_watched_uri(&file_uri(&nested_manifest));
+        workspace.refresh_files([&file_uri(&nested_manifest)]);
         let names = block_names(&workspace);
         assert!(names.is_empty(), "{names:?}");
         write_file(
@@ -268,7 +268,7 @@ fn nested_valid_manifest_overrides_malformed_outer_root() {
             "recite.project.toml",
             "format_version = 1\n[discovery]\nsource_roots = [\"src\"]\n",
         );
-        workspace.refresh_watched_uri(&file_uri(&nested_manifest));
+        workspace.refresh_files([&file_uri(&nested_manifest)]);
         assert_eq!(block_names(&workspace), ["kept"]);
     }
 }
@@ -308,7 +308,7 @@ fn sibling_manifest_transitions_preserve_unaffected_root() {
 
     let changing_manifest = changing.join("recite.project.toml");
     write_file(&changing, "recite.project.toml", "format_version = [\n");
-    workspace.refresh_watched_uri(&file_uri(&changing_manifest));
+    workspace.refresh_files([&file_uri(&changing_manifest)]);
     assert_eq!(block_names(&workspace), ["stable"]);
     assert!(workspace.schema().summary().is_some());
     let failure_uris = workspace
@@ -322,7 +322,7 @@ fn sibling_manifest_transitions_preserve_unaffected_root() {
     assert_eq!(failure_uris, [file_uri(&changing_manifest)]);
 
     std::fs::remove_file(&changing_manifest).expect("remove changing manifest");
-    workspace.refresh_watched_uri(&file_uri(&changing_manifest));
+    workspace.refresh_files([&file_uri(&changing_manifest)]);
     assert_eq!(block_names(&workspace), ["changing", "stable"]);
     assert!(workspace.schema().summary().is_some());
 
@@ -331,7 +331,7 @@ fn sibling_manifest_transitions_preserve_unaffected_root() {
         "recite.project.toml",
         "format_version = 1\n[discovery]\nsource_roots = [\"src\"]\n",
     );
-    workspace.refresh_watched_uri(&file_uri(&changing_manifest));
+    workspace.refresh_files([&file_uri(&changing_manifest)]);
     assert_eq!(block_names(&workspace), ["changing", "stable"]);
     assert!(workspace.project_diagnostics_all().is_empty());
 }

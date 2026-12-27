@@ -36,7 +36,7 @@ pub(crate) fn manifest_refresh_rekeys_open_overlay() {
         "nested/recite.project.toml",
         "format_version = 1\n",
     );
-    workspace.refresh_watched_uri(&file_uri(&nested.join("recite.project.toml")));
+    workspace.refresh_files([&file_uri(&nested.join("recite.project.toml"))]);
     assert_eq!(workspace.snapshot().summaries().len(), 1);
     assert_eq!(block_names(&workspace), ["overlay"]);
     assert_eq!(workspace.snapshot().summaries()[0].version, Some(7));
@@ -76,7 +76,7 @@ pub(crate) fn watched_creation_rekeys_open_overlay() {
     );
 
     write_file(temp.path(), "src/new.recite", ":: saved\n");
-    let refreshes = workspace.refresh_watched_uri(&uri);
+    let refreshes = workspace.refresh_files([&uri]);
 
     assert!(refreshes.iter().any(|refresh| matches!(
         refresh,

@@ -2,6 +2,7 @@ use recite_compiler::authoring::{AuthoringRequest, OpenDocument as KernelOpenDoc
 
 use super::LspWorkspace;
 use super::document_keys::standalone_document_key;
+use super::project_index::STANDALONE_PARTITION;
 use crate::documents::OpenDocument;
 
 impl LspWorkspace {
@@ -25,7 +26,7 @@ impl LspWorkspace {
                 document.text().to_owned(),
             )],
         )
-        .with_project_completeness(self.saved.partition_is_complete("standalone"));
+        .with_project_completeness(self.saved.partition_is_complete(STANDALONE_PARTITION));
         kernel
             .apply(request)
             .ok()

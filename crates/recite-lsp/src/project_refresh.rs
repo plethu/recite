@@ -1,10 +1,14 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use lsp_types::Uri;
+use recite_compiler::authoring::AuthoringError;
 
 use super::config::schema_paths_for_saved;
+use super::project_index::SavedProjectIndex;
 use super::schema_index::SchemaIndex;
-use super::{DiagnosticRefresh, LspWorkspace};
+use super::{DiagnosticRefresh, LspWorkspace, SchemaRefreshOutcome};
+use crate::paths::{is_recite_path, uri_to_file_path};
 
 #[path = "project_refresh/close.rs"]
 mod close;
@@ -18,46 +22,154 @@ use project_refresh_support::{clear_old_schema, coalesce_refreshes, manifest_ref
 use retired_schema::update_retired_schema_state;
 use schema_authority::carry_schema_authorities;
 
+/// The changes to files on disk that can affect a project.
+#[derive(Default)]
+struct ChangedFiles<'a> {
+    manifest: bool,
+    schemas: Vec<&'a Uri>,
+    /// Dialogue files, catalogues and folders.
+    files: Vec<&'a Uri>,
+}
+
 impl LspWorkspace {
-    pub(crate) fn save(&mut self, uri: Uri) -> Vec<DiagnosticRefresh> {
-        let mut refreshes = Vec::new();
-        if crate::paths::uri_to_file_path(&uri)
-            .is_some_and(|path| self.saved.is_manifest_candidate(&path))
-        {
-            refreshes.extend(self.refresh_project_manifest());
-        }
-        // A saved source may change discovery coverage (for example when an
-        // invalid UTF-8 source is repaired). Compare the post-manifest state
-        // with the state just before refreshing this URI so that the save
-        // transaction publishes the manifest transition together with the
-        // source refreshes.
-        let old_manifest_diagnostics = self.saved.manifest_diagnostics().clone();
-        let mut saved = self.saved.clone();
-        let mut documents = self.documents.clone();
-        let touched_saved = saved.refresh_uri(&uri);
-        let open_identity_changed = self.refresh_open_identities(&saved, &mut documents);
-        if (touched_saved || open_identity_changed)
-            && self.rebuild_for_documents(saved, documents).is_err()
-        {
-            return refreshes;
-        }
-        refreshes.extend(manifest_refreshes(self, &old_manifest_diagnostics));
-        if let Some(document) = self.documents.document(&uri) {
+    pub(crate) fn save(&mut self, uri: &Uri) -> Vec<DiagnosticRefresh> {
+        let mut refreshes = self.refresh_files([uri]);
+        if let Some(document) = self.documents.document(uri) {
             refreshes.push(self.publish_open_document(document));
-        } else if let Some(document) = self.saved.document_by_uri(&uri) {
-            refreshes.push(self.publish_saved_document(document));
-        } else if touched_saved {
-            refreshes.push(DiagnosticRefresh::Clear {
-                uri,
-                version: None,
-                generation: self.generation,
-            });
         }
         coalesce_refreshes(refreshes)
     }
 
-    pub(crate) fn refresh_project_manifest(&mut self) -> Vec<DiagnosticRefresh> {
-        let old_document_uris = self.saved.document_uris().cloned().collect::<Vec<_>>();
+    /// Bring the workspace up to date with files that changed on disk. However many changed, the
+    /// project is read at most once and rebuilt at most once.
+    pub(crate) fn refresh_files<'a>(
+        &mut self,
+        uris: impl IntoIterator<Item = &'a Uri>,
+    ) -> Vec<DiagnosticRefresh> {
+        let changed = self.changed_files(uris);
+        let reread =
+            changed.manifest || !changed.files.is_empty() || self.schema_moved(&self.saved);
+        if !reread && changed.schemas.is_empty() {
+            return Vec::new();
+        }
+        let previous = Arc::clone(&self.saved);
+        let saved = if reread {
+            Arc::new(previous.reread())
+        } else {
+            Arc::clone(&previous)
+        };
+        let refreshed = if changed.manifest || self.schema_moved(&saved) {
+            self.refresh_project_manifest(saved)
+        } else {
+            self.refresh_saved(saved, &changed.schemas)
+        };
+        let Ok(mut refreshes) = refreshed else {
+            return Vec::new();
+        };
+        for uri in changed.schemas {
+            if let SchemaRefreshOutcome::Refreshes(mut schema) = self.schema_refresh_for_uri(uri) {
+                refreshes.extend(schema.pop());
+            }
+        }
+        for uri in changed.files {
+            refreshes.extend(self.publish_file(uri));
+        }
+        refreshes.extend(
+            previous
+                .documents
+                .iter()
+                .filter(|(path, _)| !self.saved.documents.contains_key(*path))
+                .map(|(_, document)| &document.identity.uri)
+                .filter(|uri| self.documents.document(uri).is_none())
+                .map(|uri| self.clear(uri)),
+        );
+        coalesce_refreshes(refreshes)
+    }
+
+    fn changed_files<'a>(&self, uris: impl IntoIterator<Item = &'a Uri>) -> ChangedFiles<'a> {
+        let mut changed = ChangedFiles::default();
+        for uri in uris {
+            let path = uri_to_file_path(uri);
+            if path
+                .as_deref()
+                .is_some_and(|path| self.saved.is_manifest_candidate(path))
+            {
+                changed.manifest = true;
+            } else if self.schema_partition_id(uri).is_some() {
+                changed.schemas.push(uri);
+            } else if path.is_some_and(|path| self.saved.is_affected_by(&path)) {
+                changed.files.push(uri);
+            }
+        }
+        changed
+    }
+
+    /// Whether a project's schema is somewhere else than when it was loaded: one that was missing
+    /// or refused can now be read, or one that was loaded now leads outside the project.
+    fn schema_moved(&self, saved: &SavedProjectIndex) -> bool {
+        schema_paths_for_saved(saved, self.schema_override_path.as_ref()) != self.schema_paths
+    }
+
+    fn refresh_saved(
+        &mut self,
+        saved: Arc<SavedProjectIndex>,
+        changed_schemas: &[&Uri],
+    ) -> Result<Vec<DiagnosticRefresh>, AuthoringError> {
+        let previous = Arc::clone(&self.saved);
+        let mut documents = self.documents.clone();
+        self.refresh_open_identities(&saved, &mut documents);
+        let mut schemas = self.partition_schemas();
+        for schema in schemas.values_mut() {
+            if changed_schemas.iter().any(|uri| schema.matches_uri(uri)) {
+                *schema = schema.base();
+            }
+        }
+        self.rebuild_for_documents_with_schemas(saved, documents, &schemas)?;
+        Ok(manifest_refreshes(self, previous.manifest_diagnostics()))
+    }
+
+    /// The diagnostics of the dialogue file at `uri`, or `None` for a folder or another file.
+    fn publish_file(&self, uri: &Uri) -> Option<DiagnosticRefresh> {
+        let open = self.documents.document(uri).and_then(|document| {
+            let key = super::document_key_for_open(document)?;
+            Some((&document.identity().partition, key))
+        });
+        let saved = self.saved.document_by_uri(uri);
+        let saved_key = saved.and_then(|document| {
+            Some((
+                &document.partition,
+                super::document_key_for_saved(document)?,
+            ))
+        });
+        if let Some(document) = open
+            .into_iter()
+            .chain(saved_key)
+            .find_map(|(partition, key)| {
+                self.effective_open_document_for_partition_key(partition, &key)
+            })
+        {
+            return Some(self.publish_open_document(document));
+        }
+        if let Some(document) = saved {
+            return Some(self.publish_saved_document(document));
+        }
+        uri_to_file_path(uri)
+            .is_some_and(|path| is_recite_path(&path))
+            .then(|| self.clear(uri))
+    }
+
+    fn clear(&self, uri: &Uri) -> DiagnosticRefresh {
+        DiagnosticRefresh::Clear {
+            uri: uri.clone(),
+            version: None,
+            generation: self.generation,
+        }
+    }
+
+    fn refresh_project_manifest(
+        &mut self,
+        saved: Arc<SavedProjectIndex>,
+    ) -> Result<Vec<DiagnosticRefresh>, AuthoringError> {
         let old_manifest_diagnostics = self.saved.manifest_diagnostics().clone();
         let mut old_retired: BTreeMap<String, BTreeSet<String>> = self
             .partitions
@@ -73,8 +185,6 @@ impl LspWorkspace {
         let old_retired_workspace = self.retired_schema_uris.clone();
         let old_retired_targets = self.retired_schema_targets.clone();
         let old_documents = self.documents.clone();
-        let mut saved = self.saved.clone();
-        saved.refresh_manifests();
         let schema_paths = schema_paths_for_saved(&saved, self.schema_override_path.as_ref());
         let mut schemas = schema_paths
             .iter()
@@ -112,18 +222,15 @@ impl LspWorkspace {
         self.retired_schema_targets = retired_targets;
         let mut documents = self.documents.clone();
         self.refresh_open_identities(&saved, &mut documents);
-        if self
-            .rebuild_for_documents_with_schemas_and_retired(
-                saved,
-                documents,
-                &schemas,
-                &old_retired,
-            )
-            .is_err()
-        {
+        if let Err(error) = self.rebuild_for_documents_with_schemas_and_retired(
+            saved,
+            documents,
+            &schemas,
+            &old_retired,
+        ) {
             self.retired_schema_uris = old_retired_workspace;
             self.retired_schema_targets = old_retired_targets;
-            return Vec::new();
+            return Err(error);
         }
         self.schema_paths = schema_paths;
 
@@ -168,93 +275,10 @@ impl LspWorkspace {
                 refreshes.push(refresh);
             }
         }
-        for uri in old_document_uris {
-            if self.saved.document_by_uri(&uri).is_none() && self.documents.document(&uri).is_none()
-            {
-                refreshes.push(DiagnosticRefresh::Clear {
-                    uri,
-                    version: None,
-                    generation: self.generation,
-                });
-            }
-        }
-        coalesce_refreshes(refreshes)
-    }
-
-    pub(crate) fn refresh_watched_uri(&mut self, uri: &Uri) -> Vec<DiagnosticRefresh> {
-        if crate::paths::uri_to_file_path(uri)
-            .is_some_and(|path| self.saved.is_manifest_candidate(&path))
-        {
-            return self.refresh_project_manifest();
-        }
-        if !self.schema_partition_ids(uri).is_empty()
-            && let Some(refresh) = self.save_schema(uri)
-        {
-            return vec![refresh];
-        }
-        let old_manifest_diagnostics = self.saved.manifest_diagnostics().clone();
-        let mut saved = self.saved.clone();
-        let mut documents = self.documents.clone();
-        let touched_saved = saved.refresh_uri(uri);
-        let open_identity_changed = self.refresh_open_identities(&saved, &mut documents);
-        if !touched_saved && !open_identity_changed {
-            return Vec::new();
-        }
-        let watched_keys = self.watched_document_keys(uri, &saved, &documents);
-        if self.rebuild_for_documents(saved, documents).is_err() {
-            return Vec::new();
-        }
-        let mut refreshes = manifest_refreshes(self, &old_manifest_diagnostics);
-        if let Some(document) = watched_keys.iter().find_map(|(partition, key)| {
-            self.effective_open_document_for_partition_key(partition, key)
-        }) {
-            refreshes.push(self.publish_open_document(document));
-            return coalesce_refreshes(refreshes);
-        }
-        if let Some(document) = self.saved.document_by_uri(uri) {
-            refreshes.push(self.publish_saved_document(document));
-        } else {
-            refreshes.push(DiagnosticRefresh::Clear {
-                uri: uri.clone(),
-                version: None,
-                generation: self.generation,
-            });
-        }
-        coalesce_refreshes(refreshes)
-    }
-
-    fn watched_document_keys(
-        &self,
-        uri: &Uri,
-        saved: &super::project_index::SavedProjectIndex,
-        documents: &crate::documents::OpenDocumentStore,
-    ) -> BTreeSet<(String, recite_core::DocumentKey)> {
-        documents
-            .document(uri)
-            .and_then(|document| {
-                super::document_key_for_open(document).map(|key| {
-                    (
-                        document
-                            .identity()
-                            .saved_path
-                            .as_deref()
-                            .and_then(|path| saved.partition_for_open_path(path))
-                            .unwrap_or_else(|| "standalone".to_owned()),
-                        key,
-                    )
-                })
-            })
-            .into_iter()
-            .chain(saved.document_by_uri(uri).and_then(|document| {
-                super::document_key_for_saved(document).map(|key| {
-                    (
-                        saved
-                            .partition_for_path(&document.identity.canonical_path)
-                            .unwrap_or_else(|| "standalone".to_owned()),
-                        key,
-                    )
-                })
-            }))
-            .collect()
+        Ok(refreshes)
     }
 }
+
+#[path = "project_refresh/tests.rs"]
+#[cfg(test)]
+mod tests;

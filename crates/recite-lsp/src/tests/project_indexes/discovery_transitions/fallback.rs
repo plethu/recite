@@ -36,8 +36,8 @@ pub(crate) fn manifestless_watcher_keeps_builtin_exclusions() {
 
     write_file(temp.path(), "target/new.recite", ":: target\n");
     write_file(temp.path(), ".hidden/new.recite", ":: hidden\n");
-    workspace.refresh_watched_uri(&file_uri(&temp.path().join("target/new.recite")));
-    workspace.refresh_watched_uri(&file_uri(&temp.path().join(".hidden/new.recite")));
+    workspace.refresh_files([&file_uri(&temp.path().join("target/new.recite"))]);
+    workspace.refresh_files([&file_uri(&temp.path().join(".hidden/new.recite"))]);
     #[cfg(unix)]
     {
         use unix_fs::symlink;
@@ -48,7 +48,7 @@ pub(crate) fn manifestless_watcher_keeps_builtin_exclusions() {
             temp.path().join("link.recite"),
         )
         .expect("generated alias");
-        workspace.refresh_watched_uri(&file_uri(&temp.path().join("link.recite")));
+        workspace.refresh_files([&file_uri(&temp.path().join("link.recite"))]);
 
         write_file(temp.path(), "visible.recite", ":: visible\n");
         symlink(
@@ -56,7 +56,7 @@ pub(crate) fn manifestless_watcher_keeps_builtin_exclusions() {
             temp.path().join(".hidden/link.recite"),
         )
         .expect("hidden alias");
-        workspace.refresh_watched_uri(&file_uri(&temp.path().join(".hidden/link.recite")));
+        workspace.refresh_files([&file_uri(&temp.path().join(".hidden/link.recite"))]);
     }
     assert_eq!(block_names(&workspace), ["source"]);
 }
@@ -82,8 +82,8 @@ pub(crate) fn manifestless_multi_root_documents_keep_project_relative_keys() {
     );
     write_file(temp.path(), "first/a.recite", ":: saved first\n");
     write_file(temp.path(), "second/a.recite", ":: saved second\n");
-    workspace.save(file_uri(&first.join("a.recite")));
-    workspace.save(file_uri(&second.join("a.recite")));
+    workspace.save(&file_uri(&first.join("a.recite")));
+    workspace.save(&file_uri(&second.join("a.recite")));
 
     let keys = workspace
         .snapshot()
@@ -231,7 +231,7 @@ pub(crate) fn nested_fallback_root_overrides_manifest_exclusion_across_refresh()
         "format_version = 1\n[discovery]\nsource_roots = [\"dialogue\", \"other\"]\n",
     );
     std::fs::create_dir(project.join("other")).expect("other root");
-    workspace.save(file_uri(&project.join("recite.project.toml")));
+    workspace.save(&file_uri(&project.join("recite.project.toml")));
     assert_eq!(
         workspace
             .snapshot()
@@ -316,6 +316,7 @@ pub(crate) fn synthetic_windows_paths_keep_drive_identity_in_fallback_keys() {
             "{drive}:\\project\\dialogue.recite"
         ))),
         project_relative_path: None,
+        partition: "standalone".to_owned(),
         scope: OpenFileScope::Standalone,
     };
     let c = document_key_for_identity(&FileIdentity::Open(canonical("C")))
