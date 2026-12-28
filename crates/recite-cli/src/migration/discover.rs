@@ -56,10 +56,10 @@ pub(super) enum Kind {
     Mapping,
 }
 
-/// Looks in folders up to `deepest` below `folder`.
-pub(super) fn discover(folder: &Path, deepest: usize) -> Result<Found, CliError> {
+/// Looks in folders up to `max_depth` below `folder`.
+pub(super) fn discover(folder: &Path, max_depth: usize) -> Result<Found, CliError> {
     let mut found = Found::default();
-    walk(folder, folder, deepest, &mut |path, kind| match kind {
+    walk(folder, folder, max_depth, &mut |path, kind| match kind {
         Kind::Story(family) => {
             match found
                 .stories
@@ -117,8 +117,8 @@ pub(super) fn classify(path: &Path) -> Option<Kind> {
     let source = recite_core::read_text(path).ok()?;
     if family == Family::Json && is_exported_project(&source) {
         Some(Kind::Project(Family::Json))
-    } else if record_fields(family.into(), &source).is_some() {
-        Some(Kind::Story(family))
+    } else if let Some(fields) = record_fields(family.into(), &source) {
+        (!is_yarn_string_table(&fields)).then_some(Kind::Story(family))
     } else if family == Family::Json && serde_json::from_str::<FieldMapping>(&source).is_ok() {
         Some(Kind::Mapping)
     } else {
@@ -126,12 +126,18 @@ pub(super) fn classify(path: &Path) -> Option<Kind> {
     }
 }
 
+/// Whether records with `fields` are the translations of a Yarn Spinner story.
+fn is_yarn_string_table(fields: &[String]) -> bool {
+    let has = |name: &str| fields.iter().any(|field| field == name);
+    has("lineNumber") && has("lock")
+}
+
 /// Visits files as project discovery does: excluded names are skipped and symlinked folders are
 /// never followed. Paths keep `folder` as their prefix, without a leading `./`.
 fn walk(
     folder: &Path,
     directory: &Path,
-    deeper: usize,
+    max_depth: usize,
     visit: &mut dyn FnMut(PathBuf, Kind),
 ) -> Result<(), CliError> {
     let read_error = |source| CliError::ReadDir {
@@ -150,8 +156,8 @@ fn walk(
         let path = entry.path();
         let file_type = entry.file_type().map_err(read_error)?;
         if file_type.is_dir() {
-            if deeper > 0 {
-                walk(folder, &path, deeper - 1, visit)?;
+            if max_depth > 0 {
+                walk(folder, &path, max_depth - 1, visit)?;
             }
         } else if path.is_file()
             && let Some(kind) = classify(&path)

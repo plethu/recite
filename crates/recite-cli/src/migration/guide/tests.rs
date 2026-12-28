@@ -57,11 +57,13 @@ fn a_yarn_spinner_project_is_offered_instead_of_its_scripts() {
     let folder = root.path().join("story");
     let contents = r#"{ "localisation": { "fr": { "strings": "fr.csv" } } }"#;
     fs::write(folder.join("Bakery.yarnproject"), contents).expect("write");
-    fs::write(folder.join("fr.csv"), "id,text\n").expect("write");
+    let table = "language,id,text,file,node,lineNumber,lock,comment\n\
+                 fr,line:zz,Salut.,intro.yarn,Start,3,,\n";
+    fs::write(folder.join("fr.csv"), table).expect("write");
     let project = root.path().join("harbour");
     let (result, output) = guided(&folder, &format!("\n{}\n", project.display()));
     result.expect("imported");
-    assert!(output.contains("Bakery.yarnproject"), "{output}");
+    assert!(!output.contains("CSV"), "{output}");
     let manifest = fs::read_to_string(project.join("recite.project.toml")).expect("manifest");
     assert!(manifest.contains("block = \"Start\""), "{manifest}");
     assert!(project.join("src/docks.recite").is_file());

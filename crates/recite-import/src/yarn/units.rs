@@ -106,7 +106,7 @@ pub(super) fn from_table(row: &str, source: &str) -> Result<Vec<Unit>, String> {
             && let Some(value) = number
                 .parse()
                 .ok()
-                .and_then(|number: usize| values.get(number))
+                .and_then(|index: usize| values.get(index))
         {
             units.extend(value.iter().cloned());
             rest = after;
