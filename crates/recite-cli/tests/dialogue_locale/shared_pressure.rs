@@ -109,3 +109,35 @@ letters_remaining = { int = 2 }
         .expect("source fallback line event");
     assert_eq!(fallback["line"]["text"], "The ledger closes.");
 }
+
+#[test]
+fn a_form_for_several_counts_shows_the_count() {
+    let temp = TempDir::new().expect("tempdir");
+    let script = concat!(
+        ":: start default\n> bind=(count:int=$left) @loaves\n",
+        "  One loaf.\n  | {count} loaves.\n-> END\n",
+    );
+    let source = write_recite(temp.path(), "dialogue.recite", script);
+    let asset = compile_project_asset(temp.path(), &source, "dialogue.recitec", None);
+    let russian = concat!(
+        "msgid \"\"\nmsgstr \"\"\n\"Language: ru\\n\"\n",
+        "\"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : ",
+        "n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\\n\"\n\n",
+        "msgctxt \"loaves\"\nmsgid \"One loaf.\"\nmsgid_plural \"{count} loaves.\"\n",
+        "msgstr[0] \"{count} хлеб.\"\nmsgstr[1] \"{count} хлеба.\"\nmsgstr[2] \"{count} хлебов.\"\n",
+    );
+    write_file(temp.path(), "ru.po", russian);
+    let fixture = write_file(
+        temp.path(),
+        "fixture.toml",
+        "[dialogue]\nlocale = \"ru\"\n[dialogue.catalogs]\nru = [\"ru.po\"]\n\
+         [interpolation_values]\nleft = { int = 21 }\n",
+    );
+    let played = run(recite()
+        .arg("run")
+        .arg(&asset)
+        .args(["--block", "start", "--fixture"])
+        .arg(&fixture));
+    played.assert_success().assert_stderr("");
+    played.assert_stdout_contains("21 хлеб.");
+}

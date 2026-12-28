@@ -1,12 +1,12 @@
 use super::super::diagnostics::{MarkupDiagnostic, PoDiagnostic, error_span};
-use super::super::types::{EntryBuilder, PoFieldTarget};
+use super::super::types::{PoFieldRange, PoFieldTarget};
 use crate::markup::{DeclaredTags, MarkupTranslationError, validate_declared_markup_translation};
 
 pub(super) fn validate_translation_markup(
     name: &str,
     source: &str,
     tags: &DeclaredTags,
-    b: &EntryBuilder,
+    fields: &[PoFieldRange],
     target: PoFieldTarget,
     source_text: &str,
     translation: &str,
@@ -38,8 +38,7 @@ pub(super) fn validate_translation_markup(
             actual,
         }),
     };
-    let range = b
-        .fields
+    let range = fields
         .iter()
         .find(|field| field.target == target)
         .map(|field| field.value_range.clone())

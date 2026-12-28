@@ -72,6 +72,24 @@ fn plural_rule_entries_and_provenance_use_canonical_locale()
 }
 
 #[test]
+fn a_plural_form_for_several_counts_can_show_the_count() -> Result<(), Box<dyn std::error::Error>> {
+    let mut catalog = ReciteDialogueCatalog::new();
+    let japanese = locale("ja")?;
+    catalog.set_plural_forms(&japanese, "nplurals=1; plural=0;")?;
+    let mut insert = |id, text: &str| {
+        let texts = vec![text.to_owned()];
+        catalog.insert_plural(&japanese, id, "One loaf.", "{n} loaves.", texts, None)
+    };
+    insert("loaves", "パン{n}個。")?;
+    let refused = insert("rolls", "パン{who}個。");
+    assert_eq!(
+        refused.err().map(|error| error.kind()),
+        Some(AdapterErrorKind::Localisation)
+    );
+    Ok(())
+}
+
+#[test]
 fn po_import_canonicalizes_locale() -> Result<(), Box<dyn std::error::Error>> {
     let mut catalog = ReciteDialogueCatalog::new();
     let po = "msgctxt \"w3xnt5r\"\nmsgid \"Hello.\"\nmsgstr \"Bonjour.\"\n";

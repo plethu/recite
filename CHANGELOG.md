@@ -68,6 +68,8 @@ versions before 1.0.
 - You can now give `recite import` a folder instead of listing every file in a story. It also finds
   the files an Ink story includes. For Yarn Spinner, it imports a project's scripts and translations
   from its `.yarnproject` file.
+- Translations can now show the count in any plural form. Before, this was an error in the first
+  form, which languages such as Russian and Japanese use for more than one count.
 - When `recite import` can't convert part of an Ink, Twine or Yarn Spinner story, such as a shuffle
   or `<<once>>`, it leaves a `# TODO:` comment there and imports the rest. The new project includes
   `MIGRATION.md`, with an example of each in Recite for you or an LLM to follow. Then `recite import

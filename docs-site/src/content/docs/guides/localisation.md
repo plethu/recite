@@ -143,6 +143,9 @@ Preserve markup tags, interpolation placeholder names, and gettext plural arm co
 translating—Recite rejects malformed catalogues rather than displaying broken substitutions. Each
 [engine adapter](/adapters/) guide covers loading catalogues in-game.
 
+If a language uses one plural form for several counts, include the count in it. Russian's first form
+is for 1, 21 and 31, so write `{n} хлеб`, not `один хлеб`.
+
 ## Recording voice
 
 Name the line metadata keys that direct voice performance in `recite.project.toml`:

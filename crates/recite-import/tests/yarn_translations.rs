@@ -114,6 +114,26 @@ fn a_row_is_the_translation_of_its_line() {
 }
 
 #[test]
+fn a_plural_form_for_several_counts_shows_the_count() {
+    for (language, text, translated) in [
+        (
+            "ru",
+            r#"[plural value={0} one="% хлеб" few="% хлеба" many="% хлебов" other="% хлеба"/]"#,
+            "msgstr[0] \"{n} хлеб\"\nmsgstr[1] \"{n} хлеба\"\nmsgstr[2] \"{n} хлебов\"",
+        ),
+        (
+            "ja",
+            r#"[plural value={0} other="パン%個"/]"#,
+            "msgstr[0] \"パン{n}個\"",
+        ),
+    ] {
+        let (catalog, details) = translate(language, &[("loaves", text)]);
+        assert_eq!(details, Vec::<String>::new());
+        assert_eq!(entry(&catalog, "loaves"), translated);
+    }
+}
+
+#[test]
 fn a_row_without_a_translation_leaves_its_line_to_translate() {
     let (catalog, details) = translate("fr", &[("hello", "Ada: Hello, {0}."), ("wave", " ")]);
     assert_eq!(details, Vec::<String>::new());
@@ -147,7 +167,7 @@ fn a_translation_that_recite_cannot_have_is_reported() {
         "fr",
         &[
             ("hello", "Ada: Salut."),
-            ("loaves", r#"[plural value={0} one="%" other="%"/]"#),
+            ("loaves", r#"[plural value={0} one="Un" other="Des"/]"#),
             ("escaped", r#"[plural value="1" one="a" other="b"/]"#),
             ("wave", "Pain"),
             ("again", "Encore."),

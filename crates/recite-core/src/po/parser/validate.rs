@@ -6,11 +6,13 @@ use crate::po::PluralArm;
 mod headers;
 mod markup;
 mod placeholders;
+mod plural;
 
 use markup::validate_translation_markup;
 use placeholders::{placeholder_names, validate_translation};
 
-pub(super) use headers::{parse_headers, parse_plural_forms};
+pub(super) use headers::parse_headers;
+pub(super) use plural::validate_plural_translations;
 
 pub(super) fn validate(
     name: &str,
@@ -71,7 +73,7 @@ pub(super) fn validate(
         name,
         source,
         line,
-        b,
+        &b.fields,
         super::types::PoFieldTarget::SourceText,
         b.source_text.as_deref().unwrap_or_default(),
     )?;
@@ -80,7 +82,7 @@ pub(super) fn validate(
             name,
             source,
             line,
-            b,
+            &b.fields,
             super::types::PoFieldTarget::Translation,
             &source_names,
             &translation.text,
@@ -89,60 +91,15 @@ pub(super) fn validate(
             name,
             source,
             tags,
-            b,
+            &b.fields,
             super::types::PoFieldTarget::Translation,
             b.source_text.as_deref().unwrap_or_default(),
             &translation.text,
         )?;
     }
-    let plural_names = b
-        .plural_source_text
-        .as_deref()
-        .map(|text| {
-            placeholder_names(
-                name,
-                source,
-                line,
-                b,
-                super::types::PoFieldTarget::PluralSourceText,
-                text,
-            )
-        })
-        .transpose()?;
-    for translation in &b.plural_translations {
-        // gettext uses the singular source for arm zero and the plural source
-        // for every subsequent arm, including locales with more than two arms.
-        let expected = if translation.index == Some(0) {
-            &source_names
-        } else {
-            plural_names.as_ref().unwrap_or(&source_names)
-        };
-        validate_translation(
-            name,
-            source,
-            line,
-            b,
-            super::types::PoFieldTarget::PluralTranslation(PluralArm::new(
-                translation.index.unwrap_or(0),
-            )),
-            expected,
-            &translation.text,
-        )?;
-        validate_translation_markup(
-            name,
-            source,
-            tags,
-            b,
-            super::types::PoFieldTarget::PluralTranslation(PluralArm::new(
-                translation.index.unwrap_or(0),
-            )),
-            if translation.index == Some(0) {
-                b.source_text.as_deref().unwrap_or_default()
-            } else {
-                b.plural_source_text.as_deref().unwrap_or_default()
-            },
-            &translation.text,
-        )?;
+    if let Some(text) = &b.plural_source_text {
+        let target = super::types::PoFieldTarget::PluralSourceText;
+        placeholder_names(name, source, line, &b.fields, target, text)?;
     }
     Ok(())
 }
