@@ -12,46 +12,108 @@ pub(super) enum Unit {
 
 pub(super) const BACKSLASH: Unit = Unit::Character('\\');
 
+enum Piece<'a> {
+    Character(char),
+    /// An `{expression}`, with its braces.
+    Expression(&'a str),
+}
+
+/// `source` once Yarn's own escapes are read.
+fn pieces(source: &str) -> impl Iterator<Item = Piece<'_>> {
+    let mut rest = source;
+    std::iter::from_fn(move || {
+        let character = rest.chars().next()?;
+        let mut len = character.len_utf8();
+        let piece = match character {
+            '\\' => {
+                let escaped = rest[1..].chars().next();
+                let escaped =
+                    escaped.filter(|next| matches!(next, '\\' | '<' | '>' | '{' | '}' | '#' | '/'));
+                len += escaped.map_or(0, char::len_utf8);
+                Piece::Character(escaped.unwrap_or('\\'))
+            }
+            '{' => {
+                len = expression_len(rest);
+                Piece::Expression(&rest[..len])
+            }
+            _ => Piece::Character(character),
+        };
+        rest = &rest[len..];
+        Some(piece)
+    })
+}
+
 /// `source` once Yarn's own escapes and expressions are read.
 pub(super) fn units(source: &str) -> Result<Vec<Unit>, String> {
     let mut units = Vec::with_capacity(source.len());
-    let mut rest = source;
-    while let Some(character) = rest.chars().next() {
-        let mut len = character.len_utf8();
-        match character {
-            '\\' => match rest[1..].chars().next() {
-                Some(escaped) if matches!(escaped, '\\' | '<' | '>' | '{' | '}' | '#' | '/') => {
-                    units.push(Unit::Character(escaped));
-                    len += 1;
-                }
-                _ => units.push(BACKSLASH),
-            },
-            '{' => {
-                len = expression_len(rest);
-                let expression = braced(&rest[..len])?;
-                let variable = expression.strip_prefix('$').filter(|name| {
-                    name.chars()
-                        .all(|character| character == '_' || character.is_alphanumeric())
-                });
-                match (variable, literal(expression)) {
-                    (Some(name), _) => units.push(Unit::Variable(name.to_owned())),
-                    (None, Some(Literal::Text(text))) => {
-                        units.extend(text.chars().map(Unit::Character));
-                    }
-                    (None, Some(Literal::Number(number))) => {
-                        units.extend(shown_number(&number).chars().map(Unit::Character));
-                    }
-                    _ => {
-                        return Err(format!(
-                            "Recite can only show a variable here. Work out `{expression}` in \
-                             your game."
-                        ));
-                    }
-                }
-            }
-            _ => units.push(Unit::Character(character)),
+    for piece in pieces(source) {
+        match piece {
+            Piece::Character(character) => units.push(Unit::Character(character)),
+            Piece::Expression(expression) => units.append(&mut value(expression)?),
         }
-        rest = &rest[len..];
+    }
+    Ok(units)
+}
+
+/// What an `{expression}` shows.
+fn value(expression: &str) -> Result<Vec<Unit>, String> {
+    let expression = braced(expression)?;
+    let variable = expression.strip_prefix('$').filter(|name| {
+        name.chars()
+            .all(|character| character == '_' || character.is_alphanumeric())
+    });
+    let characters = |text: &str| text.chars().map(Unit::Character).collect();
+    match (variable, literal(expression)) {
+        (Some(name), _) => Ok(vec![Unit::Variable(name.to_owned())]),
+        (None, Some(Literal::Text(text))) => Ok(characters(&text)),
+        (None, Some(Literal::Number(number))) => Ok(characters(&shown_number(&number))),
+        _ => Err(format!(
+            "Recite can only show a variable here. Work out `{expression}` in your game."
+        )),
+    }
+}
+
+/// `source` as Yarn puts it in a string table, with a number for each expression.
+pub(super) fn in_table(source: &str) -> String {
+    let mut text = String::with_capacity(source.len());
+    let mut count: usize = 0;
+    for piece in pieces(source) {
+        match piece {
+            Piece::Character(character) => text.push(character),
+            Piece::Expression(_) => {
+                text.extend(["{", &count.to_string(), "}"]);
+                count += 1;
+            }
+        }
+    }
+    text
+}
+
+/// The text of a string table's row, for the line that `source` is.
+pub(super) fn from_table(row: &str, source: &str) -> Result<Vec<Unit>, String> {
+    let values = pieces(source)
+        .filter_map(|piece| match piece {
+            Piece::Expression(expression) => Some(value(expression)),
+            Piece::Character(_) => None,
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut units = Vec::with_capacity(row.len());
+    let mut rest = row;
+    while let Some(character) = rest.chars().next() {
+        if let Some((number, after)) = rest
+            .strip_prefix('{')
+            .and_then(|inner| inner.split_once('}'))
+            && let Some(value) = number
+                .parse()
+                .ok()
+                .and_then(|index: usize| values.get(index))
+        {
+            units.extend(value.iter().cloned());
+            rest = after;
+            continue;
+        }
+        units.push(Unit::Character(character));
+        rest = &rest[character.len_utf8()..];
     }
     Ok(units)
 }
@@ -116,3 +178,6 @@ pub(super) fn speaker(units: &[Unit]) -> Result<(Option<String>, &[Unit]), Strin
 pub(super) const fn is_markup_escape(character: char) -> bool {
     matches!(character, '[' | ']' | '\\' | ':')
 }
+
+#[cfg(test)]
+mod tests;

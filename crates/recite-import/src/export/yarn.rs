@@ -24,6 +24,7 @@ use super::{
 };
 pub(crate) use names::{COMMANDS, FUNCTIONS};
 use nodes::Yarn;
+pub(crate) use translations::lock;
 
 const PROJECT_FILE_VERSION: u32 = 3;
 #[derive(Serialize)]

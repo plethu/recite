@@ -22,7 +22,7 @@ fn stories_are_grouped_by_tool_and_other_json_is_told_apart() {
     write("build/old.yarn", "");
     write(".drafts/hidden.ink", "");
 
-    let found = discover(root.path()).expect("discovered");
+    let found = discover(root.path(), MAX_DEPTH).expect("discovered");
     let at = |path: &str| root.path().join(path);
     assert_eq!(
         found.stories,
@@ -32,7 +32,7 @@ fn stories_are_grouped_by_tool_and_other_json_is_told_apart() {
                 files: vec![at("dialogue/intro.yarn"), at("dialogue/market.yarn")],
                 is_project: false,
             },
-            Group::project(at("exported/harbour.json")),
+            Group::project(Family::Json, at("exported/harbour.json")),
             Group {
                 family: Family::Json,
                 files: vec![at("lines.json")],
@@ -47,4 +47,15 @@ fn stories_are_grouped_by_tool_and_other_json_is_told_apart() {
     );
     assert_eq!(found.schemas, [at("schema.json")]);
     assert_eq!(found.mappings, [at("mapping.json")]);
+}
+
+#[test]
+fn a_yarn_spinner_project_stands_for_the_scripts() {
+    let root = TempDir::new().expect("tempdir");
+    for path in ["a.yarn", "b.yarn", "Bakery.yarnproject"] {
+        fs::write(root.path().join(path), "").expect("write");
+    }
+    let found = discover(root.path(), MAX_DEPTH).expect("discovered");
+    let project = root.path().join("Bakery.yarnproject");
+    assert_eq!(found.stories, [Group::project(Family::Yarn, project)]);
 }

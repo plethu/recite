@@ -1,0 +1,11 @@
+---
+source: crates/recite-import/tests/yarn_translations.rs
+expression: "details.join(\"\\n\")"
+---
+1: Translations left out: 1. Their lines aren't in the scripts.
+2: This translation doesn't use the same variables as its line. Use each one as often as the line does, then import the story again.
+3: This translation doesn't use the same variables as its line. Use each one as often as the line does, then import the story again.
+4: Use a variable for a plural's count in Recite, such as `value={$loaves}`.
+5: This translation doesn't use the tag `wave` as its line does. Match the line, then import the story again.
+6: This translation's line isn't converted yet. Convert the line, then add the translation to the catalogue.
+8: This translation doesn't use the same variables as its line. Use each one as often as the line does, then import the story again.

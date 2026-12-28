@@ -231,7 +231,7 @@ impl<'a> Translations<'a> {
 
 /// The start of a line's hash, which tells Yarn Spinner's editor tools when a translation is out of
 /// date.
-fn lock(text: &str) -> String {
+pub(crate) fn lock(text: &str) -> String {
     let [a, b, c, d, ..] = Sha256::digest(text).0;
     format!("{:08x}", u32::from_be_bytes([a, b, c, d]))
 }

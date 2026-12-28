@@ -6,9 +6,28 @@ use crate::script::text::{Plural, TagKind, Tags, Text, placeholder, shown};
 
 pub(super) fn read(source: &str, tags: &Tags<'_>) -> Result<Text, String> {
     let units = units(source)?;
-    let (speaker, units) = speaker(&units)?;
+    let (speaker, text) = speaker(&units)?;
+    write(speaker, text, None, tags)?.checked(&YARN)
+}
+
+/// What `units` say for the counts that a language puts in `category`, without a speaker's name.
+pub(super) fn read_category(
+    units: &[Unit],
+    category: &'static str,
+    tags: &Tags<'_>,
+) -> Result<Text, String> {
+    write(None, units, Some(category), tags)
+}
+
+fn write(
+    speaker: Option<String>,
+    units: &[Unit],
+    category: Option<&'static str>,
+    tags: &Tags<'_>,
+) -> Result<Text, String> {
     let mut writer = Writer {
         tags,
+        category,
         text: Text {
             speaker,
             ..Text::default()
@@ -33,7 +52,7 @@ pub(super) fn read(source: &str, tags: &Tags<'_>) -> Result<Text, String> {
         count: plural.count,
     });
     text.text = String::from(text.text.trim());
-    text.checked(&YARN)
+    Ok(text)
 }
 
 /// The other form of a line, once it has a `[plural]`.
@@ -44,6 +63,8 @@ struct OtherForm {
 
 struct Writer<'a> {
     tags: &'a Tags<'a>,
+    /// The one plural text to write, or none to write a source line's two.
+    category: Option<&'static str>,
     text: Text,
     plural: Option<OtherForm>,
     open_tags: Vec<String>,
@@ -232,6 +253,15 @@ impl Writer<'_> {
             }
         };
         let other = property("other").ok_or("This plural has no `other`.")?;
+        if let Some(category) = self.category {
+            let text = self.form(property(category).unwrap_or(other), &count)?;
+            self.write(&text);
+            self.plural = Some(OtherForm {
+                text: self.text.text.clone(),
+                count,
+            });
+            return Ok(());
+        }
         let one = property("one").unwrap_or(other);
         for (name, value) in &tag.properties {
             let is_category = matches!(name.as_str(), "zero" | "two" | "few" | "many");

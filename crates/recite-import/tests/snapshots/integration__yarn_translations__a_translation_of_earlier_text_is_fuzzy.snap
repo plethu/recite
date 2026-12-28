@@ -1,0 +1,5 @@
+---
+source: crates/recite-import/tests/yarn_translations.rs
+expression: "details(&report).join(\"\\n\")"
+---
+1: Translations marked `fuzzy`: 2. Their lines changed after they were translated, and your game shows the original text. Check each one in the catalogue, then remove the mark.

@@ -282,10 +282,25 @@ fn opening<'a>(file: &File<'a>, shared: &mut Shared<'_, 'a>, script: &mut Script
     }
 }
 
+/// The path of each file that the Ink in `source` includes, with `/` between its folders.
+#[must_use]
+pub fn ink_includes(source: &str) -> Vec<String> {
+    let lines = lines::lines(source).into_iter();
+    let paths = lines.filter_map(|line| match weave::silent(line.text) {
+        Some(ItemKind::Include(path)) => Some(path.replace('\\', "/")),
+        _ => None,
+    });
+    paths.collect()
+}
+
 /// Whether `path`, from an `INCLUDE`, is `file`.
 fn is_included(path: &str, file: &ImportFile<'_>) -> bool {
-    let path = path.trim_start_matches("./").replace('\\', "/");
-    let before = file.source_id.strip_suffix(path.as_str());
+    let path = path.replace('\\', "/");
+    let mut path = path.as_str();
+    while let Some(rest) = path.strip_prefix("./").or_else(|| path.strip_prefix("../")) {
+        path = rest;
+    }
+    let before = file.source_id.strip_suffix(path);
     before.is_some_and(|before| before.is_empty() || before.ends_with('/'))
 }
 
@@ -309,7 +324,8 @@ fn included(files: &[File<'_>], inputs: &[ImportFile<'_>]) -> BTreeSet<usize> {
 fn missing<'a>(file: &File<'a>, inputs: &[ImportFile<'_>], losses: &mut Vec<Problem<'a>>) {
     for (at, path) in includes(file) {
         if !inputs.iter().any(|input| is_included(path, input)) {
-            let detail = format!("`{path}` isn't in this import. Import both files together.");
+            let detail =
+                format!("Recite can't find `{path}`. Add the file, then import the story again.");
             losses.push(Problem::new(at, detail));
         }
     }

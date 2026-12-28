@@ -21,13 +21,16 @@ mod inputs;
 mod instructions;
 mod project;
 mod prompt;
+mod story;
 mod summary;
+mod yarn_project;
 
 pub(crate) use family::Family;
 pub(crate) use game::Game;
 use game::GameOutcome;
 pub(crate) use inputs::Inputs;
 pub(crate) use prompt::Prompt;
+use story::Story;
 
 #[derive(Debug, Args)]
 pub(crate) struct ImportArgs {
@@ -152,10 +155,9 @@ pub(crate) fn import(
     args: &ImportArgs,
     schema: Option<&ProjectSchema>,
 ) -> Result<Imported, CliError> {
-    let family = Family::resolve(args.from, &args.inputs)?;
+    let story = Story::find(args.from, &args.inputs)?;
     let mapping = args.mapping.as_deref().map(read_mapping).transpose()?;
-    let Converted { report, inputs } =
-        convert(&args.inputs, family, mapping.as_ref(), schema, args.game)?;
+    let Converted { report, inputs } = convert(&story, mapping.as_ref(), schema, args.game)?;
     let outcome = match (&report.default_block, report.status, &args.output) {
         (None, _, _) | (_, ImportStatus::Invalid, _) => Outcome::Invalid,
         (Some(_), _, None) => Outcome::Previewed,
@@ -183,15 +185,17 @@ struct Converted {
 
 /// Reads the files and converts them together, writing nothing.
 fn convert(
-    paths: &[PathBuf],
-    family: Family,
+    story: &Story,
     mapping: Option<&FieldMapping>,
     schema: Option<&ProjectSchema>,
     game: Option<Game>,
 ) -> Result<Converted, CliError> {
-    let inputs = Inputs::read(paths, family)?;
+    let inputs = Inputs::read(story)?;
     let files = inputs.files();
+    let translations = inputs.translations();
     let mut request = ImportRequest::new(inputs.family.into(), &files);
+    request.language = inputs.language.as_deref();
+    request.translations = &translations;
     request.mapping = mapping;
     request.schema = schema;
     request.writes_game_code = game.is_some();

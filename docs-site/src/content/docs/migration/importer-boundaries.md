@@ -18,9 +18,9 @@ first offering to save the columns you chose as a mapping file beside the record
 recite import
 ```
 
-To script an import, name the files instead. On its own, that shows what each file becomes and
-prints the command that writes it; `--output <DIR>` writes the project into a folder that doesn't
-exist yet.
+To script an import, name the story's folder or files instead. On its own, that shows what each file
+becomes and prints the command that writes the project. Add `--output <DIR>` to write it into a
+folder that doesn't exist yet.
 
 ```sh
 recite import story.twee
@@ -29,14 +29,22 @@ cd story && recite play
 ```
 
 The extension names the format: `.yarn`, `.ink`, `.twee` or `.tw`, `.json` and `.csv`. Pass `--from`
-for files with another extension. List every file of a story in one run, the one with the opening
-scene first. Jumps between the files are resolved, and the dialogue starts at the first file's first
-block, or at its `Start` node if it's a Yarn Spinner file. An Ink or Twine story starts where it did
-before.
+for files with another extension, or when a folder contains stories from two tools.
+
+Jumps between files only work if you import the files together. You can name:
+
+- a folder, for every file in it and its subfolders
+- an Ink file, for that file and each one it includes
+- a `.yarnproject` file, for a Yarn Spinner project's scripts and translations
+- each file yourself, starting with the one the story opens in
 
 ```sh
+recite import story --output harbour
 recite import intro.yarn market.yarn docks.yarn --output harbour
 ```
+
+A Yarn Spinner story starts at its `Start` node. An Ink or Twine story starts where it did before.
+Otherwise, the dialogue starts at the first file's first block.
 
 The written project plays and validates straight away:
 
@@ -46,7 +54,7 @@ The written project plays and validates straight away:
 | `src/`                | One `.recite` file per input, in the inputs' own folder layout.     |
 | `schema.json`         | A copy of `--schema`, or a new one from Ink, Twine or Yarn Spinner. |
 | `game/`               | Code for your game, when you add `--game`.                          |
-| `locales/`            | Translations from a project exported as JSON.                       |
+| `locales/`            | Translations from Yarn Spinner or a project exported as JSON.       |
 | `MIGRATION.md`        | How to convert the passages that Recite couldn't.                   |
 | `original-names.toml` | The original of each block name and ID that changed, if any did.    |
 | `build/main.recitec`  | The compiled scene, built when the sources compile.                 |

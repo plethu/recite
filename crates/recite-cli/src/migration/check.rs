@@ -11,7 +11,7 @@ use recite_import::{ImportStatus, Location, Provenance, unconverted_text};
 use recite_parser::parse;
 use recite_ui::UiArg;
 
-use super::{Converted, Family, ImportArgs, Inputs, convert, summary};
+use super::{Converted, ImportArgs, Inputs, Story, convert, summary};
 use crate::diagnostics::{Subject, report_success};
 use crate::error::{CliError, ImportInputError};
 use crate::fs::display_path;
@@ -54,11 +54,11 @@ pub(super) fn run(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let family = Family::resolve(args.from, &args.inputs)?;
-    if family.has_records() {
+    let story = Story::find(args.from, &args.inputs)?;
+    if story.family.has_records() {
         return Err(ImportInputError::CheckUnsupported.into());
     }
-    let converted = convert(&args.inputs, family, None, schema, None)?;
+    let converted = convert(&story, None, schema, None)?;
     if converted.report.status == ImportStatus::Invalid {
         let Converted { report, inputs } = &converted;
         summary::review(stderr, messages, report, inputs, None)?;

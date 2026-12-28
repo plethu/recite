@@ -26,6 +26,8 @@ mod twee_unconverted;
 mod yarn_import;
 #[path = "yarn_schema.rs"]
 mod yarn_schema;
+#[path = "yarn_translations.rs"]
+mod yarn_translations;
 #[path = "yarn_unconverted.rs"]
 mod yarn_unconverted;
 #[path = "yarn_variables.rs"]

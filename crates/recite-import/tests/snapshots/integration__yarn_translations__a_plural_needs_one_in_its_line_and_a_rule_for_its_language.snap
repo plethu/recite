@@ -1,0 +1,5 @@
+---
+source: crates/recite-import/tests/yarn_translations.rs
+expression: "details.join(\"\\n\")"
+---
+2: This translation's line isn't a plural. Make it one, then import the story again.

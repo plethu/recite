@@ -8,7 +8,8 @@ recite import bakery.ink --game unity --output bakery
 ```
 
 `--game` writes [the code for your game](#variables). Use `godot` or `typescript` instead of
-`unity`, or leave `--game` out. If your story is in several files, list them all.
+`unity`, or leave `--game` out. If your story is in several files, name the one that includes the
+others.
 
 See [importing a project](/migration/importer-boundaries/) for previews and how files are written.
 

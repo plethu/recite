@@ -421,9 +421,9 @@ fmt` and `cargo check` afterwards.
 
 ## Migration inspection
 
-`recite import` without files asks what to import, step by step. `recite import INPUTS... [--from
-json|csv|twee|ink|yarn]` previews what each file becomes, and `--output <DIR>` writes them as a new
-project (`--mapping` required for JSON/CSV; `--schema` checks speakers and declarations;
+`recite import` on its own asks what to import, step by step. `recite import INPUTS... [--from
+json|csv|twee|ink|yarn]` previews what each file or folder becomes, and `--output <DIR>` writes them
+as a new project (`--mapping` required for JSON/CSV; `--schema` checks speakers and declarations;
 `--accept-partial` writes an import with items to review; `--game unity|godot|typescript` also
 writes the game code for variables, conditions and effects). `--check <PROJECT>` lists each line or
 choice that's missing or changed in a project you imported from these Ink, Twine or Yarn Spinner

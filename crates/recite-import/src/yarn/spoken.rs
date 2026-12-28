@@ -11,7 +11,7 @@ pub(super) fn spoken<'a>(left: &[SourceLine<'a>]) -> Vec<Spoken<'a>> {
     left.iter().filter_map(|at| said(*at)).collect()
 }
 
-fn said(at: SourceLine<'_>) -> Option<Spoken<'_>> {
+pub(super) fn said(at: SourceLine<'_>) -> Option<Spoken<'_>> {
     let line = at.text.trim();
     if line.is_empty() || line.starts_with("//") || line.starts_with("<<") {
         return None;

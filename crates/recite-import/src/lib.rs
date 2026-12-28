@@ -4,6 +4,7 @@
 //! scripts. Callers own inspection, author review and publication of results.
 
 mod builder;
+mod catalogs;
 mod diagnostics;
 mod dialogue;
 mod export;
@@ -13,6 +14,7 @@ mod ink;
 mod model;
 mod names;
 mod originals;
+mod plurals;
 mod records;
 mod script;
 mod speakers;
@@ -37,6 +39,7 @@ pub use originals::{OriginalNames, OriginalNamesError};
 use builder::Builder;
 use ids::ImportedIds;
 use ink::INK;
+pub use ink::ink_includes;
 use names::{BlockNames, FileIndex};
 use recite_core::Indent;
 use recite_core::schema::ProjectSchema;
@@ -67,6 +70,28 @@ impl<'a> ImportFile<'a> {
     }
 }
 
+/// A language's translations in a format of the tool's own, such as Yarn Spinner's string tables.
+#[derive(Clone, Copy, Debug)]
+#[non_exhaustive]
+pub struct TranslationTable<'a> {
+    /// A BCP 47 tag.
+    pub language: &'a str,
+    /// What an [`ImportFile`] has.
+    pub source_id: &'a str,
+    pub source: &'a str,
+}
+
+impl<'a> TranslationTable<'a> {
+    #[must_use]
+    pub fn new(language: &'a str, source_id: &'a str, source: &'a str) -> Self {
+        Self {
+            language,
+            source_id,
+            source,
+        }
+    }
+}
+
 /// Inputs shared by library and CLI callers.
 #[non_exhaustive]
 pub struct ImportRequest<'a> {
@@ -79,6 +104,10 @@ pub struct ImportRequest<'a> {
     /// Whether the caller writes code that looks after the script's variables. Without it, what
     /// the game has to do for them is reported.
     pub writes_game_code: bool,
+    /// The BCP 47 tag of the language the files are written in, when the tool's project says.
+    pub language: Option<&'a str>,
+    /// Only Yarn Spinner has these.
+    pub translations: &'a [TranslationTable<'a>],
     /// What each level of nesting is written as in the generated sources.
     pub indent: Indent,
 }
@@ -93,6 +122,8 @@ impl<'a> ImportRequest<'a> {
             mapping: None,
             schema: None,
             writes_game_code: false,
+            language: None,
+            translations: &[],
             indent: Indent::default(),
         }
     }
@@ -132,7 +163,7 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
         return dialogue::read::read(request, file);
     }
     match request.family {
-        SourceFamily::Yarn => return script::read(request, &YARN),
+        SourceFamily::Yarn => return yarn::read(request),
         SourceFamily::Ink => return script::read(request, &INK),
         SourceFamily::Twee => return script::read(request, &TWEE),
         SourceFamily::Json | SourceFamily::Csv => {}
