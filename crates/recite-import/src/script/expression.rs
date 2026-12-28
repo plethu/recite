@@ -6,8 +6,10 @@ use super::syntax::MAX_NESTING;
 use crate::VariableAccess as Access;
 
 mod assignment;
+mod truth;
 
 pub(crate) use assignment::{Assignment, assignment};
+pub(crate) use truth::Kind;
 
 /// The parts of an expression.
 #[derive(Clone, Debug, Eq, PartialEq)]

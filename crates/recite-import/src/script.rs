@@ -16,6 +16,7 @@ mod tool;
 pub(crate) mod unconverted;
 mod values;
 pub(crate) mod variables;
+pub(crate) mod wording;
 
 use std::borrow::Cow;
 use std::collections::BTreeSet;
