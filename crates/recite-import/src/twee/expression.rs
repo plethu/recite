@@ -325,13 +325,13 @@ fn called<'a>(tokens: &[Token<'a>]) -> Vec<Token<'a>> {
 
 /// A condition that Recite exported, where a value that's one word has no quotes.
 pub(super) fn exported(source: &str) -> Result<Expression<'_>, String> {
-    let tokens = in_words(tokens(source)?);
+    let tokens = in_words(&tokens(source)?);
     expression::condition(&TWEE, &tokens)
 }
 
 /// An effect that Recite exported, if that's what `source` is.
 pub(super) fn exported_effect(source: &str) -> Option<Effect<'_>> {
-    let tokens = in_words(tokens(source).ok()?);
+    let tokens = in_words(&tokens(source).ok()?);
     let Expression::Call(call) = expression::condition(&TWEE, &tokens).ok()? else {
         return None;
     };
@@ -342,7 +342,7 @@ pub(super) fn exported_effect(source: &str) -> Option<Effect<'_>> {
 }
 
 /// `tokens` with each value that has no quotes as text.
-fn in_words(tokens: Vec<Token<'_>>) -> Vec<Token<'_>> {
+fn in_words<'a>(tokens: &[Token<'a>]) -> Vec<Token<'a>> {
     const WORDS: [&str; 6] = ["and", "or", "not", "is", "true", "false"];
     let is_call = |index: usize| tokens.get(index + 1) == Some(&Token::Symbol("("));
     let words = tokens.iter().enumerate().map(|(index, token)| match token {

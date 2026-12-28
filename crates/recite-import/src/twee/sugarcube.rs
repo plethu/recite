@@ -113,8 +113,7 @@ pub(super) fn read<'a>(reader: &mut Reader<'a>, items: &mut Items<'a>) -> bool {
         reader.offset += len;
         return true;
     }
-    if rest.starts_with("@@") {
-        let css = &rest["@@".len()..];
+    if let Some(css) = rest.strip_prefix("@@") {
         let css = &css[..css_len(css)];
         if !css.is_empty() {
             reader.lose_looks(at, css.trim_end_matches(';'));

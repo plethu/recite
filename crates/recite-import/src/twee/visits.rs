@@ -82,7 +82,7 @@ impl Visits {
             let is_here = asked.is_before && asked.title == title;
             let count = is_here.then_some([Token::Symbol(">"), Token::Number("1")]);
             let question = [variable].into_iter().chain(count.into_iter().flatten());
-            parts.splice(asked.tokens, question.collect::<Vec<_>>());
+            parts.splice(asked.tokens, question);
         }
         parts
     }
