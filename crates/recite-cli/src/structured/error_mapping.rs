@@ -41,11 +41,16 @@ pub(crate) fn structured_error(
         CliError::ImportJson(_) => input(ErrorCode::ImportJson, fallback_operation, fallback_path),
         CliError::ImportInput(refusal) => input(
             match refusal {
-                ImportInputError::NoInputs => ErrorCode::ImportInputsMissing,
+                ImportInputError::NoInputs | ImportInputError::NoStory { .. } => {
+                    ErrorCode::ImportInputsMissing
+                }
+                ImportInputError::YarnProject { .. } => ErrorCode::ImportJson,
                 ImportInputError::FormatUnknown { .. } | ImportInputError::CheckUnsupported => {
                     ErrorCode::ImportFormatUnknown
                 }
-                ImportInputError::FormatsMixed { .. } => ErrorCode::ImportFormatsMixed,
+                ImportInputError::FormatsMixed { .. } | ImportInputError::StoriesMixed { .. } => {
+                    ErrorCode::ImportFormatsMixed
+                }
                 ImportInputError::NonUtf8Path { .. } => ErrorCode::ImportPathNotUtf8,
                 ImportInputError::Repeated { .. } => ErrorCode::ImportInputRepeated,
                 ImportInputError::SameDestination { .. } => ErrorCode::ImportDestinationShared,

@@ -53,6 +53,8 @@ mod fmt;
 mod help;
 #[path = "import_game_code.rs"]
 mod import_game_code;
+#[path = "import_projects.rs"]
+mod import_projects;
 #[path = "import_unconverted.rs"]
 mod import_unconverted;
 #[path = "ink_export.rs"]

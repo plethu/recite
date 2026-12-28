@@ -131,7 +131,7 @@ fn a_file_that_is_missing_is_reported() {
     )]);
     assert_eq!(
         details(&report),
-        ["`quay.ink` isn't in this import. Import both files together."]
+        ["Recite can't find `quay.ink`. Add the file, then import the story again."]
     );
 }
 

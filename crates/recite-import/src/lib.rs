@@ -37,6 +37,7 @@ pub use originals::{OriginalNames, OriginalNamesError};
 use builder::Builder;
 use ids::ImportedIds;
 use ink::INK;
+pub use ink::ink_includes;
 use names::{BlockNames, FileIndex};
 use recite_core::Indent;
 use recite_core::schema::ProjectSchema;

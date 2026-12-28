@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
+use crate::migration::Family;
 
 /// Input files `recite import` refuses before reading any of them as dialogue.
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -22,6 +23,16 @@ pub(crate) enum ImportInputError {
         second: PathBuf,
         recite_path: String,
     },
+    /// `--from` was left out, and a folder has stories from more than one tool.
+    StoriesMixed {
+        path: PathBuf,
+        first: Family,
+        second: Family,
+    },
+    /// A folder or project has no dialogue in it that Recite imports.
+    NoStory { path: PathBuf },
+    /// A Yarn Spinner project that can't be read.
+    YarnProject { path: PathBuf, problem: String },
     /// `--check` was given files from a tool whose imports leave no comments.
     CheckUnsupported,
 }
@@ -32,6 +43,27 @@ impl std::fmt::Display for ImportInputError {
             Self::NoInputs => formatter.write_str("no files to import"),
             Self::CheckUnsupported => {
                 formatter.write_str("--check only compares .ink, .twee and .yarn files")
+            }
+            Self::StoriesMixed {
+                path,
+                first,
+                second,
+            } => write!(
+                formatter,
+                "{} has stories from both {} and {}",
+                display_path(path),
+                first.tool(),
+                second.tool()
+            ),
+            Self::NoStory { path } => {
+                write!(
+                    formatter,
+                    "{} has no dialogue to import",
+                    display_path(path)
+                )
+            }
+            Self::YarnProject { path, problem } => {
+                write!(formatter, "can't read {}: {problem}", display_path(path))
             }
             Self::FormatUnknown { path } => write!(
                 formatter,
@@ -69,6 +101,25 @@ impl ImportInputError {
         match self {
             Self::NoInputs => messages.text(MsgId::CliErrorImportNoInputs),
             Self::CheckUnsupported => messages.text(MsgId::CliErrorImportCheckUnsupported),
+            Self::StoriesMixed {
+                path,
+                first,
+                second,
+            } => messages.format(
+                MsgId::CliErrorImportStoriesMixed,
+                [
+                    ("path", display_path(path)),
+                    ("first", first.tool().to_owned()),
+                    ("second", second.tool().to_owned()),
+                ],
+            ),
+            Self::NoStory { path } => {
+                messages.format(MsgId::CliErrorImportNoStory, [("path", display_path(path))])
+            }
+            Self::YarnProject { path, problem } => messages.format(
+                MsgId::CliErrorImportYarnProject,
+                [("path", display_path(path)), ("problem", problem.clone())],
+            ),
             Self::FormatUnknown { path } => messages.format(
                 MsgId::CliErrorImportFormatUnknown,
                 [("path", display_path(path))],

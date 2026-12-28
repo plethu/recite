@@ -1,10 +1,16 @@
+/// Which paths in a folder to use, such as `story/**/*.yarn`.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(super) struct GlobPattern {
+pub struct GlobPattern {
     segments: Vec<String>,
 }
 
 impl GlobPattern {
-    pub(super) fn parse(source: &str) -> Result<Self, String> {
+    /// Reads a pattern of `/`-separated names, with `*`, `?` and `**`.
+    ///
+    /// # Errors
+    ///
+    /// When `source` is empty, absolute, or leads out of its folder.
+    pub fn parse(source: &str) -> Result<Self, String> {
         validate_relative_pattern(source)?;
         Ok(Self {
             segments: normalize_relative(source)
@@ -14,7 +20,9 @@ impl GlobPattern {
         })
     }
 
-    pub(super) fn matches(&self, path: &str) -> bool {
+    /// Whether `path` matches, from the folder that the pattern starts from.
+    #[must_use]
+    pub fn matches(&self, path: &str) -> bool {
         let path = path.split('/').collect::<Vec<_>>();
         let mut previous = vec![false; path.len() + 1];
         previous[0] = true;

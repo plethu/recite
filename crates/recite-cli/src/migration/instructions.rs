@@ -192,7 +192,7 @@ fn check(root: &Path, inputs: &Inputs, has_own_schema: bool) -> Result<String, C
     let root = absolute(root)?;
     let mut words = vec!["recite import".to_owned()];
     let mut is_named = true;
-    for path in inputs.paths() {
+    for path in &inputs.named {
         is_named &= Family::of_path(path) == Some(inputs.family);
         let path = relative_to(&root, &absolute(path)?);
         words.push(shell::word(&display_path(&path)));

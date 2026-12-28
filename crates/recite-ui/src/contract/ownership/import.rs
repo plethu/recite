@@ -71,6 +71,9 @@ macro_rules! import_message_ids {
         | MsgId::CliImportGuideNo
         | MsgId::CliErrorImportNoInputs
         | MsgId::CliErrorImportFormatUnknown
+        | MsgId::CliErrorImportStoriesMixed
+        | MsgId::CliErrorImportNoStory
+        | MsgId::CliErrorImportYarnProject
         | MsgId::CliErrorImportCheckUnsupported
         | MsgId::CliErrorImportFormatsMixed
     };

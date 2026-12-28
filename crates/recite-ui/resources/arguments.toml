@@ -884,6 +884,18 @@ count = "integer"
 [arguments."cli-import-guide-enter-number-or-none"]
 count = "integer"
 
+[arguments."cli-error-import-stories-mixed"]
+path = "string"
+first = "string"
+second = "string"
+
+[arguments."cli-error-import-no-story"]
+path = "string"
+
+[arguments."cli-error-import-yarn-project"]
+path = "string"
+problem = "string"
+
 [arguments."cli-error-import-format-unknown"]
 path = "string"
 

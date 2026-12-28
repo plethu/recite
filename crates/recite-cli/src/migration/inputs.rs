@@ -2,11 +2,12 @@
 //!
 //! Both come from the file's path relative to the folder the inputs share, so the generated IDs
 //! stay the same wherever the checkout is, and the project's `src/` mirrors the inputs' layout.
+use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
-use recite_import::ImportFile;
+use recite_import::{ImportFile, ink_includes};
 
-use super::Family;
+use super::{Family, Story};
 use crate::error::{CliError, ImportInputError};
 
 /// The folder generated sources go in, relative to the project root.
@@ -22,19 +23,24 @@ struct Input {
 
 pub(crate) struct Inputs {
     pub(super) family: Family,
+    /// What was named to import them.
+    pub(super) named: Vec<PathBuf>,
     files: Vec<Input>,
 }
 
 impl Inputs {
-    pub(crate) fn read(paths: &[PathBuf], family: Family) -> Result<Self, CliError> {
+    pub(super) fn read(story: &Story) -> Result<Self, CliError> {
         let cwd = std::env::current_dir()?;
-        let absolute = paths
-            .iter()
-            .map(|path| lexical(&cwd.join(path)))
-            .collect::<Vec<_>>();
-        let shared = shared_folder(&absolute);
-        let mut inputs: Vec<Input> = Vec::with_capacity(paths.len());
-        for (path, absolute) in paths.iter().zip(&absolute) {
+        let files = read_all(&cwd, story)?;
+        let absolute = files.iter().map(|file| file.absolute.clone());
+        let shared = shared_folder(&absolute.collect::<Vec<_>>());
+        let mut inputs: Vec<Input> = Vec::with_capacity(files.len());
+        for ReadFile {
+            path,
+            absolute,
+            source,
+        } in files
+        {
             let relative = absolute.trim_prefix(&shared);
             let source_id = slash_path(relative)
                 .ok_or_else(|| ImportInputError::NonUtf8Path { path: path.clone() })?;
@@ -56,19 +62,16 @@ impl Inputs {
                 }
                 .into());
             }
-            let source = recite_core::read_text(path).map_err(|source| CliError::Read {
-                path: path.clone(),
-                source,
-            })?;
             inputs.push(Input {
-                path: path.clone(),
+                path,
                 source_id,
                 recite_path,
                 source,
             });
         }
         Ok(Self {
-            family,
+            family: story.family,
+            named: story.named.clone(),
             files: inputs,
         })
     }
@@ -80,10 +83,6 @@ impl Inputs {
             .collect()
     }
 
-    pub(super) fn paths(&self) -> impl Iterator<Item = &Path> {
-        self.files.iter().map(|input| input.path.as_path())
-    }
-
     /// The path the caller gave for the input with `source_id`.
     pub(crate) fn path_of(&self, source_id: &str) -> Option<&Path> {
         self.files
@@ -93,11 +92,63 @@ impl Inputs {
     }
 }
 
+struct ReadFile {
+    path: PathBuf,
+    absolute: PathBuf,
+    source: String,
+}
+
+/// Reads the files of `story`, then any that those include.
+fn read_all(cwd: &Path, story: &Story) -> Result<Vec<ReadFile>, CliError> {
+    let read = |path: PathBuf| {
+        let source = recite_core::read_text(&path).map_err(|source| CliError::Read {
+            path: path.clone(),
+            source,
+        })?;
+        Ok::<_, CliError>(ReadFile {
+            absolute: lexical(&cwd.join(&path)),
+            path,
+            source,
+        })
+    };
+    let files = story.files.iter().cloned().map(read);
+    let mut files = files.collect::<Result<Vec<_>, _>>()?;
+    if story.family != Family::Ink {
+        return Ok(files);
+    }
+    let folders = files.iter().filter_map(|file| file.path.parent());
+    let folders = folders.map(Path::to_owned).collect::<BTreeSet<_>>();
+    let mut index = 0;
+    while let Some(file) = files.get(index) {
+        // Ink finds these from the folder of the file that the story starts in.
+        let beside = file.path.parent().map(Path::to_owned);
+        let folders = folders.iter().chain(&beside);
+        let included = ink_includes(&file.source).into_iter().filter_map(|name| {
+            let mut paths = folders.clone().map(|folder| folder.join(&name));
+            paths.find(|path| path.is_file())
+        });
+        for path in included.collect::<Vec<_>>() {
+            let absolute = lexical(&cwd.join(&path));
+            if !files.iter().any(|file| file.absolute == absolute) {
+                files.push(read(path)?);
+            }
+        }
+        index += 1;
+    }
+    Ok(files)
+}
+
 /// What to call a project made from `paths`: one file's name without its extension, or the name
 /// of the folder several files share.
 pub(crate) fn project_name(paths: &[PathBuf]) -> Option<String> {
     let name = match paths {
         [] => None,
+        [path] if path.is_dir() => {
+            let folder = lexical(&std::env::current_dir().ok()?.join(path));
+            return folder
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned());
+        }
         [path] => path.file_stem(),
         _ => {
             let cwd = std::env::current_dir().ok()?;
@@ -141,7 +192,7 @@ fn shared_folder(paths: &[PathBuf]) -> PathBuf {
     shared
 }
 
-fn slash_path(path: &Path) -> Option<String> {
+pub(super) fn slash_path(path: &Path) -> Option<String> {
     let parts = path
         .components()
         .map(|component| component.as_os_str().to_str())

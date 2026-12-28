@@ -7,6 +7,7 @@ use recite_import::{FieldMapping, ImportStatus};
 
 use super::discover::{Found, Group, Kind, classify, discover};
 use super::prompt::Prompt;
+use super::story::{Story, likely_start};
 use super::{Family, Game, convert, project, suggested_output, summary};
 use crate::error::CliError;
 use crate::fs::{display_path, load_optional_schema, write_new};
@@ -65,8 +66,7 @@ pub(super) fn run(prompt: &mut Prompt<'_>, folder: &Path) -> Result<(), CliError
     let schema = load_optional_schema(plan.schema.as_deref(), prompt.output, prompt.messages)?;
     let import = |plan: &Plan| {
         convert(
-            &plan.inputs,
-            plan.family,
+            &Story::of(plan.family, &plan.inputs),
             plan.mapping.as_ref(),
             schema.as_ref(),
             plan.game,
@@ -286,24 +286,6 @@ fn choose_files(prompt: &mut Prompt<'_>, group: Group) -> Result<Option<Vec<Path
         files.insert(0, first);
     }
     Ok(Some(files))
-}
-
-/// The file that defines a block called `Start`, the name Yarn Spinner and Twine give the opening
-/// by default, or the first file. Records need their mapping to be read, so they keep the first.
-fn likely_start(files: &[PathBuf], family: Family) -> usize {
-    if family.has_records() {
-        return 0;
-    }
-    convert(files, family, None, None, None)
-        .ok()
-        .and_then(|converted| {
-            let start = converted.report.files.iter().find(|file| {
-                file.block_names()
-                    .any(|name| name.eq_ignore_ascii_case("start"))
-            })?;
-            files.iter().position(|path| path.ends_with(&start.file))
-        })
-        .unwrap_or_default()
 }
 
 /// `Some(None)` when no schema is used, and `None` when input ended.
