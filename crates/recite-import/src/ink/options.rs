@@ -2,11 +2,9 @@
 use std::slice;
 
 use super::convert::Converter;
-use super::expression::not;
 use super::said::{ID, said};
 use super::syntax::{Branch as InkBranch, Choice as InkChoice, Item, ItemKind};
 use super::tags::hashtags;
-use super::text::Wording;
 use super::together::{After, offered_together, offers_choices, waits};
 use crate::VariableAccess as Access;
 use crate::script::expression::{Asks, Assignment, Expression, Literal, Question};
@@ -14,6 +12,7 @@ use crate::script::syntax::{
     Branch, Choice, Options, Problem, SourceLine, Statement, StatementKind,
 };
 use crate::script::text::Text;
+use crate::script::wording::Wording;
 
 /// How many words of a choice go in the name of what remembers it.
 const NAMED_WORDS: usize = 4;
@@ -146,7 +145,7 @@ impl<'a> Converter<'_, '_, 'a> {
                     offered.extend(Offered::all(choices, &conditions));
                 }
             }
-            before.extend(asked.map(|asked| asked.map(not)));
+            before.extend(asked.map(|asked| asked.map(Expression::negated)));
         }
     }
 
@@ -253,7 +252,9 @@ impl<'a> Converter<'_, '_, 'a> {
                 Asks::IsTrue
             };
             let variable = picked.clone().into();
-            conditions.push(Ok(not(Expression::Variable(Question { variable, asks }))));
+            conditions.push(Ok(
+                Expression::Variable(Question { variable, asks }).negated()
+            ));
             if is_new {
                 let set = Ok((picked.into(), Assignment::Set(Literal::Boolean(true))));
                 body.push(Statement::on(choice.at, StatementKind::Set(set)));
@@ -280,7 +281,7 @@ impl<'a> Converter<'_, '_, 'a> {
             && match (
                 &shown,
                 self.words()
-                    .wording(&[choice.shared.text, choice.said.text]),
+                    .read_all(&[choice.shared.text, choice.said.text]),
             ) {
                 (Ok(shown), Ok(Wording::Always(said))) => *shown == said,
                 _ => false,
@@ -345,7 +346,7 @@ impl<'a> Converter<'_, '_, 'a> {
     }
 
     fn choice_text(&self, texts: &[&'a str]) -> Result<Text, String> {
-        match self.words().wording(texts)? {
+        match self.words().read_all(texts)? {
             Wording::Always(text) => Ok(text),
             Wording::Nothing => Err("This has no text.".to_owned()),
             Wording::Either { .. } => Err(

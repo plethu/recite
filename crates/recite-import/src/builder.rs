@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use recite_core::ast::END_DIVERT_TARGET;
 use recite_core::lexical::SPEAKER_FIELD;
-use recite_core::{Indent, SourcePosition, SourceSpan, SpeakerId, StatementHeader};
+use recite_core::{Indent, SpeakerId, StatementHeader};
 
 use crate::diagnostics::{ImportIssue, item};
 use crate::ids::ImportedIds;
@@ -21,7 +21,6 @@ pub(super) struct Builder<'a> {
     blocks: BTreeSet<String>,
     block: Option<String>,
     terminal: bool,
-    prompt: bool,
     source_lines: usize,
 }
 
@@ -79,7 +78,6 @@ impl<'a> Builder<'a> {
             blocks: BTreeSet::new(),
             block: None,
             terminal: false,
-            prompt: false,
             source_lines: 0,
         }
     }
@@ -90,26 +88,6 @@ impl<'a> Builder<'a> {
             location,
             record_key: key.into(),
         }
-    }
-
-    pub(super) fn text_provenance(
-        &self,
-        line: usize,
-        text: &str,
-    ) -> Result<Provenance, ImportError> {
-        let line = u32::try_from(line).map_err(|_| ImportError::PositionOverflow)?;
-        let end =
-            u32::try_from(text.chars().count() + 1).map_err(|_| ImportError::PositionOverflow)?;
-        Ok(self.provenance(
-            Location::Text {
-                span: SourceSpan::new(
-                    &self.generated.source.file,
-                    SourcePosition::new(line, 1)?,
-                    Some(SourcePosition::new(line, end)?),
-                ),
-            },
-            line.to_string(),
-        ))
     }
 
     pub(super) fn issue(
@@ -128,7 +106,6 @@ impl<'a> Builder<'a> {
     pub(super) fn block(&mut self, name: &str, provenance: Provenance) -> Result<(), ImportError> {
         self.close_block();
         self.block = None;
-        self.prompt = false;
         self.terminal = false;
         if name.is_empty() || !self.blocks.insert(name.to_owned()) {
             return self.issue(
@@ -195,41 +172,6 @@ impl<'a> Builder<'a> {
         self.record(&provenance, "line", id, stable.as_str());
         let body = self.indent.unit();
         self.append(&format!("{}\n{body}{text}\n", header.id(&stable)));
-        self.prompt = true;
-        Ok(())
-    }
-
-    pub(super) fn choice(
-        &mut self,
-        text: &str,
-        target: Target<'_>,
-        provenance: Provenance,
-    ) -> Result<(), ImportError> {
-        if !self.accept_text(text, &provenance)? {
-            return Ok(());
-        }
-        let text = text.trim();
-        if !self.prompt {
-            return self.issue(
-                ImportIssue::Unsupported,
-                provenance,
-                "choice",
-                "Choice needs a preceding dialogue line and a static target.",
-            );
-        }
-        let Some(target) = self.target_id(target, &provenance)? else {
-            return Ok(());
-        };
-        let stable = self
-            .ids
-            .assign(&self.generated.source.file, None, &provenance);
-        self.record(&provenance, "choice", None, stable.as_str());
-        let header = StatementHeader::choice().id(&stable);
-        let (choice, body) = (self.indent.levels(1), self.indent.levels(2));
-        self.append(&format!(
-            "{choice}{header}\n{body}{text}\n{body}-> {target}\n"
-        ));
-        self.terminal = true;
         Ok(())
     }
 
@@ -252,7 +194,6 @@ impl<'a> Builder<'a> {
         self.record(&provenance, "jump", None, &target);
         self.append(&format!("-> {target}\n"));
         self.terminal = true;
-        self.prompt = false;
         Ok(())
     }
 

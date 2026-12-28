@@ -8,7 +8,7 @@ use super::scan;
 use super::syntax::{File, Flow, ItemKind, Parameter, visit};
 use super::visits::Visits;
 use crate::names::TakenNames;
-use crate::script::expression::Token;
+use crate::script::expression::{Kind, Token};
 
 /// The knot and stitch that something is in. Neither, before the first knot.
 #[derive(Clone, Copy, Default)]
@@ -51,16 +51,6 @@ impl<'a> File<'a> {
         });
         std::iter::once((Scope::default(), &self.opening)).chain(knots)
     }
-}
-
-/// What a variable holds, as far as it changes what's true.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Kind {
-    Number,
-    /// How many times something played, which is never less than 0.
-    Count,
-    Boolean,
-    Text,
 }
 
 pub(super) struct Story<'a> {

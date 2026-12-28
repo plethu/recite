@@ -98,6 +98,7 @@ fn files_imported_together_become_one_project_that_plays() {
             "build/main.recitec",
             "original-names.toml",
             "recite.project.toml",
+            "schema.json",
             "src/north/dock.recite",
             "src/south/cellar.recite",
         ]
@@ -179,8 +180,8 @@ fn fresh_processes_import_and_build_the_same_project_identically() {
 }
 
 #[test]
-fn whitespace_loss_requires_explicit_partial_write_acceptance() {
-    let source = ":: Start\n  Hello.  \n";
+fn an_incomplete_project_is_written_only_with_partial_acceptance() {
+    let source = ":: Start\nHello.\n<<audio \"bell\" play>>\n";
     let temp = TempDir::new().expect("tempdir");
     let input = write_file(temp.path(), "input.twee", source);
     let destination = temp.path().join("converted");
@@ -227,36 +228,33 @@ fn a_written_project_is_never_written_over() {
     let before = fs::read(&source).expect("source");
     run(&mut import()).assert_failure();
     assert_eq!(fs::read(&source).expect("source"), before);
-    assert!(!String::from_utf8(before).expect("text").contains("Secret."));
 }
 
 #[test]
 fn an_invalid_import_is_reported_but_never_written() {
     let temp = TempDir::new().expect("tempdir");
-    let input = fixture(temp.path(), ":: Start\nHello.\n[[Leave->Missing]]\n");
+    let record = r#"[{"node":"start","text":"Leave","next":"Missing"}]"#;
+    let input = write_file(temp.path(), "input.json", record);
+    let mapping = r#"{"block":"node","text":"text","target":"next"}"#;
+    let mapping = write_file(temp.path(), "mapping.json", mapping);
     let destination = temp.path().join("converted");
-    let human = run(recite()
-        .arg("import")
-        .arg(&input)
-        .args(["--from", "twee", "--accept-partial", "--output"])
-        .arg(&destination));
+    let import = |options: &[&str]| {
+        run(recite()
+            .arg("import")
+            .arg(&input)
+            .arg("--mapping")
+            .arg(&mapping)
+            .args(options)
+            .args(["--accept-partial", "--output"])
+            .arg(&destination))
+    };
+    let human = import(&[]);
     human.assert_failure();
     human.assert_stderr_contains("unknown block reference `Missing`");
     human.assert_stderr_contains("nothing can be written");
     assert!(!destination.exists());
 
-    let structured = run(recite()
-        .arg("import")
-        .arg(&input)
-        .args([
-            "--from",
-            "twee",
-            "--format",
-            "structured",
-            "--accept-partial",
-            "--output",
-        ])
-        .arg(&destination));
+    let structured = import(&["--format", "structured"]);
     structured.assert_failure();
     let result = result(&structured);
     assert_eq!(result["status"], "content_diagnostics");

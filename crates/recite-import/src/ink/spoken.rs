@@ -6,11 +6,12 @@ use super::lines::{Line, lines};
 use super::said::{ID, SPEAKER};
 use super::scan::{braced, condition, find, unclosed};
 use super::tags::hashtags;
-use super::text::{Wording, Words};
+use super::text::Words;
 use super::weave::silent;
 use crate::script::Spoken;
 use crate::script::syntax::{Hashtag, SourceLine};
 use crate::script::text::Tags;
+use crate::script::wording::Wording;
 
 pub(super) fn spoken<'a>(left: &[SourceLine<'a>]) -> Vec<Spoken<'a>> {
     let mut spoken = Vec::new();
@@ -69,7 +70,7 @@ fn line<'a>(at: SourceLine<'a>, read: &Line<'a>, waiting: &[Hashtag<'a>]) -> Opt
         expressions: None,
         tags: &Tags::default(),
     };
-    let text = match words.wording(&[before.text, inner.text]) {
+    let text = match words.read_all(&[before.text, inner.text]) {
         Ok(Wording::Always(mut text)) if !read.is_split => {
             text.speaker = value(SPEAKER).map(Cow::into_owned);
             Some(text)

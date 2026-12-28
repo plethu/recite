@@ -1,0 +1,16 @@
+The sun is up, Orla. You have 4 coins. Middling. A collapsed line. [i]Water[/i] everywhere tonight.
+? Market
+? Pay
+? Row
+> 1
+Fish. Four coins.
+? Back
+> 1
+The sun is up, Mara. You have 5 coins. Back again? Rich. A collapsed line. [i]Water[/i] everywhere tonight.
+? Market
+? Leave
+? Pay
+? Row
+> 3
+Bye, Mara, with 3.
+END

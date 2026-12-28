@@ -4,10 +4,14 @@ use std::iter;
 
 use recite_core::ast::PLURAL_COUNT_BINDING;
 use recite_core::lexical::{PlaceholderSuggestion, is_placeholder_name, suggest_placeholder_name};
-use recite_core::markup::{DeclaredTags, is_tag};
-use recite_core::schema::{MarkupDefinition, ProjectSchema};
+use recite_core::markup::{DeclaredTags, is_tag, is_tag_name_char};
+use recite_core::schema::{MarkupDefinition, ProjectSchema, SpeakerDefinition};
 
 use super::Tool;
+
+/// Recite reads a backslash before a bracket as an escape, and has no escape for the backslash.
+pub(crate) const AFTER_BACKSLASH: &str =
+    "In Recite, a `\\` can't come straight before a variable or a tag. Put a space between them.";
 
 /// A line's text without its speaker.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -28,6 +32,22 @@ pub(crate) struct Plural {
 }
 
 impl Text {
+    /// Adds a placeholder for `variable`.
+    pub(crate) fn show(&mut self, variable: &str) -> Result<(), String> {
+        if self.text.ends_with('\\') {
+            return Err(AFTER_BACKSLASH.to_owned());
+        }
+        self.text.extend(["{", &placeholder(variable)?, "}"]);
+        if !self.shows(variable) {
+            self.variables.push(variable.to_owned());
+        }
+        Ok(())
+    }
+
+    pub(crate) fn shows(&self, variable: &str) -> bool {
+        self.variables.iter().any(|shown| shown == variable)
+    }
+
     /// This, unless Recite can't have it.
     pub(crate) fn checked(self, tool: &Tool) -> Result<Self, String> {
         if let Some(plural) = &self.plural
@@ -90,6 +110,32 @@ impl<'a> Tags<'a> {
     /// The tags that the project's schema has, if it has one.
     pub(crate) fn markup(&self) -> Option<&'a BTreeMap<String, MarkupDefinition>> {
         self.schema.map(|schema| &schema.markup)
+    }
+
+    /// The speakers that the project's schema has, if it has one.
+    pub(crate) fn speakers(&self) -> Option<&'a BTreeMap<String, SpeakerDefinition>> {
+        self.schema.map(|schema| &schema.speakers)
+    }
+
+    /// The markup tag at the start of `text`, for a tool that has none of its own. It's one of the
+    /// project's, or without a schema, one that `line` both opens and closes.
+    pub(crate) fn written<'t>(&self, text: &'t str, line: &str) -> Option<&'t str> {
+        let inner = text.strip_prefix('[')?;
+        let tag = &text[..text.find(']')? + 1];
+        let inner = inner.trim_start_matches('/');
+        let end = inner.find(|character| !is_tag_name_char(character))?;
+        let name = &inner[..end];
+        let is_known = match self.markup() {
+            Some(markup) => markup.contains_key(name),
+            None => {
+                let opens = [']', ' ', '='].map(|end| format!("[{name}{end}"));
+                name.is_ascii()
+                    && !name.is_empty()
+                    && line.contains(&format!("[/{name}]"))
+                    && opens.iter().any(|open| line.contains(open.as_str()))
+            }
+        };
+        is_known.then_some(tag)
     }
 
     /// Why Recite can't have a tag called `name`.

@@ -14,7 +14,7 @@ and verify how it fits your game before touching the rest of your project.
 | **Recite JSON**               | `recite import`                  | Projects from `recite export --format json`                        | [Exporting to JSON](/migration/exporting-json/#importing-it-again) |
 | **Ink**                       | `recite import --from ink`       | Knots, choices, gathers, conditions, variables, visit counts, tags | [Ink](/migration/ink/)                                             |
 | **Yarn Spinner**              | `recite import --from yarn`      | Nodes, options, conditions, commands, markup, plurals              | [Yarn Spinner](/migration/yarn-spinner/)                           |
-| **Twee / Twine**              | `recite import --from twee`      | Plain passages and final standalone static link groups             | [Twee and Twine](/migration/twee/)                                 |
+| **Twine**                     | `recite import --from twee`      | SugarCube and Harlowe passages, links, conditions, variables       | [Twine](/migration/twee/)                                          |
 | **Dialogue System for Unity** | Manual                           | Conversations, Lua conditions, sequencer commands                  | [Manual migrations](/migration/manual/#dialogue-system-for-unity)  |
 | **Dialogue Manager (Godot)**  | Manual                           | Cues, responses, mutations, tags                                   | [Manual migrations](/migration/manual/#dialogue-manager)           |
 | **Dialogic (Godot)**          | Manual                           | Timeline labels, choices, signals, character staging               | [Manual migrations](/migration/manual/#dialogic)                   |

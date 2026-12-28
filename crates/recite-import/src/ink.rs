@@ -37,6 +37,7 @@ pub(crate) const INK: Tool = Tool {
     name: "Ink",
     node: "knot",
     sigil: "",
+    reads_and_first: false,
     id_tag: "id",
     functions: INK_NAMES,
     parse,

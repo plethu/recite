@@ -6,10 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::content::{Braced, read_braces};
 use super::expression::{is_function, parts};
 use super::scan::{braced, find};
-use super::story::{Kind, Scope, Story};
+use super::story::{Scope, Story};
 use super::syntax::{Asks, Choice, Content, Divert, File, Item, ItemKind, visit};
 use crate::names::TakenNames;
-use crate::script::expression::Token;
+use crate::script::expression::{Kind, Token};
 
 #[derive(Default)]
 pub(super) struct Visits {

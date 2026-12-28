@@ -119,11 +119,11 @@ fn a_target_defined_in_two_other_files_is_rejected_rather_than_guessed() {
         ImportFile::new("c.twee", "src/c.recite", ":: Dock\nHey.\n"),
     ];
     let report = import(&ImportRequest::new(SourceFamily::Twee, &files)).expect("report");
-    assert_eq!(report.status, ImportStatus::Invalid);
+    assert_eq!(report.status, ImportStatus::Partial);
     let item = report
         .items
         .iter()
-        .find(|item| item.construct == "jump")
+        .find(|item| item.construct == "held_back")
         .expect("ambiguous jump item");
     assert_eq!(item.provenance.file, "a.twee");
     let diagnostic = serde_json::to_string(&item.diagnostic).expect("diagnostic");
@@ -229,7 +229,7 @@ fn conditional_text_is_never_emitted_as_unconditional_text() {
         ),
         (
             SourceFamily::Twee,
-            ":: safe\nHello.\n:: unsafe\n<<if $flag>>\nSecret.\n<</if>>\n",
+            ":: safe\nHello.\n:: unsafe\n<<if $flags[0]>>\nSecret.\n<</if>>\n",
         ),
     ] {
         let report = run(family, "input", source, None);

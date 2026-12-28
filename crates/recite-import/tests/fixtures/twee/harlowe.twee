@@ -1,0 +1,36 @@
+:: StoryTitle
+harlowe
+
+:: StoryData
+{"ifid":"D674C58C-DEFA-4F70-B7A2-27742230C0FC","format":"Harlowe","start":"Quay"}
+
+:: Beginning [startup]
+(set: $gold to 3, $name to "Orla")
+
+:: Quay
+(set: $gold to it + 1)
+The sun is up, $name. You have $gold (if: $gold is 1)[coin](else:)[coins].
+(if: visits > 1)[Back again?]
+(if: $gold > 3 and < 5)[
+Middling.
+](else-if: $gold > 4)[
+Rich.
+]
+{
+(set: $met to true)
+A collapsed
+line.
+}
+(text-style: "italic")[Water] everywhere (unless: $met is false)[tonight].
+[[Market]]
+(if: (history:) contains "Market")[ [[Leave->Ferry]] ]
+(link: "Pay")[(set: $gold to it - 2)(go-to: "Ferry")]
+(link-goto: "Row", "Ferry")
+
+:: Market
+|fish>[Fish.] (put: "Mara" into $name)
+(if: $met and $gold is 4 or $name is "Nobody")[Four coins.]
+[[Quay<-Back]]
+
+:: Ferry
+Bye, $name, with $gold.

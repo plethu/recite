@@ -1,6 +1,6 @@
 #![cfg(test)]
-//! Whether a story plays in Recite as it does in Ink. `just engines ink` checks that Ink itself
-//! plays what these transcripts say.
+//! Whether a story plays in Recite as it does in the tool it's from. `just engines ink` checks that
+//! Ink itself plays what its transcripts say.
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
@@ -17,25 +17,9 @@ use recite_runtime::{
     LocaleResolution, acknowledge_effect, choose_with, next_with, start_scene,
 };
 
-macro_rules! plays_as_in_ink {
-    ($($story:ident),+ $(,)?) => {$(
-        #[test]
-        fn $story() {
-            check(
-                include_str!(concat!("fixtures/ink/", stringify!($story), ".ink")),
-                include_str!(concat!("fixtures/ink/", stringify!($story), ".txt")),
-            );
-        }
-    )+};
-}
-
-plays_as_in_ink!(
-    braces, conditions, joined, labels, once, text, values, visits, weave
-);
-
-fn check(story: &str, transcript: &str) {
-    let files = [ImportFile::new("story.ink", "story.recite", story)];
-    let mut request = ImportRequest::new(SourceFamily::Ink, &files);
+fn check(family: SourceFamily, story: &str, transcript: &str) {
+    let files = [ImportFile::new("story", "story.recite", story)];
+    let mut request = ImportRequest::new(family, &files);
     request.writes_game_code = true;
     let report = import(&request).expect("import");
     let source = &report.files[0].source;
@@ -52,6 +36,31 @@ fn check(story: &str, transcript: &str) {
         "{}\n\n{source}",
         played.join("\n")
     );
+}
+
+macro_rules! plays {
+    ($family:ident, $folder:literal, $extension:literal: $($story:ident),+ $(,)?) => {$(
+        #[test]
+        fn $story() {
+            check(
+                SourceFamily::$family,
+                include_str!(concat!("fixtures/", $folder, "/", stringify!($story), $extension)),
+                include_str!(concat!("fixtures/", $folder, "/", stringify!($story), ".txt")),
+            );
+        }
+    )+};
+}
+
+mod ink {
+    use super::{SourceFamily, check};
+
+    plays!(Ink, "ink", ".ink": braces, conditions, joined, labels, once, text, values, visits, weave);
+}
+
+mod twine {
+    use super::{SourceFamily, check};
+
+    plays!(Twee, "twee", ".twee": choices, harlowe, text);
 }
 
 /// A game that keeps a story's variables.
@@ -150,8 +159,8 @@ impl InterpolationValueProvider for Game {
     }
 }
 
-/// Plays `report` with the choices numbered `picks`, and writes down what a player sees. Ink puts
-/// some lines together that Recite doesn't, so all the text between two choices goes on one line.
+/// Plays `report` with the choices numbered `picks`, and writes down what a player sees. Some
+/// lines go together in Ink and Twine that Recite keeps apart, so all the text between two choices goes on one line.
 fn play(report: &ImportReport, mut picks: impl Iterator<Item = usize>) -> Vec<String> {
     let asset = compiled(report);
     let game = Game::new(report);
@@ -162,7 +171,7 @@ fn play(report: &ImportReport, mut picks: impl Iterator<Item = usize>) -> Vec<St
     let mut event = next_with(&asset, &mut session, &game, values()).expect("next");
     loop {
         match event {
-            DialogueEvent::Line(line) => said.push(line.text),
+            DialogueEvent::Line(line) => said.push(line.text.replace('\n', " ")),
             DialogueEvent::Effect(effect) => {
                 game.act(&effect);
                 acknowledge_effect(&mut session, effect.id, EffectAck::Completed)
@@ -174,7 +183,7 @@ fn play(report: &ImportReport, mut picks: impl Iterator<Item = usize>) -> Vec<St
                 return seen;
             }
             DialogueEvent::Prompt { line, choices } => {
-                said.extend(line.map(|line| line.text));
+                said.extend(line.map(|line| line.text.replace('\n', " ")));
                 seen.extend((!said.is_empty()).then(|| said.join(" ")));
                 said.clear();
                 let offered = choices

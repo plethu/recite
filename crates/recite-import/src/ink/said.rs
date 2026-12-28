@@ -1,12 +1,12 @@
 //! What the lines of a story say.
 use super::convert::Converter;
-use super::expression::not;
 use super::syntax::{Content, Divert, Item, ItemKind};
 use super::tags::hashtags;
-use super::text::{Wording, is_joined};
+use super::text::is_joined;
 use crate::script::expression::Expression;
-use crate::script::syntax::{Branch, Hashtag, Problem, Said, SourceLine, Statement, StatementKind};
+use crate::script::syntax::{Hashtag, Problem, Said, SourceLine, Statement, StatementKind};
 use crate::script::text::Text;
+use crate::script::wording::worded;
 
 /// The tags that an export writes for what isn't metadata.
 pub(super) const ID: &str = "id";
@@ -72,7 +72,7 @@ impl<'a> Converter<'_, '_, 'a> {
     ) -> Statement<'a> {
         let from = self.first_tag().unwrap_or(at);
         let waiting = std::mem::take(&mut self.waiting).into_iter();
-        let tags = waiting.map(|(_, tag)| tag).chain(tags).collect();
+        let mut tags = waiting.map(|(_, tag)| tag).chain(tags).collect::<Vec<_>>();
         let first = texts.iter().find(|text| !text.is_empty());
         let last = texts.iter().rfind(|text| !text.is_empty());
         if first.is_some_and(|text| is_joined(text).0) || last.is_some_and(|text| is_joined(text).1)
@@ -80,9 +80,13 @@ impl<'a> Converter<'_, '_, 'a> {
             let detail = "Ink joins two lines here with `<>`. To keep them together, write them as one line.";
             self.shared.losses.push(Problem::new(at, detail));
         }
-        let mut tags = tags;
-        let statement = match self.words().wording(texts) {
-            Ok(wording) => worded(at, wording, &mut tags),
+        let statement = match self.words().read_all(texts) {
+            Ok(wording) => worded(at, wording, &mut |text| {
+                let own = tags.clone();
+                // Only the first version has the ID.
+                tags.retain(|tag| tag.key != ID);
+                said(Ok(text), None, own)
+            }),
             Err(problem) => Some(said_on(at, Err(problem), tags)),
         };
         Statement {
@@ -122,43 +126,6 @@ pub(super) fn glued<'a>(items: &[Item<'a>]) -> usize {
         before = content;
     }
     count
-}
-
-/// The line that `wording` is in each case. Only the first one has the ID in `tags`.
-fn worded<'a>(
-    at: SourceLine<'a>,
-    wording: Wording<'a>,
-    tags: &mut Vec<Hashtag<'a>>,
-) -> Option<Statement<'a>> {
-    let (condition, met, otherwise) = match wording {
-        Wording::Nothing => return None,
-        Wording::Always(text) => {
-            let own = tags.clone();
-            tags.retain(|tag| tag.key != ID);
-            return Some(said_on(at, Ok(text), own));
-        }
-        Wording::Either {
-            condition,
-            met,
-            otherwise,
-        } => (condition, met, otherwise),
-    };
-    let met = worded(at, *met, tags);
-    let otherwise = worded(at, *otherwise, tags);
-    let branch = |condition: Option<Expression<'a>>, body| Branch {
-        at,
-        condition: condition.map(Ok),
-        body: vec![body],
-    };
-    let branches = match (met, otherwise) {
-        (None, None) => return None,
-        (None, Some(otherwise)) => vec![branch(Some(not(condition)), otherwise)],
-        (Some(met), None) => vec![branch(Some(condition), met)],
-        (Some(met), Some(otherwise)) => {
-            vec![branch(Some(condition), met), branch(None, otherwise)]
-        }
-    };
-    Some(Statement::on(at, StatementKind::If(branches)))
 }
 
 fn said_on<'a>(

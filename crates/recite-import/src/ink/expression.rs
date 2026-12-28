@@ -3,9 +3,8 @@ use std::borrow::Cow;
 
 use super::INK;
 use super::scan::{self, find, unescaped};
-use super::story::{Kind, Scope, Story};
-use crate::VariableAccess as Access;
-use crate::script::expression::{self, Asks, Assignment, Expression, Literal, Question, Token};
+use super::story::{Scope, Story};
+use crate::script::expression::{self, Assignment, Expression, Kind, Literal, Token};
 use crate::script::syntax::{Args, Effect, StatementKind};
 
 /// The parts of `source`, with each name as it's written.
@@ -138,34 +137,10 @@ impl<'a> Expressions<'_, 'a> {
 
     /// `expression` where a number is true unless it's 0, as it is in Ink.
     fn truth(&self, expression: Expression<'a>) -> Result<Expression<'a>, String> {
-        let all = |expressions: Vec<Expression<'a>>| -> Result<Vec<_>, String> {
-            let expressions = expressions.into_iter();
-            expressions
-                .map(|expression| self.truth(expression))
-                .collect()
-        };
-        Ok(match expression {
-            Expression::Not(inner) => not(self.truth(*inner)?),
-            Expression::All(expressions) => Expression::All(all(expressions)?),
-            Expression::Any(expressions) => Expression::Any(all(expressions)?),
-            Expression::Variable(Question {
-                variable,
-                asks: Asks::IsTrue,
-            }) => match self.story.kind(&variable) {
-                Some(Kind::Number) => not(compared(variable, Access::Is)),
-                Some(Kind::Count) => compared(variable, Access::Over),
-                Some(Kind::Text) => {
-                    return Err(format!(
-                        "`{variable}` is text. Compare it with something, such as \
-                         `{variable} != \"\"`."
-                    ));
-                }
-                Some(Kind::Boolean) | None => Expression::Variable(Question {
-                    variable,
-                    asks: Asks::IsTrue,
-                }),
-            },
-            expression => expression,
+        expression.with_truth(&|variable| self.story.kind(variable), &|variable| {
+            Err(format!(
+                "`{variable}` is text. Compare it with something, such as `{variable} != \"\"`."
+            ))
         })
     }
 
@@ -282,19 +257,5 @@ fn effect_args<'a>(function: &str, tokens: &[Token<'a>]) -> Result<Args<'a>, Str
         _ => Err(format!(
             "Put only one function call here, such as `{function}()`."
         )),
-    }
-}
-
-fn compared<'a>(variable: Cow<'a, str>, access: Access) -> Expression<'a> {
-    Expression::Variable(Question {
-        variable,
-        asks: Asks::Compares(access, Literal::Number("0".to_owned())),
-    })
-}
-
-pub(super) fn not(expression: Expression<'_>) -> Expression<'_> {
-    match expression {
-        Expression::Not(inner) => *inner,
-        expression => Expression::Not(expression.into()),
     }
 }

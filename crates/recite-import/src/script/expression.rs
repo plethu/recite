@@ -6,8 +6,12 @@ use super::syntax::MAX_NESTING;
 use crate::VariableAccess as Access;
 
 mod assignment;
+mod literal;
+mod truth;
 
 pub(crate) use assignment::{Assignment, assignment};
+pub(crate) use literal::{Literal, first_literal, literal};
+pub(crate) use truth::Kind;
 
 /// The parts of an expression.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -72,13 +76,6 @@ pub(crate) struct Call<'a> {
     pub(crate) args: Vec<Literal<'a>>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Literal<'a> {
-    Text(Cow<'a, str>),
-    Number(String),
-    Boolean(bool),
-}
-
 enum Operand<'a> {
     Expression(Expression<'a>),
     Variable(Cow<'a, str>),
@@ -133,31 +130,8 @@ pub(crate) fn condition<'a>(tool: &Tool, tokens: &[Token<'a>]) -> Result<Express
     }
 }
 
-/// The value of `tokens` that are only text, a number, or true or false.
-pub(crate) fn literal<'a>(tokens: &[Token<'a>]) -> Option<Literal<'a>> {
-    let (literal, rest) = first_literal(tokens)?;
-    rest.is_empty().then_some(literal)
-}
-
-/// The value at the start of `tokens`, and what follows it.
-pub(crate) fn first_literal<'t, 'a>(
-    tokens: &'t [Token<'a>],
-) -> Option<(Literal<'a>, &'t [Token<'a>])> {
-    let literal = match tokens {
-        [Token::Symbol("-"), Token::Number(number), ..] => Literal::Number(format!("-{number}")),
-        [Token::Number(number), ..] => Literal::Number((*number).to_owned()),
-        [Token::Text(text), ..] => Literal::Text(text.clone()),
-        [Token::Name("true"), ..] => Literal::Boolean(true),
-        [Token::Name("false"), ..] => Literal::Boolean(false),
-        _ => return None,
-    };
-    let len = if matches!(tokens[0], Token::Symbol(_)) {
-        2
-    } else {
-        1
-    };
-    Some((literal, &tokens[len..]))
-}
+const AND: &[&str] = &["and", "&&"];
+const OR: &[&str] = &["or", "||"];
 
 struct Parser<'t, 'a> {
     tool: &'t Tool,
@@ -202,24 +176,15 @@ impl<'t, 'a> Parser<'t, 'a> {
         Ok(())
     }
 
-    /// Yarn and Ink give `and` and `or` the same precedence, and read them from the left.
+    /// Reads from the left, unless the tool gives `and` its own precedence.
     fn condition(&mut self) -> Result<Expression<'a>, String> {
-        let mut left = self.comparison()?;
+        let mut left = self.all()?;
         loop {
-            if self.take(&["and", "&&"]) {
+            if self.take(AND) {
                 let right = self.comparison()?;
-                left = match left {
-                    Expression::All(mut all) => {
-                        all.push(right);
-                        Expression::All(all)
-                    }
-                    left => {
-                        self.nest()?;
-                        Expression::All(vec![left, right])
-                    }
-                };
-            } else if self.take(&["or", "||"]) {
-                let right = self.comparison()?;
+                left = self.both(left, right)?;
+            } else if self.take(OR) {
+                let right = self.all()?;
                 left = match left {
                     Expression::Any(mut any) => {
                         any.push(right);
@@ -234,6 +199,33 @@ impl<'t, 'a> Parser<'t, 'a> {
                 return Ok(left);
             }
         }
+    }
+
+    /// What has `and` between its parts, when that comes before `or`.
+    fn all(&mut self) -> Result<Expression<'a>, String> {
+        let mut left = self.comparison()?;
+        while self.tool.reads_and_first && self.take(AND) {
+            let right = self.comparison()?;
+            left = self.both(left, right)?;
+        }
+        Ok(left)
+    }
+
+    fn both(
+        &mut self,
+        left: Expression<'a>,
+        right: Expression<'a>,
+    ) -> Result<Expression<'a>, String> {
+        Ok(match left {
+            Expression::All(mut all) => {
+                all.push(right);
+                Expression::All(all)
+            }
+            left => {
+                self.nest()?;
+                Expression::All(vec![left, right])
+            }
+        })
     }
 
     fn comparison(&mut self) -> Result<Expression<'a>, String> {

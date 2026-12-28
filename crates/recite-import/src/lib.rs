@@ -16,7 +16,7 @@ mod originals;
 mod records;
 mod script;
 mod speakers;
-mod text;
+mod twee;
 mod validate;
 mod yarn;
 
@@ -41,6 +41,7 @@ use names::{BlockNames, FileIndex};
 use recite_core::Indent;
 use recite_core::schema::ProjectSchema;
 use script::unconverted::unconverted_text as unconverted_text_of;
+use twee::TWEE;
 use yarn::YARN;
 
 /// One input document.
@@ -130,12 +131,12 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
     {
         return dialogue::read::read(request, file);
     }
-    let reader = match request.family {
+    match request.family {
         SourceFamily::Yarn => return script::read(request, &YARN),
         SourceFamily::Ink => return script::read(request, &INK),
-        SourceFamily::Json | SourceFamily::Csv => Reader::Records,
-        SourceFamily::Twee => Reader::Twee,
-    };
+        SourceFamily::Twee => return script::read(request, &TWEE),
+        SourceFamily::Json | SourceFamily::Csv => {}
+    }
     // Jumps can name blocks defined later or in another file, so every file is read once to
     // learn its block names before any source is generated.
     let unresolved = BlockNames::unresolved();
@@ -152,7 +153,7 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
                 &unresolved,
                 &mut ids,
             );
-            reader.read(request, file, &mut builder)?;
+            records::read(request, file.source, &mut builder)?;
             Ok(builder.finish()?.defined_blocks())
         })
         .collect::<Result<Vec<_>, ImportError>>()?;
@@ -167,7 +168,7 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
             &names,
             &mut ids,
         );
-        reader.read(request, file, &mut builder)?;
+        records::read(request, file.source, &mut builder)?;
         generated.push(builder.finish()?);
     }
     validate::report(request.family, request.schema, generated)
@@ -180,27 +181,6 @@ pub fn record_fields(family: SourceFamily, source: &str) -> Option<Vec<String>> 
     match family {
         SourceFamily::Json | SourceFamily::Csv => records::field_names_in(family, source),
         SourceFamily::Twee | SourceFamily::Ink | SourceFamily::Yarn => None,
-    }
-}
-
-/// What reads a file on its own, once the project's block names are known.
-#[derive(Clone, Copy)]
-enum Reader {
-    Records,
-    Twee,
-}
-
-impl Reader {
-    fn read(
-        self,
-        request: &ImportRequest<'_>,
-        file: &ImportFile<'_>,
-        builder: &mut Builder<'_>,
-    ) -> Result<(), ImportError> {
-        match self {
-            Self::Records => records::read(request, file.source, builder),
-            Self::Twee => text::read(request, file.source, builder),
-        }
     }
 }
 
@@ -218,6 +198,7 @@ pub fn unconverted_text(
     match report.family {
         SourceFamily::Yarn => unconverted_text_of(&YARN, report, files, schema),
         SourceFamily::Ink => unconverted_text_of(&INK, report, files, schema),
-        SourceFamily::Json | SourceFamily::Csv | SourceFamily::Twee => Ok(Vec::new()),
+        SourceFamily::Twee => unconverted_text_of(&TWEE, report, files, schema),
+        SourceFamily::Json | SourceFamily::Csv => Ok(Vec::new()),
     }
 }

@@ -12,6 +12,7 @@ use crate::support;
 use support::*;
 
 const UNSUPPORTED: &str = include_str!("../../../fixtures/import/unsupported.yarn");
+const UNSUPPORTED_TWEE: &str = include_str!("../../../fixtures/import/unsupported.twee");
 const UNSUPPORTED_INK: &str = include_str!("../../../fixtures/import/unsupported.ink");
 
 const SCRIPT: &str = "title: Start\n---\nNadia: Back again? #line:again\n<<once>>\n    Nadia: Rye, {$gold + 1}.\n<<endonce>>\n===\n";
@@ -69,6 +70,7 @@ fn instructions_list_each_passage_and_the_command_that_checks_them() {
 fn every_example_in_the_instructions_is_valid() {
     assert_examples_are_valid("shop.yarn", UNSUPPORTED, 8);
     assert_examples_are_valid("shop.ink", UNSUPPORTED_INK, 7);
+    assert_examples_are_valid("shop.twee", UNSUPPORTED_TWEE, 7);
 }
 
 fn assert_examples_are_valid(name: &str, script: &str, count: usize) {
@@ -213,16 +215,49 @@ fn a_check_compares_an_ink_story() {
 }
 
 #[test]
+fn a_check_compares_a_twine_story() {
+    let temp = TempDir::new().expect("tempdir");
+    let story = ":: Shop\nAda: Rye.\n<<linkreplace \"Look\">>Oats.<</linkreplace>>\nBye <<audio \"bell\" play>>\n[[Leave|Shop]]\n";
+    let project = import_file(temp.path(), "shop.twee", story);
+    let instructions = fs::read_to_string(project.join("MIGRATION.md")).expect("instructions");
+    for text in [
+        "converted from Twine.",
+        "\n4. Leave the ID out of each new line and choice.\n",
+        "\nrecite import ../shop.twee --check .\n",
+    ] {
+        assert!(instructions.contains(text), "{text}\n{instructions}");
+    }
+    let check = || {
+        run(recite()
+            .current_dir(&project)
+            .args(["import", "../shop.twee", "--check", "."]))
+    };
+    let output = check();
+    output.assert_failure();
+    output.assert_stderr_contains("shop.twee:3: Recite can't read this line");
+    output.assert_stderr_contains("shop.twee:4: \"Bye <<audio");
+    let source = concat!(
+        ":: Shop default\n> speaker=Ada @rye\n  Rye.\n? @look\n  Look\n  -> Shop_look\n\n",
+        ":: Shop_look\n> @oats\n  Oats.\n> @bye\n  Bye\n! immediate play_sound(\"bell\")\n",
+        "? @leave\n  Leave\n  -> Shop\n",
+    );
+    write_file(&project, "src/shop.recite", source);
+    let output = check();
+    output.assert_success();
+    output.assert_stderr_contains("the same text for the other 3 lines and choices");
+}
+
+#[test]
 fn a_check_refuses_other_formats() {
     let temp = TempDir::new().expect("tempdir");
     let project = import(temp.path(), "title: Start\n---\nHi.\n===\n");
-    write_file(temp.path(), "shop.twee", ":: Start\nHi.\n");
+    write_file(temp.path(), "shop.json", "[]");
     let output =
         run(recite()
             .current_dir(&project)
-            .args(["import", "../shop.twee", "--check", "."]));
+            .args(["import", "../shop.json", "--check", "."]));
     output.assert_failure();
-    output.assert_stderr_contains("--check only compares .ink and .yarn files");
+    output.assert_stderr_contains("--check only compares .ink, .twee and .yarn files");
 }
 
 #[cfg(unix)]

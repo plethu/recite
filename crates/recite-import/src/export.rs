@@ -26,6 +26,7 @@ use crate::{OriginalNames, SourceFamily};
 pub(crate) use ink::RESERVED as INK_NAMES;
 use supplied::Supplied;
 pub use supplied::{CallKind, ExportedCall, ExportedValue};
+pub(crate) use twee::CREATOR as TWEE_CREATOR;
 pub(crate) use yarn::{COMMANDS as YARN_COMMANDS, FUNCTIONS as YARN_FUNCTIONS};
 
 /// What dialogue is taken to be written in when its project doesn't say.

@@ -12,6 +12,8 @@ pub(crate) struct Tool {
     pub(crate) node: &'static str,
     /// What goes before a variable's name.
     pub(crate) sigil: &'static str,
+    /// Whether `and` comes before `or`, wherever they are.
+    pub(crate) reads_and_first: bool,
     /// The tag that has a line's ID.
     pub(crate) id_tag: &'static str,
     /// Words that can't be one of the game's functions.

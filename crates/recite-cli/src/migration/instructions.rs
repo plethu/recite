@@ -25,31 +25,43 @@ const SCHEMA: &str = "## Add to the schema\n";
 /// What depends on the tool that a script is from.
 struct Guide {
     tool: &'static str,
-    /// The tag that has a line's ID.
-    id_tag: &'static str,
-    a_tag: &'static str,
+    /// What to do about the IDs of the lines and choices, as the last items of a list.
+    ids: String,
     /// Every pattern, each under its own heading.
     patterns: &'static str,
 }
 
 impl Guide {
-    const fn of(family: Family) -> Self {
-        let tool = family.tool();
-        match family {
-            Family::Ink => Self {
-                tool,
-                id_tag: "#id:",
-                a_tag: "an `#id:` tag",
-                patterns: include_str!("instructions/ink.md"),
-            },
-            _ => Self {
-                tool,
-                id_tag: "#line:",
-                a_tag: "a `#line:` tag",
-                patterns: include_str!("instructions/yarn.md"),
-            },
+    fn of(family: Family) -> Self {
+        let (ids, patterns) = match family {
+            Family::Ink => (
+                ids_from("an `#id:` tag", "#id:"),
+                include_str!("instructions/ink.md"),
+            ),
+            Family::Twee => (
+                "Leave the ID out of each new line and choice.".to_owned(),
+                include_str!("instructions/twine.md"),
+            ),
+            _ => (
+                ids_from("a `#line:` tag", "#line:"),
+                include_str!("instructions/yarn.md"),
+            ),
+        };
+        Self {
+            tool: family.tool(),
+            ids,
+            patterns,
         }
     }
+}
+
+/// How to give a line its ID from `a_tag`, which starts with `tag`.
+fn ids_from(a_tag: &str, tag: &str) -> String {
+    format!(
+        "If a line has {a_tag}, use the tag as its ID, in lower case. If it starts with a digit,\n   \
+         put `_` before it. `{tag}Loaf` becomes `@loaf`, and `{tag}0e3d` becomes `@_0e3d`.\n\
+         5. If a line has no tag, or its ID is already taken, leave the ID out."
+    )
 }
 
 /// What's wrong with each line of the files that were imported.
@@ -223,8 +235,7 @@ impl fmt::Display for Instructions<'_> {
         let introduction = [
             ("{count}", count.as_str()),
             ("{tool}", self.guide.tool),
-            ("{a_tag}", self.guide.a_tag),
-            ("{tag}", self.guide.id_tag),
+            ("{ids}", &self.guide.ids),
             ("{check}", &self.check),
         ]
         .into_iter()

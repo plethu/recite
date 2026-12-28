@@ -31,7 +31,8 @@ cd story && recite play
 The extension names the format: `.yarn`, `.ink`, `.twee` or `.tw`, `.json` and `.csv`. Pass `--from`
 for files with another extension. List every file of a story in one run, the one with the opening
 scene first. Jumps between the files are resolved, and the dialogue starts at the first file's first
-block, or at its `Start` node if it's a Yarn Spinner file. An Ink story starts where it does in Ink.
+block, or at its `Start` node if it's a Yarn Spinner file. An Ink or Twine story starts where it did
+before.
 
 ```sh
 recite import intro.yarn market.yarn docks.yarn --output harbour
@@ -39,16 +40,16 @@ recite import intro.yarn market.yarn docks.yarn --output harbour
 
 The written project plays and validates straight away:
 
-| Path                  | What it holds                                                      |
-| --------------------- | ------------------------------------------------------------------ |
-| `recite.project.toml` | One scene, `main`, with where it starts and the speakers it found. |
-| `src/`                | One `.recite` file per input, in the inputs' own folder layout.    |
-| `schema.json`         | A copy of `--schema`, or a new one from Yarn Spinner or Ink.       |
-| `game/`               | Code for your game, when you add `--game`.                         |
-| `locales/`            | Translations from a project exported as JSON.                      |
-| `MIGRATION.md`        | How to convert the passages that Recite couldn't.                  |
-| `original-names.toml` | The original of each block name and ID that changed, if any did.   |
-| `build/main.recitec`  | The compiled scene, built when the sources compile.                |
+| Path                  | What it holds                                                       |
+| --------------------- | ------------------------------------------------------------------- |
+| `recite.project.toml` | One scene, `main`, with where it starts and the speakers it found.  |
+| `src/`                | One `.recite` file per input, in the inputs' own folder layout.     |
+| `schema.json`         | A copy of `--schema`, or a new one from Ink, Twine or Yarn Spinner. |
+| `game/`               | Code for your game, when you add `--game`.                          |
+| `locales/`            | Translations from a project exported as JSON.                       |
+| `MIGRATION.md`        | How to convert the passages that Recite couldn't.                   |
+| `original-names.toml` | The original of each block name and ID that changed, if any did.    |
+| `build/main.recitec`  | The compiled scene, built when the sources compile.                 |
 
 Once you adopt the project, edit the `.recite` files directly and keep their IDs. Import is a
 one-way conversion, not a sync.
@@ -90,12 +91,12 @@ the project or the folder it was written to. `--format structured` returns the w
 records instead, including where each generated line came from: a text span, a JSON Pointer, or a
 CSV record's row, column and header.
 
-| Code                 | Kind       | Meaning                                                                                                                               |
-| -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `RECITE_IMPORT001`   | Rejected   | Bad input syntax, an invalid mapping file, or a jump to a block that more than one other file defines.                                |
-| `RECITE_IMPORT002`   | Skipped    | Something Recite can't convert. From Yarn Spinner and Ink, it's left as a `# TODO:` comment. From Twine, its whole block is left out. |
-| `RECITE_IMPORT003`   | Lossy      | Value normalised during conversion, such as whitespace trimmed from dialogue or choice text.                                          |
-| `RECITE_VALIDATE051` | Unresolved | Speaker not declared in `--schema`; kept as written with the closest match suggested.                                                 |
+| Code                 | Kind       | Meaning                                                                                                |
+| -------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| `RECITE_IMPORT001`   | Rejected   | Bad input syntax, an invalid mapping file, or a jump to a block that more than one other file defines. |
+| `RECITE_IMPORT002`   | Skipped    | Something Recite can't convert. From Ink, Twine and Yarn Spinner, it's left as a `# TODO:` comment.    |
+| `RECITE_IMPORT003`   | Lossy      | Value normalised during conversion, such as whitespace trimmed from dialogue or choice text.           |
+| `RECITE_VALIDATE051` | Unresolved | Speaker not declared in `--schema`; kept as written with the closest match suggested.                  |
 
 Skipped, lossy and unresolved items make an import partial. Native parser and validator diagnostics
 keep their usual codes and point into the generated source. A jump to a block that's left out fails
@@ -103,12 +104,12 @@ validation.
 
 ## Game code
 
-When you import from Yarn Spinner or Ink, add `--game unity`, `godot` or `typescript` to get code
-for your game. In Unity, it looks like this.
+When you import from Ink, Twine or Yarn Spinner, add `--game unity`, `godot` or `typescript` to get
+code for your game. In Unity, it looks like this.
 
 With `--game`, you get a `DialogueState` class for your variables and their conditions and effects.
-Your own functions and commands, such as Yarn Spinner's `<<give_loaf>>` or Ink's `~ give_loaf()`,
-each get a class in `game/Handlers` for you to fill in:
+Your own functions, commands and macros, such as `<<give_loaf>>` or Ink's `~ give_loaf()`, each get
+a class in `game/Handlers` for you to fill in:
 
 ```csharp title="game/Handlers/GiveLoafHandler.cs"
 public sealed class GiveLoafHandler : IDialogueHandler
