@@ -9,6 +9,7 @@ harbour
 :: StoryData
 {
   "ifid": "A6FC23F7-0F34-4AC3-B4F0-5C5DB2687B92",
+  "creator": "Recite",
   "start": "quay"
 }
 
@@ -95,6 +96,7 @@ harbour (fr-FR)
 :: StoryData
 {
   "ifid": "21271DBD-7835-410F-B5DF-A6C0889E07E9",
+  "creator": "Recite",
   "start": "quay"
 }
 
@@ -181,6 +183,7 @@ harbour (pl)
 :: StoryData
 {
   "ifid": "C77820D0-F5B1-46DA-82C7-8D58F9202C64",
+  "creator": "Recite",
   "start": "quay"
 }
 

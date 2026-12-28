@@ -1,0 +1,44 @@
+:: StoryTitle
+choices
+
+:: StoryData
+{"ifid":"D674C58C-DEFA-4F70-B7A2-27742230C0FC","format":"SugarCube","start":"Quay"}
+
+:: StoryInit
+<<set $gold to 3>><<set $name to "Orla", $met to false>>
+
+:: Quay
+<<set $gold += 1>>
+The sun is up, $name. You have $gold <<if $gold is 1>>coin<<else>>coins<</if>>.
+<<if visited() gt 1>>Back again?<</if>>
+<<if $met>>
+Hale nods.
+<<else>>
+Hale looks you over.
+<<set $met to true>>
+<</if>>
+You could [[go to the market|Market]] or wait.
+[[Board the ferry->Ferry]]
+<<if $gold gte 5 and not $met or $name is "Orla">>[[Bribe Hale|Ferry][$gold -= 5]]<</if>>
+<<link "Shout" "Quay">><<set $gold to 0>><</link>>
+
+:: Market
+<<switch $gold>>
+<<case 1 2>>
+Almost nothing.
+<<case 3>>
+Three coins.
+<<default>>
+Rich!
+<</switch>>
+<<if visited("Ferry")>>
+Fish.
+[[Eat|Quay]]
+<<else>>
+No fish.
+[[Back|Quay]]
+<</if>>
+
+:: Ferry
+Water //everywhere//. <<print $gold>> left.
+<<if $gold lt 0>>[[Swim|Market]] | <</if>>[[Row|Market]]

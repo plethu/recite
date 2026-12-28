@@ -22,6 +22,7 @@ pub(crate) const YARN: Tool = Tool {
     name: "Yarn Spinner",
     node: "node",
     sigil: "$",
+    reads_and_first: false,
     id_tag: "line",
     functions: YARN_FUNCTIONS,
     parse,

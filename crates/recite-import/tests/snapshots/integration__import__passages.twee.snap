@@ -10,7 +10,7 @@ expression: report
     {
       "file": "passages.twee",
       "path": "imported.recite",
-      "source": ":: Start default\n> @gnm2nd9\n  The station is quiet.\n  ? @e9t9ce7\n    Listen\n    -> End\n:: End\n> @yrqernz\n  The signal returns.\n-> END\n",
+      "source": ":: Start default\n> @gnm2nd9\n  The station is quiet.\n  ? @e9t9ce7\n    Listen\n    -> End\n\n:: End\n> @yrqernz\n  The signal returns.\n-> END\n",
       "mappings": [
         {
           "provenance": {
@@ -106,7 +106,7 @@ expression: report
           "construct": "block",
           "original_id": "End",
           "generated_id": "End",
-          "generated_line": 7
+          "generated_line": 8
         },
         {
           "provenance": {
@@ -130,7 +130,7 @@ expression: report
           "construct": "line",
           "original_id": null,
           "generated_id": "yrqernz",
-          "generated_line": 8
+          "generated_line": 9
         }
       ]
     }
@@ -138,5 +138,6 @@ expression: report
   "default_block": "Start",
   "speakers": [],
   "items": [],
-  "native_diagnostics": []
+  "native_diagnostics": [],
+  "schema": "{\n  \"schema_version\": 1,\n  \"types\": {},\n  \"registries\": {},\n  \"speakers\": {},\n  \"conditions\": {},\n  \"availability_reasons\": {},\n  \"effects\": {},\n  \"metadata_domains\": {},\n  \"metadata\": {},\n  \"markup\": {},\n  \"projection_queries\": {},\n  \"presentation_projectors\": {}\n}\n"
 }

@@ -161,6 +161,9 @@ pub(crate) fn first_literal<'t, 'a>(
     Some((literal, &tokens[len..]))
 }
 
+const AND: &[&str] = &["and", "&&"];
+const OR: &[&str] = &["or", "||"];
+
 struct Parser<'t, 'a> {
     tool: &'t Tool,
     tokens: &'t [Token<'a>],
@@ -204,24 +207,15 @@ impl<'t, 'a> Parser<'t, 'a> {
         Ok(())
     }
 
-    /// Yarn and Ink give `and` and `or` the same precedence, and read them from the left.
+    /// Reads from the left, unless the tool gives `and` its own precedence.
     fn condition(&mut self) -> Result<Expression<'a>, String> {
-        let mut left = self.comparison()?;
+        let mut left = self.all()?;
         loop {
-            if self.take(&["and", "&&"]) {
+            if self.take(AND) {
                 let right = self.comparison()?;
-                left = match left {
-                    Expression::All(mut all) => {
-                        all.push(right);
-                        Expression::All(all)
-                    }
-                    left => {
-                        self.nest()?;
-                        Expression::All(vec![left, right])
-                    }
-                };
-            } else if self.take(&["or", "||"]) {
-                let right = self.comparison()?;
+                left = self.both(left, right)?;
+            } else if self.take(OR) {
+                let right = self.all()?;
                 left = match left {
                     Expression::Any(mut any) => {
                         any.push(right);
@@ -236,6 +230,33 @@ impl<'t, 'a> Parser<'t, 'a> {
                 return Ok(left);
             }
         }
+    }
+
+    /// What has `and` between its parts, when that comes before `or`.
+    fn all(&mut self) -> Result<Expression<'a>, String> {
+        let mut left = self.comparison()?;
+        while self.tool.reads_and_first && self.take(AND) {
+            let right = self.comparison()?;
+            left = self.both(left, right)?;
+        }
+        Ok(left)
+    }
+
+    fn both(
+        &mut self,
+        left: Expression<'a>,
+        right: Expression<'a>,
+    ) -> Result<Expression<'a>, String> {
+        Ok(match left {
+            Expression::All(mut all) => {
+                all.push(right);
+                Expression::All(all)
+            }
+            left => {
+                self.nest()?;
+                Expression::All(vec![left, right])
+            }
+        })
     }
 
     fn comparison(&mut self) -> Result<Expression<'a>, String> {

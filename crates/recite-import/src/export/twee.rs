@@ -16,9 +16,13 @@ use super::{ExportError, ExportRequest, Exported, ExportedFile, json, origin};
 use names::Vocabulary;
 use passages::Passages;
 
+/// Tells an import that Recite wrote the comments.
+pub(crate) const CREATOR: &str = "Recite";
+
 #[derive(Serialize)]
 struct StoryData<'a> {
     ifid: String,
+    creator: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     start: Option<&'a str>,
 }
@@ -72,6 +76,7 @@ fn story<'a>(
     };
     let data = json(&StoryData {
         ifid: ifid(&title, &request.starts()),
+        creator: CREATOR,
         start: start.as_deref(),
     });
     Ok(format!(

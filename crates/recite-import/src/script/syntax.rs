@@ -102,11 +102,13 @@ pub(crate) struct Options<'a> {
 }
 
 /// Something the game does.
+#[derive(Clone)]
 pub(crate) struct Effect<'a> {
     pub(crate) function: Cow<'a, str>,
     pub(crate) args: Result<Args<'a>, String>,
 }
 
+#[derive(Clone)]
 pub(crate) enum Args<'a> {
     Values(Vec<Literal<'a>>),
     /// Only a schema can give these types.
@@ -122,6 +124,7 @@ impl Args<'_> {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct Word {
     pub(crate) text: String,
     pub(crate) is_quoted: bool,

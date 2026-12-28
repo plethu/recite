@@ -5,35 +5,6 @@ use recite_import::{
 };
 
 #[test]
-fn text_whitespace_loss_keeps_provenance_and_requires_review() {
-    for (family, source, row) in [
-        (SourceFamily::Twee, ":: Start\n  Hello.  \n", 2),
-        (
-            SourceFamily::Twee,
-            ":: Start\nHello.\n[[ Again ->Start]]\n",
-            3,
-        ),
-    ] {
-        let files = [ImportFile::new("whitespace", "imported.recite", source)];
-        let report = import(&ImportRequest::new(family, &files)).expect("report");
-        assert_eq!(
-            report.status,
-            ImportStatus::Partial,
-            "{source}: {report:#?}"
-        );
-        assert_eq!(report.items.len(), 1, "{source}: {report:#?}");
-        let item = &report.items[0];
-        assert_eq!(item.action, recite_import::Action::ConvertedWithLoss);
-        let item = serde_json::to_value(item).expect("item");
-        assert_eq!(item["diagnostic"]["code"], "RECITE_IMPORT003");
-        assert_eq!(item["provenance"]["file"], "whitespace");
-        assert_eq!(item["provenance"]["location"]["span"]["start"]["line"], row);
-        assert_eq!(report.native_diagnostics, []);
-        assert!(report.files[0].source.contains("\n  Hello.\n"));
-    }
-}
-
-#[test]
 fn speaker_ids_survive_yarn_and_record_imports_as_structured_data() {
     let mapping: FieldMapping =
         serde_json::from_str(r#"{"block":"node","text":"text","speaker":"speaker"}"#)
@@ -123,24 +94,6 @@ fn end_is_a_real_node_name_in_twee_and_yarn() {
                 .source
                 .contains(&format!("-> {}", end.generated_id))
         );
-    }
-}
-
-#[test]
-fn story_format_markup_and_repeated_control_flow_do_not_pass_as_plain_text() {
-    for body in [
-        "''Emphasis''",
-        "@@color:red;Hello@@",
-        "//italic//",
-        "{(print: 1)}",
-        "<script>work()</script>",
-        "[[Next]]\nAfter the choice.",
-    ] {
-        let source = format!(":: Start\nHello.\n{body}\n");
-        let files = [ImportFile::new("input", "imported.recite", &source)];
-        let report = import(&ImportRequest::new(SourceFamily::Twee, &files)).expect("report");
-        assert_eq!(report.status, ImportStatus::Invalid, "{body}");
-        assert!(!report.files[0].source.contains("Hello."));
     }
 }
 

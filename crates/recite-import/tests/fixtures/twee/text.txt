@@ -1,0 +1,12 @@
+Rain & wind — and [b]bold[/b] [i]words[/i]. A second line. One two three. Bread costs five coins. The hall ''Plain'' //text// red and [brackets] {braces}. The door is open. Now it's shut, but the lamp is lit.
+? Hall
+> 1
+Three steps.
+? Again
+? Start
+> 1
+? Again
+? Start
+> 2
+Rain & wind — and [b]bold[/b] [i]words[/i]. A second line. One three. Bread costs five coins. The hall ''Plain'' //text// red and [brackets] {braces}. The door is open. Now it's shut, but the lamp is lit.
+? Hall

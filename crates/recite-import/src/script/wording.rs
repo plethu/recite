@@ -104,7 +104,10 @@ fn versions<'a, W: Words<'a> + ?Sized>(
     let condition = words.condition(condition)?;
     Ok(match (count(words, &condition), met, otherwise) {
         (Some((count, is_one)), Wording::Always(met), Wording::Always(otherwise))
-            if met.plural.is_none() && otherwise.plural.is_none() =>
+            if met.plural.is_none()
+                && otherwise.plural.is_none()
+                // Without its number, this is a choice between two texts.
+                && [&met, &otherwise].iter().any(|text| text.shows(count)) =>
         {
             let (one, other) = if is_one {
                 (met, otherwise)

@@ -117,52 +117,52 @@ const VALUES_SCHEMA: &str = r#"{
   }
 }"#;
 
+const SCRIPT: &str = concat!(
+    "# On the quay.\n\n",
+    ":: quay default weather=wet\n",
+    "> speaker=hale tone=gruff tone=low @intro\n",
+    "  [slow]Morning[/slow], {who}. [pause] Mind the ropes: \\[wet\\] #1 // 50%.\n",
+    "> plural=left @left\n  One \"heavy\" crate.\n  | {left} crates.\n",
+    "! immediate give(\"boat key\", 2)\n",
+    ":if carries(\"lantern\") and (calm() or not late(3))\n",
+    "  > @light\n    Mind: bright.\n",
+    ":else\n",
+    "  :match tide()\n",
+    "    :case low\n      -> market\n",
+    "    :case _\n      # Wait for it.\n      ! immediate wait(1.5)\n",
+    "> @ask\n  Well?\n",
+    "  ? requires=(calm()) tone=bold @go\n    -Go, {who}.\n    -> market\n",
+    "  ? @stay\n    Stay.\n    -> END\n\n",
+    ":: market\n> @busy\n  Busy.\n-> quay\n",
+);
+
+const SCRIPT_SCHEMA: &str = r#"{
+  "schema_version": 1,
+  "types": { "tide": { "kind": "enum", "values": ["low", "high"] } },
+  "speakers": { "hale": { "display_name": "Captain Hale" } },
+  "inputs": { "who": { "type": "string" }, "left": { "type": "int" } },
+  "conditions": {
+    "carries": { "params": [{ "name": "item", "type": "string" }] },
+    "late": { "params": [{ "name": "hours", "type": "int" }] },
+    "calm": {}, "tide": { "returns": "enum:tide" }
+  },
+  "effects": {
+    "give": { "modes": ["immediate"], "params": [
+      { "name": "item", "type": "string" }, { "name": "count", "type": "int" }
+    ] },
+    "wait": { "modes": ["immediate"], "params": [{ "name": "seconds", "type": "float" }] }
+  },
+  "metadata": {
+    "tone": { "targets": ["line", "choice"], "type": "symbol", "repeatable": true },
+    "weather": { "targets": ["block"], "type": "symbol" }
+  },
+  "markup": { "slow": { "requires_closing": true, "translatable": true },
+    "pause": { "requires_closing": false, "translatable": false } }
+}"#;
+
 #[test]
 fn dialogue_comes_back_from_scripts() {
-    let source = concat!(
-        "# On the quay.\n\n",
-        ":: quay default weather=wet\n",
-        "> speaker=hale tone=gruff tone=low @intro\n",
-        "  [slow]Morning[/slow], {who}. [pause] Mind the ropes: \\[wet\\] #1 // 50%.\n",
-        "> plural=left @left\n  One \"heavy\" crate.\n  | {left} crates.\n",
-        "! immediate give(\"boat key\", 2)\n",
-        ":if carries(\"lantern\") and (calm() or not late(3))\n",
-        "  > @light\n    Mind: bright.\n",
-        ":else\n",
-        "  :match tide()\n",
-        "    :case low\n      -> market\n",
-        "    :case _\n      # Wait for it.\n      ! immediate wait(1.5)\n",
-        "> @ask\n  Well?\n",
-        "  ? requires=(calm()) tone=bold @go\n    -Go, {who}.\n    -> market\n",
-        "  ? @stay\n    Stay.\n    -> END\n\n",
-        ":: market\n> @busy\n  Busy.\n-> quay\n",
-    );
-    let schema = schema(
-        r#"{
-          "schema_version": 1,
-          "types": { "tide": { "kind": "enum", "values": ["low", "high"] } },
-          "speakers": { "hale": { "display_name": "Captain Hale" } },
-          "inputs": { "who": { "type": "string" }, "left": { "type": "int" } },
-          "conditions": {
-            "carries": { "params": [{ "name": "item", "type": "string" }] },
-            "late": { "params": [{ "name": "hours", "type": "int" }] },
-            "calm": {}, "tide": { "returns": "enum:tide" }
-          },
-          "effects": {
-            "give": { "modes": ["immediate"], "params": [
-              { "name": "item", "type": "string" }, { "name": "count", "type": "int" }
-            ] },
-            "wait": { "modes": ["immediate"], "params": [{ "name": "seconds", "type": "float" }] }
-          },
-          "metadata": {
-            "tone": { "targets": ["line", "choice"], "type": "symbol", "repeatable": true },
-            "weather": { "targets": ["block"], "type": "symbol" }
-          },
-          "markup": { "slow": { "requires_closing": true, "translatable": true },
-            "pause": { "requires_closing": false, "translatable": false } }
-        }"#,
-    );
-    assert_comes_back_from_scripts(source, Some(&schema));
+    assert_comes_back_from_scripts(SCRIPT, Some(&schema(SCRIPT_SCHEMA)));
 }
 
 #[test]
@@ -231,6 +231,44 @@ fn assert_comes_back_from_script(
         compiled(&[("src/quay.recite", source)], schema),
         "{back}"
     );
+}
+
+/// A story has no place for IDs or metadata, so what comes back is what it does have.
+#[test]
+fn a_story_comes_back_from_twine() {
+    for (sources, schema) in [
+        (
+            vec![("src/quay.recite", SCRIPT)],
+            self::schema(SCRIPT_SCHEMA),
+        ),
+        (SOURCES.to_vec(), self::schema(SCHEMA)),
+    ] {
+        let story = |sources: &[(&str, &str)]| {
+            let sources = sources
+                .iter()
+                .map(|(path, source)| ExportSource::new(path, source))
+                .collect::<Vec<_>>();
+            let mut request = ExportRequest::new(ExportFamily::Twee, "quay", &sources);
+            request.schema = Some(&schema);
+            export(&request).expect("export").files.remove(0).contents
+        };
+        let exported = story(&sources);
+        let files = [ImportFile::new("quay.twee", "src/quay.recite", &exported)];
+        let mut request = ImportRequest::new(SourceFamily::Twee, &files);
+        request.schema = Some(&schema);
+        let report = import(&request).expect("import");
+        let back = &report.files[0].source;
+        // Twine shows two spaces as one, and nothing leads to this choice.
+        let expected = exported
+            .replace("We sail  at", "We sail at")
+            .replace("[[Never.->END]]\n", "");
+        assert_eq!(
+            story(&[("src/quay.recite", back)]),
+            expected,
+            "{back}\n{:#?}",
+            report.items
+        );
+    }
 }
 
 /// Values and bindings that are spelled in more ways than one.

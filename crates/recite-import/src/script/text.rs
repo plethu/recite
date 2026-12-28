@@ -5,7 +5,7 @@ use std::iter;
 use recite_core::ast::PLURAL_COUNT_BINDING;
 use recite_core::lexical::{PlaceholderSuggestion, is_placeholder_name, suggest_placeholder_name};
 use recite_core::markup::{DeclaredTags, is_tag, is_tag_name_char};
-use recite_core::schema::{MarkupDefinition, ProjectSchema};
+use recite_core::schema::{MarkupDefinition, ProjectSchema, SpeakerDefinition};
 
 use super::Tool;
 
@@ -31,10 +31,14 @@ impl Text {
     /// Adds a placeholder for `variable`.
     pub(crate) fn show(&mut self, variable: &str) -> Result<(), String> {
         self.text.extend(["{", &placeholder(variable)?, "}"]);
-        if !self.variables.iter().any(|known| known == variable) {
+        if !self.shows(variable) {
             self.variables.push(variable.to_owned());
         }
         Ok(())
+    }
+
+    pub(crate) fn shows(&self, variable: &str) -> bool {
+        self.variables.iter().any(|shown| shown == variable)
     }
 
     /// This, unless Recite can't have it.
@@ -99,6 +103,11 @@ impl<'a> Tags<'a> {
     /// The tags that the project's schema has, if it has one.
     pub(crate) fn markup(&self) -> Option<&'a BTreeMap<String, MarkupDefinition>> {
         self.schema.map(|schema| &schema.markup)
+    }
+
+    /// The speakers that the project's schema has, if it has one.
+    pub(crate) fn speakers(&self) -> Option<&'a BTreeMap<String, SpeakerDefinition>> {
+        self.schema.map(|schema| &schema.speakers)
     }
 
     /// The markup tag at the start of `text`, for a tool that has none of its own. It's one of the

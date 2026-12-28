@@ -1,0 +1,30 @@
+:: StoryTitle
+text
+
+:: StoryData
+{"ifid":"D674C58C-DEFA-4F70-B7A2-27742230C0FC","format":"SugarCube","start":"Start"}
+
+:: Start
+/* A comment */ Rain &amp; wind -- and ''bold'' <em>words</em>.<br>A second line.
+<<nobr>>
+One
+<<if not visited("Hall")>>two<</if>>
+three.
+<</nobr>>
+Bread costs \
+five coins.
+! The hall
+"""''Plain''""" {{{//text//}}} @@color:red;red@@ and [brackets] {braces}.
+<<silently>>
+Unseen.
+<<set $door to "open">>
+<</silently>>
+<<set $lamp to true>>The door is $door. <<set $door to "shut">>
+----
+Now it's <<= $door>><<if $lamp and $door eq "shut">>, but the lamp is lit<<elseif $lamp>>, and lit<</if>>.
+[[Hall]]
+
+:: Hall
+<<set $steps++>><<set $steps = $steps + 2>>
+<<if !$lamp || $steps == 3 && $steps !== 4>>Three steps.<</if>>
+[[Again|Hall]] [[Start]]

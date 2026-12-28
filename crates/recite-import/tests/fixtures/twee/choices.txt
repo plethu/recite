@@ -1,0 +1,29 @@
+The sun is up, Orla. You have 4 coins. Hale looks you over. You could go to the market or wait.
+? go to the market
+? Board the ferry
+? Bribe Hale
+? Shout
+> 1
+Rich! No fish.
+? Back
+> 1
+The sun is up, Orla. You have 5 coins. Back again? Hale nods. You could go to the market or wait.
+? go to the market
+? Board the ferry
+? Bribe Hale
+? Shout
+> 2
+Water [i]everywhere[/i]. 5 left.
+? Row
+> 1
+Rich! Fish.
+? Eat
+> 1
+The sun is up, Orla. You have 6 coins. Back again? Hale nods. You could go to the market or wait.
+? go to the market
+? Board the ferry
+? Bribe Hale
+? Shout
+> 3
+Water [i]everywhere[/i]. 1 left.
+? Row
