@@ -6,7 +6,7 @@ use super::syntax::{Item, ItemKind, Link};
 /// How SugarCube's images start.
 const IMAGES: [&str; 3] = ["[img[", "[<img[", "[>img["];
 
-const NOT_TEXT: &str = "Recite's dialogue is only text. Show this picture with an effect, such as \
+const NOT_TEXT: &str = "Recite only shows text. Show this picture with an effect, such as \
                         `! immediate show_picture(\"door\")`.";
 
 /// A link's text and the passage it goes to.
@@ -70,13 +70,15 @@ pub(super) fn read<'a>(reader: &mut Reader<'a>, items: &mut Items<'a>) -> bool {
         items.push(at, ItemKind::Unsupported(NOT_TEXT.into()));
         return true;
     }
-    let Some((inner, _)) = rest
+    // A link is all on one line.
+    let line = rest.split('\n').next().unwrap_or_default();
+    let Some((inner, _)) = line
         .strip_prefix("[[")
-        .and_then(|rest| rest.split_once("]]"))
+        .and_then(|line| line.split_once("]]"))
     else {
         return false;
     };
-    if inner.trim().is_empty() || inner.contains('\n') {
+    if inner.trim().is_empty() {
         return false;
     }
     let link = reader.link(inner);

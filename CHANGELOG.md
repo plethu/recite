@@ -63,8 +63,10 @@ versions before 1.0.
 - `recite import` now reads whole Ink stories: nested choices and gathers, stitches, conditions,
   variables, visit counts, `EXTERNAL` functions, tags and `INCLUDE` files. `--game` works for Ink
   too.
-- When `recite import` can't convert part of a Yarn Spinner script or Ink story, such as `<<once>>`
-  or a shuffle, it leaves a `# TODO:` comment there and imports the rest. The new project includes
+- `recite import` now reads whole Twine stories written for SugarCube or Harlowe: links, conditions,
+  variables, visit counts, styled text and your own macros. `--game` works for Twine too.
+- When `recite import` can't convert part of an Ink, Twine or Yarn Spinner story, such as a shuffle
+  or `<<once>>`, it leaves a `# TODO:` comment there and imports the rest. The new project includes
   `MIGRATION.md`, with an example of each in Recite for you or an LLM to follow. Then `recite import
   --check` lists any missing or changed lines.
 - `recite stats` counts words per speaker and in the player's choices, estimates reading time and

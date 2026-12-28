@@ -1,0 +1,31 @@
+:: StoryTitle
+The Bakery
+
+:: StoryData
+{
+  "ifid": "0B7E2E2C-4A43-4C0B-9C0C-6C5A9B0F0E11",
+  "format": "SugarCube",
+  "start": "Shop"
+}
+
+:: StoryInit
+<<set $gold to 3>>
+
+:: Shop
+Ada: <<if $gold gt 2>>Rich!<<else>>Poor.<</if>>
+<<audio "bell" play>>
+<<set $price to $gold * 2>>
+<<set $weather to either("rain", "sun")>>
+<<include "Weather">>
+<<textbox "$name" "Nobody">>
+<<linkreplace "Look closer">>It's rye.<</linkreplace>>
+<<if $gold gt 0>>[[Buy|Counter]]<</if>>
+<<set $gold to 0>>
+[[Leave|$next]]
+
+:: Weather
+Rain by noon.
+<<return "Back">>
+
+:: Counter
+Rye, fresh today.

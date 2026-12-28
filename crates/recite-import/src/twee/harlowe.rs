@@ -25,10 +25,10 @@ pub(super) struct Macro<'a> {
 impl<'a> Macro<'a> {
     fn read(text: &'a str) -> Option<Self> {
         let inner = text.strip_prefix('(')?;
-        let (name, _) = inner.split_once(':')?;
         let is_name =
             |character: char| character.is_ascii_alphanumeric() || "-_".contains(character);
-        if !name.chars().all(is_name) {
+        let (name, after) = inner.split_at(inner.find(|character| !is_name(character))?);
+        if !after.starts_with(':') {
             return None;
         }
         let kind = builtin(&name.replace(['-', '_'], "").to_ascii_lowercase())?;
@@ -191,8 +191,8 @@ impl<'a> Reader<'a> {
         if after.starts_with('>') {
             items.append(hook);
         } else {
-            let detail = "Recite shows a line as soon as it plays. Write this hidden text as a \
-                          line of its own, where the story shows it.";
+            let detail = "Recite can't hide text and show it later. Write it as a line of its \
+                          own, where the story shows it.";
             self.push_from(at, ItemKind::Unsupported(detail.into()), items);
         }
         true
@@ -329,9 +329,8 @@ impl<'a> Reader<'a> {
         None
     }
 
-    fn lose_looks(&mut self, at: SourceLine<'a>, style: &str) {
-        let detail =
-            format!("Recite leaves out `{style}`. To style the text, use a markup tag instead.");
+    pub(super) fn lose_looks(&mut self, at: SourceLine<'a>, style: &str) {
+        let detail = format!("Recite leaves out `{style}`. To style the text, use a markup tag.");
         self.lose(at, detail);
     }
 }

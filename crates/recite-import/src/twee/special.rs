@@ -84,10 +84,10 @@ impl Special {
                 }
                 return;
             }
-            Self::Script => "Recite runs no scripts. Do what this passage does in your game.",
+            Self::Script => "Recite doesn't run scripts. Do what this passage does in your game.",
             Self::Style => "Recite leaves out stylesheets. Style the dialogue in your game.",
             Self::Interface => {
-                "Twine shows this passage around the others. Show it in your game instead."
+                "Twine shows this passage around other passages. Show it in your game instead."
             }
         };
         if !body.text.trim().is_empty() {

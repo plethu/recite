@@ -135,14 +135,14 @@ expression: report
           "arguments": {
             "detail": {
               "type": "string",
-              "value": "Recite can't look inside `$flags`. Check this in your game, with a condition such as `has_item(\"lantern\")`."
+              "value": "Recite can't read or change what's inside `$flags`. Do this in your game, with a condition such as `has_item(\"lantern\")` or an effect such as `give(\"lantern\")`."
             }
           }
         },
         "related": [],
         "help": null,
         "explanation": null,
-        "compatibility_message": "Recite can't look inside `$flags`. Check this in your game, with a condition such as `has_item(\"lantern\")`."
+        "compatibility_message": "Recite can't read or change what's inside `$flags`. Do this in your game, with a condition such as `has_item(\"lantern\")` or an effect such as `give(\"lantern\")`."
       },
       "provenance": {
         "file": "input",

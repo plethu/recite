@@ -56,8 +56,7 @@ impl<'a> Converter<'_, '_, 'a> {
             Wording::Always(text) => Ok(text),
             Wording::Nothing => Err("This link has no text.".to_owned()),
             Wording::Either { .. } => Err(
-                "A choice in Recite only has one text. Write a choice for each case, with a \
-                 condition."
+                "A choice only has one text. Write a choice for each case, with a condition."
                     .to_owned(),
             ),
         });

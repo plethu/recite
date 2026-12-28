@@ -17,6 +17,12 @@ pub(super) enum Pattern {
     Thread,
     KnotWithParameters,
     ComputedJump,
+    Random,
+    Link,
+    ComputedLink,
+    Included,
+    Media,
+    Question,
 }
 
 impl Pattern {
@@ -25,6 +31,7 @@ impl Pattern {
     pub(super) fn of(family: Family, line: &str, is_problem: bool) -> Vec<Self> {
         let patterns = match family {
             Family::Ink => ink(line, is_problem),
+            Family::Twee => twine(line, is_problem),
             _ => yarn(line, is_problem),
         };
         let used = patterns.into_iter().filter(|(is_used, _)| *is_used);
@@ -47,6 +54,12 @@ impl Pattern {
             Self::Thread => "Threads",
             Self::KnotWithParameters => "Knots with parameters",
             Self::ComputedJump => "Computed jumps",
+            Self::Random => "Random choices",
+            Self::Link => "Links",
+            Self::ComputedLink => "Links that depend on the story",
+            Self::Included => "Included passages",
+            Self::Media => "Sound and pictures",
+            Self::Question => "Questions with typed answers",
         }
     }
 }
@@ -95,6 +108,85 @@ fn ink(line: &str, is_problem: bool) -> Vec<(bool, Pattern)> {
         (has_values, Pattern::KnotWithParameters),
         (is_computed_jump, Pattern::ComputedJump),
     ]
+}
+
+/// SugarCube and Harlowe.
+fn twine(line: &str, is_problem: bool) -> Vec<(bool, Pattern)> {
+    let macros = macros(line);
+    let has = |names: &[&str]| macros.iter().any(|name| names.contains(&name.as_str()));
+    let is_random = ["either(", "random(", "(either:", "(random:", "(shuffled:"]
+        .iter()
+        .any(|random| line.contains(random));
+    let is_question = has(&[
+        "checkbox",
+        "cycle",
+        "cyclinglink",
+        "dropdown",
+        "inputbox",
+        "listbox",
+        "numberbox",
+        "prompt",
+        "radiobutton",
+        "textarea",
+        "textbox",
+    ]);
+    let is_included = has(&["include", "display"]);
+    let is_media = ["<img", "[img["].iter().any(|image| line.contains(image))
+        || has(&[
+            "after",
+            "audio",
+            "live",
+            "masteraudio",
+            "playlist",
+            "repeat",
+            "timed",
+            "type",
+        ]);
+    let is_back = has(&[
+        "actions", "back", "goback", "linkback", "linkundo", "return", "undo",
+    ]);
+    let is_computed_link = is_back
+        || is_problem
+            && ["[[", "goto"].iter().any(|link| line.contains(link))
+            && ["|$", "->$", "| $", "-> $", "goto $"]
+                .iter()
+                .any(|to| line.contains(to));
+    let is_link = is_problem
+        && !is_computed_link
+        && (line.contains("[[")
+            || has(&["button", "link", "linkreplace", "linkreveal", "linkrepeat"]));
+    let is_calculation = is_problem
+        && !(is_random || is_link || is_computed_link)
+        && (has(&[
+            "=", "-", "elseif", "if", "print", "put", "run", "set", "switch", "unless",
+        ]));
+    vec![
+        (is_calculation, Pattern::Calculation),
+        (is_random, Pattern::Random),
+        (is_link, Pattern::Link),
+        (is_computed_link, Pattern::ComputedLink),
+        (is_included, Pattern::Included),
+        (is_media, Pattern::Media),
+        (is_question, Pattern::Question),
+    ]
+}
+
+/// The name of each macro in `line`, as Harlowe compares them: in lower case, without hyphens.
+fn macros(line: &str) -> Vec<String> {
+    let name = |rest: &str| {
+        let is_name = |character: char| character.is_alphanumeric() || "-_=".contains(character);
+        let end = rest.find(|character| !is_name(character));
+        let name = &rest[..end.unwrap_or(rest.len())];
+        match name {
+            "-" | "=" => name.to_owned(),
+            _ => name.replace(['-', '_'], "").to_lowercase(),
+        }
+    };
+    line.split("<<")
+        .skip(1)
+        .chain(line.split('(').skip(1))
+        .map(name)
+        .collect()
 }
 
 /// Whether any braces in `text` choose one text after another, not by a condition.

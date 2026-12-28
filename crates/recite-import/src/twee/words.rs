@@ -7,7 +7,7 @@ use super::story::Story;
 use super::syntax::Asks;
 use crate::script::Tool;
 use crate::script::expression::{Expression, Kind};
-use crate::script::text::{Tags, Text, shown};
+use crate::script::text::{AFTER_BACKSLASH, Tags, Text, shown};
 use crate::script::wording::{self, TOO_MANY};
 
 #[derive(Clone)]
@@ -56,7 +56,7 @@ impl<'a> wording::Words<'a> for Words<'_, '_, 'a> {
                 },
             }
         }
-        let mut text = writer.finish();
+        let mut text = writer.finish()?;
         if text.text.is_empty() {
             return Ok(None);
         }
@@ -99,6 +99,8 @@ struct Writer<'w> {
     wanted: Vec<&'static str>,
     /// The tags with no end yet.
     open: Vec<&'static str>,
+    /// Whether a tag comes straight after a backslash.
+    is_escaped: bool,
 }
 
 impl<'w> Writer<'w> {
@@ -114,6 +116,7 @@ impl<'w> Writer<'w> {
             space: None,
             wanted: Vec::new(),
             open: Vec::new(),
+            is_escaped: false,
         }
     }
 
@@ -150,14 +153,16 @@ impl<'w> Writer<'w> {
             self.text.text.push(space);
         }
         for name in &self.wanted[shared..] {
+            self.is_escaped |= self.text.text.ends_with('\\');
             self.text.text.extend(["[", name, "]"]);
             self.open.push(name);
         }
     }
 
-    /// Ends every tag after the first `kept`.
-    fn close(&mut self, kept: usize) {
-        for name in self.open.drain(kept..).rev() {
+    /// Ends every tag that's more than `depth` tags deep.
+    fn close(&mut self, depth: usize) {
+        for name in self.open.drain(depth..).rev() {
+            self.is_escaped |= self.text.text.ends_with('\\');
             self.text.text.extend(["[/", name, "]"]);
         }
     }
@@ -191,9 +196,12 @@ impl<'w> Writer<'w> {
         self.text.show(variable)
     }
 
-    fn finish(mut self) -> Text {
+    fn finish(mut self) -> Result<Text, String> {
         self.close(0);
-        self.text
+        if self.is_escaped {
+            return Err(AFTER_BACKSLASH.to_owned());
+        }
+        Ok(self.text)
     }
 }
 

@@ -14,7 +14,10 @@ use crate::script::syntax::{SourceLine, Statement, StatementKind};
 pub(super) struct Visits {
     /// Whether anything needs to know how often each passage has played.
     asked: BTreeMap<String, bool>,
+    /// By the passage's title.
     variables: BTreeMap<String, Visited>,
+    /// By the variable's name.
+    kinds: BTreeMap<String, Kind>,
 }
 
 #[derive(Clone)]
@@ -59,15 +62,14 @@ impl Visits {
                 ("visited", Kind::Boolean)
             };
             let variable = taken.claim_like(&source_name(&format!("{verb}_{title}")));
+            self.kinds.insert(variable.clone(), kind);
             let visited = Visited { variable, kind };
             self.variables.insert(title.clone(), visited);
         }
     }
 
     pub(super) fn kind(&self, variable: &str) -> Option<Kind> {
-        let mut visited = self.variables.values();
-        let visited = visited.find(|visited| visited.variable == variable);
-        visited.map(|visited| visited.kind)
+        self.kinds.get(variable).copied()
     }
 
     /// `parts` with a variable for each question about a visit.

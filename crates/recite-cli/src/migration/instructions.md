@@ -9,10 +9,8 @@ For each one listed below:
    dialogue goes there next: `# -> Shop_2`.
 2. Don't change the text of any line or choice, or any `@` ID that's already there. Translations and
    saves use the IDs.
-3. If a line has {a_tag}, use the tag as its ID, in lower case. If it starts with a digit, put `_`
-   before it. `{tag}Loaf` becomes `@loaf`, and `{tag}0e3d` becomes `@_0e3d`.
-4. If a line has no tag, or its ID is already taken, leave the ID out.
-5. If you use a new condition, effect or placeholder, [add it to the schema](#add-to-the-schema).
+3. If you use a new condition, effect or placeholder, [add it to the schema](#add-to-the-schema).
+4. {ids}
 
 Then run these in this folder:
 

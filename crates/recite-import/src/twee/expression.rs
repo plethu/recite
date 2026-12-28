@@ -114,23 +114,22 @@ fn variable(text: &str) -> Result<Option<(Cow<'_, str>, usize)>, String> {
             property[..*len] != *"length" && !is_call
         });
         let Some(len) = len else {
-            return Err(format!(
-                "Recite can't look inside `{}`. Check this in your game, with a condition such \
-                 as `has_item(\"lantern\")`.",
-                &text[..end]
-            ));
+            return Err(inside(&text[..end]));
         };
         name = format!("{name}.{}", &property[..len]).into();
         end = start + len;
     }
     if text[end..].starts_with('[') {
-        return Err(format!(
-            "Recite can't look inside `{}`. Check this in your game, with a condition such as \
-             `has_item(\"lantern\")`.",
-            &text[..end]
-        ));
+        return Err(inside(&text[..end]));
     }
     Ok(Some((name, end)))
+}
+
+fn inside(variable: &str) -> String {
+    format!(
+        "Recite can't read or change what's inside `{variable}`. Do this in your game, with a \
+         condition such as `has_item(\"lantern\")` or an effect such as `give(\"lantern\")`."
+    )
 }
 
 /// `tokens` with what Harlowe leaves out written in full: `it`, and the variable of a second

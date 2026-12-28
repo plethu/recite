@@ -231,10 +231,11 @@ fn no_code_is_written_when_there_is_nothing_to_write() {
     assert!(!temp.path().join("out/game").exists());
 
     let temp = TempDir::new().expect("tempdir");
-    let script = write_file(temp.path(), "a.twee", ":: Start\nHello.\n");
+    write_file(temp.path(), "a.json", r#"[{"node":"a","text":"Hello."}]"#);
+    write_file(temp.path(), "m.json", r#"{"block":"node","text":"text"}"#);
     let output = run(recite()
-        .arg("import")
-        .arg(script)
+        .current_dir(temp.path())
+        .args(["import", "a.json", "--mapping", "m.json"])
         .args(["--game", "unity", "--output"])
         .arg(temp.path().join("out")));
     output.assert_success();

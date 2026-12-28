@@ -31,7 +31,7 @@ impl std::fmt::Display for ImportInputError {
         match self {
             Self::NoInputs => formatter.write_str("no files to import"),
             Self::CheckUnsupported => {
-                formatter.write_str("--check only compares .ink and .yarn files")
+                formatter.write_str("--check only compares .ink, .twee and .yarn files")
             }
             Self::FormatUnknown { path } => write!(
                 formatter,

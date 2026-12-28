@@ -16,6 +16,15 @@ pub(super) fn spoken<'a>(left: &[SourceLine<'a>]) -> Vec<Spoken<'a>> {
     for at in left {
         let mut reader = Reader::new(format, Body::within(*at, at.text));
         let items = reader.items(Until::End);
+        if hides_text(at.text, &items) {
+            spoken.push(Spoken {
+                at: *at,
+                id: None,
+                original: at.text.trim(),
+                text: None,
+            });
+            continue;
+        }
         spoken.extend(said(*at, at.text.trim(), &items, true));
         visit(&items, &mut |item| {
             if let ItemKind::Link(link) = &item.kind {
@@ -24,6 +33,19 @@ pub(super) fn spoken<'a>(left: &[SourceLine<'a>]) -> Vec<Spoken<'a>> {
         });
     }
     spoken
+}
+
+/// Whether `line` has something in it that can't be read, with text inside.
+fn hides_text(line: &str, items: &[Item<'_>]) -> bool {
+    let mut hides = false;
+    visit(items, &mut |item| {
+        hides |= matches!(item.kind, ItemKind::Unsupported(_));
+    });
+    // The end of a SugarCube macro, or the start or end of a named or unnamed Harlowe hook.
+    hides
+        && ["<</", ")[", ">[", "]<"]
+            .iter()
+            .any(|edge| line.contains(edge))
 }
 
 fn said<'a>(

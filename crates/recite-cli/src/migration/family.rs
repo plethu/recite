@@ -59,15 +59,10 @@ impl Family {
         match self {
             Self::Json => "JSON",
             Self::Csv => "CSV",
-            Self::Twee => "Twee",
+            Self::Twee => "Twine",
             Self::Ink => "Ink",
             Self::Yarn => "Yarn Spinner",
         }
-    }
-
-    /// Whether an import from this tool leaves what it can't convert as comments.
-    pub(crate) const fn leaves_comments(self) -> bool {
-        matches!(self, Self::Ink | Self::Yarn)
     }
 
     pub(crate) const fn has_records(self) -> bool {

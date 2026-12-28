@@ -1,5 +1,6 @@
 //! Reads what a passage is made of. What each story format adds is in its own module.
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 use super::format::Format;
 use super::html::ZERO_WIDTH_SPACE;
@@ -31,6 +32,8 @@ pub(super) struct Reader<'a> {
     pub(super) styles: Vec<&'static str>,
     /// How many parts of the passage this is inside.
     levels: usize,
+    /// The SugarCube macros that nothing further on closes.
+    pub(super) never_closed: BTreeSet<&'a str>,
     /// What leaves no way to tell where its parts start and end.
     pub(super) problems: Vec<Problem<'a>>,
     pub(super) losses: Vec<Problem<'a>>,
@@ -86,6 +89,7 @@ impl<'a> Reader<'a> {
             joins_lines: false,
             styles: Vec::new(),
             levels: 0,
+            never_closed: BTreeSet::new(),
             problems: Vec::new(),
             losses: Vec::new(),
         }
@@ -120,7 +124,7 @@ impl<'a> Reader<'a> {
     pub(super) fn items(&mut self, until: Until) -> Vec<Item<'a>> {
         let mut items = Items::default();
         if self.levels == MAX_NESTING {
-            let detail = "This passage has too many levels. Split it into more passages.";
+            let detail = "This passage has too many nested levels. Split it into smaller passages.";
             self.problems.push(Problem::new(self.at(), detail));
             self.offset = self.body.text.len();
             return Vec::new();

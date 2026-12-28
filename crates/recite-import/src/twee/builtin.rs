@@ -7,21 +7,22 @@ pub(super) enum Builtin {
     Unsupported(&'static str),
 }
 
-const AUDIO: &str =
-    "Recite plays no sound. Use an effect instead, such as `! immediate play_sound(\"rain\")`.";
-const BACK: &str = "A choice in Recite goes to one block. Link to the passage by its name.";
-const FORM: &str = "Recite's dialogue is only lines and choices. Ask for this in your game, and \
-                    show the answer with a placeholder.";
-const INCLUDE: &str = "Recite can't show one block inside another. Copy the passage's lines here, \
-                       or jump to it.";
+const AUDIO: &str = "Recite doesn't play sound. Play it in your game, with an effect such as \
+                     `! immediate play_sound(\"rain\")`.";
+const BACK: &str = "Recite can't go back to the last passage. Write a choice for each passage this \
+                    can go to, with a condition for each.";
+const FORM: &str = "Recite only has lines and choices. Ask for this in your game, and show the \
+                    answer with a placeholder.";
+const INCLUDE: &str = "Recite can't show one passage inside another. Copy the passage's lines \
+                       here, or jump to it.";
 const LOOP: &str = "Recite has no loops. Write each line, or show a list with a placeholder.";
-const RANDOM: &str = "Recite never picks at random. Use a condition to choose, and pick in your \
-                      game.";
-const REPLACES: &str = "Recite never changes text that's already on screen. Write the new text as \
-                        a line of its own.";
-const SCRIPT: &str = "Recite runs no scripts. Do this in your game, with an effect.";
-const TIMED: &str = "Recite shows text as soon as the player is ready. Use an effect to wait, \
-                     such as `! blocking wait(2)`.";
+const RANDOM: &str = "Recite never picks at random. Pick in your game, and use a condition to \
+                      choose the line.";
+const REPLACES: &str = "Recite can't change text that's already on screen. Write the new text as a \
+                        line of its own.";
+const SCRIPT: &str = "Recite doesn't run scripts. Do this in your game, with an effect.";
+const TIMED: &str = "Recite doesn't time its text. To wait, use an effect such as \
+                     `! blocking wait(2)`.";
 
 pub(super) fn sugarcube(name: &str) -> Option<Builtin> {
     Some(Builtin::Unsupported(match name {
@@ -65,7 +66,7 @@ pub(super) enum HarloweMacro {
 }
 
 pub(super) fn harlowe(name: &str) -> Option<HarloweMacro> {
-    const STORES: &str = "Recite stores nothing. Do this in your game, with an effect.";
+    const STORES: &str = "Recite can't do this. Do it in your game, with an effect.";
     Some(match name {
         "set" => HarloweMacro::Set,
         "put" | "move" => HarloweMacro::Put,

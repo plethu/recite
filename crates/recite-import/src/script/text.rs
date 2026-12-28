@@ -9,6 +9,10 @@ use recite_core::schema::{MarkupDefinition, ProjectSchema, SpeakerDefinition};
 
 use super::Tool;
 
+/// Recite reads a backslash before a bracket as an escape, and has no escape for the backslash.
+pub(crate) const AFTER_BACKSLASH: &str =
+    "In Recite, a `\\` can't come straight before a variable or a tag. Put a space between them.";
+
 /// A line's text without its speaker.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct Text {
@@ -30,6 +34,9 @@ pub(crate) struct Plural {
 impl Text {
     /// Adds a placeholder for `variable`.
     pub(crate) fn show(&mut self, variable: &str) -> Result<(), String> {
+        if self.text.ends_with('\\') {
+            return Err(AFTER_BACKSLASH.to_owned());
+        }
         self.text.extend(["{", &placeholder(variable)?, "}"]);
         if !self.shows(variable) {
             self.variables.push(variable.to_owned());

@@ -114,7 +114,12 @@ pub(super) fn read<'a>(reader: &mut Reader<'a>, items: &mut Items<'a>) -> bool {
         return true;
     }
     if rest.starts_with("@@") {
-        reader.offset += "@@".len() + css_len(&rest["@@".len()..]);
+        let css = &rest["@@".len()..];
+        let css = &css[..css_len(css)];
+        if !css.is_empty() {
+            reader.lose_looks(at, css.trim_end_matches(';'));
+        }
+        reader.offset += "@@".len() + css.len();
         return true;
     }
     let bullets = rest.len() - rest.trim_start_matches(['!', '*', '#', '>']).len();
@@ -180,6 +185,15 @@ impl<'a> Reader<'a> {
                 self.joins_lines = joined;
             }
             "silently" => items.append(silent(self.inside(at, "silently", &["/silently"]))),
+            name @ ("else" | "elseif" | "case" | "default") => {
+                let outer = if name.starts_with("else") {
+                    "an `<<if>>`"
+                } else {
+                    "a `<<switch>>`"
+                };
+                let detail = format!("Put this `<<{name}>>` inside {outer}.");
+                self.push_from(at, ItemKind::Unsupported(detail.into()), items);
+            }
             "silent" => items.append(silent(self.inside(at, "silent", &["/silent"]))),
             _ => self.other_macro(at, found, items),
         }
@@ -292,8 +306,8 @@ impl<'a> Reader<'a> {
             Some(Builtin::Unsupported(detail)) => detail.into(),
             Some(Builtin::Silent) => return,
             None if is_container => format!(
-                "Recite can't convert `<<{}>>`, which has text inside it. Write the text in \
-                 Recite, and use an effect for anything else it does.",
+                "Recite can't convert `<<{}>>`. Write the text inside it in Recite, and use an \
+                 effect for anything else it does.",
                 found.whole_name
             )
             .into(),
@@ -314,9 +328,13 @@ impl<'a> Reader<'a> {
     }
 
     /// Skips what's inside the macro called `name`, if anything closes it.
-    fn skip_to_close(&mut self, name: &str) -> bool {
+    fn skip_to_close(&mut self, name: &'a str) -> bool {
+        if self.never_closed.contains(name) {
+            return false;
+        }
         let rest = self.rest();
         let mut depth = 1_usize;
+        let mut closes = false;
         for (at, _) in rest.match_indices("<<") {
             let Some(found) = Macro::read(&rest[at..]) else {
                 continue;
@@ -324,12 +342,16 @@ impl<'a> Reader<'a> {
             if found.whole_name == name {
                 depth += 1;
             } else if found.closed() == Some(name) {
+                closes = true;
                 depth -= 1;
                 if depth == 0 {
                     self.offset += at + found.len;
                     return true;
                 }
             }
+        }
+        if !closes {
+            self.never_closed.insert(name);
         }
         false
     }

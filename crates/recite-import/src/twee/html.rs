@@ -72,7 +72,12 @@ pub(super) const ZERO_WIDTH_SPACE: char = '\u{200b}';
 
 /// The text for the entity at the start of `text`, and how long that is.
 pub(super) fn entity(text: &str) -> Option<(String, usize)> {
-    let (name, _) = text.strip_prefix('&')?.split_once(';')?;
+    let inner = text.strip_prefix('&')?;
+    let is_name = |character: char| character.is_ascii_alphanumeric() || character == '#';
+    let (name, after) = inner.split_at(inner.find(|character| !is_name(character))?);
+    if !after.starts_with(';') {
+        return None;
+    }
     let len = name.len() + "&;".len();
     let Some(number) = name.strip_prefix('#') else {
         let (_, shown) = ENTITIES.iter().find(|(entity, _)| *entity == name)?;
@@ -180,7 +185,7 @@ pub(super) fn read<'a>(reader: &mut Reader<'a>, items: &mut Items<'a>) -> bool {
         }
         reader.offset += tag.len + inner().map_or(0, |(_, len)| len);
         let detail = format!(
-            "Recite's dialogue is only text. Show this `<{name}>` with an effect, such as \
+            "Recite only shows text. Show this `<{name}>` with an effect, such as \
              `! immediate show_picture(\"door\")`."
         );
         items.add(Item {
