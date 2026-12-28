@@ -2,6 +2,7 @@ use recite_core::{
     ScalarValue,
     ast::{InterpolationType, PLURAL_COUNT_BINDING},
     compiled::{CompiledInterpolationBinding, CompiledInterpolationMode},
+    po::{PluralArm, PluralSources},
 };
 
 use super::output::LocaleLookup;
@@ -185,12 +186,24 @@ pub(super) fn localise_plural_text(
     let template = match template {
         Some(template) => {
             if mode == CompiledInterpolationMode::Current {
-                // ast-grep-ignore: traversal-core-helpers — a translation arrives at runtime
-                recite_core::validate_translation_placeholders(source_text, &template).map_err(
-                    |error| DialogueError::InvalidInterpolationSyntax {
+                let sources = PluralSources {
+                    singular: source.authored_singular,
+                    plural: source.authored_plural,
+                };
+                // The catalogue's rule, which says what each form is for, isn't here.
+                let is_for_one_count = || true;
+                sources
+                    .check(
+                        PluralArm::new(selected_arm),
+                        is_for_one_count,
+                        |source_text| {
+                            // ast-grep-ignore: traversal-core-helpers — a translation arrives at runtime
+                            recite_core::validate_translation_placeholders(source_text, &template)
+                        },
+                    )
+                    .map_err(|error| DialogueError::InvalidInterpolationSyntax {
                         reason: error.message(),
-                    },
-                )?;
+                    })?;
             }
             template
         }

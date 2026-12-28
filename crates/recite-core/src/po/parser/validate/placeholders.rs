@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
 use super::super::diagnostics::{PoDiagnostic, error_span};
-use super::super::types::{EntryBuilder, PoFieldTarget};
+use super::super::types::{PoFieldRange, PoFieldTarget};
 
 pub(super) fn placeholder_names(
     name: &str,
     source: &str,
     line: usize,
-    b: &EntryBuilder,
+    fields: &[PoFieldRange],
     target: PoFieldTarget,
     text: &str,
 ) -> Result<Vec<String>, super::super::PoParseError> {
@@ -16,7 +16,7 @@ pub(super) fn placeholder_names(
             name,
             source,
             line,
-            b,
+            fields,
             target,
             PoDiagnostic::PlaceholderMismatch(error.message().to_owned()),
         )
@@ -27,7 +27,7 @@ pub(super) fn validate_translation(
     name: &str,
     source: &str,
     line: usize,
-    b: &EntryBuilder,
+    fields: &[PoFieldRange],
     target: PoFieldTarget,
     source_names: &[String],
     text: &str,
@@ -35,7 +35,7 @@ pub(super) fn validate_translation(
     if text.is_empty() {
         return Ok(());
     }
-    let names = placeholder_names(name, source, line, b, target, text)?;
+    let names = placeholder_names(name, source, line, fields, target, text)?;
     let counts = |names: &[String]| {
         names
             .iter()
@@ -98,7 +98,7 @@ pub(super) fn validate_translation(
         name,
         source,
         line,
-        b,
+        fields,
         target,
         PoDiagnostic::PlaceholderMismatch(format!(
             "translation placeholders must match msgid: {}",
@@ -111,11 +111,11 @@ fn field_error(
     name: &str,
     source: &str,
     line: usize,
-    b: &EntryBuilder,
+    fields: &[PoFieldRange],
     target: PoFieldTarget,
     cause: PoDiagnostic,
 ) -> super::super::PoParseError {
-    if let Some(field) = b.fields.iter().find(|field| field.target == target) {
+    if let Some(field) = fields.iter().find(|field| field.target == target) {
         error_span(name, source, field.value_range.clone(), cause)
     } else {
         super::super::diagnostics::error(name, line, cause)

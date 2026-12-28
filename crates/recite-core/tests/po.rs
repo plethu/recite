@@ -5,6 +5,8 @@ use std::fmt::Write as _;
 
 #[path = "po/document_operations.rs"]
 mod document_operations;
+#[path = "po/plural_placeholders.rs"]
+mod plural_placeholders;
 #[path = "po/plural_rule_validation.rs"]
 mod plural_rule_validation;
 
@@ -136,22 +138,6 @@ fn obsolete_previous_values_support_standard_multiline_records() {
         .apply_edit(PoEdit::translation(document.entries()[0].id(), "Updated"))
         .expect("obsolete translation edit succeeds");
     assert!(document.source().contains("#~ msgstr \"Updated\""));
-}
-
-#[test]
-fn plural_placeholder_validation_uses_the_corresponding_source_arm() {
-    let source = concat!(
-        "msgctxt \"ffee6p8\"\n",
-        "msgid \"{one}\"\n",
-        "msgid_plural \"{many}\"\n",
-        "msgstr[0] \"{many}\"\n",
-        "msgstr[1] \"{many}\"\n",
-    );
-    let error = PoDocument::parse(source).expect_err("mismatched singular arm is rejected");
-    assert!(matches!(
-        error.kind(),
-        PoDiagnosticKind::PlaceholderMismatch(detail) if detail.contains("missing {one}")
-    ));
 }
 
 #[test]

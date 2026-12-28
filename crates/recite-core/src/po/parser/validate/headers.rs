@@ -54,7 +54,3 @@ pub(crate) fn parse_headers(
     }
     Ok(headers)
 }
-
-pub(crate) fn parse_plural_forms(value: &str) -> Option<(usize, String)> {
-    super::super::plural::validate_header(value).ok()
-}

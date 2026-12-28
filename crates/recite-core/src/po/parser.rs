@@ -95,7 +95,7 @@ pub(super) fn parse_document(
     let plural_forms = headers
         .iter()
         .find(|header| header.key.eq_ignore_ascii_case("Plural-Forms"))
-        .and_then(|header| validate::parse_plural_forms(&header.value));
+        .and_then(|header| PluralRule::parse(&header.value).ok());
     let mut keys = BTreeSet::new();
     for entry in &entries {
         if entry.header || entry.obsolete || entry.flags.iter().any(|flag| flag == "fuzzy") {
@@ -120,7 +120,7 @@ pub(super) fn parse_document(
             ));
         }
         if entry.is_plural() {
-            let Some((expected, _)) = plural_forms.as_ref() else {
+            let Some(rule) = plural_forms.as_ref() else {
                 // POT files are locale-neutral templates. Their plural arms
                 // are intentionally empty and receive a locale's validated
                 // Plural-Forms header only in a translated PO catalogue.
@@ -137,16 +137,17 @@ pub(super) fn parse_document(
                     PoDiagnostic::InvalidHeader(PoHeaderDiagnostic::PluralHeaderRequired),
                 ));
             };
-            if entry.plural_translations.len() != *expected {
+            if entry.plural_translations.len() != rule.forms() {
                 return Err(error(
                     &name,
                     entry.start_line,
                     PoDiagnostic::InvalidPluralArms(PoPluralDiagnostic::Count {
-                        expected: *expected,
+                        expected: rule.forms(),
                         actual: entry.plural_translations.len(),
                     }),
                 ));
             }
+            validate::validate_plural_translations(&name, &source, entry, rule, &tags)?;
         }
     }
     Ok(PoDocument {

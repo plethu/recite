@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use recite_core::LocaleId;
+use recite_core::po::{PluralArm, PluralRule, PluralSources};
 use recite_runtime::localisation::TextDomain;
 
 use crate::error::{AdapterError, AdapterErrorKind, AdapterResult};
@@ -122,36 +123,44 @@ impl ReciteDialogueCatalog {
                 format!("no plural rule installed for `{locale}`"),
             ));
         };
-        let arm_count = recite_core::po::validate_plural_rule(header).map_err(|error| {
+        let rule = PluralRule::parse(header).map_err(|error| {
             AdapterError::with_detail(
                 AdapterErrorKind::Localisation,
                 format!("invalid plural rule for `{locale}`: {error:?}"),
             )
         })?;
-        if translations.len() != arm_count {
+        if translations.len() != rule.forms() {
             return Err(AdapterError::with_detail(
                 AdapterErrorKind::Localisation,
-                format!("plural entries for `{locale}` require exactly {arm_count} arms"),
+                format!(
+                    "plural entries for `{locale}` require exactly {} arms",
+                    rule.forms()
+                ),
             ));
         }
         validate_catalog_text(source_plural, "source plural text")?;
+        let sources = PluralSources {
+            singular: source_singular,
+            plural: source_plural,
+        };
         for (index, translation) in translations.iter().enumerate() {
             validate_catalog_text(translation, "plural translation")?;
-            if !translation.is_empty() {
-                let source = if index == 0 {
-                    source_singular
-                } else {
-                    source_plural
-                };
-                recite_core::validate_translation_placeholders(source, translation).map_err(
-                    |error| {
-                        AdapterError::with_detail(
-                            AdapterErrorKind::Localisation,
-                            format!("invalid plural translation placeholders: {error:?}"),
-                        )
-                    },
-                )?;
+            if translation.is_empty() {
+                continue;
             }
+            let arm = PluralArm::new(index);
+            sources
+                .check(
+                    arm,
+                    || rule.is_for_one_count(arm),
+                    |source| recite_core::validate_translation_placeholders(source, translation),
+                )
+                .map_err(|error| {
+                    AdapterError::with_detail(
+                        AdapterErrorKind::Localisation,
+                        format!("invalid plural translation placeholders: {error:?}"),
+                    )
+                })?;
         }
         let key = CatalogKey::plural(
             locale,

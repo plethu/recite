@@ -8,6 +8,8 @@ mod evaluate;
 mod parse;
 mod validation;
 
+use crate::po::PluralArm;
+
 #[derive(Clone, Debug, Eq, PartialEq, thiserror::Error)]
 #[non_exhaustive]
 pub enum PluralRuleError {
@@ -131,6 +133,16 @@ impl PluralRule {
     /// The zero-based form a non-negative `count` takes.
     pub fn form(&self, count: i64) -> Result<usize, PluralRuleError> {
         select_form(self.forms, &self.expression, count)
+    }
+
+    /// Whether `arm` is only for one count, as Arabic's form for 2 is.
+    #[must_use]
+    pub fn is_for_one_count(&self, arm: PluralArm) -> bool {
+        // Languages' rules look at a count's last two digits, so a form for more than one count has
+        // two of them by here.
+        const COUNTS: i64 = 200;
+        let mut covered = (0..COUNTS).filter(|count| self.form(*count) == Ok(arm.index()));
+        covered.next().is_some() && covered.next().is_none()
     }
 }
 

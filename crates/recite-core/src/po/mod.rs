@@ -16,6 +16,7 @@ mod parser;
 mod placeholder_rename;
 mod playable;
 mod plural_arm;
+mod plural_sources;
 mod pot;
 mod refresh;
 mod review;
@@ -35,6 +36,7 @@ pub use parser::{
 };
 pub use playable::{PlayableTranslation, PlayableTranslations};
 pub use plural_arm::PluralArm;
+pub use plural_sources::PluralSources;
 pub use pot::{NewTranslation, PotDocument, PotEntry, PotReference};
 pub use refresh::PoRefreshError;
 pub use review::PoReviewState;
