@@ -52,7 +52,7 @@ fn list(folder: &Path, before: &str, files: &mut Vec<String>) {
 fn refusal(folder: &Path, named: &[&str]) -> String {
     let import = run(recite().current_dir(folder).arg("import").args(named));
     import.assert_failure();
-    stderr(&import).to_owned()
+    stderr(&import)
 }
 
 const YARN: &str = "title: Start\n---\nHi.\n<<jump Dock>>\n===\n";
@@ -198,4 +198,78 @@ fn the_instructions_check_what_was_imported() {
         .args(["import", "../story", "--check", "."]));
     check.assert_failure();
     check.assert_stderr_contains("\"Oh.\" isn't in the project");
+}
+
+const TRANSLATED_YARN: &str = "title: Start\n---\nAda: Hi, {$name}. #line:hi\n\
+     [plural value={$n} one=\"One loaf, {$n}\" other=\"% loaves\"/]. #line:loaves\n-> Bye. #line:bye\n===\n";
+const FRENCH: &str = "language,id,text,file,node,lineNumber,lock,comment\n\
+     fr,line:hi,\"Adèle: Salut, {0}.\",start.yarn,Start,3,,\n\
+     fr,line:loaves,\"[plural value={0} one=\"\"Un pain, {1}\"\" other=\"\"% pains\"\"/].\",start.yarn,Start,4,,\n\
+     fr,line:bye,(NEEDS UPDATE) Salut.,start.yarn,Start,5,,\n";
+
+#[test]
+fn a_yarn_spinner_project_brings_its_translations() {
+    let project = r#"{
+        "sourceFiles": ["**/*.yarn"],
+        "baseLanguage": "de",
+        "localisation": {
+            "de": { "assets": "voices/de" },
+            "fr": { "strings": "locales/fr.csv", "assets": "voices/fr" }
+        }
+    }"#;
+    let temp = folder(&[
+        ("game/Bakery.yarnproject", project),
+        ("game/start.yarn", TRANSLATED_YARN),
+        ("game/locales/fr.csv", FRENCH),
+    ]);
+    let imported = run(recite().current_dir(temp.path()).args([
+        "import",
+        "game",
+        "--accept-partial",
+        "--output",
+        "out",
+    ]));
+    imported.assert_success();
+    imported.assert_stderr_contains("game/locales/fr.csv:1:1");
+    let project = temp.path().join("out");
+    let read = |name| fs::read_to_string(project.join(name)).expect(name);
+    let catalog = read("locales/fr.po");
+    for text in [
+        "msgstr \"Salut, {name}.\"",
+        "msgstr[1] \"{n} pains.\"",
+        "#, fuzzy\nmsgctxt \"bye\"",
+        "msgid \"Ada\"\nmsgstr \"Adèle\"",
+    ] {
+        assert!(catalog.contains(text), "{text}\n{catalog}");
+    }
+    let manifest = read("recite.project.toml");
+    assert!(manifest.contains("language = \"de\""), "{manifest}");
+    assert!(
+        manifest.contains("catalogs = [\"locales/*.po\"]"),
+        "{manifest}"
+    );
+    run(recite().args(["project", "validate"]).arg(&project)).assert_success();
+}
+
+#[test]
+fn a_missing_string_table_is_named() {
+    let project = r#"{ "localisation": { "fr": { "strings": "fr.csv" } } }"#;
+    let temp = folder(&[("game/a.yarnproject", project), ("game/a.yarn", YARN)]);
+    let refused = refusal(temp.path(), &["game"]);
+    assert!(refused.contains("game/fr.csv"), "{refused}");
+}
+
+#[test]
+fn two_projects_in_a_folder_are_imported_one_at_a_time() {
+    let temp = folder(&[
+        ("game/a/a.yarnproject", "{}"),
+        ("game/a/a.yarn", YARN),
+        ("game/b/b.yarnproject", "{}"),
+        ("game/b/b.yarn", DOCK),
+    ]);
+    let refused = refusal(temp.path(), &["game"]);
+    let both = "game/a/a.yarnproject and game/b/b.yarnproject are separate projects";
+    assert!(refused.contains(both), "{refused}");
+    let (files, _) = import(temp.path(), &["game/b/b.yarnproject"]);
+    assert_eq!(files, ["b.recite"]);
 }

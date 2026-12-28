@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 
 use recite_import::{FieldMapping, is_exported_project, record_fields};
 
-use super::Family;
+use super::{Family, yarn_project};
 use crate::error::CliError;
 
-/// Folders nested deeper than this are left out, so running in a large folder stays quick; a
-/// story further down can be named directly.
-const MAX_DEPTH: usize = 6;
+/// How deep the guided import looks, so running it in a large folder stays quick; a story further
+/// down can be named directly.
+pub(super) const MAX_DEPTH: usize = 6;
 
 #[derive(Debug, Default)]
 pub(super) struct Found {
@@ -25,31 +25,41 @@ pub(super) struct Group {
     pub(super) family: Family,
     /// Sorted by path.
     pub(super) files: Vec<PathBuf>,
-    /// Whether it's one project that Recite exported as JSON.
+    /// Whether it's one file that says what a whole project has.
     pub(super) is_project: bool,
 }
 
 impl Group {
-    pub(super) fn project(path: PathBuf) -> Self {
+    pub(super) fn project(family: Family, path: PathBuf) -> Self {
         Self {
-            family: Family::Json,
+            family,
             files: vec![path],
             is_project: true,
+        }
+    }
+
+    /// What it was written with.
+    pub(super) fn tool(&self) -> &'static str {
+        if self.is_project && self.family == Family::Json {
+            "Recite"
+        } else {
+            self.family.tool()
         }
     }
 }
 
 pub(super) enum Kind {
     Story(Family),
-    /// A project that Recite exported as JSON.
-    Project,
+    /// A Yarn Spinner project, or one that Recite exported as JSON.
+    Project(Family),
     Schema,
     Mapping,
 }
 
-pub(super) fn discover(folder: &Path) -> Result<Found, CliError> {
+/// Looks in folders up to `deepest` below `folder`.
+pub(super) fn discover(folder: &Path, deepest: usize) -> Result<Found, CliError> {
     let mut found = Found::default();
-    walk(folder, folder, 0, &mut |path, kind| match kind {
+    walk(folder, folder, deepest, &mut |path, kind| match kind {
         Kind::Story(family) => {
             match found
                 .stories
@@ -64,10 +74,17 @@ pub(super) fn discover(folder: &Path) -> Result<Found, CliError> {
                 }),
             }
         }
-        Kind::Project => found.stories.push(Group::project(path)),
+        Kind::Project(family) => found.stories.push(Group::project(family, path)),
         Kind::Schema => found.schemas.push(path),
         Kind::Mapping => found.mappings.push(path),
     })?;
+    let is_yarn_project = |group: &Group| group.is_project && group.family == Family::Yarn;
+    if found.stories.iter().any(is_yarn_project) {
+        // The project says which of the scripts are its own.
+        found
+            .stories
+            .retain(|group| group.is_project || group.family != Family::Yarn);
+    }
     for group in &mut found.stories {
         group.files.sort();
     }
@@ -86,6 +103,9 @@ pub(super) fn discover(folder: &Path) -> Result<Found, CliError> {
 
 /// What a file holds, reading JSON and CSV to tell records from schemas and mappings.
 pub(super) fn classify(path: &Path) -> Option<Kind> {
+    if yarn_project::is_project(path) {
+        return Some(Kind::Project(Family::Yarn));
+    }
     let family = Family::of_path(path)?;
     if !family.has_records() {
         return Some(Kind::Story(family));
@@ -96,7 +116,7 @@ pub(super) fn classify(path: &Path) -> Option<Kind> {
     }
     let source = recite_core::read_text(path).ok()?;
     if family == Family::Json && is_exported_project(&source) {
-        Some(Kind::Project)
+        Some(Kind::Project(Family::Json))
     } else if record_fields(family.into(), &source).is_some() {
         Some(Kind::Story(family))
     } else if family == Family::Json && serde_json::from_str::<FieldMapping>(&source).is_ok() {
@@ -111,7 +131,7 @@ pub(super) fn classify(path: &Path) -> Option<Kind> {
 fn walk(
     folder: &Path,
     directory: &Path,
-    depth: usize,
+    deeper: usize,
     visit: &mut dyn FnMut(PathBuf, Kind),
 ) -> Result<(), CliError> {
     let read_error = |source| CliError::ReadDir {
@@ -130,8 +150,8 @@ fn walk(
         let path = entry.path();
         let file_type = entry.file_type().map_err(read_error)?;
         if file_type.is_dir() {
-            if depth < MAX_DEPTH {
-                walk(folder, &path, depth + 1, visit)?;
+            if deeper > 0 {
+                walk(folder, &path, deeper - 1, visit)?;
             }
         } else if path.is_file()
             && let Some(kind) = classify(&path)

@@ -48,9 +48,9 @@ pub(crate) fn structured_error(
                 ImportInputError::FormatUnknown { .. } | ImportInputError::CheckUnsupported => {
                     ErrorCode::ImportFormatUnknown
                 }
-                ImportInputError::FormatsMixed { .. } | ImportInputError::StoriesMixed { .. } => {
-                    ErrorCode::ImportFormatsMixed
-                }
+                ImportInputError::FormatsMixed { .. }
+                | ImportInputError::StoriesMixed { .. }
+                | ImportInputError::SeparateProjects { .. } => ErrorCode::ImportFormatsMixed,
                 ImportInputError::NonUtf8Path { .. } => ErrorCode::ImportPathNotUtf8,
                 ImportInputError::Repeated { .. } => ErrorCode::ImportInputRepeated,
                 ImportInputError::SameDestination { .. } => ErrorCode::ImportDestinationShared,

@@ -1,9 +1,7 @@
 //! Reads a project that `recite export --format json` wrote.
 use std::collections::{BTreeMap, BTreeSet};
 
-use recite_compiler::compile::CompileInput;
-use recite_compiler::pot::{extract_pot, extract_pot_with_schema};
-use recite_core::po::PoDocument;
+use recite_core::po::{NewTranslation, PoDocument};
 use recite_core::schema::{ProjectSchema, load_schema_manifest_str};
 use serde::Deserialize;
 use serde_json::Value;
@@ -16,7 +14,8 @@ use crate::diagnostics::ImportIssue;
 use crate::export::{ExportCatalog, ExportFamily, ExportRequest, ExportSource, export};
 use crate::{
     Action, ImportError, ImportFile, ImportItem, ImportReport, ImportRequest, ImportStatus,
-    ImportedCatalog, ImportedProject, ImportedScene, ImportedSource, SourceFamily, validate,
+    ImportedCatalog, ImportedProject, ImportedScene, ImportedSource, SourceFamily, catalogs,
+    validate,
 };
 
 /// Whether `source` says it's a project that Recite exported as JSON.
@@ -256,14 +255,7 @@ fn catalogs(
     schema: Option<&ProjectSchema>,
     sources: &[ImportedSource],
 ) -> Vec<ImportedCatalog> {
-    let inputs = sources
-        .iter()
-        .map(|source| CompileInput::new(&source.path, &source.source));
-    let report = match schema {
-        Some(schema) => extract_pot_with_schema(inputs, schema),
-        None => extract_pot(inputs),
-    };
-    let Some(template) = report.catalog else {
+    let Some(template) = catalogs::template(schema, sources) else {
         return Vec::new();
     };
     document
@@ -274,19 +266,15 @@ fn catalogs(
                 .texts
                 .iter()
                 .map(|(context, forms)| {
-                    let forms = forms.iter().map(AsRef::as_ref).collect::<Vec<_>>();
-                    (context.as_ref(), forms)
+                    let translation = NewTranslation {
+                        forms: forms.iter().map(AsRef::as_ref).collect(),
+                        is_fuzzy: false,
+                    };
+                    (context.as_ref(), translation)
                 })
                 .collect::<BTreeMap<_, _>>();
-            let language = translations.language.replace('-', "_");
-            ImportedCatalog {
-                contents: template.to_po_string(
-                    &language,
-                    translations.plural_forms.as_deref(),
-                    &texts,
-                ),
-                language: translations.language.to_string(),
-            }
+            let plural_forms = translations.plural_forms.as_deref();
+            catalogs::catalog(&template, &translations.language, plural_forms, &texts)
         })
         .collect()
 }

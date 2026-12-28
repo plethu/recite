@@ -35,7 +35,7 @@ pub use parser::{
 };
 pub use playable::{PlayableTranslation, PlayableTranslations};
 pub use plural_arm::PluralArm;
-pub use pot::{PotDocument, PotEntry, PotReference};
+pub use pot::{NewTranslation, PotDocument, PotEntry, PotReference};
 pub use refresh::PoRefreshError;
 pub use review::PoReviewState;
 pub use status::{PoAttention, PoStatusIndex};

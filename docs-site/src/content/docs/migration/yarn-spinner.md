@@ -8,7 +8,7 @@ recite import bakery.yarn --game unity --output bakery
 ```
 
 `--game` writes [the code your game needs](#variables). Use `godot` or `typescript` instead of
-`unity`, or leave it out.
+`unity`, or leave it out. For a whole project, name its folder or `.yarnproject` file.
 
 See [importing a project](/migration/importer-boundaries/) for previews and how files are written.
 
@@ -151,4 +151,24 @@ These import with a warning:
 - If every option in a group has a condition and none is met, Yarn Spinner goes on to the next line.
   Recite waits for a choice, so add an option without a condition.
 
-Node positions and colours are left out without a warning. Translations aren't imported.
+Node positions and colours are left out without a warning.
+
+## Translations
+
+Name your `.yarnproject` file or its folder to import the translations too:
+
+```sh
+recite import Bakery.yarnproject --output bakery
+```
+
+Each string table under `localisation` in the project file becomes a
+[catalogue](/guides/localisation/) in `locales/`. Recite matches translations to lines by their
+`#line:` tags. A translated speaker name becomes that speaker's translated `display_name`.
+
+If a line changed after it was translated, Recite marks the translation `fuzzy` and your game shows
+the original text. Check the translation in the catalogue, then remove the mark.
+
+Recite warns you about each translation that doesn't match its line, such as one missing the line's
+`{0}`. Correct it in the string table, then import again.
+
+Recite doesn't import translations from Unity's own Localization package.

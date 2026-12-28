@@ -1,0 +1,5 @@
+---
+source: crates/recite-import/tests/yarn_translations.rs
+expression: "details(&report).join(\"\\n\")"
+---
+2: Your schema doesn't set a `display_name` for `Ada`. Add one, then import the story again to translate it as `Adèle`.

@@ -6,19 +6,12 @@ use icu_locale_core::LanguageIdentifier;
 use icu_plurals::{PluralCategory, PluralRules};
 use recite_core::po::PluralRule;
 
+use crate::plurals::{CATEGORIES, name};
+
 /// How a source line picks between its two texts.
 const SOURCE_RULE: &str = "nplurals=2; plural=(n != 1);";
 /// A million, because some languages have a category for whole millions.
 const COUNTS: [i64; 2] = [1_000, 1_000_000];
-
-const CATEGORIES: [PluralCategory; 6] = [
-    PluralCategory::Zero,
-    PluralCategory::One,
-    PluralCategory::Two,
-    PluralCategory::Few,
-    PluralCategory::Many,
-    PluralCategory::Other,
-];
 
 /// One of a rule's texts.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -156,16 +149,5 @@ const fn example(category: PluralCategory) -> i64 {
         PluralCategory::Few => 3,
         PluralCategory::Many => 11,
         PluralCategory::Other => 100,
-    }
-}
-
-const fn name(category: PluralCategory) -> &'static str {
-    match category {
-        PluralCategory::Zero => "zero",
-        PluralCategory::One => "one",
-        PluralCategory::Two => "two",
-        PluralCategory::Few => "few",
-        PluralCategory::Many => "many",
-        PluralCategory::Other => "other",
     }
 }

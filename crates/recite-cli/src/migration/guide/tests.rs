@@ -52,6 +52,23 @@ fn a_story_in_several_files_is_written_after_a_few_questions() {
 }
 
 #[test]
+fn a_yarn_spinner_project_is_offered_instead_of_its_scripts() {
+    let root = story();
+    let folder = root.path().join("story");
+    let contents = r#"{ "localisation": { "fr": { "strings": "fr.csv" } } }"#;
+    fs::write(folder.join("Bakery.yarnproject"), contents).expect("write");
+    fs::write(folder.join("fr.csv"), "id,text\n").expect("write");
+    let project = root.path().join("harbour");
+    let (result, output) = guided(&folder, &format!("\n{}\n", project.display()));
+    result.expect("imported");
+    assert!(output.contains("Bakery.yarnproject"), "{output}");
+    let manifest = fs::read_to_string(project.join("recite.project.toml")).expect("manifest");
+    assert!(manifest.contains("block = \"Start\""), "{manifest}");
+    assert!(project.join("src/docks.recite").is_file());
+    assert!(project.join("locales/fr.po").is_file());
+}
+
+#[test]
 fn stopping_at_any_question_writes_nothing() {
     let root = story();
     let (result, output) = guided(&root.path().join("story"), "\n");

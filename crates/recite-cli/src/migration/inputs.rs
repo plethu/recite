@@ -5,10 +5,12 @@
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
-use recite_import::{ImportFile, ink_includes};
+use recite_import::{ImportFile, TranslationTable, ink_includes};
 
+use super::story::Translations;
 use super::{Family, Story};
 use crate::error::{CliError, ImportInputError};
+use crate::fs::display_path;
 
 /// The folder generated sources go in, relative to the project root.
 const SOURCE_FOLDER: &str = "src";
@@ -26,6 +28,16 @@ pub(crate) struct Inputs {
     /// What was named to import them.
     pub(super) named: Vec<PathBuf>,
     files: Vec<Input>,
+    /// The language the files are written in, if their project says.
+    pub(super) language: Option<String>,
+    translations: Vec<Translated>,
+}
+
+/// A file with a language's translations.
+struct Translated {
+    language: String,
+    path: String,
+    source: String,
 }
 
 impl Inputs {
@@ -57,7 +69,7 @@ impl Inputs {
             if let Some(earlier) = inputs.iter().find(|input| input.recite_path == recite_path) {
                 return Err(ImportInputError::SameDestination {
                     first: earlier.path.clone(),
-                    second: path.clone(),
+                    second: path,
                     recite_path,
                 }
                 .into());
@@ -69,11 +81,31 @@ impl Inputs {
                 source,
             });
         }
+        let translations = story
+            .translations
+            .iter()
+            .map(|Translations { language, path }| {
+                Ok(Translated {
+                    language: language.clone(),
+                    path: display_path(path),
+                    source: read_text(path)?,
+                })
+            });
+        let translations = translations.collect::<Result<_, CliError>>()?;
         Ok(Self {
             family: story.family,
             named: story.named.clone(),
             files: inputs,
+            language: story.language.clone(),
+            translations,
         })
+    }
+
+    pub(super) fn translations(&self) -> Vec<TranslationTable<'_>> {
+        self.translations
+            .iter()
+            .map(|table| TranslationTable::new(&table.language, &table.path, &table.source))
+            .collect()
     }
 
     pub(crate) fn files(&self) -> Vec<ImportFile<'_>> {
@@ -98,17 +130,20 @@ struct ReadFile {
     source: String,
 }
 
+fn read_text(path: &Path) -> Result<String, CliError> {
+    recite_core::read_text(path).map_err(|source| CliError::Read {
+        path: path.to_owned(),
+        source,
+    })
+}
+
 /// Reads the files of `story`, then any that those include.
 fn read_all(cwd: &Path, story: &Story) -> Result<Vec<ReadFile>, CliError> {
     let read = |path: PathBuf| {
-        let source = recite_core::read_text(&path).map_err(|source| CliError::Read {
-            path: path.clone(),
-            source,
-        })?;
         Ok::<_, CliError>(ReadFile {
             absolute: lexical(&cwd.join(&path)),
+            source: read_text(&path)?,
             path,
-            source,
         })
     };
     let files = story.files.iter().cloned().map(read);
@@ -122,12 +157,14 @@ fn read_all(cwd: &Path, story: &Story) -> Result<Vec<ReadFile>, CliError> {
     while let Some(file) = files.get(index) {
         // Ink finds these from the folder of the file that the story starts in.
         let beside = file.path.parent().map(Path::to_owned);
-        let folders = folders.iter().chain(&beside);
-        let included = ink_includes(&file.source).into_iter().filter_map(|name| {
-            let mut paths = folders.clone().map(|folder| folder.join(&name));
-            paths.find(|path| path.is_file())
-        });
-        for path in included.collect::<Vec<_>>() {
+        for name in ink_includes(&file.source) {
+            let mut paths = folders
+                .iter()
+                .chain(&beside)
+                .map(|folder| folder.join(&name));
+            let Some(path) = paths.find(|path| path.is_file()) else {
+                continue;
+            };
             let absolute = lexical(&cwd.join(&path));
             if !files.iter().any(|file| file.absolute == absolute) {
                 files.push(read(path)?);

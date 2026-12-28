@@ -889,6 +889,10 @@ path = "string"
 first = "string"
 second = "string"
 
+[arguments."cli-error-import-separate-projects"]
+first = "string"
+second = "string"
+
 [arguments."cli-error-import-no-story"]
 path = "string"
 

@@ -192,7 +192,10 @@ fn convert(
 ) -> Result<Converted, CliError> {
     let inputs = Inputs::read(story)?;
     let files = inputs.files();
+    let translations = inputs.translations();
     let mut request = ImportRequest::new(inputs.family.into(), &files);
+    request.language = inputs.language.as_deref();
+    request.translations = &translations;
     request.mapping = mapping;
     request.schema = schema;
     request.writes_game_code = game.is_some();

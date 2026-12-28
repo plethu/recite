@@ -1,6 +1,8 @@
 #![cfg(test)]
 
-use recite_core::po::{PoDocument, PotDocument, PotEntry, PotReference};
+use std::collections::BTreeMap;
+
+use recite_core::po::{NewTranslation, PoDocument, PotDocument, PotEntry, PotReference};
 
 #[test]
 fn pot_preserves_unicode_control_escapes_plural_forms_and_reference_bounds() {
@@ -81,5 +83,34 @@ fn pot_escapes_context_and_retains_empty_fields() {
         }
         .to_pot_string(),
         ""
+    );
+}
+
+#[test]
+fn a_new_catalogue_marks_translations_of_earlier_text() {
+    let entry = |context: &str| PotEntry {
+        context: context.to_owned(),
+        source_text: "Hello.".to_owned(),
+        plural_source_text: None,
+        comments: Vec::new(),
+        reference: None,
+    };
+    let document = PotDocument {
+        entries: vec![entry("now"), entry("before"), entry("never")],
+    };
+    let translation = |is_fuzzy| NewTranslation {
+        forms: vec!["Salut."],
+        is_fuzzy,
+    };
+    let texts = BTreeMap::from([("now", translation(false)), ("before", translation(true))]);
+    let catalogue = document.to_po_string("fr", None, &texts);
+    let (_, entries) = catalogue.split_once("\n\n").expect("header");
+    assert_eq!(
+        entries,
+        concat!(
+            "msgctxt \"now\"\nmsgid \"Hello.\"\nmsgstr \"Salut.\"\n\n",
+            "#, fuzzy\nmsgctxt \"before\"\nmsgid \"Hello.\"\nmsgstr \"Salut.\"\n\n",
+            "msgctxt \"never\"\nmsgid \"Hello.\"\nmsgstr \"\"\n",
+        )
     );
 }

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use recite_import::{FieldMapping, ImportStatus};
 
-use super::discover::{Found, Group, Kind, classify, discover};
+use super::discover::{Found, Group, Kind, MAX_DEPTH, classify, discover};
 use super::prompt::Prompt;
 use super::story::{Story, likely_start};
 use super::{Family, Game, convert, project, suggested_output, summary};
@@ -66,7 +66,7 @@ pub(super) fn run(prompt: &mut Prompt<'_>, folder: &Path) -> Result<(), CliError
     let schema = load_optional_schema(plan.schema.as_deref(), prompt.output, prompt.messages)?;
     let import = |plan: &Plan| {
         convert(
-            &Story::of(plan.family, &plan.inputs),
+            &Story::find(Some(plan.family), &plan.inputs)?,
             plan.mapping.as_ref(),
             schema.as_ref(),
             plan.game,
@@ -137,7 +137,7 @@ fn plan(prompt: &mut Prompt<'_>, folder: &Path) -> Result<Option<Plan>, CliError
         (None, None)
     };
     // A project brings the schema it needs.
-    let schemas = if is_project {
+    let schemas = if is_project && family == Family::Json {
         &[]
     } else {
         found.schemas.as_slice()
@@ -157,7 +157,7 @@ fn plan(prompt: &mut Prompt<'_>, folder: &Path) -> Result<Option<Plan>, CliError
 
 /// The stories under `folder`, or wherever the writer points when there are none.
 fn find(prompt: &mut Prompt<'_>, folder: &Path) -> Result<Option<Found>, CliError> {
-    let mut found = discover(folder)?;
+    let mut found = discover(folder, MAX_DEPTH)?;
     if found.stories.is_empty() {
         prompt.section(&prompt.messages.text(MsgId::CliImportGuideNoneHere))?;
     }
@@ -169,7 +169,7 @@ fn find(prompt: &mut Prompt<'_>, folder: &Path) -> Result<Option<Found>, CliErro
         let path = PathBuf::from(answer);
         let shown = display_path(&path);
         if path.is_dir() {
-            found = discover(&path)?;
+            found = discover(&path, MAX_DEPTH)?;
             if found.stories.is_empty() {
                 let none = prompt
                     .messages
@@ -188,7 +188,9 @@ fn find(prompt: &mut Prompt<'_>, folder: &Path) -> Result<Option<Found>, CliErro
                     files: vec![path],
                     is_project: false,
                 }),
-                Some(Kind::Project) => found.stories.push(Group::project(path)),
+                Some(Kind::Project(family)) => {
+                    found.stories.push(Group::project(family, path));
+                }
                 Some(Kind::Schema | Kind::Mapping) | None => {
                     let unreadable = prompt
                         .messages
@@ -235,11 +237,7 @@ fn choose_group(
 /// The files to import, with the one the story starts in first.
 fn choose_files(prompt: &mut Prompt<'_>, group: Group) -> Result<Option<Vec<PathBuf>>, CliError> {
     let family = group.family;
-    let tool = if group.is_project {
-        "Recite"
-    } else {
-        family.tool()
-    };
+    let tool = group.tool();
     let mut files = group.files;
     if let [file] = files.as_slice() {
         let found = prompt.messages.format(

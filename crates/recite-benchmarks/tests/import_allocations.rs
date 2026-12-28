@@ -2,7 +2,8 @@ use std::error::Error;
 
 use allocation_counter::{AllocationInfo, measure};
 use recite_import::{
-    ImportFile, ImportRequest, ImportStatus, SourceFamily, import, unconverted_text,
+    ImportFile, ImportRequest, ImportStatus, SourceFamily, TranslationTable, import,
+    unconverted_text,
 };
 
 const OPTIONS: u64 = 250;
@@ -78,6 +79,38 @@ fn what_an_import_leaves_costs_the_same_for_each_line() -> Result<(), Box<dyn Er
         );
     }
     Ok(())
+}
+
+/// Each row is matched with its line and checked against it.
+#[test]
+fn a_string_table_costs_the_same_for_each_row() -> Result<(), Box<dyn Error>> {
+    let small = cost_of_translations(OPTIONS)?;
+    let large = cost_of_translations(OPTIONS * GROWTH)?;
+    eprintln!("small={small} large={large}");
+    assert!(
+        large * 10 <= small * GROWTH * 11,
+        "{GROWTH} times the rows took {small} allocations to {large}"
+    );
+    Ok(())
+}
+
+fn cost_of_translations(lines: u64) -> Result<u64, Box<dyn Error>> {
+    let script = node(&each(lines, |line| {
+        format!("Ada: Yes {{$who}}. #line:a{line}\n")
+    }));
+    let rows = each(lines, |line| format!("line:a{line},Ada: Oui {{0}}.\n"));
+    let table = format!("id,text\n{rows}");
+    let files = [ImportFile::new("story.yarn", "story.recite", &script)];
+    let tables = [TranslationTable::new("fr", "fr.csv", &table)];
+    let mut request = ImportRequest::new(SourceFamily::Yarn, &files);
+    request.translations = &tables;
+    let mut report = None;
+    let cost = measure(|| report = Some(import(&request)));
+    let report = report.ok_or("the import did not run")??;
+    let project = report.project.ok_or("no translations")?;
+    let translated = project.catalogs[0].contents.matches("Oui {who}.").count();
+    assert_eq!(u64::try_from(translated)?, lines);
+    Ok(cost.count_total)
 }
 
 fn cost_of_unconverted(

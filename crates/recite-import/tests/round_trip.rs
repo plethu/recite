@@ -1,17 +1,18 @@
 #![cfg(test)]
 //! Whether a project that goes to another format and back is the same dialogue.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
 use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::compiled::{CompiledDialoguePayload, SchemaFingerprint};
-use recite_core::po::PoDocument;
+use recite_core::po::{PlayableTranslations, PoDocument};
 use recite_core::project::ProjectManifest;
 use recite_core::schema::{ProjectSchema, load_schema_manifest_str};
 use recite_import::{
-    ExportCatalog, ExportFamily, ExportRequest, ExportSource, ImportFile, ImportReport,
-    ImportRequest, ImportStatus, SourceFamily, export, import,
+    ExportCatalog, ExportFamily, ExportRequest, ExportSource, ExportedFile, ImportFile,
+    ImportReport, ImportRequest, ImportStatus, SourceFamily, TranslationTable, export, import,
 };
 use serde_json::Value;
 
@@ -398,4 +399,80 @@ fn compiled(sources: &[(&str, &str)], schema: Option<&ProjectSchema>) -> Compile
         choice.availability_requirement_source_text = None;
     }
     payload
+}
+
+/// Translates some of [`SCRIPT`].
+const POLISH: &str = r#"msgid ""
+msgstr ""
+"Language: pl\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgctxt "intro"
+msgid "[slow]Morning[/slow], {who}. [pause] Mind the ropes: \\[wet\\] #1 // 50%."
+msgstr "{who}, [slow]dzień dobry[/slow]. [pause] Uwaga na liny: \\[mokre\\] #1 // 50%."
+
+msgctxt "left"
+msgid "One \"heavy\" crate."
+msgid_plural "{left} crates."
+msgstr[0] "Jedna „ciężka” skrzynia."
+msgstr[1] "{left} skrzynie."
+msgstr[2] "{left} skrzyń."
+
+msgctxt "light"
+msgid "Mind: bright."
+msgstr "Uwaga: jasno."
+
+msgctxt "stay"
+msgid "Stay."
+msgstr "-> Zostań."
+
+msgctxt "dialogue_speaker:hale"
+msgid "Captain Hale"
+msgstr "Kapitan Hale"
+"#;
+
+#[test]
+fn translations_come_back_from_yarn_spinner() {
+    let schema = schema(SCRIPT_SCHEMA);
+    let exported = yarn_project(SCRIPT, &schema, POLISH);
+    let contents = |extension| {
+        let file = exported.iter().find(|file| file.path.ends_with(extension));
+        file.expect("file").contents.as_str()
+    };
+    let files = [ImportFile::new(
+        "quay.yarn",
+        "src/quay.recite",
+        contents(".yarn"),
+    )];
+    let tables = [TranslationTable::new("pl", "pl.csv", contents(".csv"))];
+    let mut request = ImportRequest::new(SourceFamily::Yarn, &files);
+    request.schema = Some(&schema);
+    request.translations = &tables;
+    let report = import(&request).expect("import");
+    assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
+    let project = report.project.as_ref().expect("project");
+    let translations = |catalog: &str| {
+        let catalog = PoDocument::parse(catalog).expect("catalogue");
+        let translations = PlayableTranslations::of(&catalog);
+        let texts = translations.iter().map(|(context, translation)| {
+            let forms = translation.forms().iter().map(|form| (*form).to_owned());
+            (context.to_owned(), forms.collect::<Vec<_>>())
+        });
+        texts.collect::<BTreeMap<_, _>>()
+    };
+    let back = &project.catalogs[0].contents;
+    assert_eq!(translations(back), translations(POLISH), "{back}");
+    let again = yarn_project(&report.files[0].source, &schema, back);
+    let table = again.iter().find(|file| file.path.ends_with(".csv"));
+    assert_eq!(table.expect("table").contents, contents(".csv"));
+}
+
+fn yarn_project(source: &str, schema: &ProjectSchema, catalog: &str) -> Vec<ExportedFile> {
+    let sources = [ExportSource::new("src/quay.recite", source)];
+    let document = PoDocument::parse(catalog).expect("catalogue");
+    let catalogs = [ExportCatalog::new("locales/pl.po", &document)];
+    let mut request = ExportRequest::new(ExportFamily::Yarn, "quay", &sources);
+    request.schema = Some(schema);
+    request.catalogs = &catalogs;
+    export(&request).expect("export").files
 }

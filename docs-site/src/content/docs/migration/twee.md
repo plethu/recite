@@ -8,7 +8,7 @@ recite import bakery.twee --game unity --output bakery
 ```
 
 `--game` writes [the code for your game](#variables). Use `godot` or `typescript` instead of
-`unity`, or leave `--game` out. If your story is in several files, list them all.
+`unity`, or leave `--game` out. If your story is in several files, name their folder.
 
 Recite reads SugarCube and Harlowe stories in Twee. To get a Twee file from Twine, open your story
 and choose **Build → Export As Twee**. For stories in other formats, Recite only imports the text

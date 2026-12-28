@@ -1,9 +1,9 @@
 //! The files of a story, from the files and folders that someone names.
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::discover::{Group, discover};
-use super::{Family, convert, yarn_project};
+use super::yarn_project::{self, YarnProject};
+use super::{Family, convert};
 use crate::error::{CliError, ImportInputError};
 
 pub(crate) struct Story {
@@ -12,86 +12,104 @@ pub(crate) struct Story {
     pub(super) named: Vec<PathBuf>,
     /// The file the story starts in comes first.
     pub(super) files: Vec<PathBuf>,
+    /// The language it's written in, if its project says.
+    pub(super) language: Option<String>,
+    pub(super) translations: Vec<Translations>,
+}
+
+/// A file with a language's translations.
+pub(super) struct Translations {
+    pub(super) language: String,
+    pub(super) path: PathBuf,
 }
 
 impl Story {
     /// The story in `named`, which can be files, folders and Yarn Spinner projects.
     pub(super) fn find(from: Option<Family>, named: &[PathBuf]) -> Result<Self, CliError> {
-        let mut files = Vec::with_capacity(named.len());
+        let mut story = Self::of(Family::Yarn, &[]);
         for path in named {
             if path.is_dir() {
-                files.append(&mut in_folder(path, from)?);
+                story.add_folder(path, from)?;
             } else if yarn_project::is_project(path) {
-                files.append(&mut start_first(yarn_project::files(path)?, Family::Yarn));
+                story.add_project(path)?;
             } else {
-                files.push(path.clone());
+                story.files.push(path.clone());
             }
         }
         Ok(Self {
-            family: Family::resolve(from, &files)?,
+            family: Family::resolve(from, &story.files)?,
             named: named.to_vec(),
-            files,
+            ..story
         })
     }
 
-    /// `files`, which someone chose one by one.
-    pub(super) fn of(family: Family, files: &[PathBuf]) -> Self {
+    /// `files`, on their own.
+    fn of(family: Family, files: &[PathBuf]) -> Self {
         Self {
             family,
             named: files.to_vec(),
             files: files.to_vec(),
+            language: None,
+            translations: Vec::new(),
         }
     }
-}
 
-/// The files in `folder` that are for `from`, or for the one tool it has a story from.
-fn in_folder(folder: &Path, from: Option<Family>) -> Result<Vec<PathBuf>, CliError> {
-    if from.is_none_or(|from| from == Family::Yarn)
-        && let Some(project) = yarn_project_in(folder)?
-    {
-        return Ok(start_first(yarn_project::files(&project)?, Family::Yarn));
+    fn add_project(&mut self, path: &Path) -> Result<(), CliError> {
+        let YarnProject {
+            files,
+            language,
+            translations,
+        } = YarnProject::read(path)?;
+        self.files.extend(start_first(files, Family::Yarn));
+        self.language = self.language.take().or(language);
+        self.translations.extend(translations);
+        Ok(())
     }
-    let mut groups = discover(folder)?.stories;
-    match from {
-        Some(from) => groups.retain(|group| group.family == from),
-        // A game's folder can have data in JSON or CSV beside its story.
-        None if groups.iter().any(|group| !group.family.has_records()) => {
-            groups.retain(|group| !group.family.has_records());
-        }
-        None => {}
-    }
-    let mut groups = groups.into_iter();
-    let Some(Group { family, files, .. }) = groups.next() else {
-        return Err(ImportInputError::NoStory {
-            path: folder.to_owned(),
-        }
-        .into());
-    };
-    if let Some(other) = groups.next() {
-        return Err(ImportInputError::StoriesMixed {
-            path: folder.to_owned(),
-            first: family,
-            second: other.family,
-        }
-        .into());
-    }
-    Ok(start_first(files, family))
-}
 
-/// The Yarn Spinner project in `folder`, if it has only one.
-fn yarn_project_in(folder: &Path) -> Result<Option<PathBuf>, CliError> {
-    let read_error = |source| CliError::ReadDir {
-        path: folder.to_owned(),
-        source,
-    };
-    let mut project = None;
-    for entry in fs::read_dir(folder).map_err(read_error)? {
-        let path = entry.map_err(read_error)?.path();
-        if yarn_project::is_project(&path) && project.replace(path).is_some() {
-            return Ok(None);
+    /// Adds the files in `folder` that are for `from`, or for the one tool it has a story from.
+    fn add_folder(&mut self, folder: &Path, from: Option<Family>) -> Result<(), CliError> {
+        let mut groups = discover(folder, usize::MAX)?.stories;
+        match from {
+            Some(from) => groups.retain(|group| group.family == from),
+            // A game's folder can have data in JSON or CSV beside its story.
+            None if groups.iter().any(|group| !group.family.has_records()) => {
+                groups.retain(|group| !group.family.has_records());
+            }
+            None => {}
         }
+        let mut groups = groups.into_iter();
+        let Some(Group {
+            family,
+            files,
+            is_project,
+        }) = groups.next()
+        else {
+            return Err(ImportInputError::NoStory {
+                path: folder.to_owned(),
+            }
+            .into());
+        };
+        if let Some(other) = groups.next() {
+            return Err(if other.family == family {
+                ImportInputError::SeparateProjects {
+                    first: files[0].clone(),
+                    second: other.files[0].clone(),
+                }
+            } else {
+                ImportInputError::StoriesMixed {
+                    path: folder.to_owned(),
+                    first: family,
+                    second: other.family,
+                }
+            }
+            .into());
+        }
+        if is_project && family == Family::Yarn {
+            return self.add_project(&files[0]);
+        }
+        self.files.extend(start_first(files, family));
+        Ok(())
     }
-    Ok(project)
 }
 
 fn start_first(mut files: Vec<PathBuf>, family: Family) -> Vec<PathBuf> {

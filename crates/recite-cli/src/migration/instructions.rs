@@ -9,7 +9,7 @@ use clap::ValueEnum;
 use recite_import::{ImportItem, ImportReport, ImportedSource};
 use recite_import::{Location, Provenance, SourceMapping};
 
-use super::{Family, Inputs};
+use super::{Family, Inputs, yarn_project};
 use crate::error::CliError;
 use crate::fs::{display_path, relative_to};
 use crate::shell;
@@ -193,7 +193,7 @@ fn check(root: &Path, inputs: &Inputs, has_own_schema: bool) -> Result<String, C
     let mut words = vec!["recite import".to_owned()];
     let mut is_named = true;
     for path in &inputs.named {
-        is_named &= Family::of_path(path) == Some(inputs.family);
+        is_named &= yarn_project::is_project(path) || Family::of_path(path) == Some(inputs.family);
         let path = relative_to(&root, &absolute(path)?);
         words.push(shell::word(&display_path(&path)));
     }

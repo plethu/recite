@@ -647,6 +647,7 @@ resource_ids = [
     "cli-error-import-no-inputs",
     "cli-error-import-format-unknown",
     "cli-error-import-stories-mixed",
+    "cli-error-import-separate-projects",
     "cli-error-import-no-story",
     "cli-error-import-yarn-project",
     "cli-error-import-check-unsupported",

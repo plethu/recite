@@ -1,0 +1,5 @@
+---
+source: crates/recite-import/tests/yarn_translations.rs
+expression: "details.join(\"\\n\")"
+---
+2: Recite doesn't include a plural rule for `br`. Add a `Plural-Forms` header to its catalogue, then add this translation.

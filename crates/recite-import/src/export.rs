@@ -27,7 +27,7 @@ pub(crate) use ink::RESERVED as INK_NAMES;
 use supplied::Supplied;
 pub use supplied::{CallKind, ExportedCall, ExportedValue};
 pub(crate) use twee::CREATOR as TWEE_CREATOR;
-pub(crate) use yarn::{COMMANDS as YARN_COMMANDS, FUNCTIONS as YARN_FUNCTIONS};
+pub(crate) use yarn::{COMMANDS as YARN_COMMANDS, FUNCTIONS as YARN_FUNCTIONS, lock as yarn_lock};
 
 /// What dialogue is taken to be written in when its project doesn't say.
 pub const DEFAULT_LANGUAGE: &str = "en";

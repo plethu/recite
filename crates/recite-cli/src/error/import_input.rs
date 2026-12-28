@@ -29,6 +29,8 @@ pub(crate) enum ImportInputError {
         first: Family,
         second: Family,
     },
+    /// A folder has more than one project.
+    SeparateProjects { first: PathBuf, second: PathBuf },
     /// A folder or project has no dialogue in it that Recite imports.
     NoStory { path: PathBuf },
     /// A Yarn Spinner project that can't be read.
@@ -50,10 +52,16 @@ impl std::fmt::Display for ImportInputError {
                 second,
             } => write!(
                 formatter,
-                "{} has stories from both {} and {}",
+                "{} contains stories from both {} and {}",
                 display_path(path),
                 first.tool(),
                 second.tool()
+            ),
+            Self::SeparateProjects { first, second } => write!(
+                formatter,
+                "{} and {} are separate projects",
+                display_path(first),
+                display_path(second)
             ),
             Self::NoStory { path } => {
                 write!(
@@ -111,6 +119,13 @@ impl ImportInputError {
                     ("path", display_path(path)),
                     ("first", first.tool().to_owned()),
                     ("second", second.tool().to_owned()),
+                ],
+            ),
+            Self::SeparateProjects { first, second } => messages.format(
+                MsgId::CliErrorImportSeparateProjects,
+                [
+                    ("first", display_path(first)),
+                    ("second", display_path(second)),
                 ],
             ),
             Self::NoStory { path } => {
