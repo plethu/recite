@@ -1,6 +1,8 @@
 use std::str;
 
+mod lookup;
 mod scene_header;
+mod strings;
 
 #[cfg(test)]
 mod tests;
@@ -123,30 +125,15 @@ pub(super) fn write(
     body_strings: &str,
     header_strings: &str,
 ) -> Result<Vec<u8>, EnvelopeError> {
-    let count = table_count(row_widths)?;
-    if tables.len() != row_widths.len() {
-        return Err(EnvelopeError::Directory);
-    }
-
     let mut entries = [DirectoryEntry::default(); MAX_TABLES];
-    let entries = &mut entries[..tables.len()];
-    let mut cursor = wire_size(PREFIX_LEN + entries.len() * ENTRY_LEN)?;
-    for (entry, (&rows, &width)) in entries.iter_mut().zip(tables.iter().zip(row_widths)) {
-        let len = wire_size(rows.len())?;
-        if !len.is_multiple_of(width) {
-            return Err(EnvelopeError::Table);
-        }
-        *entry = DirectoryEntry {
-            offset: aligned_table_start(cursor)?,
-            len,
-            count: len / width,
-            width,
-        };
-        cursor = entry.end()?;
-    }
-
     // A scene header can replace the pool suffix without moving any table or body string.
-    let pool_offset = cursor;
+    let pool_offset = layout(
+        row_widths,
+        tables.iter().map(|rows| rows.len()),
+        &mut entries,
+    )?;
+    let entries = &entries[..tables.len()];
+    let count = wire_size(entries.len())?;
     let header_offset = add_size(pool_offset, wire_size(body_strings.len())?)?;
     let file_len = add_size(header_offset, wire_size(header_strings.len())?)?;
     let pool_len = file_len - pool_offset;
@@ -179,6 +166,55 @@ pub(super) fn write(
     bytes.extend_from_slice(body_strings.as_bytes());
     bytes.extend_from_slice(header_strings.as_bytes());
     Ok(bytes)
+}
+
+pub(super) fn body_pool_offset(
+    row_widths: &[u32],
+    table_byte_lengths: &[usize],
+) -> Result<u32, EnvelopeError> {
+    layout(
+        row_widths,
+        table_byte_lengths.iter().copied(),
+        &mut [DirectoryEntry::default(); MAX_TABLES],
+    )
+}
+
+fn layout(
+    row_widths: &[u32],
+    table_byte_lengths: impl ExactSizeIterator<Item = usize>,
+    entries: &mut [DirectoryEntry; MAX_TABLES],
+) -> Result<u32, EnvelopeError> {
+    table_count(row_widths)?;
+    if table_byte_lengths.len() != row_widths.len() {
+        return Err(EnvelopeError::Directory);
+    }
+
+    let mut cursor = wire_size(PREFIX_LEN + row_widths.len() * ENTRY_LEN)?;
+    for (entry, (byte_len, &width)) in entries.iter_mut().zip(table_byte_lengths.zip(row_widths)) {
+        let len = wire_size(byte_len)?;
+        if !len.is_multiple_of(width) {
+            return Err(EnvelopeError::Table);
+        }
+        *entry = DirectoryEntry {
+            offset: aligned_table_start(cursor)?,
+            len,
+            count: len / width,
+            width,
+        };
+        cursor = entry.end()?;
+    }
+    Ok(cursor)
+}
+
+impl<'a> Table<'a> {
+    pub(super) fn row(&self, row_index: u32) -> Option<&'a [u8]> {
+        if row_index >= self.row_count || self.row_width == 0 {
+            return None;
+        }
+        let start = row_index.checked_mul(self.row_width)?;
+        let end = start.checked_add(self.row_width)?;
+        file_range(self.rows, start, end)
+    }
 }
 
 #[derive(Clone, Copy, Default)]
