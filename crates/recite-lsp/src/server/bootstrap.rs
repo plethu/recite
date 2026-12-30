@@ -116,7 +116,7 @@ fn register_watched_files(server: &mut Server) -> Result<(), ServerError> {
     };
     server.send(
         Request::new(
-            lsp_server::RequestId::from(-167),
+            lsp_server::RequestId::from(registration.id.clone()),
             lsp_types::request::RegisterCapability::METHOD.to_owned(),
             lsp_types::RegistrationParams {
                 registrations: vec![registration],
