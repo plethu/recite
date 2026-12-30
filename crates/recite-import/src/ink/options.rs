@@ -1,7 +1,7 @@
 //! Ink's choices as options, along with those that Ink offers at the same time.
 mod conditions;
 
-use crate::{MigrationRemedy, guidance::Advice};
+use crate::guidance::Advice;
 use std::slice;
 
 use conditions::{Asked, combined, prompt_guard};
@@ -241,12 +241,10 @@ impl<'a> Converter<'_, '_, 'a> {
     /// When a choice is available, and what remembers that it's chosen.
     fn once(&mut self, offer: &Offered<'_, 'a>) -> (Option<Asked<'a>>, Vec<Statement<'a>>) {
         let choice = offer.choice;
-        let own = choice.conditions.iter();
-        let own = own.map(|source| {
-            self.expressions()
-                .condition(source)
-                .map_err(|detail| Advice::with(detail, MigrationRemedy::Calculation))
-        });
+        let own = choice
+            .conditions
+            .iter()
+            .map(|source| self.expressions().condition(source));
         let mut conditions = offer
             .conditions
             .iter()
@@ -316,7 +314,7 @@ impl<'a> Converter<'_, '_, 'a> {
             at: choice.at,
             last: choice.last,
             said: match choice.problem {
-                Some(problem) => Err(problem.to_owned()),
+                Some(problem) => Err(problem.into()),
                 None => Ok(said(shown, condition.clone(), tags)),
             },
             echoes,

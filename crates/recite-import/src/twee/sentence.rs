@@ -4,6 +4,7 @@
 //! stands alone doesn't have to.
 use super::syntax::{Asks, Branch, Item, ItemKind};
 use super::words::{Part, Piece};
+use crate::guidance::Advice;
 use crate::script::wording::TOO_MANY;
 
 /// The most branches that one line's text can choose from.
@@ -56,7 +57,7 @@ pub(super) fn ends_apart(items: &[Item<'_>]) -> bool {
 }
 
 /// What the items on one line say, without the links that stand alone.
-pub(super) fn pieces<'a>(items: &[Item<'a>]) -> Result<Vec<Piece<'a>>, String> {
+pub(super) fn pieces<'a>(items: &[Item<'a>]) -> Result<Vec<Piece<'a>>, Advice> {
     let mut line = Line::default();
     let pieces = line.read(items, Beside::Nothing, Beside::Nothing)?;
     // Only separators are left.
@@ -78,7 +79,7 @@ impl Line {
         items: &[Item<'a>],
         before: Beside,
         after: Beside,
-    ) -> Result<Vec<Piece<'a>>, String> {
+    ) -> Result<Vec<Piece<'a>>, Advice> {
         let mut pieces = Vec::with_capacity(items.len());
         for (index, item) in items.iter().enumerate() {
             let mut earlier = items[..index].iter().rev();
@@ -113,7 +114,7 @@ impl Line {
                     continue;
                 }
                 ItemKind::If(branches) if branches.len() > MOST_BRANCHES => {
-                    return Err(TOO_MANY.to_owned());
+                    return Err(TOO_MANY.into());
                 }
                 ItemKind::If(branches) => {
                     pieces.append(&mut self.either(branches, before, after)?);
@@ -131,7 +132,7 @@ impl Line {
         branches: &[Branch<'a>],
         before: Beside,
         after: Beside,
-    ) -> Result<Vec<Piece<'a>>, String> {
+    ) -> Result<Vec<Piece<'a>>, Advice> {
         let Some((first, rest)) = branches.split_first() else {
             return Ok(Vec::new());
         };

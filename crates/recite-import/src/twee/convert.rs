@@ -6,6 +6,7 @@ use super::links::Offer;
 use super::sentence::{ends_apart, pieces};
 use super::syntax::{Asks, Branch as TweeBranch, Item, ItemKind};
 use super::words::{Scope, Words};
+use crate::guidance::Advice;
 use crate::script::expression::Expression;
 use crate::script::syntax::{Branch, Effect, Problem, Said, Statement, StatementKind};
 use crate::script::text::{Tags, Text};
@@ -23,9 +24,9 @@ pub(super) struct Converter<'c, 's, 'a> {
     pub(super) changed: Vec<Cow<'a, str>>,
 }
 
-fn said<'a>(text: Result<Text, String>) -> Said<'a> {
+fn said<'a>(text: Result<Text, Advice>) -> Said<'a> {
     Said {
-        text: text.map_err(Into::into),
+        text,
         condition: None,
         id: None,
         hashtags: Vec::new(),
@@ -61,7 +62,7 @@ impl<'c, 's, 'a> Converter<'c, 's, 'a> {
         self.scope.story.format == Format::Recite
     }
 
-    pub(super) fn asked(&self, asks: Asks<'a>) -> Option<Result<Expression<'a>, String>> {
+    pub(super) fn asked(&self, asks: Asks<'a>) -> Option<Result<Expression<'a>, Advice>> {
         if asks == Asks::Nothing {
             return None;
         }
@@ -220,11 +221,7 @@ impl<'c, 's, 'a> Converter<'c, 's, 'a> {
     ) -> Vec<Branch<'a>> {
         let branches = branches.iter().map(|branch| Branch {
             at: branch.at,
-            condition: self.asked(branch.asks).map(|condition| {
-                condition.map_err(|detail| {
-                    crate::guidance::Advice::with(detail, crate::MigrationRemedy::Calculation)
-                })
-            }),
+            condition: self.asked(branch.asks),
             body: convert(self, &branch.items),
         });
         branches.collect()

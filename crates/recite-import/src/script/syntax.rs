@@ -86,7 +86,7 @@ pub(crate) enum StatementKind<'a> {
     Stop,
     /// A variable and its first value.
     Declare(Result<(Cow<'a, str>, Literal<'a>), String>),
-    Set(Result<(Cow<'a, str>, Assignment<'a>), String>),
+    Set(Result<(Cow<'a, str>, Assignment<'a>), Advice>),
     Effect(Effect<'a>),
     Comment(&'a str),
     /// Something Recite doesn't have.
@@ -138,7 +138,7 @@ pub(crate) struct Choice<'a> {
     pub(crate) at: SourceLine<'a>,
     /// The last line of its body.
     pub(crate) last: SourceLine<'a>,
-    pub(crate) said: Result<Said<'a>, String>,
+    pub(crate) said: Result<Said<'a>, Advice>,
     /// Whether its text is said once it's chosen.
     pub(crate) echoes: bool,
     pub(crate) body: Vec<Statement<'a>>,

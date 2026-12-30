@@ -5,6 +5,7 @@ use super::TWEE;
 use super::expression::Shown;
 use super::story::Story;
 use super::syntax::Asks;
+use crate::guidance::Advice;
 use crate::script::Tool;
 use crate::script::expression::{Expression, Kind};
 use crate::script::text::{AFTER_BACKSLASH, Tags, Text, shown};
@@ -43,7 +44,7 @@ impl<'a> wording::Words<'a> for Words<'_, '_, 'a> {
         &TWEE
     }
 
-    fn text(&self, parts: &[Part<'a>]) -> Result<Option<Text>, String> {
+    fn text(&self, parts: &[Part<'a>]) -> Result<Option<Text>, Advice> {
         let mut writer = Writer::new(self.tags, parts);
         for part in parts {
             match part {
@@ -66,10 +67,10 @@ impl<'a> wording::Words<'a> for Words<'_, '_, 'a> {
             text.speaker = Some(name);
             text.text = said;
         }
-        text.checked(&TWEE).map(Some)
+        Ok(Some(text.checked(&TWEE)?))
     }
 
-    fn condition(&self, asks: Asks<'a>) -> Result<Expression<'a>, String> {
+    fn condition(&self, asks: Asks<'a>) -> Result<Expression<'a>, Advice> {
         let Scope { story, title } = self.scope.ok_or(TOO_MANY)?;
         story.condition(title, asks)
     }
@@ -80,7 +81,7 @@ impl<'a> wording::Words<'a> for Words<'_, '_, 'a> {
 }
 
 impl<'a> Words<'_, '_, 'a> {
-    fn shown(&self, source: &'a str) -> Result<Shown<'a>, String> {
+    fn shown(&self, source: &'a str) -> Result<Shown<'a>, Advice> {
         match self.scope {
             Some(Scope { story, title }) => story.shown(title, source),
             None => Ok(Shown::Variable("value".into())),

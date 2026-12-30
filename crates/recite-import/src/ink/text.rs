@@ -36,15 +36,15 @@ impl<'a> wording::Words<'a> for Words<'_, '_, 'a> {
         &INK
     }
 
-    fn text(&self, parts: &[Part<'a>]) -> Result<Option<Text>, String> {
+    fn text(&self, parts: &[Part<'a>]) -> Result<Option<Text>, Advice> {
         let is_blank = |part: &Part<'_>| matches!(part, Part::Text(text) if text.trim().is_empty());
         if parts.iter().all(is_blank) {
             return Ok(None);
         }
-        self.said(parts).map(Some)
+        Ok(Some(self.said(parts)?))
     }
 
-    fn condition(&self, condition: &'a str) -> Result<Expression<'a>, String> {
+    fn condition(&self, condition: &'a str) -> Result<Expression<'a>, Advice> {
         self.expressions.ok_or(TOO_MANY)?.condition(condition)
     }
 
@@ -63,7 +63,7 @@ impl<'a> Words<'_, '_, 'a> {
             }
             self.read(text, &mut pieces)?;
         }
-        Ok(self.wording(pieces)?)
+        self.wording(pieces)
     }
 
     fn read(&self, text: &'a str, pieces: &mut Vec<Piece<'a>>) -> Result<(), Advice> {

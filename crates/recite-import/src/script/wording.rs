@@ -3,7 +3,7 @@ use super::Tool;
 use super::expression::{Asks, Expression, Kind, Literal, Question};
 use super::syntax::{Branch, Said, SourceLine, Statement, StatementKind};
 use super::text::{Plural, Text};
-use crate::VariableAccess as Access;
+use crate::{VariableAccess as Access, guidance::Advice};
 
 /// The most versions of a line to write for the conditions in its text.
 const MOST_VERSIONS: usize = 4;
@@ -43,9 +43,9 @@ pub(crate) trait Words<'a> {
     fn tool(&self) -> &'static Tool;
 
     /// What `parts` say together, if anything.
-    fn text(&self, parts: &[Self::Part]) -> Result<Option<Text>, String>;
+    fn text(&self, parts: &[Self::Part]) -> Result<Option<Text>, Advice>;
 
-    fn condition(&self, condition: Self::Condition) -> Result<Expression<'a>, String>;
+    fn condition(&self, condition: Self::Condition) -> Result<Expression<'a>, Advice>;
 
     fn kind(&self, variable: &str) -> Option<Kind>;
 
@@ -53,7 +53,7 @@ pub(crate) trait Words<'a> {
     fn wording(
         &self,
         pieces: Vec<Piece<Self::Part, Self::Condition>>,
-    ) -> Result<Wording<'a>, String> {
+    ) -> Result<Wording<'a>, Advice> {
         let mut left = Left {
             versions: MOST_VERSIONS,
             cases: MOST_CASES,
@@ -72,7 +72,7 @@ fn versions<'a, W: Words<'a> + ?Sized>(
     words: &W,
     mut pieces: Vec<Piece<W::Part, W::Condition>>,
     left: &mut Left,
-) -> Result<Wording<'a>, String> {
+) -> Result<Wording<'a>, Advice> {
     let is_either = |piece: &Piece<_, _>| matches!(piece, Piece::Either { .. });
     let at = pieces.iter().position(is_either);
     let Some((at, piece)) = at.map(|at| (at, pieces.remove(at))) else {

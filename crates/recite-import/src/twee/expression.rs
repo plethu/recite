@@ -2,6 +2,7 @@
 use crate::{MigrationRemedy, guidance::Advice};
 use std::borrow::Cow;
 
+use super::builtin::{HarloweMacro, harlowe};
 use super::format::Format;
 use super::scan::{arguments, name_len, quoted, unescaped};
 use super::story::Story;
@@ -177,12 +178,25 @@ pub(super) fn assigned(source: &str) -> Option<(Cow<'_, str>, Assignment<'_>)> {
 impl<'a> Story<'a> {
     /// The parts of `source` in the passage called `title`, where each question about a visit is
     /// about the variable that remembers it.
-    fn tokens(&self, title: &str, source: &'a str) -> Result<Vec<Token<'a>>, String> {
-        let tokens = in_full(self.visits.replace(title, tokens(source)?));
+    fn tokens(&self, title: &str, source: &'a str) -> Result<Vec<Token<'a>>, Advice> {
+        let written = tokens(source).map_err(Advice::calculation)?;
+        let tokens = in_full(self.visits.replace(title, written));
         for (index, token) in tokens.iter().enumerate() {
             if let (Token::Name(name), Some(Token::Symbol(":"))) = (token, tokens.get(index + 1)) {
-                return Err(format!(
-                    "Recite has no `({name}:)`. Use a function in your game instead."
+                let detail =
+                    format!("Recite has no `({name}:)`. Use a function in your game instead.");
+                let remedy = if self.format == Format::Harlowe
+                    && tokens[..index].last() == Some(&Token::Symbol("("))
+                    && let Some(HarloweMacro::Unsupported(advice)) =
+                        harlowe(&name.to_ascii_lowercase())
+                {
+                    advice.remedy
+                } else {
+                    None
+                };
+                return Err(Advice::with(
+                    detail,
+                    remedy.unwrap_or(MigrationRemedy::Calculation),
                 ));
             }
         }
@@ -197,18 +211,22 @@ impl<'a> Story<'a> {
         }
     }
 
-    pub(super) fn condition(&self, title: &str, asks: Asks<'a>) -> Result<Expression<'a>, String> {
+    pub(super) fn condition(&self, title: &str, asks: Asks<'a>) -> Result<Expression<'a>, Advice> {
         match asks {
             Asks::Condition(source) => self.truth(&self.tokens(title, source)?),
             Asks::Not(source) => Ok(self.truth(&self.tokens(title, source)?)?.negated()),
             Asks::Case { subject, values } => self.case(title, subject, values),
-            Asks::Exported(source) => exported(source),
-            Asks::Nothing => Err("This condition is empty.".to_owned()),
+            Asks::Exported(source) => exported(source).map_err(Advice::calculation),
+            Asks::Nothing => Err(Advice::with(
+                "This condition is empty.",
+                MigrationRemedy::Calculation,
+            )),
         }
     }
 
-    fn truth(&self, tokens: &[Token<'a>]) -> Result<Expression<'a>, String> {
-        let condition = expression::condition(self.tool(), &called(tokens))?;
+    fn truth(&self, tokens: &[Token<'a>]) -> Result<Expression<'a>, Advice> {
+        let advise = |detail| Advice::with(detail, remedy(tokens));
+        let condition = expression::condition(self.tool(), &called(tokens)).map_err(advise)?;
         let mut unknown = None;
         condition.visit(&mut |part| {
             if let Expression::Call(call) | Expression::Equals(call, _) = part
@@ -218,12 +236,14 @@ impl<'a> Story<'a> {
             }
         });
         if let Some(function) = unknown {
-            return Err(no_function(function));
+            return Err(advise(no_function(function)));
         }
-        condition.with_truth(&|variable| self.kind(variable), &|variable| {
-            let asks = expression::Asks::Compares(Access::Is, Literal::Text("".into()));
-            Ok(Expression::Variable(Question { variable, asks }).negated())
-        })
+        condition
+            .with_truth(&|variable| self.kind(variable), &|variable| {
+                let asks = expression::Asks::Compares(Access::Is, Literal::Text("".into()));
+                Ok(Expression::Variable(Question { variable, asks }).negated())
+            })
+            .map_err(advise)
     }
 
     fn case(
@@ -231,7 +251,7 @@ impl<'a> Story<'a> {
         title: &str,
         subject: &'a str,
         values: &'a str,
-    ) -> Result<Expression<'a>, String> {
+    ) -> Result<Expression<'a>, Advice> {
         let subject = self.tokens(title, subject)?;
         let mut tokens = Vec::new();
         for value in arguments(values) {
@@ -240,13 +260,13 @@ impl<'a> Story<'a> {
             }
             tokens.extend(subject.iter().cloned());
             tokens.push(Token::Symbol("=="));
-            tokens.extend(value.tokens()?);
+            tokens.extend(value.tokens().map_err(Advice::calculation)?);
         }
         self.truth(&tokens)
     }
 
     /// What `source` shows.
-    pub(super) fn shown(&self, title: &str, source: &'a str) -> Result<Shown<'a>, String> {
+    pub(super) fn shown(&self, title: &str, source: &'a str) -> Result<Shown<'a>, Advice> {
         let tokens = self.tokens(title, source)?;
         if let [Token::Variable(variable)] = tokens.as_slice() {
             return Ok(Shown::Variable(variable.clone()));
@@ -256,9 +276,10 @@ impl<'a> Story<'a> {
             Some(Literal::Number(number)) => number.into(),
             Some(Literal::Boolean(value)) => value.to_string().into(),
             None => {
-                return Err(format!(
+                let detail = format!(
                     "Recite can only show a variable here. Work out `{source}` in your game."
-                ));
+                );
+                return Err(Advice::with(detail, remedy(&tokens)));
             }
         }))
     }
@@ -279,21 +300,8 @@ impl<'a> Story<'a> {
             "Recite can only set a variable, add to it or subtract from it. Do `{source}` in \
              your game."
         );
-        let remedy = if tokens.windows(2).any(|pair| {
-            matches!(
-                pair,
-                [
-                    Token::Name("either" | "random" | "randomFloat"),
-                    Token::Symbol("(")
-                ]
-            )
-        }) {
-            MigrationRemedy::Random
-        } else {
-            MigrationRemedy::Calculation
-        };
         StatementKind::Unsupported {
-            detail: Advice::with(detail, remedy),
+            detail: Advice::with(detail, remedy(&tokens)),
             ends: false,
         }
     }
@@ -327,6 +335,22 @@ impl<'a> Story<'a> {
                 "Recite can't convert `{source}`. Set it in your game before the dialogue starts."
             )),
         }
+    }
+}
+
+fn remedy(tokens: &[Token<'_>]) -> MigrationRemedy {
+    if tokens.windows(2).any(|pair| {
+        matches!(
+            pair,
+            [
+                Token::Name("either" | "random" | "randomFloat"),
+                Token::Symbol("(")
+            ]
+        )
+    }) {
+        MigrationRemedy::Random
+    } else {
+        MigrationRemedy::Calculation
     }
 }
 

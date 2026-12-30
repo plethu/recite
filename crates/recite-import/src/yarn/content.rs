@@ -7,7 +7,7 @@ use crate::{MigrationRemedy, guidance::Advice};
 pub(super) enum Content<'a> {
     Comment(&'a str),
     Command(Command<'a>),
-    Option(Result<Said<'a>, String>),
+    Option(Result<Said<'a>, Advice>),
     Line(Said<'a>),
     /// One line of a group that Yarn Spinner chooses from.
     GroupedLine,
@@ -66,7 +66,7 @@ pub(super) fn content<'a>(text: &'a str, tags: &Tags<'_>) -> (Content<'a>, Optio
     } else if let Some(option) = text.strip_prefix("->") {
         return match said(option.trim_start(), tags) {
             Ok((said, comment)) => (Content::Option(Ok(said)), comment),
-            Err(problem) => (Content::Option(Err(problem)), None),
+            Err(problem) => (Content::Option(Err(problem.into())), None),
         };
     } else if text.starts_with("=>") {
         return (Content::GroupedLine, None);

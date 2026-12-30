@@ -238,7 +238,7 @@ impl<'a> Reader<'a> {
     fn option(
         &mut self,
         at: SourceLine<'a>,
-        said: Result<Said<'a>, String>,
+        said: Result<Said<'a>, Advice>,
         comment: Option<&'a str>,
         in_group: bool,
         statements: &mut Vec<Statement<'a>>,

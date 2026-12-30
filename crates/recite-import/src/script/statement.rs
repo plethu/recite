@@ -1,5 +1,4 @@
 //! A script's statements as Recite's.
-use crate::{MigrationRemedy, guidance::Advice};
 use recite_core::ast::EffectMode;
 use recite_core::schema::ProjectSchema;
 
@@ -71,10 +70,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                     self.effect(at, call)
                 }
                 Err(detail) => {
-                    self.problem(
-                        at,
-                        Advice::with(detail.clone(), MigrationRemedy::Calculation),
-                    );
+                    self.problem(at, detail.clone());
                     None
                 }
             },

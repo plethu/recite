@@ -31,16 +31,14 @@ pub(super) fn literal(source: &str) -> Option<Literal<'_>> {
 }
 
 /// The variable that a `<<set>>` changes, and what it does to it.
-pub(super) fn assignment(source: &str) -> Result<(Cow<'_, str>, Assignment<'_>), String> {
-    let assignment = tokens(source)
-        .ok()
-        .as_deref()
-        .and_then(expression::assignment);
-    assignment.ok_or_else(|| {
-        format!(
+pub(super) fn assignment(source: &str) -> Result<(Cow<'_, str>, Assignment<'_>), Advice> {
+    let tokens = tokens(source).unwrap_or_default();
+    expression::assignment(&tokens).ok_or_else(|| {
+        let detail = format!(
             "Recite can only set a variable, add to it or subtract from it. Do `{source}` in your \
              game."
-        )
+        );
+        Advice::with(detail, remedy(&tokens))
     })
 }
 

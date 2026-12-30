@@ -214,7 +214,7 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
             Asks::Case { subject, value } => self.expressions().case(subject, value),
             Asks::Nothing => return None,
         };
-        Some(condition.map_err(|detail| Advice::with(detail, MigrationRemedy::Calculation)))
+        Some(condition)
     }
 
     pub(super) fn divert(&self, at: SourceLine<'a>, divert: Divert<'a>) -> Statement<'a> {
