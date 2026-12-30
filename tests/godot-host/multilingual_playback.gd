@@ -10,8 +10,7 @@ static func run(host: Node) -> Array[String]:
 	var player := ReciteDialogueNode.new()
 	host.add_child(player)
 	var failures := _play(player, asset)
-	# Live reload adds its timer with call_deferred, so keep the player until the end of the frame.
-	player.queue_free()
+	player.free()
 	return failures
 
 

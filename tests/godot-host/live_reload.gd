@@ -7,6 +7,18 @@ const REBUILT := "res://dialogue/live_rebuilt.bin"
 static func run(parent: Node) -> Array[String]:
 	var failures: Array[String] = []
 	var asset = load(ASSET)
+	await parent.get_tree().process_frame
+	var before := Node.get_orphan_node_ids()
+	var transient := ReciteDialogueNode.new()
+	parent.add_child(transient)
+	if not transient.start(asset, "start", "").is_ok():
+		failures.append("the short-lived dialogue should start")
+	transient.free()
+	await parent.get_tree().process_frame
+	for id in Node.get_orphan_node_ids():
+		if id not in before and instance_from_id(id) is Timer:
+			failures.append("freeing a dialogue before the next frame left an orphan timer")
+
 	var original := FileAccess.get_file_as_bytes(ASSET)
 	var node = ClassDB.instantiate("ReciteDialogueNode")
 	parent.add_child(node)

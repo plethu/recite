@@ -4,6 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::SystemTime;
 
+use godot::builtin::Callable;
 use godot::classes::node::{InternalMode, ProcessMode};
 use godot::classes::{Os, ProjectSettings, Timer};
 use godot::prelude::*;
@@ -97,6 +98,21 @@ impl ReciteDialogueNode {
         if self.live.is_none() || self.live_timer.is_some() {
             return;
         }
+        // Godot blocks add_child while existing children get ready. The parent can be
+        // freed before the deferred call, so allocate the timer only when it can be attached.
+        let id = self.base().instance_id();
+        Callable::from_fn("recite_attach_reload_timer", move |_| {
+            if let Ok(mut node) = Gd::<Self>::try_from_instance_id(id) {
+                node.bind_mut().attach_reload_timer();
+            }
+        })
+        .call_deferred(&[]);
+    }
+
+    fn attach_reload_timer(&mut self) {
+        if self.live_timer.is_some() || self.live.is_none() {
+            return;
+        }
         let mut timer = Timer::new_alloc();
         timer.set_wait_time(CHECK_SECONDS);
         timer.set_autostart(true);
@@ -107,15 +123,10 @@ impl ReciteDialogueNode {
             .signals()
             .timeout()
             .connect_other(self, Self::check_for_rebuild);
-        // Godot refuses new children while a node's existing ones are getting ready.
-        self.base_mut().call_deferred(
-            "add_child",
-            &[
-                timer.to_variant(),
-                false.to_variant(),
-                InternalMode::BACK.to_variant(),
-            ],
-        );
+        self.base_mut()
+            .add_child_ex(&timer)
+            .internal(InternalMode::BACK)
+            .done();
         self.live_timer = Some(timer);
     }
 
