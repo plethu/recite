@@ -28,3 +28,14 @@ fn staging_error_leaves_no_destination_and_can_be_retried() {
     assert_eq!(fs::read(output.join("story")).unwrap(), text);
     assert_eq!(temp.path().read_dir().unwrap().count(), 1);
 }
+
+#[test]
+fn preview_checks_the_bytes_in_each_generated_name() {
+    let root = Path::new("out");
+    let stem = "é".repeat(124);
+    validate(root, [format!("src/{stem}.recite")]).unwrap();
+    let long = format!("{stem}a.recite");
+    for path in [format!("src/{long}"), format!("{long}/story.yarn")] {
+        assert!(validate(root, [path]).is_err());
+    }
+}

@@ -29,6 +29,12 @@ pub(crate) fn validate(
         {
             return Err(fail("expected a project-relative output file path"));
         }
+        if name
+            .split('/')
+            .any(|part| part.len() > recite_config::MAX_PROJECT_NAME_BYTES)
+        {
+            return Err(fail("a name in this path is too long"));
+        }
         let key = name.to_lowercase();
         if folders.contains(&key) || !files.insert(key.clone()) {
             return Err(fail("conflicting project output paths"));
