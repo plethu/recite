@@ -38,8 +38,10 @@ versions before 1.0.
 - Markup tags can now use any script, such as `[強調]`, once the schema declares them. Other
   brackets around accented or non-Latin text stay plain text.
 - Editors now suggest your schema's markup tags when you type `[`.
-- You can now write `\[` and `\]` for brackets that are part of the text, as in `\[sic\]`. If your
-  text already has `\[`, your game now receives `[` without the backslash.
+- A backslash before `[` stops a bracketed word such as `\[sic\]` from being read as a markup tag.
+  The game receives both backslashes as written.
+- Choices and single-form lines keep `plural` as game metadata. If a two-form line already uses that
+  key as metadata, `recite project upgrade` keeps its `bind=` fields and tells you why.
 - Blocks, speakers, metadata keys and enum values with names such as `l'été` or `1st` now get a
   warning. They still work, but 0.4.0 won't accept them, because it uses one rule for every name.
 - Writer and commands such as `recite export` now show warnings about a project's settings and
