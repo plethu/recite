@@ -29,7 +29,6 @@ pub(crate) struct ExportArgs {
     pub(crate) to: Option<ExportTarget>,
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,
-    /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
     #[arg(short, long, value_name = "PATH")]

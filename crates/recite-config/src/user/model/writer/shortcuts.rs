@@ -2,141 +2,73 @@
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum WriterCommand {
-    Script,
-    Map,
-    Source,
-    Split,
-    Focus,
-    Sidebar,
-    CopyLink,
-    Commands,
-    GoTo,
-    OpenProject,
-    Save,
-    SaveAll,
-    Apply,
-    Undo,
-    Redo,
-    AddBeat,
-    AddLine,
-    AddReply,
-    Preview,
-    Localise,
-    Declarations,
-    Coverage,
-    Build,
-    Rename,
-    Settings,
-    Back,
-    Forward,
-    Find,
-    NextMatch,
-    PreviousMatch,
-    PaneLeft,
-    PaneRight,
-    PaneUp,
-    PaneDown,
-    Close,
-}
-impl WriterCommand {
-    pub const ALL: &[Self] = &[
-        Self::Script,
-        Self::Map,
-        Self::Source,
-        Self::Split,
-        Self::Focus,
-        Self::Sidebar,
-        Self::CopyLink,
-        Self::Commands,
-        Self::GoTo,
-        Self::OpenProject,
-        Self::Save,
-        Self::SaveAll,
-        Self::Apply,
-        Self::Undo,
-        Self::Redo,
-        Self::AddBeat,
-        Self::AddLine,
-        Self::AddReply,
-        Self::Preview,
-        Self::Localise,
-        Self::Declarations,
-        Self::Coverage,
-        Self::Build,
-        Self::Rename,
-        Self::Settings,
-        Self::Back,
-        Self::Forward,
-        Self::Find,
-        Self::NextMatch,
-        Self::PreviousMatch,
-        Self::PaneLeft,
-        Self::PaneRight,
-        Self::PaneUp,
-        Self::PaneDown,
-        Self::Close,
-    ];
-    pub const fn key(self) -> &'static str {
-        match self {
-            Self::Script => "script",
-            Self::Map => "map",
-            Self::Source => "source",
-            Self::Split => "split",
-            Self::Focus => "focus",
-            Self::Sidebar => "sidebar",
-            Self::CopyLink => "copy_link",
-            Self::Commands => "commands",
-            Self::GoTo => "go_to",
-            Self::OpenProject => "open_project",
-            Self::Save => "save",
-            Self::SaveAll => "save_all",
-            Self::Apply => "apply",
-            Self::Undo => "undo",
-            Self::Redo => "redo",
-            Self::AddBeat => "add_beat",
-            Self::AddLine => "add_line",
-            Self::AddReply => "add_reply",
-            Self::Preview => "preview",
-            Self::Localise => "localise",
-            Self::Declarations => "declarations",
-            Self::Coverage => "coverage",
-            Self::Build => "build",
-            Self::Rename => "rename",
-            Self::Settings => "settings",
-            Self::Back => "back",
-            Self::Forward => "forward",
-            Self::Find => "find",
-            Self::NextMatch => "next_match",
-            Self::PreviousMatch => "previous_match",
-            Self::PaneLeft => "pane_left",
-            Self::PaneRight => "pane_right",
-            Self::PaneUp => "pane_up",
-            Self::PaneDown => "pane_down",
-            Self::Close => "close",
+macro_rules! writer_commands {
+    ($($variant:ident => $key:literal, $shortcut:literal;)+) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+        pub enum WriterCommand {
+            $(#[serde(rename = $key)]
+            $variant,)+
         }
-    }
+
+        impl WriterCommand {
+            pub const ALL: &[Self] = &[$(Self::$variant,)+];
+
+            pub const fn key(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $key,)+
+                }
+            }
+
+            pub const fn default_shortcut(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $shortcut,)+
+                }
+            }
+        }
+    };
+}
+
+writer_commands! {
+    Script => "script", "Primary+1";
+    Map => "map", "Primary+2";
+    Source => "source", "Primary+3";
+    Split => "split", "Primary+Shift+L";
+    Focus => "focus", "Primary+Shift+F";
+    Sidebar => "sidebar", "Primary+Shift+B";
+    CopyLink => "copy_link", "";
+    Commands => "commands", "Primary+Shift+P";
+    GoTo => "go_to", "Primary+P";
+    OpenProject => "open_project", "";
+    Save => "save", "Primary+S";
+    SaveAll => "save_all", "Primary+Shift+S";
+    Apply => "apply", "";
+    Undo => "undo", "";
+    Redo => "redo", "";
+    AddBeat => "add_beat", "";
+    AddLine => "add_line", "";
+    AddReply => "add_reply", "";
+    Preview => "preview", "";
+    Localise => "localise", "";
+    Declarations => "declarations", "";
+    Coverage => "coverage", "";
+    Build => "build", "";
+    Rename => "rename", "F2";
+    Settings => "settings", "Primary+,";
+    Back => "back", "";
+    Forward => "forward", "";
+    Find => "find", "";
+    NextMatch => "next_match", "";
+    PreviousMatch => "previous_match", "";
+    PaneLeft => "pane_left", "";
+    PaneRight => "pane_right", "";
+    PaneUp => "pane_up", "";
+    PaneDown => "pane_down", "";
+    Close => "close", "";
+}
+
+impl WriterCommand {
     pub const fn rebindable(self) -> bool {
         !matches!(self, Self::Apply | Self::Undo | Self::Redo)
-    }
-    pub const fn default_shortcut(self) -> &'static str {
-        match self {
-            Self::Commands => "Primary+Shift+P",
-            Self::GoTo => "Primary+P",
-            Self::Save => "Primary+S",
-            Self::SaveAll => "Primary+Shift+S",
-            Self::Settings => "Primary+,",
-            Self::Script => "Primary+1",
-            Self::Map => "Primary+2",
-            Self::Source => "Primary+3",
-            Self::Focus => "Primary+Shift+F",
-            Self::Sidebar => "Primary+Shift+B",
-            Self::Rename => "F2",
-            Self::Split => "Primary+Shift+L",
-            _ => "",
-        }
     }
 }
 

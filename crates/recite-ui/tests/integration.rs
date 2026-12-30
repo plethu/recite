@@ -12,6 +12,8 @@ mod diagnostic_integers;
 mod diagnostic_renderer;
 #[path = "diagnostics.rs"]
 mod diagnostics;
+#[path = "message_registry.rs"]
+mod message_registry;
 #[path = "po_project_diagnostics.rs"]
 mod po_project_diagnostics;
 #[path = "remaining_diagnostic_resources.rs"]

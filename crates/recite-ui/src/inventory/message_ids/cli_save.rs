@@ -1,0 +1,61 @@
+macro_rules! cli_save {
+    ($collect:ident, $state:tt) => {
+        $collect! {
+            $state
+            [Cli] {
+                CliHelpCommandSave => "cli-help-command-save",
+                CliHelpCommandSaveImpact => "cli-help-command-save-impact",
+                CliHelpCommandSaveInspect => "cli-help-command-save-inspect",
+                CliHelpArgSaveCandidate => "cli-help-arg-save-candidate",
+                CliHelpArgSaveBaseline => "cli-help-arg-save-baseline",
+                CliHelpArgSaveSince => "cli-help-arg-save-since",
+                CliHelpArgSaveCheck => "cli-help-arg-save-check",
+                CliHelpArgAllowFallback => "cli-help-arg-allow-fallback",
+                CliHelpArgSaveFormat => "cli-help-arg-save-format",
+                CliHelpArgSaveFile => "cli-help-arg-save-file",
+                CliHelpArgSaveAsset => "cli-help-arg-save-asset",
+                CliSaveImpactIdentical => "cli-save-impact-identical",
+                CliSaveImpactSummary => "cli-save-impact-summary",
+                CliSaveImpactPrompts => "cli-save-impact-prompts",
+                CliSaveImpactFallback => "cli-save-impact-fallback",
+                CliSaveImpactAcknowledged => "cli-save-impact-acknowledged",
+                CliSaveImpactUnacknowledged => "cli-save-impact-unacknowledged",
+                CliSavePointBlockStart => "cli-save-point-block-start",
+                CliSavePointAfterLine => "cli-save-point-after-line",
+                CliSavePointPrompt => "cli-save-point-prompt",
+                CliSavePointBlockingEffect => "cli-save-point-blocking-effect",
+                CliSavePointAfterEffect => "cli-save-point-after-effect",
+                CliSaveReasonBlockRemoved => "cli-save-reason-block-removed",
+                CliSaveReasonLandmarkRemoved => "cli-save-reason-landmark-removed",
+                CliSaveReasonLandmarkMoved => "cli-save-reason-landmark-moved",
+                CliSaveReasonLandmarkAmbiguous => "cli-save-reason-landmark-ambiguous",
+                CliSaveReasonStatementsChanged => "cli-save-reason-statements-changed",
+                CliSaveReasonStatementsChangedStart => "cli-save-reason-statements-changed-start",
+                CliSaveReasonBranchRemoved => "cli-save-reason-branch-removed",
+                CliSaveReasonLevelRefused => "cli-save-reason-level-refused",
+                CliSaveInspectSummary => "cli-save-inspect-summary",
+                CliSaveInspectPositionStart => "cli-save-inspect-position-start",
+                CliSaveInspectPositionAfter => "cli-save-inspect-position-after",
+                CliSaveInspectPositionEnded => "cli-save-inspect-position-ended",
+                CliSaveInspectPendingPrompt => "cli-save-inspect-pending-prompt",
+                CliSaveInspectPendingEffect => "cli-save-inspect-pending-effect",
+                CliSaveInspectDeferred => "cli-save-inspect-deferred",
+                CliSaveInspectEnded => "cli-save-inspect-ended",
+                CliSaveInspectResumes => "cli-save-inspect-resumes",
+                CliSaveInspectReevaluated => "cli-save-inspect-reevaluated",
+                CliSaveInspectFallback => "cli-save-inspect-fallback",
+                CliSaveBaselineDiagnostics => "cli-save-baseline-diagnostics",
+                CliSaveInspectRestoresNothing => "cli-save-inspect-restores-nothing",
+                CliErrorSaveBaseline => "cli-error-save-baseline",
+                CliErrorSaveSinceNeedsProject => "cli-error-save-since-needs-project",
+                CliErrorSaveNoBaseline => "cli-error-save-no-baseline",
+                CliErrorSaveMissingAsset => "cli-error-save-missing-asset",
+                CliErrorSaveBuild => "cli-error-save-build",
+                CliErrorSaveSnapshot => "cli-error-save-snapshot",
+                CliHelpArgWatchSaveBaseline => "cli-help-arg-watch-save-baseline",
+            }
+        }
+    };
+}
+
+pub(super) use cli_save;

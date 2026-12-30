@@ -26,6 +26,8 @@ use recite_runtime::{
 };
 use serde_json::Value;
 
+#[path = "conformance/multilingual_scene.rs"]
+mod multilingual_scene;
 #[path = "conformance/recheck.rs"]
 mod recheck;
 #[path = "conformance/support.rs"]

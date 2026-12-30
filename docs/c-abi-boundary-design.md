@@ -178,10 +178,12 @@ gate runs `scripts/engines/generate-ffi-header.sh` without `--write`, which fail
 header is stale.
 
 Header version constants (`RECITE_FFI_VERSION_MAJOR`, `RECITE_FFI_VERSION_MINOR`, and
-`RECITE_FFI_VERSION_PATCH`) match the `recite-ffi` crate version. The ABI is currently unreleased
-and unstable: 0.x minor revisions may change the interface, and hosts must ship matching headers,
-bindings and native libraries. After stabilisation, incompatible changes require a major bump; patch
-versions remain for documentation and implementation changes.
+`RECITE_FFI_VERSION_PATCH`) match the `recite-ffi` crate version. While the ABI is provisional,
+minor releases may change the interface, and hosts must ship matching headers, bindings and native
+libraries. Once Recite declares the ABI stable, incompatible changes require a major bump. Patch
+versions remain for documentation and implementation changes. The
+[support policy](https://recite.plethu.co.uk/reference/support/#c-abi) gives the engine trials for
+that declaration and the deprecation period for stable APIs.
 
 ## Error Codes
 

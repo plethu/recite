@@ -1,5 +1,6 @@
 //! Coverage checks around the upstream Gungraun measurement/report owner.
 mod heap_peak;
+mod required_workloads;
 mod uncompared;
 pub use heap_peak::check_heap_peaks;
 pub use uncompared::{SourceRead, Uncompared};
@@ -18,153 +19,6 @@ pub enum Scope {
     BoundText,
     Authoring,
     Prose,
-}
-
-fn expected(scope: Scope) -> BTreeSet<String> {
-    if matches!(scope, Scope::Authoring) {
-        return [
-            "json_schema",
-            "toml_schema",
-            "schema_workspace_fork",
-            "lsp_schema_actions",
-            "lsp_change_saved_schema",
-            "lsp_change_open_schema",
-        ]
-        .into_iter()
-        .flat_map(|operation| {
-            ["declarations_100", "declarations_1000"].map(|shape| format!("{operation}/{shape}"))
-        })
-        .chain(
-            [
-                "lsp_completion",
-                "lsp_definition",
-                "lsp_references",
-                "lsp_document_symbols",
-                "lsp_workspace_symbols",
-                "lsp_publication",
-            ]
-            .into_iter()
-            .flat_map(|operation| ["wide", "dense"].map(|shape| format!("{operation}/{shape}"))),
-        )
-        .chain(["catalog_import/cold_100", "catalog_import/populated_10000"].map(str::to_owned))
-        .chain(
-            [
-                "lsp_change/files_40",
-                "lsp_change/files_400",
-                "project_build/files_40",
-                "project_build/files_400",
-                "project_import/single_scene",
-                "project_import/multi_scene",
-            ]
-            .map(str::to_owned),
-        )
-        .chain(
-            [
-                "catalog_coverage/entries_100",
-                "catalog_coverage/entries_1000",
-            ]
-            .map(str::to_owned),
-        )
-        .chain(["ui_labels/static_1000", "ui_labels/parameters_1000"].map(str::to_owned))
-        .chain(["format_document/beats_100", "format_document/beats_1000"].map(str::to_owned))
-        .chain(
-            [
-                "editor_presentation/beats_100",
-                "editor_presentation/beats_1000",
-                "fixture_run/visits_100",
-                "fixture_run/visits_1000",
-                "dialogue_change_report/scenes_10",
-                "dialogue_change_report/scenes_100",
-                "dialogue_change_report/unchanged_100",
-                "dialogue_change_report/long_blocks_10",
-                "dialogue_script/blocks_100",
-                "dialogue_script/blocks_1000",
-                "untranslated_text/blocks_100",
-                "untranslated_text/blocks_1000",
-                "fixture_choices/scenes_100",
-                "fixture_choices/scenes_300",
-                "scene_reach/topics_10",
-                "scene_reach/topics_100",
-                "scene_reach/optional_250",
-                "scene_reach/scenes_10",
-                "scene_reach/scenes_100",
-                "session_reload/files_40",
-                "session_reload/files_400",
-                "lsp_watched_files/dialogue_40",
-                "lsp_watched_files/dialogue_400",
-                "lsp_watched_files/unrelated_40",
-                "lsp_watched_files/unrelated_400",
-            ]
-            .map(str::to_owned),
-        )
-        .collect();
-    }
-    if matches!(scope, Scope::Prose) {
-        return [
-            "prose_clean/clean_50",
-            "prose_files/files_4",
-            "prose_edit/lines_200",
-            "prose_edit/lines_1200",
-        ]
-        .map(str::to_owned)
-        .into_iter()
-        .collect();
-    }
-    if matches!(scope, Scope::BoundText) {
-        return ["prompt/authored_64", "prompt/plural_64"]
-            .map(str::to_owned)
-            .into_iter()
-            .collect();
-    }
-    if matches!(scope, Scope::Writer) {
-        return [
-            "preview_start/passages_1000",
-            "preview_start/passages_10000",
-            "cold_script/effects_1000",
-            "cold_script/effects_10000",
-            "changed_draft/wide",
-            "changed_draft/dense",
-            "accepted_draft/wide",
-            "accepted_draft/dense",
-            "completion_replacement/wide",
-            "completion_replacement/dense",
-        ]
-        .into_iter()
-        .map(str::to_owned)
-        .collect();
-    }
-    let fixtures: &[&str] = if matches!(scope, Scope::Full) {
-        &["small", "realistic", "medium"]
-    } else {
-        &["small", "realistic"]
-    };
-    [
-        "compile",
-        "encode",
-        "decode",
-        "next_line",
-        "localised_next",
-        "choose",
-        "traverse",
-        "preview_recovery",
-    ]
-    .into_iter()
-    .flat_map(|function| {
-        fixtures
-            .iter()
-            .map(move |fixture| format!("{function}/{fixture}"))
-    })
-    .chain(
-        [
-            "adapter_choice/sources_400",
-            "scrollback_append/scrollback_short",
-            "scrollback_append/scrollback_long",
-            "scrollback_recent/scrollback_short",
-            "scrollback_recent/scrollback_long",
-        ]
-        .map(str::to_owned),
-    )
-    .collect()
 }
 
 /// Reject missing/duplicate workloads, absent controls, missing counters and regressions.
@@ -206,7 +60,7 @@ pub fn check_summaries(
         }
         check_metrics(&summary, pairing).map_err(|error| format!("{key}: {error}"))?;
     }
-    let expected = expected(scope);
+    let expected = required_workloads::expected(scope);
     if seen != expected {
         return Err(format!(
             "workload coverage differs: missing {:?}; unexpected {:?}",

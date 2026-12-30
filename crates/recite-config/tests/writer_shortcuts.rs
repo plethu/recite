@@ -4,6 +4,14 @@ use recite_config::{
 };
 
 #[test]
+fn command_keys_deserialize_as_the_same_command() {
+    for &command in C::ALL {
+        let parsed = serde_json::from_value::<C>(command.key().into()).unwrap();
+        assert_eq!(parsed, command);
+    }
+}
+
+#[test]
 fn conflicts_include_defaults_and_failed_edits_preserve_the_previous_binding() {
     let mut bindings = WriterShortcuts::default();
     let before = bindings.clone();
@@ -67,13 +75,21 @@ fn access_preferences_and_shortcuts_round_trip_and_invalid_files_are_rejected()
     )?);
     let mut bindings = WriterShortcuts::default();
     bindings.rebind(C::Commands, WriterShortcut::try_from("F8".to_owned())?)?;
+    bindings.rebind(C::PaneLeft, WriterShortcut::try_from("F9".to_owned())?)?;
+    bindings.rebind(C::SaveAll, WriterShortcut::default())?;
     store.update(&UserConfigEdit::WriterShortcuts(bindings.clone()))?;
     store.update(&UserConfigEdit::WriterMonochrome(true))?;
     store.update(&UserConfigEdit::WriterShortcutHints(true))?;
     let loaded = store.load()?;
     assert_eq!(loaded.config.writer.shortcuts, bindings);
     assert!(loaded.config.writer.monochrome && loaded.config.writer.shortcut_hints);
-    assert!(std::fs::read_to_string(&path)?.contains("locale = 'en-GB' # keep"));
+    let persisted = std::fs::read_to_string(&path)?;
+    assert!(persisted.contains("locale = 'en-GB' # keep"));
+    let document = persisted.parse::<toml::Table>()?;
+    let shortcuts = &document["writer"]["shortcuts"];
+    assert_eq!(shortcuts["commands"].as_str(), Some("F8"));
+    assert_eq!(shortcuts["pane_left"].as_str(), Some("F9"));
+    assert_eq!(shortcuts["save_all"].as_str(), Some(""));
     for invalid in [
         "commands = 'Primary+S'",
         "commands = 'K'",

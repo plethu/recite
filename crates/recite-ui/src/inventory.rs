@@ -49,58 +49,9 @@ impl fmt::Display for ResourceIdError {
 
 impl std::error::Error for ResourceIdError {}
 
-macro_rules! message_ids {
-    ($($variant:ident,)+) => {
-        #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-        pub enum MsgId { $($variant,)+ }
+mod message_ids;
 
-        impl MsgId {
-            pub const ALL: &'static [Self] = &[$(Self::$variant,)+];
-            pub const fn key(self) -> &'static str {
-                if let Some(key) = writer_message_ids::key(self) { return key; }
-                if let Some(key) = writer_check_message_ids::key(self) { return key; }
-                if let Some(key) = vscode_message_ids::key(self) { return key; }
-                if let Some(key) = cli_message_ids::key(self) { return key; }
-                if let Some(key) = tui_message_ids::key(self) { return key; }
-                if let Some(key) = lsp_message_ids::key(self) { return key; }
-                if let Some(key) = neovim_message_ids::key(self) { return key; }
-                panic!("every message ID has one domain key")
-            }
-            pub fn resource_id(self) -> ResourceId { ResourceId(self.key().to_owned()) }
-        }
-    };
-}
-
-#[path = "inventory/message_ids/bindings.rs"]
-mod bindings_message_ids;
-#[path = "inventory/message_ids/cli.rs"]
-mod cli_message_ids;
-#[path = "inventory/message_ids/edits.rs"]
-mod edit_message_ids;
-#[path = "inventory/message_ids/import.rs"]
-mod import_message_ids;
-#[path = "inventory/message_ids/lsp.rs"]
-mod lsp_message_ids;
-#[path = "inventory/message_ids/neovim.rs"]
-mod neovim_message_ids;
-#[path = "inventory/message_ids/report.rs"]
-mod report_message_ids;
-#[path = "inventory/message_ids/save.rs"]
-mod save_message_ids;
-#[path = "inventory/message_ids/script.rs"]
-mod script_message_ids;
-#[path = "inventory/message_ids/tui.rs"]
-mod tui_message_ids;
-#[path = "inventory/message_ids/vscode.rs"]
-mod vscode_message_ids;
-#[path = "inventory/message_ids/watch.rs"]
-mod watch_message_ids;
-#[path = "inventory/message_ids/writer_checks.rs"]
-mod writer_check_message_ids;
-#[path = "inventory/message_ids/writer.rs"]
-mod writer_message_ids;
-
-include!("inventory/message_ids.rs");
+pub use message_ids::MsgId;
 
 pub const ALL_MESSAGE_IDS: &[MsgId] = MsgId::ALL;
 pub const MESSAGE_COUNT: usize = MsgId::ALL.len();

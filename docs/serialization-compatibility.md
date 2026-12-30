@@ -1,8 +1,8 @@
 # Serialization compatibility decision
 
-This note defines Recite's current binary boundaries. Recite is an unpublished work in progress. Its
-snapshot contract is being completed as v1; development iterations do not create release
-compatibility obligations or require new format numbers.
+This note defines Recite's binary boundaries and the safeguards for replacing a published format.
+The [support policy](https://recite.plethu.co.uk/reference/support/#conditions-for-stability)
+defines when Recite can declare each surface stable and what it will support after that declaration.
 
 ## Decision
 
@@ -40,9 +40,9 @@ against. Saves are the one durable artifact that outlives a content patch; that 
 position is anchored to authored IDs rather than to table indices or positional effect IDs.
 
 Both session snapshots and preview envelopes use their initial v1 format. Development snapshots may
-be discarded and regenerated; there are no released snapshot formats to migrate. Malformed
-snapshots, including those missing required payload identity, are rejected. A reader must never
-invent missing identity from the asset supplied during restore.
+be discarded and regenerated. Readers reject malformed snapshots, including those missing required
+payload identity. A reader must never invent missing identity from the asset supplied during
+restore.
 
 ## Why MessagePack remains
 
@@ -95,10 +95,9 @@ migration is proven.
 
 The preservation and evidence requirements above apply to each conversion.
 
-Retirement is artifact-specific; there is no universal same-major support window or indefinite
-support promise. Before any old reader is removed, each published artifact and host must be rebuilt,
-converted, explicitly retired, or covered by a supported reader. The deprecation and removal
-decision is then documented for that artifact:
+Retirement must satisfy the support policy for the affected surface. Before any old reader is
+removed, each published artifact and host must be rebuilt, converted, explicitly retired, or covered
+by a supported reader. Document the deprecation and removal decision for each artifact.
 
 - Compiled assets are rebuildable. Retire the old reader only after supported toolchains and hosts,
   plus published assets, are accounted for and the breaking release is documented.

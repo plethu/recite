@@ -3,6 +3,7 @@
 mod tests;
 use super::*;
 use recite_config::{UserConfigEdit, WriterCommand, WriterPresentationField, WriterShortcut};
+use recite_writer_session::messages::{MsgId, text};
 use std::collections::BTreeMap;
 
 pub struct Settings {
@@ -41,7 +42,7 @@ fn commands() -> impl Iterator<Item = WriterCommand> {
 }
 pub fn command_label(command: WriterCommand) -> String {
     if command == WriterCommand::Source {
-        "Open source in editor".into()
+        text(MsgId::WriterCommandOpenSource)
     } else {
         recite_writer_session::commands::label(command, false)
     }

@@ -1,6 +1,6 @@
 ---
 title: Support and known limits
-description: What stays stable before 1.0, how releases are tested, and what is still in progress.
+description: Compatibility policy, conditions for stability, release testing, and known limits.
 ---
 
 Recite hasn't reached 1.0, but the scripts you write, and the IDs you rely on in them, keep working
@@ -10,17 +10,51 @@ ships an automated migration for it.
 ## What can still change
 
 Compiled files (`.recitec`), saved sessions, the Rust and C APIs, and Writer's settings can change
-between minor versions. They're still settling: the compiled format, for example, is changing so
-large scenes load faster and use less memory ([#524](https://github.com/plethu/recite/issues/524)).
-Fixing them now would mean carrying today's guesses past 1.0.
+between minor versions until Recite declares each one stable. Rebuild compiled files from your
+scripts when upgrading. Readers reject unsupported compiled files and saves with an error. See
+[serialisation compatibility](/reference/serialization-compatibility/) for format versions and the
+[changelog](https://github.com/plethu/recite/blob/main/CHANGELOG.md) for API changes and upgrade
+steps.
 
-When one of them changes:
+## Conditions for stability
 
-- compiled files are rebuilt from your scripts;
-- a game refuses a compiled file or save version it doesn't support with a clear error rather than
-  guessing, as [serialisation compatibility](/reference/serialization-compatibility/) describes;
-- the [changelog](https://github.com/plethu/recite/blob/main/CHANGELOG.md) lists every API change
-  and what to update.
+Each can become stable separately. The commitments below start when Recite declares that part
+stable. There is no deadline tied to 1.0.
+
+### Compiled files
+
+The [new layout](https://github.com/plethu/recite/issues/524) must ship, with
+[pools](https://github.com/plethu/recite/issues/603) either included or ruled out. After that, two
+consecutive released minor versions must use the same compiled format. Once stable, the upgrade path
+is still to rebuild `.recitec` files from source with the matching compiler.
+
+### Saved sessions
+
+A running game must load its players' saves through
+[real patches](https://github.com/plethu/recite/issues/700). The save format must then stay the same
+for two consecutive minor releases. Once stable, Recite will read or migrate older saves within each
+major version of the save format and document how to convert them between major versions.
+
+### C ABI
+
+Unity and [Unreal](https://github.com/plethu/recite/issues/602) must both run on the C ABI without
+requiring a breaking change. Once stable, incompatible changes require a new ABI major.
+
+### Rust API
+
+The planned 0.4.0 removals must be complete. Bevy and at least one other Rust host must then use the
+API through a release without requiring a breaking change. Once stable, incompatible changes require
+a new Rust API major.
+
+### Deprecation in both APIs
+
+Once an API is stable, a deprecated feature keeps working for at least one full intervening minor
+release. It can only be removed in a later breaking major release.
+
+### Writer settings
+
+Writer's settings remain provisional until upgrade tests cover a released settings change. Once
+stable, Writer will migrate settings within each major version of the settings format.
 
 ## How releases are tested
 

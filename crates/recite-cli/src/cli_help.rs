@@ -1,4 +1,6 @@
+mod keys;
 mod subcommands;
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fmt::Write as _;
 use std::io::IsTerminal;
@@ -19,6 +21,7 @@ pub(crate) fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Cli, Err
     };
     let mut command = Cli::command();
     localise_command(&mut command, &messages);
+    group_subcommands(&mut command, &messages);
     let matches = command.try_get_matches_from_mut(args)?;
     Cli::from_arg_matches(&matches).map_err(|error| error.format(&mut command))
 }
@@ -47,9 +50,7 @@ pub(crate) fn completion_command() -> clap::Command {
                 .filter(|sub| !sub.is_hide_set())
                 .cloned(),
         );
-    for subcommand in command.get_subcommands_mut() {
-        subcommands::localise(subcommand, &messages, "");
-    }
+    subcommands::localise_children(&mut command, &messages);
     command
 }
 
@@ -66,10 +67,7 @@ fn localise_command(command: &mut clap::Command, messages: &Messages) {
         .arg(help_arg(messages))
         .arg(version_arg(messages));
 
-    for subcommand in command.get_subcommands_mut() {
-        subcommands::localise(subcommand, messages, "");
-    }
-    group_subcommands(command, messages);
+    subcommands::localise_children(command, messages);
 }
 
 /// Top-level commands grouped as on the documentation's CLI page. Clap prints one subcommand
@@ -96,9 +94,15 @@ const COMMAND_GROUPS: [(MsgId, &[&str]); 6] = [
 ];
 
 fn group_subcommands(command: &mut clap::Command, messages: &Messages) {
-    let abouts: Vec<(String, String)> = command
-        .get_subcommands()
+    let abouts: BTreeMap<_, _> = command
+        .get_subcommands_mut()
+        .filter(|sub| {
+            COMMAND_GROUPS
+                .iter()
+                .any(|(_, names)| names.contains(&sub.get_name()))
+        })
         .map(|sub| {
+            *sub = std::mem::take(sub).hide(true);
             (
                 sub.get_name().to_owned(),
                 sub.get_about().map(ToString::to_string).unwrap_or_default(),
@@ -107,9 +111,8 @@ fn group_subcommands(command: &mut clap::Command, messages: &Messages) {
         .collect();
     let about = |name: &str| {
         abouts
-            .iter()
-            .find(|(candidate, _)| candidate == name)
-            .map(|(_, about)| about.clone())
+            .get(name)
+            .cloned()
             .unwrap_or_else(|| messages.text(MsgId::CliHelpArgHelp))
     };
     let width = COMMAND_GROUPS
@@ -135,22 +138,14 @@ fn group_subcommands(command: &mut clap::Command, messages: &Messages) {
         }
         groups.push('\n');
     }
-    let grouped: Vec<&str> = COMMAND_GROUPS
-        .iter()
-        .flat_map(|(_, names)| names.iter().copied())
-        .collect();
-    let mut hidden = std::mem::take(command);
-    for (name, _) in &abouts {
-        if grouped.contains(&name.as_str()) {
-            hidden = hidden.mut_subcommand(name, |sub| sub.hide(true));
-        }
-    }
     // Hidden subcommands drop `<COMMAND>` from the generated usage, so it is restated.
-    let usage = format!("{} <COMMAND>", hidden.get_name());
-    *command = hidden.override_usage(usage).help_template(format!(
-        "{{about}}\n\n{} {{usage}}\n\n{groups}{{all-args}}{{after-help}}",
-        messages.text(MsgId::CliHelpUsageHeading)
-    ));
+    let usage = format!("{} <COMMAND>", command.get_name());
+    *command = std::mem::take(command)
+        .override_usage(usage)
+        .help_template(format!(
+            "{{about}}\n\n{} {{usage}}\n\n{groups}{{all-args}}{{after-help}}",
+            messages.text(MsgId::CliHelpUsageHeading)
+        ));
 }
 
 /// Help wraps to the terminal, capped where lines stop being comfortable to read.
@@ -209,43 +204,6 @@ fn grouped_command(name: &str, about: &str, name_width: usize, columns: usize) -
         format!("  {name}\n{description}")
     } else {
         description
-    }
-}
-
-/// Options that only matter to editors, CI and other tools, listed after the ones people type.
-const MACHINE_OUTPUT_ARGS: [&str; 2] = ["format", "invocation_id"];
-
-/// Give every argument an explicit localised heading. An argument without one lands in clap's
-/// built-in "Options" section, which printed a second, identically named heading.
-fn assign_headings(command: &mut clap::Command, messages: &Messages) {
-    let arguments = messages.text(MsgId::CliHelpArgumentsHeading);
-    let options = messages.text(MsgId::CliHelpOptionsHeading);
-    let tools = messages.text(MsgId::CliHelpMachineOutputHeading);
-    *command = std::mem::take(command).mut_args(|arg| {
-        if MACHINE_OUTPUT_ARGS.contains(&arg.get_id().as_str()) {
-            return arg.help_heading(tools.clone());
-        }
-        if arg.get_help_heading().is_some() {
-            return arg;
-        }
-        let heading = if arg.is_positional() {
-            arguments.clone()
-        } else {
-            options.clone()
-        };
-        arg.help_heading(heading)
-    });
-    // Clap orders custom headings by argument order, and `mut_arg` moves an argument to the end.
-    // Touch every option once more so the Arguments section prints before Options.
-    // Touching the tool-facing options last keeps their heading after the everyday options.
-    let mut option_ids: Vec<String> = command
-        .get_arguments()
-        .filter(|arg| !arg.is_positional())
-        .map(|arg| arg.get_id().to_string())
-        .collect();
-    option_ids.sort_by_key(|id| MACHINE_OUTPUT_ARGS.contains(&id.as_str()));
-    for id in option_ids {
-        *command = std::mem::take(command).mut_arg(id, |arg| arg);
     }
 }
 

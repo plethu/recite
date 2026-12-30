@@ -46,6 +46,13 @@ impl Messages {
         self.catalog.text(id)
     }
 
+    pub(crate) fn checked_text(&self, id: MsgId) -> Option<String> {
+        self.catalog
+            .format_checked(id, &UiArgs::new())
+            .ok()
+            .filter(|text| !text.trim().is_empty())
+    }
+
     pub(crate) fn format_args(&self, id: MsgId, args: &UiArgs) -> String {
         self.catalog.format(id, args)
     }
