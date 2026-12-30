@@ -87,25 +87,7 @@ build target: notices completions
     mise -E release exec -- dist build --artifacts=local --target "$1" --output-format=json > "target/$1-dist-manifest.json"
     mv "target/$1-dist-manifest.json" target/distrib/
 
-# Check the default-feature public Rust API against an explicitly accepted revision.
+# Check the supported public Rust APIs against an explicitly accepted revision.
 # "initial" records the absence of a published baseline; it makes no compatibility claim.
 api baseline:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    echo "API candidate: $(git rev-parse HEAD)"
-    if [[ "$1" == initial ]]; then
-        test -z "$(git tag --list 'v[0-9]*')" || { echo 'A release baseline exists; supply its revision.' >&2; exit 1; }
-        echo 'Initial release: no published API baseline; compatibility is unmeasured.'
-        exit 0
-    fi
-    baseline=$(git rev-parse --verify --end-of-options "$1^{commit}")
-    test "$baseline" != "$(git rev-parse HEAD)" || { echo 'API baseline must precede the candidate.' >&2; exit 1; }
-    git merge-base --is-ancestor "$baseline" HEAD
-    echo "API baseline: $baseline; candidate: $(git rev-parse HEAD); default features; additive-only budget"
-    # Explicit crate roots avoid duplicate package names in editor-parity fixtures.
-    archive=$(mktemp -d "${TMPDIR:-/tmp}/recite-api-baseline.XXXXXX")
-    trap 'rm -rf -- "$archive"' EXIT
-    git archive "$baseline" | tar -x -C "$archive"
-    for crate in core parser compiler runtime build config adapter bevy; do
-        mise -E release exec -- cargo semver-checks --manifest-path "crates/recite-$crate/Cargo.toml" --baseline-root "$archive/crates/recite-$crate" --release-type minor --default-features
-    done
+    bash scripts/release/check-rust-api.sh "$1"
