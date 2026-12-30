@@ -18,8 +18,7 @@ pub(super) fn line_condition(
     tool: &super::Tool,
 ) -> Advice {
     let mut advice = Advice::from(
-        "In Recite, only an option can have a condition after it. Put this line \
-         inside an `<<if>>`.",
+        "In Recite, put the condition before the line with `:if` and indent the line under it.",
     );
     match condition {
         Err(problem) => advice.remedy = problem.remedy,

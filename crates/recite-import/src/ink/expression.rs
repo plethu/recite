@@ -202,7 +202,7 @@ impl<'a> Expressions<'_, 'a> {
         match scan::name(source) {
             Some(("temp", _)) => {
                 return unsupported(Advice::calculation(
-                    "Recite has no temporary variables. Use a `VAR`.",
+                    "Recite has no temporary variables. Work out this value in your game.",
                 ));
             }
             Some(("return", _)) => {
