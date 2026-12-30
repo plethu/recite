@@ -18,6 +18,10 @@ diagnostic_contracts! {
         REASON_WITHOUT_REQUIREMENT: Reason = ("RECITE_VALIDATE041", "diagnostic-validate-041");
         UNSUPPORTED_CHOICE_VISIBILITY: () = ("RECITE_VALIDATE063", "diagnostic-validate-063");
         FALLBACK_CHOICE_AVAILABILITY: () = ("RECITE_VALIDATE064", "diagnostic-validate-064");
+        ORPHAN_CHOICE_FALLBACK: () = ("RECITE_VALIDATE065", "diagnostic-validate-065");
+        UNREACHABLE_CHOICE_FALLBACK: () = ("RECITE_VALIDATE066", "diagnostic-validate-066");
+        DUPLICATE_CHOICE_FALLBACK: () = ("RECITE_VALIDATE067", "diagnostic-validate-067");
+        MISSING_CHOICE_FALLBACK: () = ("RECITE_VALIDATE068", "diagnostic-validate-068");
         CONDITION_DEPTH_EXCEEDED: Limit = ("RECITE_VALIDATE050", "diagnostic-validate-050");
     }
     auxiliary {

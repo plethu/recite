@@ -1,9 +1,9 @@
 use recite_core::{
     BlockId, SourceSpan,
     ast::{
-        Block, BlockReference, Choice, ConditionCall, ConditionExpression, DivertTarget, Effect,
-        EffectMode, IfBranch, InterpolationBinding, Line, MatchBranch, SourceFile, SourceMetadata,
-        Statement,
+        Block, BlockReference, Choice, ChoiceVisibility, ConditionCall, ConditionExpression,
+        DivertTarget, Effect, EffectMode, IfBranch, InterpolationBinding, Line, MatchBranch,
+        SourceFile, SourceMetadata, Statement,
     },
     schema::ProjectSchema,
 };
@@ -161,6 +161,9 @@ impl Collector<'_> {
             enclosing_block: enclosing_block.clone(),
         });
         self.metadata(&choice.metadata);
+        if let ChoiceVisibility::ShowIf { condition, .. } = &choice.visibility {
+            self.condition_expression(condition, FunctionReferenceKind::BooleanCondition);
+        }
         if let Some(requirement) = &choice.availability_requirement {
             self.condition_expression(
                 &requirement.condition,

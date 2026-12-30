@@ -222,16 +222,14 @@ impl<'a> Validator<'a> {
 
         for block in &source_file.blocks {
             self.validate_block(source_file, block);
-            for statement in &block.statements {
-                self.validate_statement_with_block(
-                    source_file,
-                    statement,
-                    block
-                        .default_speaker
-                        .as_ref()
-                        .map(|speaker| speaker.as_str()),
-                );
-            }
+            self.validate_statements(
+                source_file,
+                &block.statements,
+                block
+                    .default_speaker
+                    .as_ref()
+                    .map(|speaker| speaker.as_str()),
+            );
         }
     }
     pub(super) fn validate_source_path(&mut self, source_file: &'a SourceFile) {

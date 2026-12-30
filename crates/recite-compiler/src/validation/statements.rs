@@ -1,9 +1,6 @@
 use recite_core::{
     SourceExtent, SourceSpan,
-    ast::{
-        Block, Choice, ChoiceVisibility, Divert, Effect, IfBranch, Line, MatchArm, MatchBranch,
-        SourceFile, Statement,
-    },
+    ast::{Block, Divert, Effect, IfBranch, Line, MatchArm, MatchBranch, SourceFile, Statement},
     lexical::name_refused_later,
     schema::MetadataTarget,
 };
@@ -14,6 +11,7 @@ use super::participation::ValidationCompleteness;
 use super::state::Validator;
 use crate::diagnostics::{self, ArgumentOwner as A, SourceSpanOwner as O};
 
+mod choices;
 mod interpolation;
 mod match_arms;
 mod match_variants;
@@ -85,7 +83,25 @@ impl<'a> Validator<'a> {
         self.diagnostics.extend(name_refused_later(name, span));
     }
 
-    pub(super) fn validate_statement_with_block(
+    pub(super) fn validate_statements(
+        &mut self,
+        source_file: &'a SourceFile,
+        statements: &'a [Statement],
+        block_default_speaker: Option<&'a str>,
+    ) {
+        if self.validates_choice_groups() {
+            for run in statements.split(|statement| {
+                !matches!(statement, Statement::Choice(_) | Statement::Comment(_))
+            }) {
+                self.validate_choice_group(run);
+            }
+        }
+        for statement in statements {
+            self.validate_statement_with_block(source_file, statement, block_default_speaker);
+        }
+    }
+
+    fn validate_statement_with_block(
         &mut self,
         source_file: &'a SourceFile,
         statement: &'a Statement,
@@ -94,6 +110,9 @@ impl<'a> Validator<'a> {
         match statement {
             Statement::Line(line) => {
                 self.validate_line(source_file, line, block_default_speaker);
+                if self.validates_choice_groups() {
+                    self.validate_choice_group(&line.statements);
+                }
                 for statement in &line.statements {
                     if self.participation.ast_structure() == ValidationCompleteness::Complete
                         && !matches!(statement, Statement::Choice(_))
@@ -129,20 +148,16 @@ impl<'a> Validator<'a> {
             Statement::Divert(divert) => self.validate_divert(source_file, divert),
             Statement::If(branch) => {
                 self.validate_if_branch(source_file, branch);
-                for statement in &branch.then_statements {
-                    self.validate_statement_with_block(
-                        source_file,
-                        statement,
-                        block_default_speaker,
-                    );
-                }
-                for statement in &branch.else_statements {
-                    self.validate_statement_with_block(
-                        source_file,
-                        statement,
-                        block_default_speaker,
-                    );
-                }
+                self.validate_statements(
+                    source_file,
+                    &branch.then_statements,
+                    block_default_speaker,
+                );
+                self.validate_statements(
+                    source_file,
+                    &branch.else_statements,
+                    block_default_speaker,
+                );
             }
             Statement::Match(branch) => {
                 self.validate_match_branch(source_file, branch);
@@ -150,13 +165,7 @@ impl<'a> Validator<'a> {
                 self.validate_match_arm_variants(branch);
                 for arm in &branch.arms {
                     self.validate_match_arm(source_file, arm);
-                    for statement in &arm.statements {
-                        self.validate_statement_with_block(
-                            source_file,
-                            statement,
-                            block_default_speaker,
-                        );
-                    }
+                    self.validate_statements(source_file, &arm.statements, block_default_speaker);
                 }
             }
             Statement::Effect(effect) => self.validate_effect(source_file, effect),
@@ -211,74 +220,6 @@ impl<'a> Validator<'a> {
         }
     }
 
-    pub(super) fn validate_choice(&mut self, source_file: &'a SourceFile, choice: &'a Choice) {
-        self.validate_choice_visibility(choice);
-        if self.participation.ast_structure() == ValidationCompleteness::Complete {
-            self.validate_span(source_file, &choice.span, O::Choice);
-            self.validate_source_text(
-                source_file,
-                &choice.source_text,
-                O::ChoiceSourceText,
-                self.participation,
-            );
-            self.validate_choice_interpolation(choice);
-        }
-        if self.participation.ast_structure() == ValidationCompleteness::Complete
-            && self.participation.metadata() == ValidationCompleteness::Complete
-        {
-            self.validate_metadata(
-                source_file,
-                MetadataValidationContext {
-                    target: MetadataTarget::Choice,
-                    line_speaker: None,
-                    block_default_speaker: None,
-                    metadata: &choice.metadata,
-                },
-            );
-        }
-        if self.participation.stable_ids() == ValidationCompleteness::Complete {
-            self.validate_choice_echo(choice);
-        }
-        if self.participation.ast_structure() == ValidationCompleteness::Complete
-            && self.participation.condition_functions() == ValidationCompleteness::Complete
-            && !matches!(choice.visibility, ChoiceVisibility::Otherwise { .. })
-        {
-            if let Some(requirement) = &choice.availability_requirement {
-                self.validate_span(
-                    source_file,
-                    &requirement.span,
-                    O::ChoiceAvailabilityRequirement,
-                );
-                if self.validate_condition_expression(source_file, &requirement.condition) {
-                    self.validate_boolean_condition_schema(&requirement.condition);
-                }
-            }
-            if let Some(reason) = &choice.availability_reason_override {
-                self.validate_span(source_file, &reason.span, O::ChoiceAvailabilityReason);
-                self.validate_span(source_file, &reason.id_span, O::ChoiceAvailabilityReasonId);
-                if let Some(span) = &reason.argument_span {
-                    self.validate_span(source_file, span, O::ChoiceAvailabilityReasonArguments);
-                }
-            }
-            self.validate_choice_availability_reason(choice);
-        }
-
-        if self.participation.stable_ids() == ValidationCompleteness::Complete {
-            self.validate_choice_localisable_id(choice);
-        }
-
-        if let Some(target) = &choice.target {
-            if self.participation.ast_structure() == ValidationCompleteness::Complete {
-                self.validate_span(source_file, &target.span, O::ChoiceTarget);
-            }
-            if self.participation.block_references() == ValidationCompleteness::Complete {
-                self.validate_reference(source_file, &target.target, &target.span);
-            }
-        } else if self.participation.ast_structure() == ValidationCompleteness::Complete {
-            self.diagnostics
-                .push(diagnostics::missing_choice_target(choice));
-        }
-    }
     pub(super) fn validate_divert(&mut self, source_file: &'a SourceFile, divert: &'a Divert) {
         if self.participation.ast_structure() == ValidationCompleteness::Complete {
             self.validate_span(source_file, &divert.span, O::Divert);

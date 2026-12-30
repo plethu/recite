@@ -459,3 +459,39 @@ fn unknown_choice_echo_is_indeterminate_until_all_stable_ids_are_complete() {
     let report = validate_inputs(&complete, None, ProjectCompleteness::Complete);
     assert_eq!(codes(&report), ["RECITE_VALIDATE015"]);
 }
+
+#[test]
+fn prompt_groups_require_each_participation_class_only_in_their_own_file() {
+    let main = lower_clean(
+        "dialogue/main.recite",
+        ":: start default\n? show_if=(ready()) @c_a\n  Go.\n  -> END\n",
+    );
+    let other = lower_clean(
+        "dialogue/other.recite",
+        ":: other\n? otherwise @c_b\n  Wait.\n  -> END\n",
+    );
+    for class in [
+        SourceRecoveryClass::AstStructure,
+        SourceRecoveryClass::ConditionFunctions,
+        SourceRecoveryClass::Metadata,
+    ] {
+        let incomplete = ValidationParticipation::all_complete().with_incomplete(class);
+        let report = validate_inputs(
+            [
+                participated(&main),
+                ValidationInput::new(&other, incomplete),
+            ],
+            None,
+            ProjectCompleteness::Incomplete,
+        );
+        assert_eq!(
+            codes(&report),
+            [
+                "RECITE_VALIDATE063",
+                "RECITE_VALIDATE068",
+                "RECITE_VALIDATE063"
+            ],
+            "{class:?}"
+        );
+    }
+}

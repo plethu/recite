@@ -2,9 +2,9 @@ use recite_core::{
     AvailabilityReasonId,
     ast::{
         Argument, CallArgument, ChoiceAvailabilityReasonOverride, ChoiceAvailabilityRequirement,
-        Comment, ConditionCall, ConditionExpression, Divert, Effect, EffectMode, IfBranch,
-        InterpolationBinding, InterpolationType, LineInterpolation, MatchArm, MatchBranch,
-        MatchPattern,
+        ChoiceVisibility, Comment, ConditionCall, ConditionExpression, Divert, Effect, EffectMode,
+        IfBranch, InterpolationBinding, InterpolationType, LineInterpolation, MatchArm,
+        MatchBranch, MatchPattern,
     },
 };
 
@@ -181,4 +181,93 @@ fn nested_source() -> SourceFile {
             ])),
         ],
     )
+}
+
+#[test]
+fn validates_visibility_and_interleaved_comment_span_owners() {
+    let mut source = lower(
+        "dialogue/source.recite",
+        concat!(
+            ":: start default\n",
+            "? show_if=(ready()) @c_a\n  Go.\n  -> END\n",
+            "# between choices\n",
+            "? otherwise @c_b\n  Wait.\n  -> END\n",
+        ),
+    );
+    let [
+        Statement::Choice(guard),
+        Statement::Comment(comment),
+        Statement::Choice(fallback),
+    ] = source.blocks[0].statements.as_mut_slice()
+    else {
+        panic!("expected a guard, comment and fallback");
+    };
+    let ChoiceVisibility::ShowIf { span, .. } = &mut guard.visibility else {
+        panic!("expected a visibility guard");
+    };
+    *span = span_range("dialogue/source.recite", 2, 8, 2, 3);
+    comment.span = span_range("dialogue/source.recite", 5, 8, 5, 3);
+    fallback.visibility = ChoiceVisibility::Otherwise {
+        span: span_range("dialogue/other.recite", 6, 3, 6, 11),
+    };
+
+    let report = validate_source_files(&[source]);
+    assert_codes(
+        &report,
+        [
+            "RECITE_VALIDATE008",
+            "RECITE_VALIDATE063",
+            "RECITE_VALIDATE008",
+            "RECITE_VALIDATE063",
+            "RECITE_VALIDATE008",
+        ],
+    );
+    for (index, variant, owner) in [
+        (0, "diagnostic-validate-008-file", "choice-visibility"),
+        (2, "diagnostic-validate-008-order", "choice-visibility"),
+        (4, "diagnostic-validate-008-order", "comment"),
+    ] {
+        super::assert_presentation(&report.diagnostics[index], variant, owner);
+    }
+}
+
+#[test]
+fn validates_guard_expression_depth_and_non_finite_arguments() {
+    let mut source = lower(
+        "dialogue/source.recite",
+        concat!(
+            ":: start default\n",
+            "? show_if=(deep()) requires=(ready()) @c_a\n  Go.\n  -> END\n",
+            "? show_if=(finite()) @c_b\n  Wait.\n  -> END\n",
+            "? otherwise @c_c\n  Stay.\n  -> END\n",
+        ),
+    );
+    let [Statement::Choice(deep), Statement::Choice(finite), _] =
+        source.blocks[0].statements.as_mut_slice()
+    else {
+        panic!("expected three choices");
+    };
+    let call = ConditionExpression::call("deep", Vec::new(), at(2));
+    let condition = (0..=recite_core::compiled::MAX_COMPILED_CONDITION_DEPTH)
+        .fold(call, |inner, _| ConditionExpression::not(inner, at(2)));
+    deep.visibility = ChoiceVisibility::ShowIf {
+        condition,
+        span: at(2),
+    };
+    let argument = CallArgument::from(Argument::from(recite_core::ScalarValue::Float(f64::NAN)));
+    finite.visibility = ChoiceVisibility::ShowIf {
+        condition: ConditionExpression::call("finite", vec![argument], at(5)),
+        span: at(5),
+    };
+    let report = validate_source_files(&[source]);
+    assert_codes(
+        &report,
+        [
+            "RECITE_VALIDATE050",
+            "RECITE_VALIDATE063",
+            "RECITE_VALIDATE016",
+            "RECITE_VALIDATE063",
+            "RECITE_VALIDATE063",
+        ],
+    );
 }

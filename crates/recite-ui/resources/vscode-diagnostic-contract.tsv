@@ -111,6 +111,10 @@ diagnostic-validate-040	reason	string
 diagnostic-validate-041	reason	string
 diagnostic-validate-063
 diagnostic-validate-064
+diagnostic-validate-065
+diagnostic-validate-066
+diagnostic-validate-067
+diagnostic-validate-068
 diagnostic-validate-050	limit	integer
 diagnostic-validate-017	function	string
 diagnostic-validate-018	actual	integer
@@ -1032,4 +1036,16 @@ diagnostic-validate-063-remediation-001
 diagnostic-validate-064-meaning
 diagnostic-validate-064-cause-001
 diagnostic-validate-064-remediation-001
+diagnostic-validate-065-meaning
+diagnostic-validate-065-cause-001
+diagnostic-validate-065-remediation-001
+diagnostic-validate-066-meaning
+diagnostic-validate-066-cause-001
+diagnostic-validate-066-remediation-001
+diagnostic-validate-067-meaning
+diagnostic-validate-067-cause-001
+diagnostic-validate-067-remediation-001
+diagnostic-validate-068-meaning
+diagnostic-validate-068-cause-001
+diagnostic-validate-068-remediation-001
 diagnostic-legacy-message	message	string

@@ -194,6 +194,7 @@ diagnostic-validate-008-file = invalid source span for { $owner ->
     [line-source-text] line source text
     [choice] choice
     [choice-source-text] choice source text
+    [choice-visibility] choice visibility
     [choice-availability-requirement] choice availability requirement
     [condition-expression] condition expression
     [condition-call] condition call
@@ -226,6 +227,7 @@ diagnostic-validate-008-order = invalid source span for { $owner ->
     [line-source-text] line source text
     [choice] choice
     [choice-source-text] choice source text
+    [choice-visibility] choice visibility
     [choice-availability-requirement] choice availability requirement
     [condition-expression] condition expression
     [condition-call] condition call
@@ -356,6 +358,10 @@ diagnostic-validate-040-help = v1 reason= overrides cannot bind parameters
 diagnostic-validate-041 = availability reason `{$reason}` requires a choice requires=(...) clause
 diagnostic-validate-063 = this compiler does not yet support choice visibility
 diagnostic-validate-064 = an `otherwise` choice cannot declare `requires` or `reason`
+diagnostic-validate-065 = an `otherwise` choice needs an ordinary choice in the same prompt
+diagnostic-validate-066 = an `otherwise` choice is unreachable when another choice is always visible
+diagnostic-validate-067 = a prompt can have only one `otherwise` choice
+diagnostic-validate-068 = a prompt with only `show_if` choices needs an `otherwise` choice
 
 # RECITE_VALIDATE045-046
 diagnostic-validate-045-unterminated = invalid interpolation binding: unterminated placeholder
@@ -1271,3 +1277,23 @@ diagnostic-validate-063-remediation-001 = Use a compiler that supports choice vi
 diagnostic-validate-064-meaning = A fallback choice must be selectable when it appears.
 diagnostic-validate-064-cause-001 = An `otherwise` choice declares a `requires` or `reason` clause.
 diagnostic-validate-064-remediation-001 = Remove the availability clause from the fallback choice.
+
+# RECITE_VALIDATE065
+diagnostic-validate-065-meaning = A fallback belongs to a prompt with at least one ordinary choice.
+diagnostic-validate-065-cause-001 = This prompt contains only fallback choices.
+diagnostic-validate-065-remediation-001 = Add a `show_if=(...)` choice to the prompt, or make a fallback an ordinary choice.
+
+# RECITE_VALIDATE066
+diagnostic-validate-066-meaning = A fallback appears only when every ordinary choice is hidden.
+diagnostic-validate-066-cause-001 = An ordinary choice has no `show_if` clause. A locked choice still counts as visible.
+diagnostic-validate-066-remediation-001 = Remove the fallback or add a visibility guard to each always-visible choice.
+
+# RECITE_VALIDATE067
+diagnostic-validate-067-meaning = Only one fallback can appear when every ordinary choice is hidden.
+diagnostic-validate-067-cause-001 = More than one choice in this prompt declares `otherwise`.
+diagnostic-validate-067-remediation-001 = Keep one fallback and remove or rewrite the other fallback choices.
+
+# RECITE_VALIDATE068
+diagnostic-validate-068-meaning = A prompt needs a visible choice even when every visibility guard is false.
+diagnostic-validate-068-cause-001 = Every ordinary choice has a `show_if` clause and the prompt has no fallback.
+diagnostic-validate-068-remediation-001 = Add an `otherwise` choice or make an ordinary choice always visible.

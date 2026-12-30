@@ -395,4 +395,32 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
         &["An `otherwise` choice declares a `requires` or `reason` clause."],
         &["Remove the availability clause from the fallback choice."],
     ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE065",
+        DiagnosticCategory::Validation,
+        "A fallback belongs to a prompt with at least one ordinary choice.",
+        &["This prompt contains only fallback choices."],
+        &["Add a `show_if=(...)` choice to the prompt, or make a fallback an ordinary choice."],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE066",
+        DiagnosticCategory::Validation,
+        "A fallback appears only when every ordinary choice is hidden.",
+        &["An ordinary choice has no `show_if` clause. A locked choice still counts as visible."],
+        &["Remove the fallback or add a visibility guard to each always-visible choice."],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE067",
+        DiagnosticCategory::Validation,
+        "Only one fallback can appear when every ordinary choice is hidden.",
+        &["More than one choice in this prompt declares `otherwise`."],
+        &["Keep one fallback and remove or rewrite the other fallback choices."],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE068",
+        DiagnosticCategory::Validation,
+        "A prompt needs a visible choice even when every visibility guard is false.",
+        &["Every ordinary choice has a `show_if` clause and the prompt has no fallback."],
+        &["Add an `otherwise` choice or make an ordinary choice always visible."],
+    ),
 ];

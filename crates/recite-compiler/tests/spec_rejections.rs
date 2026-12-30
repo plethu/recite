@@ -293,10 +293,18 @@ fn translations_that_drop_or_add_markup() {
 // Choice clauses.
 rejects! {
     trailing_choice_if: block("? @c_a if ready()\n  Go.\n  -> END\n") => ["RECITE_PARSE018"];
-    unsupported_choice_visibility: block("? show_if=(ready()) @c_a\n  Go.\n  -> END\n")
-        => ["RECITE_VALIDATE063"];
-    fallback_choice_availability: block("? otherwise requires=(ready()) reason=not_yet @c_a\n  Go.\n  -> END\n")
-        => ["RECITE_VALIDATE063", "RECITE_VALIDATE064", "RECITE_VALIDATE064"];
+    unsupported_choice_visibility: block("? show_if=(ready()) @c_a\n  Go.\n  -> END\n? otherwise @c_b\n  Wait.\n  -> END\n")
+        => ["RECITE_VALIDATE063", "RECITE_VALIDATE063"];
+    fallback_choice_availability: block("? otherwise requires=(ready()) reason=not_yet @c_a\n  Go.\n  -> END\n? show_if=(ready()) @c_b\n  Wait.\n  -> END\n")
+        => ["RECITE_VALIDATE063", "RECITE_VALIDATE064", "RECITE_VALIDATE064", "RECITE_VALIDATE063"];
+    orphan_choice_fallback: block("? otherwise @c_a\n  Go.\n  -> END\n")
+        => ["RECITE_VALIDATE063", "RECITE_VALIDATE065"];
+    unreachable_choice_fallback: block("? requires=(ready()) @c_a\n  Go.\n  -> END\n? otherwise @c_b\n  Wait.\n  -> END\n")
+        => ["RECITE_VALIDATE063", "RECITE_VALIDATE066"];
+    duplicate_choice_fallback: block("? otherwise @c_a\n  Go.\n  -> END\n? otherwise @c_b\n  Wait.\n  -> END\n? show_if=(ready()) @c_c\n  Stay.\n  -> END\n")
+        => ["RECITE_VALIDATE063", "RECITE_VALIDATE063", "RECITE_VALIDATE067", "RECITE_VALIDATE063"];
+    missing_choice_fallback: block("? show_if=(ready()) @c_a\n  Go.\n  -> END\n")
+        => ["RECITE_VALIDATE063", "RECITE_VALIDATE068"];
     undeclared_reason: block("? requires=(ready()) reason=missing @c_a\n  Go.\n  -> END\n")
         => ["RECITE_VALIDATE039"];
     parameterised_reason: block("? requires=(ready()) reason=needs @c_a\n  Go.\n  -> END\n")
