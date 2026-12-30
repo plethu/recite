@@ -5,6 +5,7 @@ mod availability_reason;
 mod block_speaker;
 mod condition;
 mod effect;
+mod interpolation;
 mod lookup;
 mod metadata;
 mod scalar;
