@@ -1,0 +1,21 @@
+{"frame":"conversion.export--ui200--01","nodes":[
+{"role":"Dialog","label":"Export project","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[21.0,40.0,1179.0,706.0],"text":[64.0,79.0]},
+{"role":"Heading","label":"Export project","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,57.0,1013.0,129.0],"text":[64.0,79.0]},
+{"role":"Label","label":null,"value":"Export project","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,57.0,1013.0,129.0],"text":[64.0,79.0]},
+{"role":"Button","label":"Cancel","value":null,"interactive":true,"focusable":true,"focused":true,"disabled":false,"bounds":[1021.0,60.0,1158.0,126.0],"text":[28.0,37.0]},
+{"role":"Label","label":null,"value":"Cancel","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[1046.0,73.0,1133.0,113.0],"text":[28.0,37.0]},
+{"role":"ScrollView","label":"Conversion details","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,141.0,1158.0,673.0],"text":[28.0,37.0]},
+{"role":"Status","label":"Conversion status","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,141.0,1158.0,141.0],"text":null},
+{"role":"Label","label":null,"value":"Source","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,153.0,125.0,193.0],"text":[28.0,37.0]},
+{"role":"Document","label":null,"value":"/tmp/recite-gallery-conversion/","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,197.0,1134.0,231.0],"text":[28.0,37.0]},
+{"role":"Document","label":null,"value":"Choose a format to preview an export of the project saved on disk.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,243.0,1134.0,277.0],"text":[28.0,37.0]},
+{"role":"Group","label":"Conversion format","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[38.0,285.0,1134.0,561.0],"text":[28.0,37.0]},
+{"role":"Button","label":"Ink","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[38.0,285.0,131.0,351.0],"text":[28.0,37.0]},
+{"role":"Label","label":null,"value":"Ink","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[63.0,298.0,106.0,338.0],"text":[28.0,37.0]},
+{"role":"Button","label":"Yarn Spinner","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[38.0,355.0,252.0,421.0],"text":[28.0,37.0]},
+{"role":"Label","label":null,"value":"Yarn Spinner","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[63.0,368.0,227.0,408.0],"text":[28.0,37.0]},
+{"role":"Button","label":"Twine (Twee)","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[38.0,425.0,259.0,491.0],"text":[28.0,37.0]},
+{"role":"Label","label":null,"value":"Twine (Twee)","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[63.0,438.0,234.0,478.0],"text":[28.0,37.0]},
+{"role":"Button","label":"JSON","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[38.0,495.0,160.0,561.0],"text":[28.0,37.0]},
+{"role":"Label","label":null,"value":"JSON","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[63.0,508.0,135.0,548.0],"text":[28.0,37.0]}
+]}

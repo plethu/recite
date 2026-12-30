@@ -267,3 +267,108 @@ fn argument_names_survive_edits_and_new_calls_name_arguments_of_one_type() -> Te
     );
     Ok(())
 }
+
+#[test]
+fn editing_a_rule_argument_keeps_authored_operator_spellings() -> TestResult {
+    let source = SOURCE.replace(
+        "(standing(3) and (has_key(gate) or has_permit(courier)))",
+        "(!standing(3)&&(has_key(gate) or has_permit(courier)||has_key(door)))",
+    );
+    let document = Document::new(source.clone())?;
+    let mut rules = document.reply_rules("rthh7ab")?;
+    assert_eq!(rules.source()?, source);
+    let Some(RuleExpression::Group(group)) = &mut rules.condition else {
+        return Err("outer group".into());
+    };
+    let RuleExpression::All(items) = group.as_mut() else {
+        return Err("conjunction".into());
+    };
+    let RuleExpression::Not(negated) = &mut items[0] else {
+        return Err("negation".into());
+    };
+    let RuleExpression::Call { arguments, .. } = negated.as_mut() else {
+        return Err("condition call".into());
+    };
+    arguments[0].value = "5".into();
+    assert_eq!(
+        rules.validate(&document)?,
+        source.replace("standing(3)", "standing(5)")
+    );
+    Ok(())
+}
+
+#[test]
+fn structural_rule_edits_keep_operators_from_retained_source() -> TestResult {
+    use recite_writer_model::ConditionPath;
+
+    let source = SOURCE.replace(
+        "(standing(3) and (has_key(gate) or has_permit(courier)))",
+        "(standing(3)&&has_key(gate) and has_permit(courier))",
+    );
+    let document = Document::new(source.clone())?;
+    let mut rules = document.reply_rules("rthh7ab")?;
+    let root = ConditionPath::ROOT.child(0);
+    rules.condition = rules
+        .condition
+        .take()
+        .and_then(|condition| condition.remove_at(&root.clone().child(2)));
+    assert_eq!(
+        rules.validate(&document)?,
+        source.replace(" and has_permit(courier)", "")
+    );
+
+    let Some(RuleExpression::Call { arguments, .. }) = rules
+        .condition
+        .as_mut()
+        .and_then(|tree| tree.at_mut(&root.clone().child(0)))
+    else {
+        return Err("first call".into());
+    };
+    arguments[0].value = "4".into();
+    assert_eq!(
+        rules.validate(&document)?,
+        source
+            .replace("standing(3)", "standing(4)")
+            .replace(" and has_permit(courier)", "")
+    );
+
+    let mut rules = document.reply_rules("rthh7ab")?;
+    let Some(RuleExpression::All(items)) = rules
+        .condition
+        .as_mut()
+        .and_then(|condition| condition.at_mut(&root))
+    else {
+        return Err("conjunction".into());
+    };
+    items.push(RuleExpression::Call {
+        function: "ready".into(),
+        arguments: vec![],
+    });
+    assert_eq!(
+        rules.validate(&document)?,
+        source.replace("has_permit(courier))", "has_permit(courier) and ready())")
+    );
+    Ok(())
+}
+
+#[test]
+fn negating_a_nested_call_preserves_the_surrounding_operators() -> TestResult {
+    use recite_writer_model::ConditionPath;
+    let source = SOURCE.replace(
+        "(standing(3) and (has_key(gate) or has_permit(courier)))",
+        "(!standing(3)&&(has_key(gate)||has_permit(courier)))",
+    );
+    let document = Document::new(source.clone())?;
+    let mut rules = document.reply_rules("rthh7ab")?;
+    let call = rules
+        .condition
+        .as_mut()
+        .and_then(|tree| tree.at_mut(&ConditionPath::ROOT.child(0).child(1).child(0).child(0)))
+        .ok_or("nested call")?;
+    *call = RuleExpression::Not(Box::new(call.clone()));
+    assert_eq!(
+        rules.validate(&document)?,
+        source.replace("has_key(gate)", "not (has_key(gate))")
+    );
+    Ok(())
+}

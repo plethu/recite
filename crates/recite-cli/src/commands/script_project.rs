@@ -4,8 +4,10 @@
 use std::io::Write;
 
 use recite_compiler::authoring::{Script, ScriptSources, script};
+use recite_core::Diagnostic;
 
 use crate::args::ScriptSelectionArgs;
+use crate::diagnostics::report_diagnostics;
 use crate::error::{CliError, ProjectDefaultError};
 use crate::i18n::Messages;
 
@@ -26,13 +28,22 @@ impl ProjectScript {
         stderr: &mut dyn Write,
         messages: &Messages,
     ) -> Result<Self, CliError> {
-        let files = ProjectFiles::load(&selection.project_root, &[], stderr, messages)?;
+        Self::load_reporting(selection, |diagnostics| {
+            report_diagnostics(stderr, messages, diagnostics.iter()).map(|_| ())
+        })
+    }
+
+    pub(super) fn load_reporting(
+        selection: &ScriptSelectionArgs,
+        mut diagnostics: impl FnMut(&[Diagnostic]) -> Result<(), CliError>,
+    ) -> Result<Self, CliError> {
+        let files = ProjectFiles::load_reporting(&selection.project_root, &[], &mut diagnostics)?;
         let catalog = selection
             .locale
             .as_deref()
             .map(|locale| files.require_catalog(locale))
             .transpose()?;
-        let dialogue = files.compile("script.recitec", stderr, messages)?;
+        let dialogue = files.compile_reporting("script.recitec", diagnostics)?;
         let mut sources = ScriptSources::default();
         sources.schema = files.schema.as_ref();
         sources.direction_keys = &files.direction;

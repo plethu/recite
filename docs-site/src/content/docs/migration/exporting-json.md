@@ -4,7 +4,7 @@ description: Export a whole Recite project as one JSON file for your own engine 
 ---
 
 ```sh
-recite export --format json --output harbour-json
+recite export --to json --output harbour-json
 ```
 
 The project's scenes, dialogue, comments, finished translations and schema are written to
@@ -68,3 +68,23 @@ recite import harbour.json --output harbour
 
 This makes a new project. Unfinished translations, recordings and the other settings in
 `recite.project.toml` aren't in the JSON, so copy those yourself.
+
+An imported project can carry its original spellings in an optional `original_names` object.
+
+```json
+{
+  "from": "yarn",
+  "blocks": { "Mill": "Ｍill" },
+  "ids": { "morning": "Morning", "_7go": "7Go" }
+}
+```
+
+`from` names the source family. Each map goes from a Recite ID defined in the document to its
+original spelling. Omitted entries keep the Recite spelling. Projects without a mapping omit
+`original_names` entirely. Spellings must be nonempty, with no surrounding whitespace or control
+characters. Recite rejects unknown keys and collisions, including a spelling that would duplicate an
+unmapped name in the same map. Yarn block spellings must be node identifiers. Yarn line and choice
+spellings can contain letters, numbers, underscores, hyphens, dots and colons.
+
+Scenes, jumps and translation keys in JSON continue to use Recite IDs. Import saves the mapping in
+`original-names.toml`, for export back to the same authoring tool. Provenance covers names only.

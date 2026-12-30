@@ -253,7 +253,7 @@ fn or_requirement_short_circuits_after_passing_child() {
             ":: start default\n",
             "> @gk5110t\n",
             "  What next?\n",
-            "  ? requires=(trust_gte(hazel, rhea, 3) or missing_condition(hazel, rhea, 1)) @dzpb3p2\n",
+            "  ? requires=(trust_gte(hazel, rhea, 3)||missing_condition(hazel, rhea, 1)) @dzpb3p2\n",
             "    Ask for private news.\n",
             "    -> END\n",
         ),

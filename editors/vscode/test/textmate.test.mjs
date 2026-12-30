@@ -96,3 +96,35 @@ function tokenize(source) {
   }
   return source.includes("\n") ? result : result[0];
 }
+
+test("condition operators stay distinct from calls, arguments, prose and effects", () => {
+  const logical = "keyword.operator.logical.recite";
+  for (const value of ['"foo(!&&||)"', '"a=b||c"']) {
+    const quoted = `:if asked(${value})&&ok()`;
+    assert.deepEqual(scoped(quoted, "string.quoted.double"), [value]);
+    assert.deepEqual(scoped(quoted, logical), ["&&"]);
+    assert.deepEqual(scoped(quoted, "support.function"), ["asked", "ok"]);
+  }
+  const condition = ':if !asked(and="!&&||")&&(knows() or curious())';
+  assert.deepEqual(scoped(condition, logical), ["!", "&&", "or"]);
+  assert.deepEqual(scoped(condition, "support.function"), ["asked", "knows", "curious"]);
+  assert.deepEqual(scoped(condition, "variable.parameter"), ["and"]);
+  assert.deepEqual(scoped(":if !not-ready()&&or.else()", "support.function"), [
+    "not-ready",
+    "or.else",
+  ]);
+  assert.deepEqual(scoped(condition, "string.quoted.double"), ['"!&&||"']);
+  assert.deepEqual(scoped("? requires=(!asked()||not(knows())) @rthh7ab", logical), [
+    "!",
+    "||",
+    "not",
+  ]);
+  for (const source of [
+    '! immediate sound("!&&||")',
+    '> note="!&&||" @ffee6p8',
+    "  Punctuation ! && || in prose.",
+    "# Punctuation ! && || in a comment.",
+  ]) {
+    assert.deepEqual(scoped(source, logical), [], source);
+  }
+});

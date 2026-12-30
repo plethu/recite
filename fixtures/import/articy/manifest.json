@@ -1,0 +1,22 @@
+{
+  "Settings": {
+    "ExportVersion": "2.1",
+    "set_UseScriptSupport": "True",
+    "set_TextFormatter": ""
+  },
+  "Languages": [
+    { "CultureName": "en", "IsVoiceOver": false },
+    { "CultureName": "fr", "IsVoiceOver": false }
+  ],
+  "ObjectDefinitions": { "Types": { "FileName": "types.json" } },
+  "Packages": [
+    {
+      "Id": "0x0100000100000001",
+      "IsIncluded": true,
+      "Files": {
+        "Objects": { "FileName": "objects.json" },
+        "Texts": { "FileName": "texts.json" }
+      }
+    }
+  ]
+}

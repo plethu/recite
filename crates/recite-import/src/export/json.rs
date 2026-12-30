@@ -2,6 +2,7 @@
 mod statements;
 mod values;
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use recite_compiler::compile::CompileInput;
@@ -65,7 +66,12 @@ pub(super) fn write(
         files,
         translations,
         schema: request.schema.map(schema).transpose()?,
+        original_names: request
+            .originals
+            .filter(|names| !names.is_empty())
+            .map(Cow::Borrowed),
     };
+    document.validate_original_names()?;
     Ok(Exported {
         files: vec![ExportedFile {
             path: format!("{}.json", request.name),

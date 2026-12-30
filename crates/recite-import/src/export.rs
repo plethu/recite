@@ -20,20 +20,24 @@ use recite_core::po::PoDocument;
 use recite_core::project::ProjectScene;
 use recite_core::schema::ProjectSchema;
 use recite_core::{DiagnosticRecord, DiagnosticSeverity, SourceSpan};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-use crate::{OriginalNames, SourceFamily};
+use crate::{OriginalNames, OriginalNamesError, SourceFamily};
 pub(crate) use ink::RESERVED as INK_NAMES;
 use supplied::Supplied;
 pub use supplied::{CallKind, ExportedCall, ExportedValue};
 pub(crate) use twee::CREATOR as TWEE_CREATOR;
-pub(crate) use yarn::{COMMANDS as YARN_COMMANDS, FUNCTIONS as YARN_FUNCTIONS, lock as yarn_lock};
+pub(crate) use yarn::{
+    COMMANDS as YARN_COMMANDS, FUNCTIONS as YARN_FUNCTIONS, is_node_name as is_yarn_node_name,
+    lock as yarn_lock,
+};
 
 /// What dialogue is taken to be written in when its project doesn't say.
 pub const DEFAULT_LANGUAGE: &str = "en";
 
 /// A tool a project can be exported to.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum ExportFamily {
     Ink,
@@ -83,7 +87,7 @@ pub struct ExportRequest<'a> {
     pub name: &'a str,
     pub sources: &'a [ExportSource<'a>],
     pub schema: Option<&'a ProjectSchema>,
-    /// The names to give back to a project imported from the same tool.
+    /// The original names from an import.
     pub originals: Option<&'a OriginalNames>,
     /// The language the sources are written in, as a BCP 47 tag.
     pub language: &'a str,
@@ -175,6 +179,8 @@ pub enum ExportError {
     Invalid,
     #[error("the project's schema can't be written as a manifest")]
     Schema,
+    #[error("invalid original names: {0}")]
+    OriginalNames(#[from] OriginalNamesError),
     #[error("a table of translations can't be written")]
     Table(#[from] csv::Error),
     #[error(transparent)]
@@ -208,8 +214,9 @@ pub struct ExportedFile {
 }
 
 /// A Recite source and how much of it there was to export.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ExportOrigin {
     pub path: String,
     pub blocks: usize,
@@ -227,7 +234,7 @@ impl ExportedFile {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum ExportIssue {
@@ -236,8 +243,9 @@ pub enum ExportIssue {
     LeftOut,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ExportItem {
     pub diagnostic: DiagnosticRecord,
     pub issue: ExportIssue,

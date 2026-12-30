@@ -110,7 +110,7 @@ impl Focus {
         if self.modal == context.modal {
             // A modal mounted after its context: focus it once it has its default control.
             if self.modal.is_some() && self.modal_return.is_none() {
-                self.enter_modal(root);
+                self.enter_modal(root, context.modal == Some(Modal::Conversion));
             } else if self.modal.is_some() {
                 // Its focused control went away, as a renamed heading's field gives way to its
                 // slip, or its default moved, as a rename that ends and starts again in another
@@ -137,7 +137,7 @@ impl Focus {
         match (self.modal, context.modal) {
             (None, Some(_)) => {
                 self.modal_return = None;
-                self.enter_modal(root);
+                self.enter_modal(root, context.modal == Some(Modal::Conversion));
             }
             (Some(closed), None) => {
                 let opener = self.modal_return.take().flatten();
@@ -154,7 +154,7 @@ impl Focus {
                     root.focus_on(return_focus(root));
                 }
             }
-            _ => self.enter_modal(root),
+            _ => self.enter_modal(root, context.modal == Some(Modal::Conversion)),
         }
         self.modal = context.modal;
     }
@@ -198,11 +198,18 @@ impl Focus {
             });
         }
     }
-    fn enter_modal(&mut self, root: &mut RenderRoot) {
+    fn enter_modal(&mut self, root: &mut RenderRoot, conversion: bool) {
         let Some(target) = default_focus(root) else {
             return;
         };
-        self.modal_return = Some(root.focused_widget().filter(|focused| *focused != target));
+        if conversion {
+            targets::prepare_conversion_scrollbar(root);
+        }
+        self.modal_return = Some(
+            root.focused_widget()
+                .or(if conversion { self.last } else { None })
+                .filter(|focused| *focused != target),
+        );
         self.modal_default = Some(target);
         root.focus_on(Some(target));
     }

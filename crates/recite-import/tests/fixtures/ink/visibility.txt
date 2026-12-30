@@ -1,0 +1,13 @@
+LOCKED Ask again
+? Introduce yourself
+? Leave
+> 1
+ECHO Introduce yourself
+EFFECT set_picked_introduce_yourself
+EFFECT set_met
+Introduce yourself Nice to meet you.
+? Ask again
+LOCKED Introduce yourself
+? Leave
+> 1
+END

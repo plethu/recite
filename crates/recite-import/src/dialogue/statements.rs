@@ -42,6 +42,33 @@ pub(crate) enum Statement<'a> {
     },
 }
 
+pub(super) fn visit_ids<'a>(statements: &'a [Statement<'_>], visitor: &mut impl FnMut(&'a str)) {
+    for statement in statements {
+        match statement {
+            Statement::Line(line) => {
+                visitor(&line.id);
+                visit_ids(&line.choices, visitor);
+            }
+            Statement::Choice(choice) => visitor(&choice.id),
+            Statement::If {
+                then, otherwise, ..
+            } => {
+                visit_ids(then, visitor);
+                visit_ids(otherwise, visitor);
+            }
+            Statement::Match { cases, .. } => {
+                for case in cases {
+                    visit_ids(&case.statements, visitor);
+                }
+            }
+            Statement::Jump { .. }
+            | Statement::Effect { .. }
+            | Statement::Comment { .. }
+            | Statement::Todo { .. } => {}
+        }
+    }
+}
+
 #[derive(Deserialize, Serialize)]
 pub(crate) struct LineRecord<'a> {
     pub(crate) id: Cow<'a, str>,

@@ -30,7 +30,7 @@ fn project_actions_stay_visible_at_both_scales_without_replacing_folder_fields()
         app.theme.refresh(&app.shell.preferences.config.writer);
         let mut mounted = mount(app, page);
         let folder = mounted.id(field("Project folder"));
-        for size in [(1280, 720), (900, 650)] {
+        for size in [(1280, 720), (1040, 720), (900, 650)] {
             mounted
                 .harness_mut()
                 .process_window_event(WindowEvent::Resize(size.into()));
@@ -47,6 +47,9 @@ fn project_actions_stay_visible_at_both_scales_without_replacing_folder_fields()
                 };
                 mounted.settle();
                 assert_eq!(mounted.id(field("Project folder")), folder);
+                if !creating {
+                    assert!(mounted.shows_text("Ink, Yarn Spinner, Twine"));
+                }
                 for name in [
                     if creating {
                         "Create project"
@@ -54,6 +57,7 @@ fn project_actions_stay_visible_at_both_scales_without_replacing_folder_fields()
                         "Open selected project"
                     },
                     "Try temporary examples",
+                    "Import from another tool…",
                 ] {
                     let control = mounted.widget(name);
                     let bounds = control

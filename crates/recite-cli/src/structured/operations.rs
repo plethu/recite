@@ -13,6 +13,7 @@ use crate::fs::{
     LooseKeys, SourceSet, compile_options, load_schema, reject_output_input_alias,
     validate_sources, write_staged_asset,
 };
+use crate::i18n::Messages;
 use crate::runtime_fixture::{
     RuntimeFixtureOptions, RuntimeInputs, dialogue_preview_from_fixture, execute_runtime_fixture,
     load_compiled_asset, trace_document,
@@ -26,6 +27,7 @@ use super::data::{
 };
 use crate::schema_inspection::machine_path;
 
+pub(super) mod export;
 mod extract;
 mod fmt;
 mod import;
@@ -48,8 +50,11 @@ impl CommandFailure {
     }
 }
 
-pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFailure> {
-    dispatch(command).or_else(|failure| match *failure.error {
+pub(super) fn execute(
+    command: Command,
+    messages: &Messages,
+) -> Result<StructuredOutcome, CommandFailure> {
+    dispatch(command, messages).or_else(|failure| match *failure.error {
         CliError::IncompleteProject(ref diagnostics) => {
             match incomplete::content_diagnostics(failure.operation, diagnostics) {
                 Ok(Some(data)) => Ok(StructuredOutcome::content_diagnostics(data)),
@@ -61,7 +66,7 @@ pub(super) fn execute(command: Command) -> Result<StructuredOutcome, CommandFail
     })
 }
 
-fn dispatch(command: Command) -> Result<StructuredOutcome, CommandFailure> {
+fn dispatch(command: Command, messages: &Messages) -> Result<StructuredOutcome, CommandFailure> {
     match command {
         Command::Prose(ProseCommand::Check(args)) => {
             let path = args.paths.first().cloned();
@@ -105,6 +110,16 @@ fn dispatch(command: Command) -> Result<StructuredOutcome, CommandFailure> {
                 CommandFailure::new(error, StructuredCommand::Extract.operation(), path)
             })
         }
+        Command::Export(args) => {
+            let path = args.output.as_ref().unwrap_or(&args.selection.project_root);
+            export::run(&args, messages).map_err(|error| {
+                CommandFailure::new(
+                    error,
+                    StructuredCommand::Export.operation(),
+                    Some(path.clone()),
+                )
+            })
+        }
         Command::Import(args) => {
             let path = args.output.clone().or_else(|| args.inputs.first().cloned());
             import::run(&args).map_err(|error| {
@@ -135,7 +150,6 @@ fn dispatch(command: Command) -> Result<StructuredOutcome, CommandFailure> {
         | Command::Catalog(_)
         | Command::Coverage(_)
         | Command::Report(_)
-        | Command::Export(_)
         | Command::Stats(_)
         | Command::Recording(_)
         | Command::Schema(

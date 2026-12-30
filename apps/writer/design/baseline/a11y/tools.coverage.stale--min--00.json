@@ -103,7 +103,7 @@
 {"role":"Button","label":"insult · Beat never entered · 1 line inside","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[208.0,798.0,884.0,849.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"insult","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[221.0,805.0,257.0,825.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Beat never entered · 1 line inside","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[221.0,827.0,398.0,843.0],"text":[12.0,15.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[888.0,74.0,900.0,626.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[888.0,74.0,900.0,626.0],"text":null},
 {"role":"Label","label":null,"value":"Unsaved changes","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,630.0,110.0,646.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[130.0,630.0,198.0,646.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"Applied edit updated.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[217.0,630.0,884.0,646.0],"text":[12.0,15.0]}

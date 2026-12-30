@@ -4,7 +4,7 @@ description: Export a Recite project to a Twee file for Twine.
 ---
 
 ```sh
-recite export --format twee --output harbour-twee
+recite export --to twee --output harbour-twee
 ```
 
 Import `harbour.twee` into Twine, or build it with Tweego. Each translation is its own story, such
@@ -48,4 +48,8 @@ Twee is only text and links. Anything else depends on your story format:
 - Jumps become links labelled →. A passage can't end early, so split it where you need to.
 - Plural lines always use the plural text.
 
-Line IDs and metadata on lines and choices aren't exported.
+Line and choice metadata is left out. Reimport generates new line and choice IDs and keeps the
+passage links in order. When reimporting a Recite export with its schema, Recite can recover choice
+conditions and immediate effect calls from the comments. A placeholder bound to a differently named
+Recite input becomes a story variable named after the placeholder. Reimport each language's story as
+a separate source.

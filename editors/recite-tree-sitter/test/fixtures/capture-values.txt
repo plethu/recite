@@ -1,0 +1,36 @@
+string, start: (0, 27), end: (0, 38), text: `"Archivist"`
+number, start: (0, 67), end: (0, 72), text: `-12.5`
+number, start: (0, 79), end: (0, 81), text: `+7`
+operator, start: (1, 24), end: (1, 25), text: `=`
+punctuation.delimiter, start: (0, 92), end: (0, 93), text: `,`
+punctuation.delimiter, start: (1, 30), end: (1, 31), text: `:`
+string.special, start: (3, 2), end: (3, 14), text: `Plain prose.`
+string.special, start: (4, 2), end: (4, 15), text: `Interpolated `
+variable.parameter, start: (4, 16), end: (4, 20), text: `name`
+string.special, start: (5, 3), end: (5, 11), text: ` Plural `
+variable.parameter, start: (5, 12), end: (5, 17), text: `count`
+function.call, start: (7, 14), end: (7, 22), text: `play_sfx`
+number, start: (7, 32), end: (7, 37), text: `-4.25`
+constant.builtin, start: (9, 5), end: (9, 8), text: `END`
+property, start: (23, 2), end: (23, 8), text: `plural`
+variable.parameter, start: (24, 29), end: (24, 31), text: `to`
+variable.parameter, start: (23, 9), end: (23, 14), text: `count`
+string.special, start: (10, 2), end: (10, 21), text: `- Hyphen-led prose.`
+string.special, start: (11, 2), end: (11, 21), text: `:ifx this is prose.`
+string.special, start: (12, 2), end: (12, 23), text: `:elsex this is prose.`
+string.special, start: (13, 2), end: (13, 24), text: `:matchx this is prose.`
+string.special, start: (14, 2), end: (14, 23), text: `:casex this is prose.`
+string.special, start: (15, 2), end: (15, 12), text: `:if{value}`
+string.special, start: (16, 2), end: (16, 12), text: `:else[tag]`
+string.special, start: (17, 2), end: (17, 15), text: `:match(value)`
+string.special, start: (18, 2), end: (18, 16), text: `:case[variant]`
+keyword.conditional, start: (19, 2), end: (19, 5), text: `:if`
+keyword.conditional, start: (20, 2), end: (20, 7), text: `:else`
+keyword.conditional, start: (21, 2), end: (21, 8), text: `:match`
+keyword.conditional, start: (22, 2), end: (22, 7), text: `:case`
+operator, start: (25, 4), end: (25, 5), text: `!`
+variable.parameter, start: (25, 12), end: (25, 15), text: `and`
+string, start: (25, 16), end: (25, 23), text: `"!&&||"`
+operator, start: (25, 24), end: (25, 26), text: `&&`
+operator, start: (26, 21), end: (26, 23), text: `||`
+operator, start: (26, 23), end: (26, 26), text: `not`

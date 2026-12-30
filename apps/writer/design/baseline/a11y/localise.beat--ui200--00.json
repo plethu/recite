@@ -62,7 +62,7 @@
 {"role":"Document","label":null,"value":"Nobody has written this line in French yet.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,1395.0,1143.0,1443.0],"text":[40.0,59.0]},
 {"role":"Label","label":null,"value":"No catalogue entry yet","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,1467.0,300.0,1499.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Continue → END","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,1541.0,1143.0,1581.0],"text":[28.0,37.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,227.0,1175.0,740.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,227.0,1175.0,740.0],"text":null},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,764.0,159.0,796.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[198.0,764.0,333.0,796.0],"text":[24.0,32.0]}
 ]}

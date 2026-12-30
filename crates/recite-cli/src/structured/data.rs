@@ -1,4 +1,3 @@
-use crate::structured::sequence::RecordSequence;
 use std::fs;
 use std::path::Path;
 
@@ -6,64 +5,15 @@ use recite_core::{
     Diagnostic, DiagnosticRecord,
     po::{PotEntry, PotReference},
 };
-use recite_import::ImportReport;
+use recite_protocol::conversion::{Conversion, InvalidProject};
 use serde::Serialize;
 
-use super::command::StructuredCommand;
-use super::errors::StructuredError;
+use super::operations::export::ScriptResult;
 use crate::commands::prose::DiagnosticIndex;
 use crate::error::CliError;
 use crate::runtime_fixture::TraceDocument;
 use crate::schema_inspection::{MachinePathProjection, machine_path};
-
-#[derive(Serialize)]
-pub(super) struct StartedRecord<'a> {
-    pub(super) version: u16,
-    pub(super) sequence: RecordSequence,
-    pub(super) event: &'static str,
-    pub(super) command: StructuredCommand,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) invocation_id: Option<&'a str>,
-}
-
-#[derive(Serialize)]
-pub(super) struct ResultRecord {
-    pub(super) version: u16,
-    pub(super) sequence: RecordSequence,
-    pub(super) event: &'static str,
-    pub(super) command: StructuredCommand,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) invocation_id: Option<String>,
-    pub(super) status: ResultStatus,
-    pub(super) exit_code: u8,
-    pub(super) data: CommandData,
-}
-
-#[derive(Serialize)]
-pub(super) struct ErrorRecord {
-    pub(super) version: u16,
-    pub(super) sequence: RecordSequence,
-    pub(super) event: &'static str,
-    pub(super) command: StructuredCommand,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) invocation_id: Option<String>,
-    pub(super) status: ErrorStatus,
-    pub(super) exit_code: u8,
-    pub(super) error: StructuredError,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "snake_case")]
-pub(super) enum ErrorStatus {
-    Failure,
-}
-
-#[derive(Serialize)]
-#[serde(untagged)]
-pub(super) enum CommandData {
-    Success(Box<SuccessData>),
-    ContentDiagnostics(ContentDiagnosticData),
-}
+use recite_protocol::ResultStatus;
 
 /// Successful command payloads. Each output phase has its own variant, so a
 /// successful compile always has an artifact and extract cannot expose both
@@ -104,11 +54,7 @@ pub(super) enum SuccessData {
         /// Every file the rename rewrote.
         edited: Vec<MachinePathProjection>,
     },
-    Import {
-        report: Box<ImportReport>,
-        /// The project folder, when `--output` wrote one.
-        project: Option<MachinePathProjection>,
-    },
+    ScriptExport(ScriptResult),
 }
 
 /// Content failures are still successful protocol operations: diagnostics are
@@ -137,14 +83,7 @@ pub(super) enum ContentDiagnosticData {
     BlockRename {
         diagnostics: Vec<DiagnosticRecord>,
     },
-    /// The schema given with `--schema` is invalid, so nothing was imported.
-    ImportSchema {
-        diagnostics: Vec<DiagnosticRecord>,
-    },
-    /// The import is invalid, or partial without `--accept-partial`; nothing was written.
-    Import {
-        report: Box<ImportReport>,
-    },
+    ExportInvalid(InvalidProject),
 }
 
 #[derive(Serialize)]
@@ -157,23 +96,10 @@ pub(super) struct FormatRecord {
     pub(super) unformatted: Vec<MachinePathProjection>,
 }
 
-#[derive(Clone, Copy, Debug, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub(super) enum ResultStatus {
-    Success,
-    ContentDiagnostics,
-}
-
-impl ResultStatus {
-    pub(super) const fn exit_code(self) -> u8 {
-        match self {
-            Self::Success => 0,
-            Self::ContentDiagnostics => 1,
-        }
-    }
-}
-
+#[derive(Serialize)]
+#[serde(untagged)]
 pub(super) enum StructuredOutcome {
+    Conversion(Conversion),
     Success(Box<SuccessData>),
     ContentDiagnostics(ContentDiagnosticData),
 }
@@ -187,20 +113,11 @@ impl StructuredOutcome {
         Self::ContentDiagnostics(data)
     }
 
-    pub(super) const fn exit_code(&self) -> u8 {
+    pub(super) fn status(&self) -> ResultStatus {
         match self {
-            Self::Success(_) => 0,
-            Self::ContentDiagnostics(_) => 1,
-        }
-    }
-
-    pub(super) fn into_parts(self) -> (ResultStatus, CommandData) {
-        match self {
-            Self::Success(data) => (ResultStatus::Success, CommandData::Success(data)),
-            Self::ContentDiagnostics(data) => (
-                ResultStatus::ContentDiagnostics,
-                CommandData::ContentDiagnostics(data),
-            ),
+            Self::Success(_) => ResultStatus::Success,
+            Self::ContentDiagnostics(_) => ResultStatus::ContentDiagnostics,
+            Self::Conversion(conversion) => conversion.status(),
         }
     }
 }

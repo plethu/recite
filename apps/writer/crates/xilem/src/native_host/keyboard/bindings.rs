@@ -66,9 +66,9 @@ pub(super) fn mounted(
 ) -> Option<Action> {
     picker::action(context, kind, key, modifiers)
         .or_else(|| project::submit(context, kind, key, modifiers))
+        .or_else(|| modal_key(context, key, modifiers))
         .or_else(|| document_menu::escape(context, key, modifiers))
         .or_else(|| history::key(context, key, modifiers))
-        .or_else(|| modal_key(context, key, modifiers))
         .or_else(|| preview_key(context, kind, key, modifiers))
         .or_else(|| beat_key(context, key, modifiers))
         .or_else(|| focus_key(context, key, modifiers))

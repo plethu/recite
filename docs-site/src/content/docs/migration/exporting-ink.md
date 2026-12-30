@@ -4,7 +4,7 @@ description: Export a Recite project to Ink and hook it up to your game.
 ---
 
 ```sh
-recite export --format ink --output harbour-ink
+recite export --to ink --output harbour-ink
 ```
 
 Open `main.ink` in Inky to play the story. Each translation is its own story, in
@@ -42,7 +42,7 @@ Morning, {player_name}. Take this lantern. #id:morning #speaker:hale #mood:gruff
 Add `--game unity` to get a class for each effect and condition:
 
 ```sh
-recite export --format ink --game unity --output harbour-ink
+recite export --to ink --game unity --output harbour-ink
 ```
 
 Copy the `game` folder into your project and fill in the classes in `Handlers`:
@@ -96,3 +96,6 @@ A knot's tags also turn up on the next line. Use `TagsForContentAtPath` to read 
 - Speakers have an ID but no display name.
 - Choices with `echo=line(...)` don't play that line.
 - Markup like `[slow]` is plain text.
+
+Reimport with the main file and its includes to recover the variable declarations. Placeholders use
+the input's name on reimport. Each translated story imports separately.

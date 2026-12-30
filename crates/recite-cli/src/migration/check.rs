@@ -55,7 +55,7 @@ pub(super) fn run(
     messages: &Messages,
 ) -> Result<(), CliError> {
     let story = Story::find(args.from, &args.inputs)?;
-    if story.family.has_records() {
+    if story.family.has_records() || story.family == super::Family::Articy {
         return Err(ImportInputError::CheckUnsupported.into());
     }
     let converted = convert(&story, None, schema, None)?;

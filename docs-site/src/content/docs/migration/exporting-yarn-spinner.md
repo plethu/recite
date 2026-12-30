@@ -3,7 +3,7 @@ title: Exporting to Yarn Spinner
 description: What a Recite project becomes in Yarn Spinner, and what changes.
 ---
 
-`recite export --format yarn` writes a Yarn Spinner 3 project. See
+`recite export --to yarn` writes a Yarn Spinner 3 project. See
 [exporting a project](/migration/exporting/) for how to run it.
 
 ## What you get
@@ -20,12 +20,15 @@ description: What a Recite project becomes in Yarn Spinner, and what changes.
 If you imported the project from Yarn Spinner, nodes and lines get their original names and IDs
 back.
 
+When you reimport a Recite export, pass the Yarn project so Recite can find its scripts and string
+tables. Placeholders use the input's name on reimport, including in translations.
+
 ## In your game
 
 Add `--game unity` to get a class for each effect and condition:
 
 ```sh
-recite export --format yarn --game unity --output harbour-yarn
+recite export --to yarn --game unity --output harbour-yarn
 ```
 
 Copy the `game` folder into your project and fill in the classes in `Handlers`. The dialogue waits

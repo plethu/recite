@@ -253,6 +253,19 @@ game state:
     Korin's in the lockup, and the coast is quieter for it.
 ```
 
+In `:if` and `requires=(...)`, write `not` or `!` for negation, `and` or `&&` for conjunction, and
+`or` or `||` for disjunction. Negation binds first, then conjunction, then disjunction. Parentheses
+override that order. Recite evaluates from left to right and skips operands once the result is
+known.
+
+```recite
+:if !asked("mill") && (knows() or curious())
+  -> ask_about_mill
+```
+
+You can mix spellings and omit spaces around the symbolic operators. Formatting keeps the spelling
+you wrote.
+
 Use `:match` and `:case` for schema-declared enum values:
 
 ```recite

@@ -383,7 +383,7 @@
 {"role":"Label","label":null,"value":"Accept","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[1024.0,3287.0,1069.0,3307.0],"text":[14.0,18.0]},
 {"role":"RadioButton","label":"Keep · New · Mara · dialogue_speaker:mara","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1082.0,3280.0,1141.0,3313.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Keep","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[1095.0,3287.0,1128.0,3307.0],"text":[14.0,18.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,91.0,1175.0,756.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,91.0,1175.0,756.0],"text":null},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,780.0,87.0,796.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,780.0,175.0,796.0],"text":[12.0,15.0]}
 ]}

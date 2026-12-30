@@ -13,5 +13,5 @@ order: 2
 - Recite is free for any project, with no seats to buy, and its source is open. articy:draft X is
   closed source, with paid plans for teams and larger projects.
 
-Coming from articy:draft X? An importer for articy's JSON export is planned; follow or chime in on
-[the importer issue](https://github.com/plethu/recite/issues/604).
+Coming from articy:draft X? [Import straight-line dialogue and translations](/migration/articy/)
+from a complete project JSON export. The preview flags branches and scripts to move by hand.

@@ -5,3 +5,4 @@ export * from "./trace.ts";
 export { is } from "valibot";
 export * from "./finite.ts";
 export * from "./lsp.ts";
+export * from "./conversion.ts";

@@ -68,6 +68,7 @@
 {"role":"Button","label":"Add beat","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":true,"bounds":[511.0,856.0,661.0,922.0],"text":[28.0,37.0]},
 {"role":"Label","label":null,"value":"Beat","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[576.0,869.0,636.0,909.0],"text":[28.0,37.0]},
 {"role":"Document","label":null,"value":"Line 6 · unknown speaker `abbot`","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[57.0,934.0,1145.0,968.0],"text":[28.0,37.0]},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[1163.0,231.0,1175.0,687.0],"text":null},
 {"role":"Label","label":null,"value":"post · post","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[57.0,696.0,1018.0,728.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Beat 1 of 1","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[1026.0,696.0,1143.0,728.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[16.0,764.0,159.0,796.0],"text":[24.0,32.0]},

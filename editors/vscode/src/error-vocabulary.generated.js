@@ -17,6 +17,17 @@ export const errorCategories = new Set([
   "internal",
 ]);
 export const errorCodes = new Set([
+  "import",
+  "import_json",
+  "import_inputs_missing",
+  "import_format_unknown",
+  "import_formats_mixed",
+  "import_path_not_utf8",
+  "import_input_repeated",
+  "import_destination_shared",
+  "export",
+  "export_target_missing",
+  "export_option",
   "core_value",
   "compile",
   "compiled_value",
@@ -125,4 +136,6 @@ export const operations = new Set([
   "validate_target",
   "rename_block",
   "format",
+  "import",
+  "export",
 ]);

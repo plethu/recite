@@ -107,11 +107,10 @@ impl Document {
             .availability_requirement
             .as_ref()
             .map(|r| project_condition(&r.condition, self.schema()));
-        let condition_range = choice
+        let condition_source = choice
             .availability_requirement
             .as_ref()
-            .map(|r| super::span_range(self.source(), r.condition.span()))
-            .transpose()?;
+            .map(|r| r.condition.clone());
         let requirement_range = choice
             .availability_requirement
             .as_ref()
@@ -195,7 +194,7 @@ impl Document {
             key: self.key().clone(),
             revision: self.revision(),
             source: self.source_snapshot(),
-            condition_range,
+            condition_source,
             header_fields_end,
             effect_ranges: ranges,
         })

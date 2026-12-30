@@ -115,6 +115,46 @@ fn a_yarn_spinner_project_says_which_scripts_it_has() {
             ["game/Story/build/start.recite", "shared/dock.recite"]
         );
         assert_eq!(start, "Start");
+        let fixture = write_file(temp.path(), "run.toml", "[dialogue]\n");
+        let output = run(recite()
+            .arg("run")
+            .arg(temp.path().join("out/build/main.recitec"))
+            .args(["--block", &start, "--fixture"])
+            .arg(fixture));
+        output.assert_success();
+        let transcript = stdout(&output);
+        let start_line = transcript.find("Hi.").expect("line from Start");
+        let dock_line = transcript.find("Water.").expect("line from Dock");
+        assert!(start_line < dock_line, "{transcript}");
+    }
+}
+
+#[test]
+fn csv_dispatches_to_the_mapped_record_importer() {
+    let temp = folder(&[
+        (
+            "lines.csv",
+            "node,text,id\nStart,The signal returns.,signal\n",
+        ),
+        (
+            "mapping.json",
+            r#"{"block":"node","text":"text","id":"id"}"#,
+        ),
+    ]);
+    for args in [
+        &["lines.csv", "--mapping", "mapping.json"][..],
+        &["lines.csv", "--from", "csv", "--mapping", "mapping.json"][..],
+    ] {
+        let (files, start) = import(temp.path(), args);
+        assert_eq!(files, ["lines.recite"]);
+        assert_eq!(start, "Start");
+        let project = temp.path().join("out");
+        let source = fs::read_to_string(project.join("src/lines.recite")).expect("imported CSV");
+        assert!(
+            source.contains("> @signal\n  The signal returns."),
+            "{source}"
+        );
+        fs::remove_dir_all(project).expect("remove imported project");
     }
 }
 

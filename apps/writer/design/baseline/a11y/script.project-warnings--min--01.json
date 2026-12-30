@@ -88,7 +88,7 @@
 {"role":"Document","label":null,"value":"schema.json: Recite 0.4.0 won't accept the name `1st`, because of the '1' · start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, in any script","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[248.0,458.0,868.0,492.0],"text":[14.0,18.0]},
 {"role":"Document","label":null,"value":"crossing: some players who saved here in v1 will lose their place because a line or reply was removed.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[248.0,499.0,868.0,533.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"1 more to check","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[224.0,541.0,311.0,557.0],"text":[12.0,15.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[872.0,90.0,884.0,589.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[872.0,90.0,884.0,589.0],"text":null},
 {"role":"Label","label":null,"value":"harbour › landing","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[312.0,98.0,868.0,114.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"harbour · landing","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[224.0,598.0,802.0,614.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"Beat 3 of 3","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[810.0,598.0,868.0,614.0],"text":[12.0,15.0]},

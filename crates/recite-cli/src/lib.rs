@@ -70,7 +70,7 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
     let error_messages = error_messages_for_command(&cli.command);
 
     if cli.command.structured_invocation().is_some() {
-        return match structured::run(cli.command, &mut stdout) {
+        return match structured::run(cli.command, &mut stdout, &error_messages) {
             Ok(exit_code) => exit_code,
             Err(error) => {
                 let message = error.to_user_message(&error_messages);

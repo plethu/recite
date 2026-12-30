@@ -23,3 +23,7 @@
   :case exact
 > plural=count @plural1
 ! blocking transfer(bay_two, to=bay_four)
+:if !sealed(and="!&&||")&&(knows() or curious())
+? requires=(!sealed()||not(knows())) @rthh7ab
+  Punctuation ! && || in prose.
+# Punctuation ! && || in a comment.

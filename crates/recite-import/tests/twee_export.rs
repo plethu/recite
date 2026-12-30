@@ -66,3 +66,18 @@ fn a_twee_story_goes_back_under_its_own_names() {
         exported.files[0].contents
     );
 }
+
+#[test]
+fn twee_reports_a_binding_even_when_only_the_singular_uses_it() {
+    let source = ":: quay default\n> bind=(count:int=$crates) bind=(name:string=$passenger) @hello\n  Hello, {name}.\n  | Many.\n";
+    let sources = [ExportSource::new("quay.recite", source)];
+    let report = export(&ExportRequest::new(ExportFamily::Twee, "quay", &sources)).expect("export");
+    assert!(
+        report.items.iter().any(|item| {
+            item.diagnostic.compatibility_message()
+                == Some("Twee can't keep the binding of `{name}` to `$passenger`.")
+        }),
+        "{:#?}",
+        report.items
+    );
+}

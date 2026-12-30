@@ -81,6 +81,10 @@ pub(super) fn tag_names() -> Names {
     )
 }
 
+pub(crate) fn is_node_name(name: &str) -> bool {
+    name.starts_with(is_name_start) && name.chars().all(is_name_continue)
+}
+
 /// `IDENTIFIER_HEAD` in Yarn Spinner's `YarnSpinnerLexer.g4`.
 fn is_name_start(character: char) -> bool {
     matches!(character,

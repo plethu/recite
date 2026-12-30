@@ -15,7 +15,7 @@ export TWEEGO_PATH="$check_dir/tweego/storyformats"
 for project in crates/recite-import/tests/fixtures/export fixtures/realistic/v1-pack \
   fixtures/realistic/team-pack fixtures/synthetic/tiny examples/godot/basic-dialogue; do
   output="$check_dir/${project//\//-}"
-  "$cli" export "$repo_root/$project" --format twee --accept-partial --output "$output" \
+  "$cli" export "$repo_root/$project" --to twee --accept-partial --output "$output" \
     2>"$check_dir/export.log" || {
     cat "$check_dir/export.log" >&2
     exit 1

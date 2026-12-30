@@ -73,6 +73,11 @@ each version.
 A `*` choice can only be picked once. If the story can come back to it, start its block with an
 effect such as `set_picked_gossip(true)`, and add `not picked_gossip()` to its condition.
 
+When a condition fails, Ink hides the choice and Recite shows its text as a locked option. To keep
+the text hidden, use `:if` to show a prompt that omits the choice. Keep each choice ID on one
+definition. See the [visit history example proposal](https://github.com/plethu/recite/issues/699)
+for tracking topics in game state.
+
 ## Tunnels
 
 A jump in Recite doesn't return. Move what follows the tunnel into a new block, and end the block

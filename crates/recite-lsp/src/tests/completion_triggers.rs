@@ -176,6 +176,8 @@ const CALLS: &str = concat!(
     "! deferred advance_thread(thread_id=\n",
     ":if (\n",
     "! deferred advance_thread(thread_id=hazel_intro, stage=fresh)\n",
+    ":if !trust_gte(hazel, 3, )&&(trust_gte(hazel, ))\n",
+    "? requires=(ready()||!trust_gte(threshold=3, )) @rthh7ab\n",
 );
 
 fn calls_project(schema: &str) -> (TempDir, Harness, Uri, Vec<lsp_types::Diagnostic>) {
@@ -239,6 +241,15 @@ pub(super) fn argument_names_complete_inside_a_call() {
     );
     // A grouping parenthesis still starts a condition.
     assert!(typed(&mut harness, &calls, 4, 5, "(").contains(&"trust_gte".to_owned()));
+    assert!(typed(&mut harness, &calls, 6, 29, "(").contains(&"trust_gte".to_owned()));
+    assert_eq!(
+        typed(&mut harness, &calls, 6, 45, ","),
+        ["actor_b", "threshold"]
+    );
+    assert_eq!(
+        typed(&mut harness, &calls, 7, 44, ","),
+        ["actor_a", "actor_b"]
+    );
     harness.finish();
 }
 

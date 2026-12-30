@@ -41,6 +41,32 @@ fn check(project: &Path) -> std::process::Output {
 }
 
 #[test]
+fn a_staged_import_resolves_its_guide_from_the_final_project() {
+    let temp = TempDir::new().expect("tempdir");
+    let root = temp.path();
+    write_file(root, "shop.yarn", UNSUPPORTED);
+    fs::create_dir(root.join("stage")).unwrap();
+    run(recite().current_dir(root).args([
+        "import",
+        "shop.yarn",
+        "--format",
+        "structured",
+        "--accept-partial",
+        "--output",
+        "stage/project",
+        "--guide-root",
+        "published",
+    ]))
+    .assert_success();
+    assert!(!root.join("published").exists());
+    let guide = fs::read_to_string(root.join("stage/project/MIGRATION.md")).unwrap();
+    assert!(
+        guide.contains("\nrecite import ../shop.yarn --check .\n"),
+        "{guide}"
+    );
+}
+
+#[test]
 fn instructions_list_each_passage_and_the_command_that_checks_them() {
     let temp = TempDir::new().expect("tempdir");
     let project = import(temp.path(), UNSUPPORTED);

@@ -18,7 +18,7 @@ dotnet build "$repo_root/tests/ink-export/InkExport.csproj" -p:InkFolder="$check
 for project in crates/recite-import/tests/fixtures/export fixtures/realistic/v1-pack \
   fixtures/realistic/team-pack fixtures/synthetic/tiny examples/godot/basic-dialogue; do
   output="$check_dir/${project//\//-}"
-  "$cli" export "$repo_root/$project" --format ink --accept-partial --output "$output" \
+  "$cli" export "$repo_root/$project" --to ink --accept-partial --output "$output" \
     2>"$check_dir/export.log" || {
     cat "$check_dir/export.log" >&2
     exit 1
@@ -38,12 +38,14 @@ mkdir "$check_dir/played"
 dotnet "$check_dir/artifacts/bin/InkExport/debug/InkExport.dll" --stories "$repo_root/$stories" \
   "$check_dir/played"
 for transcript in "$repo_root/$stories"/*.txt; do
-  diff -u "$transcript" "$check_dir/played/${transcript##*/}"
+  # Locked rows and effect requests describe the Recite side of the import.
+  diff -u --label "$transcript" <(sed '/^LOCKED /d; /^EFFECT /d; /^ECHO /d' "$transcript") \
+    "$check_dir/played/${transcript##*/}"
 done
 
 # The code that --game writes, compiled as Unity would and used by a small game.
 exported="$check_dir/exported-game"
-"$cli" export "$repo_root/crates/recite-import/tests/fixtures/export" --format ink --game unity \
+"$cli" export "$repo_root/crates/recite-import/tests/fixtures/export" --to ink --game unity \
   --accept-partial --output "$exported" 2>"$check_dir/export.log" || {
   cat "$check_dir/export.log" >&2
   exit 1

@@ -33,6 +33,7 @@ prose = ["recite-prose/harper"]
 bench = ["dep:recite-benchmarks"]
 
 [dependencies]
+blake3.workspace = true
 clap.workspace = true
 clap_complete.workspace = true
 crossterm.workspace = true
@@ -51,6 +52,7 @@ recite-fixture.workspace = true
 recite-import.workspace = true
 recite-parser.workspace = true
 recite-prose.workspace = true
+recite-protocol.workspace = true
 recite-runtime.workspace = true
 recite-ui.workspace = true
 same-file = "1.0.6"

@@ -29,7 +29,7 @@ fn check(family: SourceFamily, story: &str, transcript: &str) {
         .lines()
         .filter_map(|line| line.strip_prefix("> "));
     let picks = picks.map(|pick| pick.parse().expect("a number"));
-    let played = play(&report, picks);
+    let played = play(&report, picks, transcript);
     assert_eq!(
         played,
         transcript.lines().collect::<Vec<_>>(),
@@ -54,7 +54,19 @@ macro_rules! plays {
 mod ink {
     use super::{SourceFamily, check};
 
-    plays!(Ink, "ink", ".ink": braces, conditions, joined, labels, once, text, values, visits, weave);
+    #[test]
+    fn an_exhausted_prompt_takes_the_automatic_fallback() {
+        check(
+            SourceFamily::Ink,
+            concat!(
+                "VAR met = false\nVAR ready = false\n",
+                "+ {met} [Ask] -> END\n+ {met && ready} [Continue] -> END\n+ -> END\n",
+            ),
+            "END",
+        );
+    }
+
+    plays!(Ink, "ink", ".ink": braces, conditions, joined, labels, once, text, values, visibility, visits, weave);
 }
 
 mod twine {
@@ -161,7 +173,13 @@ impl InterpolationValueProvider for Game {
 
 /// Plays `report` with the choices numbered `picks`, and writes down what a player sees. Some
 /// lines go together in Ink and Twine that Recite keeps apart, so all the text between two choices goes on one line.
-fn play(report: &ImportReport, mut picks: impl Iterator<Item = usize>) -> Vec<String> {
+fn play(
+    report: &ImportReport,
+    mut picks: impl Iterator<Item = usize>,
+    transcript: &str,
+) -> Vec<String> {
+    let show_locked = report.family == SourceFamily::Ink;
+    let show_effects = transcript.lines().any(|line| line.starts_with("EFFECT "));
     let asset = compiled(report);
     let game = Game::new(report);
     let values = || LocaleResolution::new().with_values(&game);
@@ -173,6 +191,9 @@ fn play(report: &ImportReport, mut picks: impl Iterator<Item = usize>) -> Vec<St
         match event {
             DialogueEvent::Line(line) => said.push(line.text.replace('\n', " ")),
             DialogueEvent::Effect(effect) => {
+                if show_effects {
+                    seen.push(format!("EFFECT {}", effect.function));
+                }
                 game.act(&effect);
                 acknowledge_effect(&mut session, effect.id, EffectAck::Completed)
                     .expect("acknowledge");
@@ -186,17 +207,26 @@ fn play(report: &ImportReport, mut picks: impl Iterator<Item = usize>) -> Vec<St
                 said.extend(line.map(|line| line.text.replace('\n', " ")));
                 seen.extend((!said.is_empty()).then(|| said.join(" ")));
                 said.clear();
+                seen.extend(choices.iter().filter_map(|choice| {
+                    if choice.availability.is_available() {
+                        Some(format!("? {}", choice.text))
+                    } else {
+                        show_locked.then(|| format!("LOCKED {}", choice.text))
+                    }
+                }));
                 let offered = choices
                     .iter()
                     .filter(|choice| choice.availability.is_available());
                 let offered = offered.collect::<Vec<_>>();
-                seen.extend(offered.iter().map(|choice| format!("? {}", choice.text)));
                 let Some(pick) = picks.next() else {
                     return seen;
                 };
                 seen.push(format!("> {pick}"));
                 let choice = offered[pick - 1];
                 if choice.echo == ChoiceEchoMode::SelectedText {
+                    if show_effects {
+                        seen.push(format!("ECHO {}", choice.text));
+                    }
                     said.push(choice.text.clone());
                 }
                 event = choose_with(&asset, &mut session, choice.id.clone(), &game, values())

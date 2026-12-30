@@ -1,5 +1,5 @@
 #![cfg(test)]
-//! `recite export --format yarn`.
+//! `recite export --to yarn`.
 
 use std::path::Path;
 
@@ -51,7 +51,7 @@ fn export(from: &Path, args: &[&str]) -> std::process::Output {
     let mut command = recite();
     command
         .current_dir(from)
-        .args(["export", "mill", "--format", "yarn"])
+        .args(["export", "mill", "--to", "yarn"])
         .args(args);
     run(&mut command)
 }
@@ -60,7 +60,7 @@ fn export(from: &Path, args: &[&str]) -> std::process::Output {
 fn a_preview_writes_nothing_and_gives_the_command_that_does() {
     let temp = workspace("road");
     let output = export(temp.path(), &[]);
-    output.assert_success();
+    output.assert_success().assert_stdout("");
     let shown = stderr(&output);
     assert!(
         shown.contains("src/main.recite becomes main.yarn: 1 block, 1 line, 0 choices"),
@@ -68,7 +68,7 @@ fn a_preview_writes_nothing_and_gives_the_command_that_does() {
     );
     assert!(shown.contains("scenes start at: road"), "{shown}");
     assert!(
-        shown.ends_with("  recite export mill --format yarn --output mill-yarn\n"),
+        shown.ends_with("  recite export mill --to yarn --output mill-yarn\n"),
         "{shown}"
     );
     assert!(!temp.path().join("mill-yarn").exists());
@@ -108,7 +108,7 @@ fn a_project_yarn_changes_is_written_once_accepted() {
     let shown = stderr(&refused);
     assert!(shown.contains("RECITE_EXPORT001"), "{shown}");
     assert!(
-        shown.contains("recite export mill --format yarn --accept-partial --output out"),
+        shown.contains("recite export mill --to yarn --accept-partial --output out"),
         "{shown}"
     );
     assert!(!temp.path().join("out").exists());
@@ -124,7 +124,7 @@ fn an_option_of_another_format_is_refused() {
     locale.assert_failure();
     let shown = stderr(&locale);
     assert!(
-        shown.contains("--locale only works with --format script"),
+        shown.contains("--locale only works with --to script"),
         "{shown}"
     );
 
@@ -132,6 +132,8 @@ fn an_option_of_another_format_is_refused() {
     script.current_dir(temp.path()).args([
         "export",
         "mill",
+        "--to",
+        "script",
         "--output",
         "mill.md",
         "--accept-partial",
@@ -140,7 +142,164 @@ fn an_option_of_another_format_is_refused() {
     script.assert_failure();
     let shown = stderr(&script);
     assert!(
-        shown.contains("--accept-partial only works with --format ink, json, twee or yarn"),
+        shown.contains("--accept-partial only works with --to ink, json, twee or yarn"),
         "{shown}"
     );
+}
+
+#[test]
+fn structured_preview_uses_a_separate_target_and_report_format() {
+    let temp = workspace("road");
+    let output = run(recite().current_dir(temp.path()).args([
+        "export",
+        "mill",
+        "--to",
+        "yarn",
+        "--format",
+        "structured",
+    ]));
+    output.assert_success();
+    output.assert_stderr("");
+    let records = records(&output);
+    assert_eq!(records.len(), 2);
+    assert_eq!(records[0]["event"], "command.started");
+    assert_eq!(records[1]["event"], "command.result");
+    assert_eq!(records[1]["command"], "export");
+    assert_eq!(records[1]["status"], "success");
+    let data = &records[1]["data"];
+    assert_eq!(data["target"], "yarn");
+    assert_eq!(data["outcome"], "previewed");
+    assert_eq!(data["suggested_output"]["value"], "mill-yarn");
+    assert_eq!(data["report"]["format_version"], 1);
+    assert_eq!(data["report"]["starts"], serde_json::json!(["road"]));
+    let files = data["report"]["files"].as_array().expect("planned files");
+    let dialogue = files
+        .iter()
+        .find(|file| file["path"] == "main.yarn")
+        .expect("dialogue");
+    assert_eq!(
+        dialogue["origins"],
+        serde_json::json!([
+            {"path": "src/main.recite", "blocks": 1, "lines": 1, "choices": 0}
+        ])
+    );
+    assert!(dialogue.get("contents").is_none());
+    assert!(!temp.path().join("mill-yarn").exists());
+}
+
+#[test]
+fn missing_target_is_actionable_without_a_terminal() {
+    let output = run(recite().args(["export"]));
+    output.assert_exit_code(1);
+    output.assert_stdout("");
+    assert!(stderr(&output).contains("recite export --to yarn"));
+
+    let output = run(recite().args(["export", "--format", "structured"]));
+    output.assert_exit_code(1);
+    output.assert_stderr("");
+    let result = &records(&output)[1];
+    assert_eq!(result["event"], "command.error");
+    assert_eq!(result["error"]["code"], "export_target_missing");
+}
+
+#[test]
+fn structured_partial_write_retains_options_and_locates_changes() {
+    let temp = workspace("mill.road");
+    std::fs::rename(temp.path().join("mill"), temp.path().join("old mill")).expect("rename");
+    let mut command = recite();
+    command.current_dir(temp.path()).args([
+        "export",
+        "old mill",
+        "--to",
+        "yarn",
+        "--game",
+        "unity",
+        "--format",
+        "structured",
+        "--invocation-id",
+        "try yarn",
+        "--output",
+        "new mill",
+    ]);
+    let output = run(&mut command);
+    output.assert_exit_code(1);
+    output.assert_stderr("");
+    let records = records(&output);
+    assert_eq!(records[0]["invocation_id"], "try yarn");
+    assert_eq!(records[1]["invocation_id"], "try yarn");
+    assert_eq!(records[1]["status"], "content_diagnostics");
+    let data = &records[1]["data"];
+    assert_eq!(data["outcome"], "awaiting_acceptance");
+    assert_eq!(data["report"]["items"][0]["issue"], "changed");
+    let diagnostic = &data["report"]["items"][0]["diagnostic"];
+    assert_eq!(diagnostic["code"], "RECITE_EXPORT001");
+    assert_eq!(diagnostic["span"]["file"], "src/main.recite");
+    assert_eq!(
+        data["write_command"],
+        r#"recite export "old mill" --to yarn --game unity --format structured --invocation-id="try yarn" --accept-partial --output "new mill""#
+    );
+    assert!(!temp.path().join("new mill").exists());
+
+    command.arg("--accept-partial");
+    let written = run(&mut command);
+    written.assert_success().assert_stderr("");
+    let written_records = support::records(&written);
+    assert_eq!(written_records[1]["data"]["outcome"], "written");
+    let digest = data["report"]["content_digest"].as_str().expect("digest");
+    assert_eq!(digest.len(), 64);
+    assert_eq!(
+        written_records[1]["data"]["report"]["content_digest"],
+        digest
+    );
+    assert_eq!(written_records[1]["data"]["project"]["value"], "new mill");
+
+    let yarn = temp.path().join("new mill/main.yarn");
+    std::fs::write(&yarn, "existing contents").expect("existing contents");
+    let refused = run(&mut command);
+    refused.assert_exit_code(1);
+    refused.assert_stderr("");
+    assert_eq!(support::records(&refused)[1]["event"], "command.error");
+    assert_eq!(
+        std::fs::read_to_string(yarn).expect("kept file"),
+        "existing contents"
+    );
+}
+
+#[test]
+fn structured_export_reports_source_errors_before_writing() {
+    let temp = workspace("road");
+    write_file(
+        &temp.path().join("mill"),
+        "src/main.recite",
+        ":: road default\n-> missing_destination\n",
+    );
+    let output = export(temp.path(), &["--format", "structured", "--output", "out"]);
+    output.assert_exit_code(1);
+    output.assert_stderr("");
+    let records = records(&output);
+    assert_eq!(records[1]["status"], "content_diagnostics");
+    let diagnostics = records[1]["data"]["diagnostics"]
+        .as_array()
+        .expect("diagnostics");
+    assert!(
+        diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic["span"]["file"] == "src/main.recite")
+    );
+    assert!(!temp.path().join("out").exists());
+}
+
+#[test]
+fn structured_export_points_at_the_malformed_original_names_file() {
+    let temp = workspace("road");
+    write_file(temp.path(), "mill/original-names.toml", "bad = [");
+    let output = export(temp.path(), &["--format", "structured", "--output", "out"]);
+    output.assert_exit_code(1);
+    let records = records(&output);
+    let path = records[1]["error"]["path"]["value"].as_str().expect("path");
+    assert!(
+        Path::new(path).ends_with("mill/original-names.toml"),
+        "{path}"
+    );
+    assert!(!temp.path().join("out").exists());
 }

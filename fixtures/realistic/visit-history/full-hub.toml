@@ -1,0 +1,17 @@
+[dialogue]
+choices = [
+    "ask_chart",
+    "ask_beacon",
+    "ask_crossing",
+    "return_to_desk",
+    "ask_crossing",
+    "leave_desk",
+]
+
+[conditions]
+"returning_to_desk()" = [false, true]
+"asked(chart)" = [false, true]
+"asked(beacon)" = [false, true, true, true, true]
+
+[effects]
+auto_ack_blocking = true

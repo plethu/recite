@@ -24,6 +24,10 @@ impl Shell {
         if !current_scope || shortcuts != &self.preferences.config.writer.shortcuts {
             return false;
         }
+        if self.conversion.is_some() && invocation.action != Action::DismissModal(Modal::Conversion)
+        {
+            return false;
+        }
         match invocation.action {
             Action::OpenPicker { search, .. } => {
                 if let Some(writer) = &mut self.writer {
@@ -49,6 +53,7 @@ impl Shell {
                     writer.document_menu = DocumentMenu::Dismissed;
                 }
             }
+            Action::DismissModal(Modal::Conversion) => self.cancel_conversion(),
             Action::DismissModal(Modal::Settings) => self.close_settings(),
             Action::DismissModal(Modal::PreviewInputs) => {
                 if let Some(writer) = &mut self.writer {

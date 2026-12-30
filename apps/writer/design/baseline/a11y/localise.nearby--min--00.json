@@ -66,7 +66,7 @@
 {"role":"Label","label":null,"value":"Save translation","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[317.0,492.0,421.0,512.0],"text":[14.0,18.0]},
 {"role":"Button","label":"Discard translation draft","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":true,"bounds":[208.0,530.0,390.0,563.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Discard translation draft","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[221.0,537.0,377.0,557.0],"text":[14.0,18.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[888.0,74.0,900.0,626.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[888.0,74.0,900.0,626.0],"text":null},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,630.0,87.0,646.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,630.0,175.0,646.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"Catalogue ready. Drafts stay in Writer until you Save.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[195.0,630.0,884.0,646.0],"text":[12.0,15.0]}

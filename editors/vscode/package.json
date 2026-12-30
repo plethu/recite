@@ -122,6 +122,14 @@
       {
         "command": "recite.renameBlock",
         "title": "%vscode-command-rename-command-title%"
+      },
+      {
+        "command": "recite.import",
+        "title": "%vscode-command-import-title%"
+      },
+      {
+        "command": "recite.export",
+        "title": "%vscode-command-export-title%"
       }
     ]
   },
@@ -135,7 +143,9 @@
     "onCommand:recite.watch.stop",
     "onCommand:recite.run",
     "onCommand:recite.trace",
-    "onCommand:recite.renameBlock"
+    "onCommand:recite.renameBlock",
+    "onCommand:recite.import",
+    "onCommand:recite.export"
   ],
   "dependencies": {
     "vscode-languageclient": "9.0.1"

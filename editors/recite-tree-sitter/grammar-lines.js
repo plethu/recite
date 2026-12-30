@@ -67,14 +67,21 @@ const conditionalLine = ($, marker, tail, terminator) =>
     field("marker", marker),
     choice(seq(tail($), lineEnd($, terminator)), lineEnd($, terminator)),
   );
-const conditionTail = ($) =>
+const conditionTail = ($, expression) =>
   seq(
     choice($.hspace, alias(directiveUnicodeHspace, $.hspace)),
-    optional(field("condition", $.condition_expression)),
+    optional(field("condition", expression)),
     optional($.inline_comment),
   );
-const ifLine = ($, terminator) => conditionalLine($, $.if_marker, conditionTail, terminator);
-const matchLine = ($, terminator) => conditionalLine($, $.match_marker, conditionTail, terminator);
+const ifLine = ($, terminator) =>
+  conditionalLine($, $.if_marker, () => conditionTail($, $.condition_expression), terminator);
+const matchLine = ($, terminator) =>
+  conditionalLine(
+    $,
+    $.match_marker,
+    () => conditionTail($, alias($._match_expression, $.condition_expression)),
+    terminator,
+  );
 const elseLine = ($, terminator) =>
   seq(
     optional($.indent),

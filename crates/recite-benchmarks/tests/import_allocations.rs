@@ -2,7 +2,7 @@ use std::error::Error;
 
 use allocation_counter::{AllocationInfo, measure};
 use recite_import::{
-    ImportFile, ImportRequest, ImportStatus, SourceFamily, TranslationTable, import,
+    Action, ImportFile, ImportRequest, ImportStatus, SourceFamily, TranslationTable, import,
     unconverted_text,
 };
 
@@ -14,6 +14,7 @@ const GROWTH: u64 = 4;
 fn a_yarn_import_costs_the_same_for_each_option_and_node() -> Result<(), Box<dyn Error>> {
     assert_grows_evenly(
         SourceFamily::Yarn,
+        ImportStatus::Complete,
         &[in_one_group, in_groups, with_similar_titles],
     )
 }
@@ -23,24 +24,29 @@ fn a_yarn_import_costs_the_same_for_each_option_and_node() -> Result<(), Box<dyn
 fn an_ink_import_costs_the_same_for_each_choice_and_knot() -> Result<(), Box<dyn Error>> {
     assert_grows_evenly(
         SourceFamily::Ink,
-        &[
-            in_one_weave,
-            in_gathers,
-            in_a_loop,
-            with_counted_knots,
-            in_braces,
-            in_lines,
-        ],
+        ImportStatus::Complete,
+        &[in_one_weave, in_gathers, with_counted_knots, in_lines],
+    )
+}
+
+/// Both a consumed once-only choice and a false guard hide the option in Ink.
+#[test]
+fn reporting_hidden_ink_choices_costs_the_same_per_choice() -> Result<(), Box<dyn Error>> {
+    assert_grows_evenly(
+        SourceFamily::Ink,
+        ImportStatus::Partial,
+        &[in_a_loop, in_braces],
     )
 }
 
 fn assert_grows_evenly(
     family: SourceFamily,
+    expected: ImportStatus,
     scripts: &[fn(u64) -> String],
 ) -> Result<(), Box<dyn Error>> {
     for script in scripts {
-        let small = cost(family, &script(OPTIONS))?;
-        let large = cost(family, &script(OPTIONS * GROWTH))?;
+        let small = cost(family, expected, &script(OPTIONS))?;
+        let large = cost(family, expected, &script(OPTIONS * GROWTH))?;
         for (small, large, unit) in [
             (small.count_total, large.count_total, "allocations"),
             (small.bytes_total, large.bytes_total, "bytes"),
@@ -131,14 +137,27 @@ fn cost_of_unconverted(
     Ok(cost.count_total)
 }
 
-fn cost(family: SourceFamily, script: &str) -> Result<AllocationInfo, Box<dyn Error>> {
+fn cost(
+    family: SourceFamily,
+    expected: ImportStatus,
+    script: &str,
+) -> Result<AllocationInfo, Box<dyn Error>> {
     let files = [ImportFile::new("story.yarn", "story.recite", script)];
     let mut report = None;
     let cost = measure(|| {
         report = Some(import(&ImportRequest::new(family, &files)));
     });
     let report = report.ok_or("the import did not run")??;
-    assert_eq!(report.status, ImportStatus::Complete);
+    assert_eq!(report.status, expected);
+    if expected == ImportStatus::Partial {
+        assert_eq!(report.items.len(), script.matches("Yes ").count());
+        assert!(
+            report
+                .items
+                .iter()
+                .all(|item| item.action == Action::ConvertedWithLoss)
+        );
+    }
     assert_eq!(
         report.files[0].source.matches("Yes ").count(),
         script.matches("Yes ").count()

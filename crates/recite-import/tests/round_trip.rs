@@ -163,7 +163,7 @@ const SCRIPT_SCHEMA: &str = r#"{
 
 #[test]
 fn dialogue_comes_back_from_scripts() {
-    assert_comes_back_from_scripts(SCRIPT, Some(&schema(SCRIPT_SCHEMA)));
+    assert_comes_back_from_scripts(SCRIPT, Some(&schema(SCRIPT_SCHEMA)), 1);
 }
 
 #[test]
@@ -175,15 +175,24 @@ fn dialogue_without_a_schema_comes_back_from_scripts() {
         "  ? @pay\n    Pay.\n    -> done\n\n",
         ":: done\n-> END\n",
     );
-    assert_comes_back_from_scripts(source, None);
+    assert_comes_back_from_scripts(source, None, 0);
 }
 
-fn assert_comes_back_from_scripts(source: &str, schema: Option<&ProjectSchema>) {
-    for (export, import, extension) in [
-        (ExportFamily::Yarn, SourceFamily::Yarn, ".yarn"),
-        (ExportFamily::Ink, SourceFamily::Ink, ".ink"),
+fn assert_comes_back_from_scripts(
+    source: &str,
+    schema: Option<&ProjectSchema>,
+    ink_visibility_losses: usize,
+) {
+    for (export, import, extension, visibility_losses) in [
+        (ExportFamily::Yarn, SourceFamily::Yarn, ".yarn", 0),
+        (
+            ExportFamily::Ink,
+            SourceFamily::Ink,
+            ".ink",
+            ink_visibility_losses,
+        ),
     ] {
-        assert_comes_back_from_script(source, schema, export, import, extension);
+        assert_comes_back_from_script(source, schema, export, import, extension, visibility_losses);
     }
 }
 
@@ -193,6 +202,7 @@ fn assert_comes_back_from_script(
     exported_as: ExportFamily,
     imported_as: SourceFamily,
     extension: &str,
+    visibility_losses: usize,
 ) {
     let sources = [ExportSource::new("src/quay.recite", source)];
     let mut request = ExportRequest::new(exported_as, "quay", &sources);
@@ -215,11 +225,17 @@ fn assert_comes_back_from_script(
     let mut request = ImportRequest::new(imported_as, &files);
     request.schema = schema;
     let report = import(&request).expect("import");
-    assert_eq!(
-        report.status,
-        ImportStatus::Complete,
-        "{scripts:#?}\n{report:#?}"
-    );
+    let expected = if visibility_losses == 0 {
+        ImportStatus::Complete
+    } else {
+        ImportStatus::Partial
+    };
+    assert_eq!(report.status, expected, "{scripts:#?}\n{report:#?}");
+    assert_eq!(report.items.len(), visibility_losses, "{report:#?}");
+    for item in &report.items {
+        let message = item.diagnostic.compatibility_message().unwrap_or_default();
+        assert!(message.contains("locked option"), "{item:#?}");
+    }
     let inferred = report.schema.as_deref().map(|schema| {
         let report = load_schema_manifest_str("schema.json", schema);
         report.into_result().expect("schema").0
@@ -451,20 +467,22 @@ fn translations_come_back_from_yarn_spinner() {
     let report = import(&request).expect("import");
     assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
     let project = report.project.as_ref().expect("project");
-    let translations = |catalog: &str| {
-        let catalog = PoDocument::parse(catalog).expect("catalogue");
-        let translations = PlayableTranslations::of(&catalog);
-        let texts = translations.iter().map(|(context, translation)| {
-            let forms = translation.forms().iter().map(|form| (*form).to_owned());
-            (context.to_owned(), forms.collect::<Vec<_>>())
-        });
-        texts.collect::<BTreeMap<_, _>>()
-    };
     let back = &project.catalogs[0].contents;
-    assert_eq!(translations(back), translations(POLISH), "{back}");
+    assert_eq!(translation_texts(back), translation_texts(POLISH), "{back}");
     let again = yarn_project(&report.files[0].source, &schema, back);
     let table = again.iter().find(|file| file.path.ends_with(".csv"));
     assert_eq!(table.expect("table").contents, contents(".csv"));
+}
+
+fn translation_texts(catalog: &str) -> BTreeMap<String, Vec<String>> {
+    let catalog = PoDocument::parse(catalog).expect("catalogue");
+    PlayableTranslations::of(&catalog)
+        .iter()
+        .map(|(context, translation)| {
+            let forms = translation.forms().iter().map(|form| (*form).to_owned());
+            (context.to_owned(), forms.collect())
+        })
+        .collect()
 }
 
 fn yarn_project(source: &str, schema: &ProjectSchema, catalog: &str) -> Vec<ExportedFile> {
@@ -476,3 +494,6 @@ fn yarn_project(source: &str, schema: &ProjectSchema, catalog: &str) -> Vec<Expo
     request.catalogs = &catalogs;
     export(&request).expect("export").files
 }
+
+#[path = "round_trip/conformance.rs"]
+mod conformance;

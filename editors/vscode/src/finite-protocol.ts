@@ -7,6 +7,10 @@ import {
 } from "./command-protocol.ts";
 import {
   parseWire,
+  exportDiagnostics,
+  exportSuccess,
+  importDiagnostics,
+  importSuccess,
   startedSchema,
   resultSchema,
   errorSchema,
@@ -30,7 +34,7 @@ export function parseFiniteRecords(
   invocationId: string | undefined,
   exitCode: number | null,
 ): FiniteResult {
-  if (!["validate", "compile", "extract", "run", "trace"].includes(command))
+  if (!["validate", "compile", "extract", "run", "trace", "import", "export"].includes(command))
     throw protocol("unsupported_command");
   const parser = new NdjsonRecordParser({ maxBytes: MAX_FINITE_BYTES });
   const records = parser.push(stdout);
@@ -59,6 +63,16 @@ export function parseFiniteRecords(
     if (command === "run" || command === "trace") {
       if (result.status !== "success") throw protocol("invalid_runtime_result");
       data = parseWire(runtimeDataSchema, result.data, "invalid_runtime_result");
+    } else if (command === "import") {
+      data =
+        result.status === "success"
+          ? parseWire(importSuccess, result.data, "invalid_import_result")
+          : parseWire(importDiagnostics, result.data, "invalid_import_result");
+    } else if (command === "export") {
+      data =
+        result.status === "success"
+          ? parseWire(exportSuccess, result.data, "invalid_export_result")
+          : parseWire(exportDiagnostics, result.data, "invalid_export_result");
     } else if (result.status === "content_diagnostics" || command === "validate") {
       data = parseWire(diagnosticsDataSchema, result.data, "invalid_content_result");
     } else if (command === "compile") {

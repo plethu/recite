@@ -28,6 +28,9 @@
       "include": "#divert-statement"
     },
     {
+      "include": "#if-statement"
+    },
+    {
       "include": "#conditional-statement"
     },
     {
@@ -118,6 +121,9 @@
           "include": "#stable-id-field"
         },
         {
+          "include": "#requires-condition"
+        },
+        {
           "include": "#header-content"
         }
       ]
@@ -165,8 +171,87 @@
       "end": "$",
       "patterns": []
     },
+    "if-statement": {
+      "begin": "^([ \\t]*)(:if)(?=[ \\t]|$)",
+      "beginCaptures": {
+        "2": {
+          "name": "keyword.control.conditional.recite"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "include": "#condition-content"
+        }
+      ]
+    },
+    "requires-condition": {
+      "begin": "\\b(requires)([ \\t]*)(=)[ \\t]*(\\()",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.conditional.recite"
+        },
+        "3": {
+          "name": "keyword.operator.assignment.recite"
+        },
+        "4": {
+          "name": "punctuation.section.arguments.recite"
+        }
+      },
+      "end": "(\\))|$",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.section.arguments.recite"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#condition-content"
+        }
+      ]
+    },
+    "condition-content": {
+      "patterns": [
+        {
+          "include": "#string"
+        },
+        {
+          "name": "keyword.operator.logical.recite",
+          "match": "!|&&|\\|\\|"
+        },
+        {
+          "include": "#operator"
+        },
+        {
+          "name": "support.function.recite",
+          "match": "[^\\s!=&|(),\\[\\]{}#]+(?=[ \\t]*\\()"
+        },
+        {
+          "begin": "\\(",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.section.arguments.recite"
+            }
+          },
+          "end": "(\\))|$",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.section.arguments.recite"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#condition-content"
+            }
+          ]
+        },
+        {
+          "include": "#header-content"
+        }
+      ]
+    },
     "conditional-statement": {
-      "begin": "^([ \\t]*)(:(?:if|else|match|case))(?=[ \\t]|$)",
+      "begin": "^([ \\t]*)(:(?:else|match|case))(?=[ \\t]|$)",
       "beginCaptures": {
         "2": {
           "name": "keyword.control.conditional.recite"
@@ -329,7 +414,7 @@
     },
     "operator": {
       "name": "keyword.operator.logical.recite",
-      "match": "\\b(?:and|or|not)\\b"
+      "match": "(?<![\\p{XID_Continue}.-])(?:and|or|not)(?![\\p{XID_Continue}.-]|[ \\t]*=)"
     },
     "type-name": {
       "name": "entity.name.type.recite",

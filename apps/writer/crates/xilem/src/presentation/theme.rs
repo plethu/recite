@@ -10,9 +10,9 @@ use xilem::masonry::{
     core::{DefaultProperties, PropertySet, PropertyStack, Selector, Widget},
     layout::AsUnit,
     properties::{
-        Background, BorderColor, BorderWidth, BoxShadow, CaretColor, CheckmarkColor, CheckmarkSize,
-        CheckmarkStrokeWidth, ContentColor, CornerRadius, Padding, PlaceholderColor,
-        ScrollThumbColor, SelectionColor,
+        AccessibleLabel, Background, BorderColor, BorderWidth, BoxShadow, CaretColor,
+        CheckmarkColor, CheckmarkSize, CheckmarkStrokeWidth, ContentColor, CornerRadius, Padding,
+        PlaceholderColor, ScrollThumbColor, SelectionColor,
     },
     widgets::{Button, Checkbox, Label, Prose, RadioButton, ScrollBar, TextArea, TextInput},
 };
@@ -49,6 +49,18 @@ pub(super) fn properties(p: &Palette<Color>, scale: f32) -> DefaultProperties {
         fill: p.boundary,
         edge: p.boundary,
     });
+    properties.insert::<ScrollBar, _>(AccessibleLabel::new("Scroll pane"));
+    let mut scrollbar = PropertyStack::new();
+    scrollbar.push_layer(
+        Selector::new().with_focused(true),
+        PropertySet::new()
+            .with(Background::Color(p.accent))
+            .with(ScrollThumbColor {
+                fill: p.on_accent,
+                edge: p.on_accent,
+            }),
+    );
+    properties.insert_stack::<ScrollBar>(scrollbar);
     properties
 }
 fn indicators<W: Widget>(properties: &mut DefaultProperties, scale: f32) {

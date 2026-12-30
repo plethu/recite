@@ -5832,6 +5832,7 @@ checksum = "03251193000f4bd3b042892be858ee50e8b3719f2b08e5833ac4353724632430"
 name = "recite"
 version = "0.3.1"
 dependencies = [
+ "blake3",
  "clap",
  "clap_complete",
  "crossterm",
@@ -5849,6 +5850,7 @@ dependencies = [
  "recite-import",
  "recite-parser",
  "recite-prose",
+ "recite-protocol",
  "recite-runtime",
  "recite-ui",
  "same-file",
@@ -6178,6 +6180,18 @@ dependencies = [
  "insta",
  "recite-core",
  "recite-parser",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "recite-protocol"
+version = "0.3.1"
+dependencies = [
+ "recite-core",
+ "recite-import",
+ "serde",
+ "serde_json",
+ "strum",
  "thiserror 2.0.21",
 ]
 

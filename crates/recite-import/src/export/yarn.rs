@@ -22,7 +22,7 @@ use super::{
     ExportError, ExportRequest, Exported, ExportedFile, exported_path, free_path,
     has_source_folder, origin,
 };
-pub(crate) use names::{COMMANDS, FUNCTIONS};
+pub(crate) use names::{COMMANDS, FUNCTIONS, is_node_name};
 use nodes::Yarn;
 pub(crate) use translations::lock;
 

@@ -14,14 +14,21 @@ const MARKET_INK: &str = include_str!("../../../fixtures/import/market.ink");
 
 /// Imports `script` for `game` into `out`.
 fn import(root: &Path, script: &str, game: &str) -> std::process::Output {
-    import_file(root, "market.yarn", script, game)
+    import_file(root, "market.yarn", script, game, &[])
 }
 
-fn import_file(root: &Path, name: &str, script: &str, game: &str) -> std::process::Output {
+fn import_file(
+    root: &Path,
+    name: &str,
+    script: &str,
+    game: &str,
+    options: &[&str],
+) -> std::process::Output {
     let script = write_file(root, name, script);
     run(recite()
         .arg("import")
         .arg(script)
+        .args(options)
         .args(["--game", game, "--output"])
         .arg(root.join("out")))
 }
@@ -84,7 +91,15 @@ fn each_game_gets_types_and_code_that_the_project_validates_with() {
 
         // The same dialogue in Ink needs the same code.
         let temp = TempDir::new().expect("tempdir");
-        import_file(temp.path(), "market.ink", MARKET_INK, game).assert_success();
+        let converted = import_file(
+            temp.path(),
+            "market.ink",
+            MARKET_INK,
+            game,
+            &["--accept-partial"],
+        );
+        converted.assert_success();
+        converted.assert_stderr_contains("locked option");
         let ink = temp.path().join("out/game").join(state);
         assert_eq!(fs::read_to_string(ink).expect("state"), text);
     }

@@ -4,7 +4,7 @@ description: What Ink stories become in Recite, and what to change by hand.
 ---
 
 ```sh
-recite import bakery.ink --game unity --output bakery
+recite import bakery.ink --game unity
 ```
 
 `--game` writes [the code for your game](#variables). Use `godot` or `typescript` instead of
@@ -89,7 +89,22 @@ count, you get a variable for it:
 | `* [Buy one]` in a loop | `requires=(not picked_buy_one())` |
 
 With `--game`, you get [code for all of these](/migration/importer-boundaries/#game-code) and a
-handler to fill in for each `EXTERNAL` function, such as `give_loaf`.
+handler to fill in for each `EXTERNAL` function, such as `give_loaf`. See
+[Remember visits and topics](/guides/visit-history/) for a runnable host and fixture.
+
+## Hidden choices
+
+Ink omits a choice when its condition fails or when a player returns after picking it once. Recite's
+`requires=` shows the option text and prevents selection. When this can expose a choice, the import
+preview warns at the Ink choice's source line. Pass `--accept-partial` to write the project with
+those locks:
+
+```sh
+recite import bakery.ink --game unity --accept-partial --output bakery
+```
+
+To keep a choice hidden, use `:if` to select which prompt to show and include the choice only where
+it is available. Keep each existing choice ID on one definition.
 
 ## How it maps
 

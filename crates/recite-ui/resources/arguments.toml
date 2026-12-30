@@ -752,6 +752,12 @@ detail = "string"
 [arguments."neovim-command-watch-status"]
 detail = "string"
 
+[arguments."vscode-conversion-preview"]
+detail = "string"
+
+[arguments."vscode-conversion-written"]
+detail = "string"
+
 [arguments."vscode-command-result"]
 detail = "string"
 
@@ -1478,7 +1484,7 @@ starts = "string"
 
 [arguments."cli-error-export-option"]
 option = "string"
-format = "string"
+target = "string"
 
 [arguments."cli-error-export-output"]
 output = "string"

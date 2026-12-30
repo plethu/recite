@@ -11,10 +11,11 @@ and verify how it fits your game before touching the rest of your project.
 | Source format                 | Automated importer               | Scope                                                              | Guide                                                              |
 | ----------------------------- | -------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | **JSON &amp; CSV**            | `recite import --from json\|csv` | Flat object arrays or headered tables via field mapping            | [JSON and CSV](/migration/json-csv-engine-native/)                 |
-| **Recite JSON**               | `recite import`                  | Projects from `recite export --format json`                        | [Exporting to JSON](/migration/exporting-json/#importing-it-again) |
+| **Recite JSON**               | `recite import`                  | Projects from `recite export --to json`                            | [Exporting to JSON](/migration/exporting-json/#importing-it-again) |
 | **Ink**                       | `recite import --from ink`       | Knots, choices, gathers, conditions, variables, visit counts, tags | [Ink](/migration/ink/)                                             |
 | **Yarn Spinner**              | `recite import --from yarn`      | Nodes, options, conditions, commands, markup, translations         | [Yarn Spinner](/migration/yarn-spinner/)                           |
 | **Twine**                     | `recite import --from twee`      | SugarCube and Harlowe passages, links, conditions, variables       | [Twine](/migration/twee/)                                          |
+| **articy:draft X**            | `recite import --from articy`    | Manifest/package JSON, straight-line dialogue and localisation     | [articy:draft X](/migration/articy/)                               |
 | **Dialogue System for Unity** | Manual                           | Conversations, Lua conditions, sequencer commands                  | [Manual migrations](/migration/manual/#dialogue-system-for-unity)  |
 | **Dialogue Manager (Godot)**  | Manual                           | Cues, responses, mutations, tags                                   | [Manual migrations](/migration/manual/#dialogue-manager)           |
 | **Dialogic (Godot)**          | Manual                           | Timeline labels, choices, signals, character staging               | [Manual migrations](/migration/manual/#dialogic)                   |

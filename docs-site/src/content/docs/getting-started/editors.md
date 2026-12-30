@@ -24,8 +24,8 @@ Writer, the standalone desktop app, needs no editor setup; its downloads are on 
 ## VS Code, VSCodium, and Open VSX editors
 
 The extension registers `.recite` files, adds TextMate syntax highlighting, starts `recite-lsp`, and
-exposes CLI commands (`validate`, `compile`, `extract`, `run`, `trace`, `watch`) in the command
-palette.
+exposes CLI commands for validation, compilation, extraction, runs, traces, watch, and project
+conversion in the command palette.
 
 Download `recite-vscode-*.vsix` from the
 [latest release](https://github.com/plethu/recite/releases/latest), or build it from a repository
@@ -53,6 +53,14 @@ Use **Recite: Rename block or stable ID** (`recite.renameBlock`) from the comman
 a block or `@id` in dialogue, fixtures, PO catalogues and `recite.project.toml`. Native `F2` rename
 is intentionally disabled because VS Code's `WorkspaceEdit` drops the server's document-version
 checks before applying.
+
+Use **Recite: Import from another tool…** or **Recite: Export project to…** to preview a conversion
+in the Recite output channel. Choose a new destination folder and confirm after reviewing the
+preview. The confirmation asks for explicit consent if anything changes or is left out.
+
+In any editor's terminal, preview with `recite import INPUT --from FORMAT` or `recite export PROJECT
+--to FORMAT`. Review the report, then repeat the command with `--output NEW-FOLDER`. To accept a
+partial conversion, add `--accept-partial` to the write command.
 
 ## Neovim
 

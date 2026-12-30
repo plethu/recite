@@ -1,0 +1,14 @@
+id: rust-writer-protocol
+valid:
+  - "command.arg(invocation.command.wire_name());"
+  - "let command = StructuredCommand::Import;"
+  - 'let label = "Import from another format";'
+  - 'let flag = "--output";'
+invalid:
+  - "use serde_json::Value;"
+  - "let report = serde_json::from_slice(bytes)?;"
+  - 'if started["event"] != "command.started" { return Err(incompatible()); }'
+  - 'match event { Some("command.result") => read(), _ => fail() }'
+  - 'let event = r#"command.error"#;'
+  - 'command.arg("import");'
+  - 'let name = "export";'

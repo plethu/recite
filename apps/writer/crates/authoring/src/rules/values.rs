@@ -73,6 +73,12 @@ impl RuleArgument {
             quoted,
         }
     }
+    pub(super) fn differs_only_in_value(&self, original: &Self) -> bool {
+        let mut comparison = self.clone();
+        comparison.value.clone_from(&original.value);
+        comparison == *original
+    }
+
     pub(super) fn changed(&self) -> bool {
         self.value != self.original
     }

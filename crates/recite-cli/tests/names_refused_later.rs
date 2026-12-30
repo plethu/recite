@@ -119,8 +119,8 @@ fn commands_that_read_a_whole_project_show_its_schema_warning_too() {
     let temp = project();
     for (arguments, shown) in [
         // These compile the dialogue, which uses the name.
-        (&["export"][..], 2),
-        (&["export", "--format", "json"], 2),
+        (&["export", "--to", "script"][..], 2),
+        (&["export", "--to", "json"], 2),
         (&["stats"], 2),
         (&["catalog", "status"], 2),
         (&["recording", "status"], 2),
@@ -142,7 +142,9 @@ fn a_script_leaves_scene_errors_to_validation() {
     let output = run(recite().current_dir(temp.path()).args(validate));
     assert!(!output.status.success());
 
-    let output = run(recite().current_dir(temp.path()).args(["export"]));
+    let output = run(recite()
+        .current_dir(temp.path())
+        .args(["export", "--to", "script"]));
     output.assert_success();
     let shown = String::from_utf8_lossy(&output.stderr);
     assert!(!shown.contains("error["), "{shown}");

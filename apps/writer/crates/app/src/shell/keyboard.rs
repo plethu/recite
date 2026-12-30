@@ -50,6 +50,7 @@ pub struct Context<P> {
 /// A surface that takes focus from the document until it is dismissed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Modal {
+    Conversion,
     Settings,
     /// The decision to keep, save or discard work before closing.
     CloseDecision,
@@ -131,7 +132,8 @@ impl Scope {
             writer_active: self.writer.as_ref().is_some_and(|writer| {
                 writer.writing && writer.screen == crate::workspaces::Screen::Write
             }) && !self.welcome
-                && !self.settings,
+                && !self.settings
+                && !self.conversion,
             picker_open: self.picker.is_some(),
             picker_instance: self
                 .picker
@@ -145,7 +147,9 @@ impl Scope {
             screen: self
                 .writer
                 .as_ref()
-                .filter(|writer| writer.writing && !self.welcome && !self.settings)
+                .filter(|writer| {
+                    writer.writing && !self.welcome && !self.settings && !self.conversion
+                })
                 .map(|writer| writer.screen),
             attention: self
                 .writer
@@ -160,6 +164,7 @@ impl Scope {
                         && writer.screen == crate::workspaces::Screen::Write
                         && !self.welcome
                         && !self.settings
+                        && !self.conversion
                         && self.picker.is_none()
                 })
                 .and_then(|writer| writer.editing.clone()),
@@ -167,9 +172,13 @@ impl Scope {
             preview_choices: self
                 .writer
                 .as_ref()
-                .filter(|writer| writer.writing && !self.welcome && !self.settings)
+                .filter(|writer| {
+                    writer.writing && !self.welcome && !self.settings && !self.conversion
+                })
                 .map_or(0, |writer| writer.preview_choices),
-            modal: if self.writer.as_ref().is_some_and(|writer| writer.confirming) {
+            modal: if self.conversion {
+                Some(Modal::Conversion)
+            } else if self.writer.as_ref().is_some_and(|writer| writer.confirming) {
                 Some(Modal::CloseDecision)
             } else if self.settings {
                 Some(Modal::Settings)

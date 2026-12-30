@@ -5,6 +5,7 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::CliHelpArgImportMapping => Some("cli-help-arg-import-mapping"),
         super::MsgId::CliHelpArgImportGame => Some("cli-help-arg-import-game"),
         super::MsgId::CliHelpArgImportOutputDir => Some("cli-help-arg-import-output-dir"),
+        super::MsgId::CliHelpArgImportGuideRoot => Some("cli-help-arg-import-guide-root"),
         super::MsgId::CliHelpArgImportCheck => Some("cli-help-arg-import-check"),
         super::MsgId::CliHelpArgImportAcceptPartial => Some("cli-help-arg-import-accept-partial"),
         super::MsgId::CliImportFile => Some("cli-import-file"),

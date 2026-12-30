@@ -102,3 +102,58 @@ pub fn set_welcome(shell: &mut crate::shell::Shell, shown: bool) {
 pub fn set_settings(shell: &mut crate::shell::Shell, shown: bool) {
     shell.set_settings_open(shown);
 }
+
+/// The same mapped source before a repair, after a partial repair and ready to publish.
+pub fn csv_review(
+    outcome: crate::conversion::Outcome,
+) -> Result<crate::conversion::Review, String> {
+    use crate::conversion::{Direction, Format, Outcome, Review};
+    use recite_protocol::ResultStatus;
+    use serde_json::json;
+    let status = match outcome {
+        Outcome::Invalid => "invalid",
+        Outcome::Partial => "partial",
+        Outcome::Exact => "complete",
+    };
+    let finding = |row: u32, action: &str, detail: &str| {
+        json!({
+            "action": action, "construct":"row",
+            "provenance": {"file":"dock.csv","record_key":row.to_string(),"location":{"kind":"csv","row":row,"column":2,"header":"speaker"}},
+            "diagnostic": {
+                "version":1,"code":"RECITE_IMPORT003","severity":"warning",
+                "span":{"file":"dock.csv","start":{"line":row,"column":1},"end":{"line":row,"column":2}},
+                "presentation":{"id":"diagnostic-import-003","arguments":{"detail":{"type":"string","value":detail}}},
+                "compatibility_message":detail,"related":[],"help":null,"explanation":null
+            },
+            "follow_up":"Check the speaker column."
+        })
+    };
+    let items = match outcome {
+        Outcome::Invalid => vec![finding(2, "rejected", "A required field is missing.")],
+        Outcome::Partial => vec![
+            finding(2, "converted_with_loss", "The speaker name changed."),
+            finding(4, "skipped", "The row has no dialogue."),
+        ],
+        Outcome::Exact => Vec::new(),
+    };
+    let mut result = json!({
+        "report":{
+            "family":"csv","format_version":2,"status":status,"items":items,
+            "files":[{"file":"dock.csv","path":"src/dock.recite","source":"","mappings":[]}],
+            "speakers":[],"native_diagnostics":[],
+            "project":{"language":"en","scenes":[],"catalogs":[{"language":"fr","contents":""}]}
+        }
+    });
+    let status = if outcome == Outcome::Invalid {
+        ResultStatus::ContentDiagnostics
+    } else {
+        result["project"] = json!(null);
+        ResultStatus::Success
+    };
+    Review::read(
+        serde_json::from_value(result).map_err(|error| error.to_string())?,
+        status,
+        Direction::Import,
+        Some(Format::Csv),
+    )
+}

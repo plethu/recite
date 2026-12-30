@@ -1,3 +1,4 @@
+import type { ConversionData } from "./conversion.ts";
 import * as v from "valibot";
 import { artifactSchema, nonemptyString, positiveInteger, unsignedInteger } from "./common.ts";
 import { diagnosticRecordSchema } from "./diagnostic.ts";
@@ -51,12 +52,14 @@ export const extractDataSchema = v.union([
   }),
 ]);
 export const runtimeDataSchema = v.strictObject({ trace: traceSchema });
-export type FiniteData = v.InferInput<
-  | typeof diagnosticsDataSchema
-  | typeof artifactDataSchema
-  | typeof extractDataSchema
-  | typeof runtimeDataSchema
->;
+export type FiniteData =
+  | ConversionData
+  | v.InferInput<
+      | typeof diagnosticsDataSchema
+      | typeof artifactDataSchema
+      | typeof extractDataSchema
+      | typeof runtimeDataSchema
+    >;
 export type FiniteTerminal =
   | (v.InferInput<typeof resultSchema> & { data: FiniteData })
   | v.InferInput<typeof errorSchema>;

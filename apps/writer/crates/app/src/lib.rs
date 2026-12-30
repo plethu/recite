@@ -5,6 +5,7 @@
 pub mod attention;
 pub mod checks;
 mod closing;
+pub mod conversion;
 mod host;
 pub use host::Host;
 mod choices;

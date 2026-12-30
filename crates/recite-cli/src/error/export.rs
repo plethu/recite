@@ -6,10 +6,11 @@ use crate::i18n::{Messages, MsgId};
 /// Why `recite export` couldn't write a project for another tool.
 #[derive(Debug)]
 pub(crate) enum ProjectExportError {
-    /// An option that only another `--format` takes.
+    MissingTarget,
+    /// An option that only another target takes.
     Option {
         option: &'static str,
-        format: &'static str,
+        target: &'static str,
     },
     /// The record of the names an import changed can't be read.
     OriginalNames {
@@ -22,8 +23,11 @@ pub(crate) enum ProjectExportError {
 impl std::fmt::Display for ProjectExportError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Option { option, format } => {
-                write!(formatter, "{option} only works with --format {format}")
+            Self::MissingTarget => {
+                formatter.write_str("choose an export target with --to ink|json|script|twee|yarn")
+            }
+            Self::Option { option, target } => {
+                write!(formatter, "{option} only works with --to {target}")
             }
             Self::OriginalNames { path, source } => {
                 write!(formatter, "{}: {source}", display_path(path))
@@ -36,11 +40,12 @@ impl std::fmt::Display for ProjectExportError {
 impl ProjectExportError {
     pub(crate) fn to_user_message(&self, messages: &Messages) -> String {
         match self {
-            Self::Option { option, format } => messages.format(
+            Self::MissingTarget => messages.text(MsgId::CliErrorExportTarget),
+            Self::Option { option, target } => messages.format(
                 MsgId::CliErrorExportOption,
                 [
                     ("option", (*option).to_owned()),
-                    ("format", (*format).to_owned()),
+                    ("target", (*target).to_owned()),
                 ],
             ),
             Self::OriginalNames { .. } | Self::Convert(_) => {

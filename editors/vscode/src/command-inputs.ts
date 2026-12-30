@@ -77,7 +77,7 @@ export async function requiredFixturePath(provided: unknown, userInterface: User
   return selected?.[0] ? commandPath(selected[0], userInterface) : undefined;
 }
 
-function commandPath(value: unknown, userInterface: UserInterface) {
+export function commandPath(value: unknown, userInterface: UserInterface) {
   const candidate =
     typeof value === "string" ? value : is(commandPathSchema, value) ? value.fsPath : undefined;
   if (typeof candidate !== "string" || candidate.trim() === "" || !path.isAbsolute(candidate)) {

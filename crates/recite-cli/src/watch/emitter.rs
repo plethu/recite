@@ -1,4 +1,4 @@
-use crate::structured::sequence::RecordSequence;
+use recite_protocol::RecordSequence;
 use std::io::Write;
 
 use serde::Serialize;

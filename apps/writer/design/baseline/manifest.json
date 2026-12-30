@@ -906,6 +906,190 @@
       ]
     },
     {
+      "id": "conversion.import--light",
+      "group": "Conversion",
+      "title": "Import, exact conversion",
+      "intent": "Choose a source, confirm the detected format, preview and confirm a new destination.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/conversion.import--light.webp",
+      "frames": [
+        {
+          "name": "conversion.import--light--00",
+          "caption": "Choose a source",
+          "file": "frames/conversion.import--light--00.webp",
+          "a11y": "a11y/conversion.import--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--light--01",
+          "caption": "Confirm the detected format",
+          "file": "frames/conversion.import--light--01.webp",
+          "a11y": "a11y/conversion.import--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--light--02",
+          "caption": "Exact preview",
+          "file": "frames/conversion.import--light--02.webp",
+          "a11y": "a11y/conversion.import--light--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--light--03",
+          "caption": "Import completed",
+          "file": "frames/conversion.import--light--03.webp",
+          "a11y": "a11y/conversion.import--light--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.partial--light",
+      "group": "Conversion",
+      "title": "Import, changes to review",
+      "intent": "Read locations and follow-up, navigate findings, and cancel before publishing.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/conversion.partial--light.webp",
+      "frames": [
+        {
+          "name": "conversion.partial--light--00",
+          "caption": "Partial preview",
+          "file": "frames/conversion.partial--light--00.webp",
+          "a11y": "a11y/conversion.partial--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--light--01",
+          "caption": "Keyboard focus in the report",
+          "file": "frames/conversion.partial--light--01.webp",
+          "a11y": "a11y/conversion.partial--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--light--02",
+          "caption": "Next finding",
+          "file": "frames/conversion.partial--light--02.webp",
+          "a11y": "a11y/conversion.partial--light--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--light--03",
+          "caption": "Tab continues to destination controls",
+          "file": "frames/conversion.partial--light--03.webp",
+          "a11y": "a11y/conversion.partial--light--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--light--04",
+          "caption": "Cancel returns to Welcome",
+          "file": "frames/conversion.partial--light--04.webp",
+          "a11y": "a11y/conversion.partial--light--04.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.invalid--light",
+      "group": "Conversion",
+      "title": "Import, malformed source",
+      "intent": "Explain why conversion stopped and keep the finding available for retry.",
+      "variant": "light",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "conversion.invalid--light--00",
+          "caption": "Malformed source",
+          "file": "frames/conversion.invalid--light--00.webp",
+          "a11y": "a11y/conversion.invalid--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.export--light",
+      "group": "Conversion",
+      "title": "Export a translated project",
+      "intent": "Open the project menu, choose a format and review the preview while the manuscript stays open.",
+      "variant": "light",
+      "kind": "sequence",
+      "strip": "strips/conversion.export--light.webp",
+      "frames": [
+        {
+          "name": "conversion.export--light--00",
+          "caption": "Export in the project menu",
+          "file": "frames/conversion.export--light--00.webp",
+          "a11y": "a11y/conversion.export--light--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--light--01",
+          "caption": "Select a target format",
+          "file": "frames/conversion.export--light--01.webp",
+          "a11y": "a11y/conversion.export--light--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--light--02",
+          "caption": "JSON export preview",
+          "file": "frames/conversion.export--light--02.webp",
+          "a11y": "a11y/conversion.export--light--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--light--03",
+          "caption": "Cancel returns to the project menu",
+          "file": "frames/conversion.export--light--03.webp",
+          "a11y": "a11y/conversion.export--light--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.speaker-names--light",
       "group": "Script",
       "title": "Script, speakers by their schema names",
@@ -3077,6 +3261,190 @@
       ]
     },
     {
+      "id": "conversion.import--dark",
+      "group": "Conversion",
+      "title": "Import, exact conversion",
+      "intent": "Choose a source, confirm the detected format, preview and confirm a new destination.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/conversion.import--dark.webp",
+      "frames": [
+        {
+          "name": "conversion.import--dark--00",
+          "caption": "Choose a source",
+          "file": "frames/conversion.import--dark--00.webp",
+          "a11y": "a11y/conversion.import--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--dark--01",
+          "caption": "Confirm the detected format",
+          "file": "frames/conversion.import--dark--01.webp",
+          "a11y": "a11y/conversion.import--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--dark--02",
+          "caption": "Exact preview",
+          "file": "frames/conversion.import--dark--02.webp",
+          "a11y": "a11y/conversion.import--dark--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--dark--03",
+          "caption": "Import completed",
+          "file": "frames/conversion.import--dark--03.webp",
+          "a11y": "a11y/conversion.import--dark--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.partial--dark",
+      "group": "Conversion",
+      "title": "Import, changes to review",
+      "intent": "Read locations and follow-up, navigate findings, and cancel before publishing.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/conversion.partial--dark.webp",
+      "frames": [
+        {
+          "name": "conversion.partial--dark--00",
+          "caption": "Partial preview",
+          "file": "frames/conversion.partial--dark--00.webp",
+          "a11y": "a11y/conversion.partial--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--dark--01",
+          "caption": "Keyboard focus in the report",
+          "file": "frames/conversion.partial--dark--01.webp",
+          "a11y": "a11y/conversion.partial--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--dark--02",
+          "caption": "Next finding",
+          "file": "frames/conversion.partial--dark--02.webp",
+          "a11y": "a11y/conversion.partial--dark--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--dark--03",
+          "caption": "Tab continues to destination controls",
+          "file": "frames/conversion.partial--dark--03.webp",
+          "a11y": "a11y/conversion.partial--dark--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--dark--04",
+          "caption": "Cancel returns to Welcome",
+          "file": "frames/conversion.partial--dark--04.webp",
+          "a11y": "a11y/conversion.partial--dark--04.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.invalid--dark",
+      "group": "Conversion",
+      "title": "Import, malformed source",
+      "intent": "Explain why conversion stopped and keep the finding available for retry.",
+      "variant": "dark",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "conversion.invalid--dark--00",
+          "caption": "Malformed source",
+          "file": "frames/conversion.invalid--dark--00.webp",
+          "a11y": "a11y/conversion.invalid--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.export--dark",
+      "group": "Conversion",
+      "title": "Export a translated project",
+      "intent": "Open the project menu, choose a format and review the preview while the manuscript stays open.",
+      "variant": "dark",
+      "kind": "sequence",
+      "strip": "strips/conversion.export--dark.webp",
+      "frames": [
+        {
+          "name": "conversion.export--dark--00",
+          "caption": "Export in the project menu",
+          "file": "frames/conversion.export--dark--00.webp",
+          "a11y": "a11y/conversion.export--dark--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--dark--01",
+          "caption": "Select a target format",
+          "file": "frames/conversion.export--dark--01.webp",
+          "a11y": "a11y/conversion.export--dark--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--dark--02",
+          "caption": "JSON export preview",
+          "file": "frames/conversion.export--dark--02.webp",
+          "a11y": "a11y/conversion.export--dark--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--dark--03",
+          "caption": "Cancel returns to the project menu",
+          "file": "frames/conversion.export--dark--03.webp",
+          "a11y": "a11y/conversion.export--dark--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.speaker-names--dark",
       "group": "Script",
       "title": "Script, speakers by their schema names",
@@ -5049,6 +5417,190 @@
       ]
     },
     {
+      "id": "conversion.import--mono",
+      "group": "Conversion",
+      "title": "Import, exact conversion",
+      "intent": "Choose a source, confirm the detected format, preview and confirm a new destination.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/conversion.import--mono.webp",
+      "frames": [
+        {
+          "name": "conversion.import--mono--00",
+          "caption": "Choose a source",
+          "file": "frames/conversion.import--mono--00.webp",
+          "a11y": "a11y/conversion.import--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--mono--01",
+          "caption": "Confirm the detected format",
+          "file": "frames/conversion.import--mono--01.webp",
+          "a11y": "a11y/conversion.import--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--mono--02",
+          "caption": "Exact preview",
+          "file": "frames/conversion.import--mono--02.webp",
+          "a11y": "a11y/conversion.import--mono--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--mono--03",
+          "caption": "Import completed",
+          "file": "frames/conversion.import--mono--03.webp",
+          "a11y": "a11y/conversion.import--mono--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.partial--mono",
+      "group": "Conversion",
+      "title": "Import, changes to review",
+      "intent": "Read locations and follow-up, navigate findings, and cancel before publishing.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/conversion.partial--mono.webp",
+      "frames": [
+        {
+          "name": "conversion.partial--mono--00",
+          "caption": "Partial preview",
+          "file": "frames/conversion.partial--mono--00.webp",
+          "a11y": "a11y/conversion.partial--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--mono--01",
+          "caption": "Keyboard focus in the report",
+          "file": "frames/conversion.partial--mono--01.webp",
+          "a11y": "a11y/conversion.partial--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--mono--02",
+          "caption": "Next finding",
+          "file": "frames/conversion.partial--mono--02.webp",
+          "a11y": "a11y/conversion.partial--mono--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--mono--03",
+          "caption": "Tab continues to destination controls",
+          "file": "frames/conversion.partial--mono--03.webp",
+          "a11y": "a11y/conversion.partial--mono--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--mono--04",
+          "caption": "Cancel returns to Welcome",
+          "file": "frames/conversion.partial--mono--04.webp",
+          "a11y": "a11y/conversion.partial--mono--04.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.invalid--mono",
+      "group": "Conversion",
+      "title": "Import, malformed source",
+      "intent": "Explain why conversion stopped and keep the finding available for retry.",
+      "variant": "mono",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "conversion.invalid--mono--00",
+          "caption": "Malformed source",
+          "file": "frames/conversion.invalid--mono--00.webp",
+          "a11y": "a11y/conversion.invalid--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.export--mono",
+      "group": "Conversion",
+      "title": "Export a translated project",
+      "intent": "Open the project menu, choose a format and review the preview while the manuscript stays open.",
+      "variant": "mono",
+      "kind": "sequence",
+      "strip": "strips/conversion.export--mono.webp",
+      "frames": [
+        {
+          "name": "conversion.export--mono--00",
+          "caption": "Export in the project menu",
+          "file": "frames/conversion.export--mono--00.webp",
+          "a11y": "a11y/conversion.export--mono--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--mono--01",
+          "caption": "Select a target format",
+          "file": "frames/conversion.export--mono--01.webp",
+          "a11y": "a11y/conversion.export--mono--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--mono--02",
+          "caption": "JSON export preview",
+          "file": "frames/conversion.export--mono--02.webp",
+          "a11y": "a11y/conversion.export--mono--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--mono--03",
+          "caption": "Cancel returns to the project menu",
+          "file": "frames/conversion.export--mono--03.webp",
+          "a11y": "a11y/conversion.export--mono--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.speaker-names--mono",
       "group": "Script",
       "title": "Script, speakers by their schema names",
@@ -6663,6 +7215,190 @@
       ]
     },
     {
+      "id": "conversion.import--min",
+      "group": "Conversion",
+      "title": "Import, exact conversion",
+      "intent": "Choose a source, confirm the detected format, preview and confirm a new destination.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/conversion.import--min.webp",
+      "frames": [
+        {
+          "name": "conversion.import--min--00",
+          "caption": "Choose a source",
+          "file": "frames/conversion.import--min--00.webp",
+          "a11y": "a11y/conversion.import--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--min--01",
+          "caption": "Confirm the detected format",
+          "file": "frames/conversion.import--min--01.webp",
+          "a11y": "a11y/conversion.import--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--min--02",
+          "caption": "Exact preview",
+          "file": "frames/conversion.import--min--02.webp",
+          "a11y": "a11y/conversion.import--min--02.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--min--03",
+          "caption": "Import completed",
+          "file": "frames/conversion.import--min--03.webp",
+          "a11y": "a11y/conversion.import--min--03.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.partial--min",
+      "group": "Conversion",
+      "title": "Import, changes to review",
+      "intent": "Read locations and follow-up, navigate findings, and cancel before publishing.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/conversion.partial--min.webp",
+      "frames": [
+        {
+          "name": "conversion.partial--min--00",
+          "caption": "Partial preview",
+          "file": "frames/conversion.partial--min--00.webp",
+          "a11y": "a11y/conversion.partial--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--min--01",
+          "caption": "Keyboard focus in the report",
+          "file": "frames/conversion.partial--min--01.webp",
+          "a11y": "a11y/conversion.partial--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--min--02",
+          "caption": "Next finding",
+          "file": "frames/conversion.partial--min--02.webp",
+          "a11y": "a11y/conversion.partial--min--02.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--min--03",
+          "caption": "Tab continues to destination controls",
+          "file": "frames/conversion.partial--min--03.webp",
+          "a11y": "a11y/conversion.partial--min--03.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--min--04",
+          "caption": "Cancel returns to Welcome",
+          "file": "frames/conversion.partial--min--04.webp",
+          "a11y": "a11y/conversion.partial--min--04.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.invalid--min",
+      "group": "Conversion",
+      "title": "Import, malformed source",
+      "intent": "Explain why conversion stopped and keep the finding available for retry.",
+      "variant": "min",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "conversion.invalid--min--00",
+          "caption": "Malformed source",
+          "file": "frames/conversion.invalid--min--00.webp",
+          "a11y": "a11y/conversion.invalid--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.export--min",
+      "group": "Conversion",
+      "title": "Export a translated project",
+      "intent": "Open the project menu, choose a format and review the preview while the manuscript stays open.",
+      "variant": "min",
+      "kind": "sequence",
+      "strip": "strips/conversion.export--min.webp",
+      "frames": [
+        {
+          "name": "conversion.export--min--00",
+          "caption": "Export in the project menu",
+          "file": "frames/conversion.export--min--00.webp",
+          "a11y": "a11y/conversion.export--min--00.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--min--01",
+          "caption": "Select a target format",
+          "file": "frames/conversion.export--min--01.webp",
+          "a11y": "a11y/conversion.export--min--01.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--min--02",
+          "caption": "JSON export preview",
+          "file": "frames/conversion.export--min--02.webp",
+          "a11y": "a11y/conversion.export--min--02.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--min--03",
+          "caption": "Cancel returns to the project menu",
+          "file": "frames/conversion.export--min--03.webp",
+          "a11y": "a11y/conversion.export--min--03.json",
+          "size": "900x650",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
       "id": "script.speaker-names--min",
       "group": "Script",
       "title": "Script, speakers by their schema names",
@@ -7986,6 +8722,210 @@
           "caption": "Close decision",
           "file": "frames/overlay.close--ui200--00.webp",
           "a11y": "a11y/overlay.close--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.import--ui200",
+      "group": "Conversion",
+      "title": "Import, exact conversion",
+      "intent": "Choose a source, confirm the detected format, preview and confirm a new destination.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/conversion.import--ui200.webp",
+      "frames": [
+        {
+          "name": "conversion.import--ui200--00",
+          "caption": "Choose a source",
+          "file": "frames/conversion.import--ui200--00.webp",
+          "a11y": "a11y/conversion.import--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--ui200--01",
+          "caption": "Confirm the detected format",
+          "file": "frames/conversion.import--ui200--01.webp",
+          "a11y": "a11y/conversion.import--ui200--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--ui200--02",
+          "caption": "Exact preview",
+          "file": "frames/conversion.import--ui200--02.webp",
+          "a11y": "a11y/conversion.import--ui200--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.import--ui200--03",
+          "caption": "Import completed",
+          "file": "frames/conversion.import--ui200--03.webp",
+          "a11y": "a11y/conversion.import--ui200--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.partial--ui200",
+      "group": "Conversion",
+      "title": "Import, changes to review",
+      "intent": "Read locations and follow-up, navigate findings, and cancel before publishing.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/conversion.partial--ui200.webp",
+      "frames": [
+        {
+          "name": "conversion.partial--ui200--00",
+          "caption": "Partial preview",
+          "file": "frames/conversion.partial--ui200--00.webp",
+          "a11y": "a11y/conversion.partial--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--ui200--01",
+          "caption": "Keyboard focus in the report",
+          "file": "frames/conversion.partial--ui200--01.webp",
+          "a11y": "a11y/conversion.partial--ui200--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--ui200--02",
+          "caption": "Next finding",
+          "file": "frames/conversion.partial--ui200--02.webp",
+          "a11y": "a11y/conversion.partial--ui200--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--ui200--03",
+          "caption": "Tab focuses the report scrollbar",
+          "file": "frames/conversion.partial--ui200--03.webp",
+          "a11y": "a11y/conversion.partial--ui200--03.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--ui200--04",
+          "caption": "End reveals the follow-up",
+          "file": "frames/conversion.partial--ui200--04.webp",
+          "a11y": "a11y/conversion.partial--ui200--04.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--ui200--05",
+          "caption": "Tab continues to destination controls",
+          "file": "frames/conversion.partial--ui200--05.webp",
+          "a11y": "a11y/conversion.partial--ui200--05.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.partial--ui200--06",
+          "caption": "Cancel returns to Welcome",
+          "file": "frames/conversion.partial--ui200--06.webp",
+          "a11y": "a11y/conversion.partial--ui200--06.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.invalid--ui200",
+      "group": "Conversion",
+      "title": "Import, malformed source",
+      "intent": "Explain why conversion stopped and keep the finding available for retry.",
+      "variant": "ui200",
+      "kind": "still",
+      "strip": null,
+      "frames": [
+        {
+          "name": "conversion.invalid--ui200--00",
+          "caption": "Malformed source",
+          "file": "frames/conversion.invalid--ui200--00.webp",
+          "a11y": "a11y/conversion.invalid--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        }
+      ]
+    },
+    {
+      "id": "conversion.export--ui200",
+      "group": "Conversion",
+      "title": "Export a translated project",
+      "intent": "Open the project menu, choose a format and review the preview while the manuscript stays open.",
+      "variant": "ui200",
+      "kind": "sequence",
+      "strip": "strips/conversion.export--ui200.webp",
+      "frames": [
+        {
+          "name": "conversion.export--ui200--00",
+          "caption": "Export in the project menu",
+          "file": "frames/conversion.export--ui200--00.webp",
+          "a11y": "a11y/conversion.export--ui200--00.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--ui200--01",
+          "caption": "Select a target format",
+          "file": "frames/conversion.export--ui200--01.webp",
+          "a11y": "a11y/conversion.export--ui200--01.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--ui200--02",
+          "caption": "JSON export preview",
+          "file": "frames/conversion.export--ui200--02.webp",
+          "a11y": "a11y/conversion.export--ui200--02.json",
+          "size": "1200x800",
+          "scale": 1.0,
+          "warnings": [],
+          "lint": []
+        },
+        {
+          "name": "conversion.export--ui200--03",
+          "caption": "Cancel returns to the project menu",
+          "file": "frames/conversion.export--ui200--03.webp",
+          "a11y": "a11y/conversion.export--ui200--03.json",
           "size": "1200x800",
           "scale": 1.0,
           "warnings": [],

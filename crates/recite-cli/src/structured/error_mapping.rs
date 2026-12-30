@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::error::{BlockRenameError, CliError, ImportInputError};
+use crate::error::{BlockRenameError, CliError, ImportInputError, ProjectExportError};
 use crate::schema_inspection::machine_path;
 
 #[path = "error_mapping/tests.rs"]
@@ -223,15 +223,22 @@ pub(crate) fn structured_error(
             Some(related),
             None,
         ),
-        CliError::ProjectExport(_) => input(ErrorCode::Write, fallback_operation, fallback_path),
-        CliError::ExportOutput { output } => (
-            ErrorCategory::Input,
-            ErrorCode::Write,
-            ErrorOperation::WriteOutput,
-            Some(output),
-            None,
-            None,
-        ),
+        CliError::ProjectExport(error) => {
+            let (code, path) = match error {
+                ProjectExportError::MissingTarget => {
+                    (ErrorCode::ExportTargetMissing, fallback_path)
+                }
+                ProjectExportError::Option { .. } => (ErrorCode::ExportOption, fallback_path),
+                ProjectExportError::Convert(_) => (ErrorCode::Export, fallback_path),
+                ProjectExportError::OriginalNames { path, .. } => {
+                    (ErrorCode::Export, Some(path.as_path()))
+                }
+            };
+            input(code, fallback_operation, path)
+        }
+        CliError::ExportOutput { output } => {
+            input(ErrorCode::ExportOption, fallback_operation, Some(output))
+        }
         CliError::PlayEof { .. } => {
             unsupported(ErrorCode::PlayEof, fallback_operation, fallback_path)
         }

@@ -181,6 +181,7 @@ pub(super) struct Rerun<'a> {
     pub(super) inputs: &'a [PathBuf],
     pub(super) from: Option<Family>,
     pub(super) mapping: Option<&'a Path>,
+    pub(super) guide_root: Option<&'a Path>,
     pub(super) schema: Option<&'a Path>,
     pub(super) game: Option<Game>,
 }
@@ -191,6 +192,7 @@ impl<'a> Rerun<'a> {
             inputs: &args.inputs,
             from: args.from,
             mapping: args.mapping.as_deref(),
+            guide_root: args.guide_root.as_deref(),
             schema: args.schema.as_deref(),
             game: args.game,
         }
@@ -206,7 +208,11 @@ impl<'a> Rerun<'a> {
         if let Some(family) = self.from.and_then(|family| family.to_possible_value()) {
             words.extend(["--from".to_owned(), family.get_name().to_owned()]);
         }
-        for (flag, path) in [("--mapping", self.mapping), ("--schema", self.schema)] {
+        for (flag, path) in [
+            ("--mapping", self.mapping),
+            ("--schema", self.schema),
+            ("--guide-root", self.guide_root),
+        ] {
             if let Some(path) = path {
                 words.extend([flag.to_owned(), shell::word(&display_path(path))]);
             }

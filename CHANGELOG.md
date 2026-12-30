@@ -25,6 +25,8 @@ versions before 1.0.
   not when the line plays. `recite schema bindings` writes a type for each effect and condition. In
   `@plethu/recite-runtime`, `Session` can now check a scene for calls it can't handle, and reload a
   rebuilt scene without restarting the conversation.
+- Conditions accept `!`, `&&` and `||` alongside `not`, `and` and `or`. You can mix them, and the
+  formatter keeps the spelling you chose.
 - You can name condition and effect arguments, as in `transfer(from=bay_two, to=bay_four)`. Passing
   two arguments of the same type without names now warns, because reordering the schema would swap
   them without an error. The dialogue still compiles, and `recite project upgrade` adds the names.
@@ -46,15 +48,20 @@ versions before 1.0.
 - In Bevy debug builds and the Godot and Unity editors, dialogue edits now show up in a running
   conversation without restarting it.
 - `recite import` now writes `original-names.toml`, which lists each block name and ID it changed
-  beside the original. You can still match translations and other files that use the old ones.
-- `recite export` writes a project's dialogue as a Markdown or HTML script for table reads and
-  recording sessions. `--locale` writes a translation.
-- You can export a project to Ink, Yarn Spinner or Twine with `recite export --format ink`, `yarn`
-  or `twee`. Translations are included, and line IDs are the same in Ink and Yarn Spinner. Add
-  `--game unity` (Ink and Yarn Spinner) or `--game typescript` (Ink) to get the game code for your
-  effects, conditions and placeholders.
-- `recite export --format json` writes a project's dialogue, translations and schema as one JSON
-  file, for custom engines and tools. `recite import` turns it back into a project. The format is
+  beside the original. These names survive a round trip through Recite JSON.
+- Writer and VS Code can preview an import or export before you choose where to write it. The
+  preview warns when a choice hidden in Ink will appear locked in Recite. Writer exports the project
+  saved on disk and keeps your unsaved edits open.
+- `recite import --from articy` reads straight-line dialogue and translations from articy:draft X
+  manifest and package exports. It flags branches and scripts that need manual migration.
+- `recite export --to script` writes a project's dialogue as a Markdown or HTML script for table
+  reads and recording sessions. `--locale` writes a translation.
+- You can export a project to Ink, Yarn Spinner or Twine with `recite export --to ink`, `yarn` or
+  `twee`. Translations are included, and line IDs are the same in Ink and Yarn Spinner. Add `--game
+  unity` (Ink and Yarn Spinner) or `--game typescript` (Ink) to get the game code for your effects,
+  conditions and placeholders.
+- `recite export --to json` writes a project's dialogue, translations and schema as one JSON file,
+  for custom engines and tools. `recite import` turns it back into a project. The format is
   documented in
   [`recite-dialogue-v1.schema.json`](https://github.com/plethu/recite/blob/main/schemas/recite-dialogue-v1.schema.json).
 - `recite import` now reads options, conditions, commands, hashtags, headers, markup and plurals

@@ -184,6 +184,7 @@
 {"role":"Image","label":"◆","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[312.0,2670.0,324.0,2682.0],"text":null},
 {"role":"Label","label":null,"value":"END","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[328.0,2668.0,350.0,2684.0],"text":[12.0,15.0]},
 {"role":"Image","label":"◆","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[354.0,2670.0,366.0,2682.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[872.0,90.0,884.0,589.0],"text":null},
 {"role":"Label","label":null,"value":"relay_hub · relay_desk","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[224.0,598.0,802.0,614.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"Beat 1 of 9","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[810.0,598.0,868.0,614.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[16.0,630.0,87.0,646.0],"text":[12.0,15.0]},
@@ -247,5 +248,5 @@
 {"role":"Button","label":"Project settings…","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[553.0,988.0,691.0,1021.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Project settings…","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[566.0,995.0,678.0,1015.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Personal configuration: Session preferences","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[553.0,1045.0,881.0,1061.0],"text":[12.0,15.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[883.0,73.0,895.0,621.0],"text":null}
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[883.0,73.0,895.0,621.0],"text":null}
 ]}

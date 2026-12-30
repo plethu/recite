@@ -17,7 +17,7 @@ pub(crate) use localisation::{
 pub(crate) use play::{PlayArgs, PlayKeymap, PlayUi};
 use recite_core::DiagnosticCategory;
 pub(crate) use save::{SaveCommand, SaveImpactArgs, SaveInspectArgs};
-pub(crate) use script::{ExportArgs, ExportFormat, ScriptSelectionArgs, StatsArgs};
+pub(crate) use script::{ExportArgs, ExportTarget, ScriptSelectionArgs, StatsArgs};
 
 #[derive(Debug, Parser)]
 #[command(name = "recite", version)]

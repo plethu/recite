@@ -5,6 +5,7 @@ macro_rules! import_message_ids {
         | MsgId::CliHelpArgImportMapping
         | MsgId::CliHelpArgImportGame
         | MsgId::CliHelpArgImportOutputDir
+        | MsgId::CliHelpArgImportGuideRoot
         | MsgId::CliHelpArgImportCheck
         | MsgId::CliHelpArgImportAcceptPartial
         | MsgId::CliImportFile

@@ -1,5 +1,5 @@
 #![cfg(test)]
-//! `recite export --format twee`.
+//! `recite export --to twee`.
 
 use tempfile::TempDir;
 
@@ -42,7 +42,7 @@ fn a_project_is_written_as_one_file_for_each_language() {
     let mut command = recite();
     command
         .current_dir(temp.path())
-        .args(["export", "mill", "--format", "twee", "--output", "out"]);
+        .args(["export", "mill", "--to", "twee", "--output", "out"]);
     let output = run(&mut command);
     output.assert_success();
     let summary = stderr(&output);

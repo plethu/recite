@@ -35,7 +35,7 @@
 {"role":"ScrollView","label":"Transcript","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[25.0,539.0,1175.0,740.0],"text":[40.0,59.0]},
 {"role":"Label","label":null,"value":"MARA","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[56.0,583.0,248.0,617.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"If you're here about the transmitter, take a number. If you're here about the smoke, take a bucket.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,563.0,1144.0,737.0],"text":[40.0,59.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,539.0,1175.0,740.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,539.0,1175.0,740.0],"text":null},
 {"role":"Dialog","label":"Configure preview","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[218.0,256.0,1170.0,674.0],"text":[48.0,59.0]},
 {"role":"Label","label":null,"value":"Configure preview","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[226.0,261.0,932.0,317.0],"text":[48.0,59.0]},
 {"role":"Button","label":"Restart preview","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[940.0,256.0,1084.0,322.0],"text":[28.0,37.0]},

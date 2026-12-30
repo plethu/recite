@@ -3,20 +3,19 @@ use crate::error::CliError;
 use crate::fs::load_schema;
 use crate::migration::{ImportArgs, Outcome};
 use crate::schema_inspection::machine_path;
-use crate::structured::data::{
-    ContentDiagnosticData, StructuredOutcome, SuccessData, diagnostic_records,
-};
+use crate::structured::data::{StructuredOutcome, diagnostic_records};
+use recite_protocol::conversion::{Conversion, InvalidProject};
 
 pub(super) fn run(args: &ImportArgs) -> Result<StructuredOutcome, CliError> {
     let schema = match args.schema.as_deref().map(load_schema).transpose()? {
         Some(loaded) => match loaded.into_result() {
             Ok((schema, _warnings)) => Some(schema),
             Err(problems) => {
-                return Ok(StructuredOutcome::content_diagnostics(
-                    ContentDiagnosticData::ImportSchema {
+                return Ok(StructuredOutcome::Conversion(Conversion::Invalid(
+                    InvalidProject {
                         diagnostics: diagnostic_records(&problems)?,
                     },
-                ));
+                )));
             }
         },
         None => None,
@@ -27,9 +26,11 @@ pub(super) fn run(args: &ImportArgs) -> Result<StructuredOutcome, CliError> {
         Outcome::Invalid | Outcome::Previewed | Outcome::AwaitingAcceptance => None,
     };
     let report = Box::new(imported.report);
-    Ok(if imported.outcome.succeeded() {
-        StructuredOutcome::success(SuccessData::Import { report, project })
-    } else {
-        StructuredOutcome::content_diagnostics(ContentDiagnosticData::Import { report })
-    })
+    Ok(StructuredOutcome::Conversion(
+        if imported.outcome.succeeded() {
+            Conversion::Import { report, project }
+        } else {
+            Conversion::RefusedImport { report }
+        },
+    ))
 }

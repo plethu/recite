@@ -1,5 +1,9 @@
 //! Ink's choices as options, along with those that Ink offers at the same time.
+mod conditions;
+
 use std::slice;
+
+use conditions::{Asked, combined, prompt_guard};
 
 use super::convert::Converter;
 use super::said::{ID, said};
@@ -16,8 +20,6 @@ use crate::script::wording::Wording;
 
 /// How many words of a choice go in the name of what remembers it.
 const NAMED_WORDS: usize = 4;
-
-type Asked<'a> = Result<Expression<'a>, String>;
 
 /// A choice, with the conditions of the braces it's in.
 struct Offered<'i, 'a> {
@@ -168,33 +170,37 @@ impl<'a> Converter<'_, '_, 'a> {
             conditions.push(condition);
             choices.push(choice);
         }
-        let options = Statement {
+        let mut options = Options {
+            choices,
+            can_be_passed: false,
+        };
+        let statement = |options| Statement {
             from: at,
             at,
             last,
-            kind: StatementKind::Options(Options {
-                choices,
-                can_be_passed: false,
-            }),
+            kind: StatementKind::Options(options),
         };
         // They can only all be unavailable when each has a condition.
         let conditions = conditions.into_iter().collect::<Option<Vec<_>>>();
         if fallbacks.is_empty() && (after != After::Wait || conditions.is_none()) {
-            statements.push(options);
+            statements.push(statement(options));
             return;
         }
         let is_needed = conditions.is_some();
         let mut branches = match conditions {
             None => {
-                statements.push(options);
+                statements.push(statement(options));
                 Vec::new()
             }
             Some(conditions) if conditions.is_empty() => Vec::new(),
-            Some(conditions) => vec![Branch {
-                at,
-                condition: Some(combined(conditions, Expression::Any)),
-                body: vec![options],
-            }],
+            Some(conditions) => {
+                let guard = prompt_guard(&mut options, conditions);
+                vec![Branch {
+                    at,
+                    condition: Some(guard),
+                    body: vec![statement(options)],
+                }]
+            }
         };
         let mut can_play = is_needed;
         for offer in fallbacks {
@@ -370,22 +376,4 @@ impl<'a> Converter<'_, '_, 'a> {
         self.leave_out_waiting();
         body
     }
-}
-
-/// One condition for all of `conditions`, which `join` puts together.
-fn combined<'a>(
-    all: Vec<Asked<'a>>,
-    join: impl FnOnce(Vec<Expression<'a>>) -> Expression<'a>,
-) -> Asked<'a> {
-    let mut conditions = Vec::with_capacity(all.len());
-    for condition in all {
-        if !conditions.contains(&condition) {
-            conditions.push(condition);
-        }
-    }
-    if conditions.len() == 1 {
-        return conditions.remove(0);
-    }
-    let conditions = conditions.into_iter().collect::<Result<_, _>>();
-    conditions.map(join)
 }

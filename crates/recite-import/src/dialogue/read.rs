@@ -1,4 +1,5 @@
-//! Reads a project that `recite export --format json` wrote.
+//! Reads a project that `recite export --to json` wrote.
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use recite_core::po::{NewTranslation, PoDocument};
@@ -64,6 +65,7 @@ pub(crate) fn read(
             scenes: input.document.scenes.iter().map(scene).collect(),
             schema: input.document.schema.as_ref().map(pretty),
             catalogs,
+            original_names: input.document.original_names.map(Cow::into_owned),
         });
     }
     report.items.extend(findings.items);
@@ -101,7 +103,7 @@ impl Input {
         if value["format"] != FORMAT {
             findings.invalid(
                 "",
-                "This is neither a list of records nor a project from `recite export --format json`.",
+                "This is neither a list of records nor a project from `recite export --to json`.",
             )?;
             return Ok(None);
         }
@@ -111,6 +113,14 @@ impl Input {
                 "/format_version",
                 &format!("This version of Recite reads {FORMAT_VERSION}, not {version}."),
             )?;
+            return Ok(None);
+        }
+        // Serde also accepts structs as positional arrays. Provenance is a named map.
+        if value
+            .get("original_names")
+            .is_some_and(|names| !names.is_object())
+        {
+            findings.invalid("/original_names", "Expected an object of original names.")?;
             return Ok(None);
         }
         let document = match serde_json::from_str::<Document<'static>>(file.source) {
@@ -140,6 +150,9 @@ impl Input {
         };
         check::paths(&document, findings)?;
         check::scenes(&document, schema.as_ref().or(request.schema), findings)?;
+        if let Err(error) = document.validate_original_names() {
+            findings.invalid("/original_names", &error.to_string())?;
+        }
         Ok(findings.items.is_empty().then_some(Self {
             value,
             document,

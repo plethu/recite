@@ -12,9 +12,17 @@ impl Writer {
     pub fn request_projects(&mut self) {
         self.app_request = Some(shell::Request::Projects);
     }
+    pub fn request_export_project(&mut self) {
+        self.app_request = Some(shell::Request::ExportProject);
+    }
     /// Ask the shell to open settings.
     pub fn request_settings(&mut self) {
         self.app_request = Some(shell::Request::Settings);
+    }
+    pub fn finish_document_menu_action(&mut self) {
+        if !matches!(self.app_request, Some(shell::Request::ExportProject)) {
+            self.close_document_menu();
+        }
     }
     /// Close document actions after a chosen action.
     pub fn close_document_menu(&mut self) {

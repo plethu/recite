@@ -328,7 +328,7 @@ blocking effects).
 
 ## Scripts
 
-### `recite export [PROJECT_ROOT] [-o <OUTPUT>] [--locale <LOCALE>] [--scene <SCENE>]... [--block <BLOCK>]...`
+### `recite export [PROJECT_ROOT] --to script [-o <OUTPUT>] [OPTIONS]`
 
 Writes a project's dialogue as a readable script for table reads and recording sessions. The output
 file's extension picks the format: `.md` or `.html`. Without `-o`, it prints Markdown. For a PDF,
@@ -338,11 +338,14 @@ print the HTML from a browser.
 `--scene` limits the script to blocks a scene can reach, and `--block` to single blocks. Both can be
 repeated.
 
-### `recite export [PROJECT_ROOT] --format ink|json|twee|yarn [-o <OUTPUT>] [OPTIONS]`
+### `recite export [PROJECT_ROOT] --to ink|json|twee|yarn [-o <OUTPUT>] [OPTIONS]`
 
-Writes a project for Ink, Twine or Yarn Spinner, or as JSON, to a new folder. Without `-o`, it shows
-what would change. `--accept-partial` writes it without asking about the changes. `--game` also
-writes game code: `unity` for Ink or Yarn Spinner, `typescript` for Ink. See
+Run `recite export` in a terminal to choose a target. In automation, pass `--to` explicitly.
+
+Project export previews the conversion and prints a write command. Pass `-o` to write to a new
+folder. A partial conversion needs confirmation in a terminal or `--accept-partial` in automation.
+Use `--format structured` for newline-delimited JSON on stdout. `--game unity` adds game code for
+Ink or Yarn Spinner, and `--game typescript` adds it for Ink. See
 [exporting a project](/migration/exporting/).
 
 ### `recite stats [PROJECT_ROOT] [--locale <LOCALE>] [--scene <SCENE>]... [--block <BLOCK>]... [OPTIONS]`
@@ -421,13 +424,19 @@ fmt` and `cargo check` afterwards.
 
 ## Migration inspection
 
-`recite import` on its own asks what to import, step by step. `recite import INPUTS... [--from
-json|csv|twee|ink|yarn]` previews what each file or folder becomes, and `--output <DIR>` writes them
-as a new project (`--mapping` required for JSON/CSV; `--schema` checks speakers and declarations;
-`--accept-partial` writes an import with items to review; `--game unity|godot|typescript` also
-writes the game code for variables, conditions and effects). `--check <PROJECT>` lists each line or
-choice that's missing or changed in a project you imported from these Ink, Twine or Yarn Spinner
-files. `--format structured` returns the report as JSON records. See
+`recite import` on its own asks what to import, step by step. Use `recite import INPUTS...` to
+preview a file or folder. If you write to a temporary folder before moving the project, pass
+`--guide-root FINAL_PROJECT` with `--output` to keep the paths in `MIGRATION.md` valid after the
+move. You can choose the format with `--from json|csv|twee|ink|yarn|articy`. For
+[articy:draft X](/migration/articy/), pass `--from articy` and the manifest. Flat JSON and CSV
+records need a field mapping. A Recite JSON project carries its own schema.
+
+Use `--output <DIR>` to write a new project. Review any losses before adding `--accept-partial`. The
+`--schema` option checks speakers and declarations. Add `--game unity|godot|typescript` for game
+code to handle variables, conditions and effects.
+
+For Ink, Twine and Yarn Spinner, `--check <PROJECT>` lists each line or choice missing or changed in
+the imported project. Use `--format structured` for JSON records. See
 [importing a project](/migration/importer-boundaries/).
 
 ## Shell completions

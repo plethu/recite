@@ -193,6 +193,59 @@ export function createUserInterface(api: HostApi) {
         canSelectMany: false,
       });
     },
+    chooseImportFormat() {
+      return api.window.showQuickPick(["Ink", "JSON", "CSV", "Twee", "Yarn", "articy:draft X"], {
+        title: clientMessage(api, "vscode-import-format"),
+      });
+    },
+    chooseExportFormat() {
+      return api.window.showQuickPick(["Ink", "JSON", "Twee", "Yarn"], {
+        title: clientMessage(api, "vscode-export-format"),
+      });
+    },
+    chooseImportInputs() {
+      return api.window.showOpenDialog({
+        title: clientMessage(api, "vscode-import-inputs"),
+        canSelectMany: true,
+      });
+    },
+    chooseConversionDestination(value: string) {
+      return api.window.showInputBox({
+        title: clientMessage(api, "vscode-conversion-destination"),
+        value,
+      });
+    },
+    conversionPreview(detail: string) {
+      output.appendLine(clientMessage(api, "vscode-conversion-preview", detail));
+      output.show(true);
+    },
+    conversionNoPreview() {
+      output.appendLine(clientMessage(api, "vscode-conversion-no-preview"));
+      api.window.showErrorMessage(clientMessage(api, "vscode-conversion-no-preview"));
+    },
+    confirmConversion(detail: string) {
+      return api.window.showWarningMessage(
+        clientMessage(api, "vscode-conversion-confirm"),
+        { modal: true, detail },
+        { title: clientMessage(api, "vscode-conversion-write") },
+      );
+    },
+    reviewConversionChanges() {
+      return api.window.showWarningMessage(clientMessage(api, "vscode-conversion-review"), {
+        title: clientMessage(api, "vscode-conversion-continue"),
+      });
+    },
+    confirmPartialConversion(detail: string) {
+      return api.window.showWarningMessage(
+        clientMessage(api, "vscode-conversion-confirm-partial"),
+        { modal: true, detail },
+        { title: clientMessage(api, "vscode-conversion-write-partial") },
+      );
+    },
+    conversionWritten(detail: string) {
+      output.appendLine(clientMessage(api, "vscode-conversion-written", detail));
+      api.window.showInformationMessage(clientMessage(api, "vscode-conversion-written", detail));
+    },
     commandWatchRunning() {
       output.appendLine(clientMessage(api, "vscode-command-watch-running"));
       api.window.showErrorMessage(clientMessage(api, "vscode-command-watch-running"));

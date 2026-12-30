@@ -107,7 +107,7 @@
 {"role":"Button","label":"insult · Beat never entered · 1 line inside","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[281.0,960.0,1081.0,1011.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"insult","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[294.0,967.0,330.0,987.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Beat never entered · 1 line inside","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[294.0,989.0,471.0,1005.0],"text":[12.0,15.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,91.0,1175.0,756.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,91.0,1175.0,756.0],"text":null},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,780.0,87.0,796.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,780.0,175.0,796.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"Fixtures ran: 5 beats and 3 replies not reached.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[195.0,780.0,1184.0,796.0],"text":[12.0,15.0]}

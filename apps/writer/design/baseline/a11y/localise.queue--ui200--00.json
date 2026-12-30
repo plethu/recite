@@ -60,7 +60,7 @@
 {"role":"Label","label":null,"value":"Open translation · harbour","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[82.0,1375.0,421.0,1415.0],"text":[28.0,37.0]},
 {"role":"Document","label":null,"value":"Prends la lampe ; les feux du quai sont encore éteints.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,1452.0,1143.0,1500.0],"text":[40.0,59.0]},
 {"role":"Document","label":null,"value":"Reviewed","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,1508.0,1143.0,1542.0],"text":[28.0,37.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,227.0,1175.0,740.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,227.0,1175.0,740.0],"text":null},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,764.0,159.0,796.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[198.0,764.0,333.0,796.0],"text":[24.0,32.0]}
 ]}

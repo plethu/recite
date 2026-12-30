@@ -65,7 +65,7 @@ fn every_command_that_reads_the_project_reports_a_source_it_could_not_read() {
         &["block", "rename", "start", "renamed"],
         &["project", "validate"],
         &["project", "upgrade"],
-        &["export"],
+        &["export", "--to", "script"],
         &["stats"],
     ] {
         let output = run(recite().args(arguments).current_dir(temp.path()));

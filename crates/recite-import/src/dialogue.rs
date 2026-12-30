@@ -10,12 +10,12 @@ pub(crate) mod values;
 pub(crate) mod visit;
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::Provenance;
+use crate::{OriginalNames, OriginalNamesError, Provenance};
 use statements::Statement;
 use values::Metadata;
 
@@ -35,6 +35,24 @@ pub(crate) struct Document<'a> {
     pub(crate) translations: Vec<Translations<'a>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) schema: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) original_names: Option<Cow<'a, OriginalNames>>,
+}
+
+impl Document<'_> {
+    pub(crate) fn validate_original_names(&self) -> Result<(), OriginalNamesError> {
+        let Some(originals) = self.original_names.as_deref() else {
+            return Ok(());
+        };
+        let blocks = || self.files.iter().flat_map(|file| &file.blocks);
+        let mut ids = BTreeSet::new();
+        for block in blocks() {
+            statements::visit_ids(&block.statements, &mut |id| {
+                ids.insert(id);
+            });
+        }
+        originals.validate(blocks().map(|block| block.id.as_ref()).collect(), ids)
+    }
 }
 
 #[derive(Deserialize, Serialize)]

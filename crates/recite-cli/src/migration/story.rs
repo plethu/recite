@@ -26,6 +26,21 @@ pub(super) struct Translations {
 impl Story {
     /// The story in `named`, which can be files, folders and Yarn Spinner projects.
     pub(super) fn find(from: Option<Family>, named: &[PathBuf]) -> Result<Self, CliError> {
+        if from == Some(Family::Articy) {
+            return match named {
+                [path] if path.is_dir() => Ok(Self {
+                    named: named.to_vec(),
+                    ..Self::of(Family::Articy, &[path.join("manifest.json")])
+                }),
+                [_] => Ok(Self::of(Family::Articy, named)),
+                [first, second, ..] => Err(ImportInputError::SeparateProjects {
+                    first: first.clone(),
+                    second: second.clone(),
+                }
+                .into()),
+                [] => Err(ImportInputError::NoInputs.into()),
+            };
+        }
         let mut story = Self::of(Family::Yarn, &[]);
         for path in named {
             if path.is_dir() {

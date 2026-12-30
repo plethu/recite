@@ -132,3 +132,38 @@ fn structured_output_lists_formatted_and_unformatted_files() {
     assert!(formatted.contains("messy.recite"), "{formatted}");
     assert_eq!(fs::read_to_string(&messy).expect("source"), CANONICAL);
 }
+
+#[test]
+fn formats_mixed_boolean_spellings_without_rewriting_them() {
+    let temp = TempDir::new().expect("tempdir");
+    let source = concat!(
+        ":: start default\n",
+        "# ! && ||\n",
+        ":if !asked(and=\"!&&||\")&&(knows() or curious())\n",
+        "    >  @ffee6p8\n",
+        "        Punctuation ! && || in prose.\n",
+        "    ?  requires=(!asked(and=\"!\")||not(knows())) @rthh7ab\n",
+        "        Ask anyway.\n",
+        "        ->END\n",
+        "    ! immediate ring(\"!&&||\")\n",
+        "->END\n",
+    );
+    let path = write_recite(temp.path(), "operators.recite", source);
+    run(recite().arg("fmt").arg(&path)).assert_success();
+    assert_eq!(
+        fs::read_to_string(&path).expect("source"),
+        concat!(
+            ":: start default\n",
+            "# ! && ||\n",
+            ":if !asked(and=\"!&&||\")&&(knows() or curious())\n",
+            "  > @ffee6p8\n",
+            "    Punctuation ! && || in prose.\n",
+            "  ? requires=(!asked(and=\"!\")||not(knows())) @rthh7ab\n",
+            "    Ask anyway.\n",
+            "    -> END\n",
+            "  ! immediate ring(\"!&&||\")\n",
+            "-> END\n",
+        )
+    );
+    run(recite().args(["fmt", "--check"]).arg(&path)).assert_success();
+}

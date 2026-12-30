@@ -1,5 +1,6 @@
 //! A bounded action panel leaves the writing workspace allocated and retained.
 use super::*;
+use crate::app::keyboard::ReturnFocus;
 use crate::app::picker::Search;
 use crate::attention::{Pane, Region};
 use crate::presentation::pane;
@@ -49,7 +50,7 @@ pub(in crate::view) fn panel(state: &Writer) -> impl WidgetView<Writer> + use<> 
                     .gap(space::TEXT.px()),
                     |state: &mut Writer, result: MessageResult<()>| {
                         if matches!(result, MessageResult::Action(())) {
-                            state.close_document_menu();
+                            state.finish_document_menu_action();
                         }
                         result
                     },
@@ -172,6 +173,15 @@ fn workspace_entries(state: &Writer, axis: Axis) -> impl WidgetView<Writer> + us
                 state.request_search(Search::ProjectText)
             })
             .disabled(blocked)
+        }),
+        state.session.project().is_some().then(|| {
+            print::action(
+                scale,
+                "Export project…",
+                state.project_action_blocked(),
+                Writer::request_export_project,
+            )
+            .prop(ReturnFocus(true))
         }),
     ))
     .direction(axis)

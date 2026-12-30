@@ -1,0 +1,51 @@
+:: harbour_desk default speaker=clerk
+! blocking record_desk_visit()
+:if returning_to_desk()
+  > @harbour_return
+    Back already? The tide hasn't turned.
+:else
+  > @harbour_first
+    Morning. The ferry leaves from the lower steps.
+:if not asked(chart)
+  > @chart_offer
+    Have you seen the harbour chart?
+    ? @ask_chart
+      Show me the chart.
+      -> harbour_chart
+    ? @skip_chart
+      Let's talk about something else.
+      -> harbour_questions
+-> harbour_questions
+
+:: harbour_chart speaker=clerk
+! blocking remember_topic(chart)
+> @chart_answer
+  The shaded channel is deep enough at low tide.
+-> harbour_questions
+
+:: harbour_questions speaker=clerk
+> @harbour_questions
+  What else can I tell you?
+  ? requires=(not asked(beacon)) @ask_beacon
+    Why is the beacon dark?
+    -> harbour_beacon
+  ? @ask_crossing
+    When is the next crossing?
+    -> harbour_crossing
+  ? @return_to_desk
+    I'll step outside and come back.
+    -> harbour_desk
+  ? @leave_desk
+    Thanks. I'll head down to the ferry.
+    -> END
+
+:: harbour_beacon speaker=clerk
+! blocking remember_topic(beacon)
+> @beacon_answer
+  The lamp cracked in the frost. We're waiting for a new one.
+-> harbour_questions
+
+:: harbour_crossing speaker=clerk
+> @crossing_answer
+  When the bell rings. You'll hear it from here.
+-> harbour_questions

@@ -1,0 +1,101 @@
+{
+  "Objects": [
+    {
+      "Type": "DialogueFragment",
+      "Properties": {
+        "Id": "done",
+        "Parent": "bell_check",
+        "TechnicalName": "FinalCall",
+        "Speaker": "operator",
+        "Text": "FinalCall.Text",
+        "InputPins": [{ "Id": "done_in", "Owner": "done", "Text": "" }]
+      }
+    },
+    {
+      "Type": "FlowFragment",
+      "Properties": {
+        "Id": "shift",
+        "TechnicalName": "Shift",
+        "InputPins": [{
+          "Id": "shift_in",
+          "Owner": "shift",
+          "Text": "",
+          "Connections": [
+            { "Target": "bell_check", "TargetPin": "bell_check_in" }
+          ]
+        }]
+      }
+    },
+    {
+      "Type": "Dialogue",
+      "Properties": {
+        "Id": "bell_check",
+        "Parent": "shift",
+        "TechnicalName": "BellCheck",
+        "InputPins": [{
+          "Id": "bell_check_in",
+          "Owner": "bell_check",
+          "Text": "",
+          "Connections": [
+            { "Target": "0x0100000100000002", "TargetPin": "first_in" }
+          ]
+        }]
+      }
+    },
+    {
+      "Type": "Dispatch",
+      "Template": {},
+      "Properties": {
+        "Id": "0x0100000100000002",
+        "Parent": "bell_check",
+        "TechnicalName": "FirstCall",
+        "Speaker": "operator",
+        "Text": "FirstCall.Text",
+        "InputPins": [{ "Id": "first_in", "Owner": "0x0100000100000002", "Text": "" }],
+        "OutputPins": [
+          {
+            "Id": "first_out",
+            "Owner": "0x0100000100000002",
+            "Text": "",
+            "Connections": [
+              { "Target": "junction", "TargetPin": "junction_in" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "Type": "Hub",
+      "Properties": {
+        "Id": "junction",
+        "Parent": "bell_check",
+        "InputPins": [{ "Id": "junction_in", "Owner": "junction", "Text": "" }],
+        "OutputPins": [{
+          "Id": "junction_out",
+          "Owner": "junction",
+          "Text": "",
+          "Connections": [
+            { "Target": "relay", "TargetPin": "relay_in" }
+          ]
+        }]
+      }
+    },
+    {
+      "Type": "Jump",
+      "Properties": {
+        "Id": "relay",
+        "Parent": "bell_check",
+        "Target": "done",
+        "TargetPin": "done_in",
+        "InputPins": [{ "Id": "relay_in", "Owner": "relay", "Text": "" }]
+      }
+    },
+    {
+      "Type": "Entity",
+      "Properties": {
+        "Id": "operator",
+        "TechnicalName": "Mina"
+      }
+    }
+  ]
+}

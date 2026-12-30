@@ -44,6 +44,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, parent:
                 ("mapping", MsgId::CliHelpArgImportMapping),
                 ("game", MsgId::CliHelpArgImportGame),
                 ("output", MsgId::CliHelpArgImportOutputDir),
+                ("guide_root", MsgId::CliHelpArgImportGuideRoot),
                 ("check", MsgId::CliHelpArgImportCheck),
                 ("accept_partial", MsgId::CliHelpArgImportAcceptPartial),
             ] {

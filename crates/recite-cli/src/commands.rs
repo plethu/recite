@@ -31,7 +31,7 @@ pub(crate) mod block;
 mod catalog;
 mod coverage;
 mod edit_project;
-mod export;
+pub(crate) mod export;
 pub(crate) mod fmt;
 mod id;
 mod new;

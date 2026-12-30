@@ -1,6 +1,8 @@
 use recite_core::{DiagnosticRecord, SourceSpan};
 use serde::{Deserialize, Serialize};
 
+use crate::OriginalNames;
+
 /// Explicit input family; migration never guesses a format from content.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -11,12 +13,14 @@ pub enum SourceFamily {
     Twee,
     Ink,
     Yarn,
+    Articy,
 }
 
 /// Location in the original document, not in generated Recite source.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub enum Location {
     Document,
     Text {
@@ -32,8 +36,9 @@ pub enum Location {
     },
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Provenance {
     pub file: String,
     pub location: Location,
@@ -66,7 +71,7 @@ impl FieldMapping {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum Action {
@@ -77,8 +82,9 @@ pub enum Action {
     Unresolved,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportItem {
     pub diagnostic: DiagnosticRecord,
     pub provenance: Provenance,
@@ -87,8 +93,9 @@ pub struct ImportItem {
     pub follow_up: String,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct SourceMapping {
     pub provenance: Provenance,
     pub construct: String,
@@ -103,7 +110,7 @@ impl SourceMapping {
     pub const TODO: &'static str = "todo";
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum ImportStatus {
@@ -115,8 +122,9 @@ pub enum ImportStatus {
 /// The result of importing files together. Sources remain inspectable on failure; only
 /// Complete/Partial results passed native validation as one project, except that a Partial result
 /// may keep speakers the schema does not declare as `Unresolved` items.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportReport {
     pub format_version: u32,
     pub family: SourceFamily,
@@ -132,7 +140,7 @@ pub struct ImportReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub schema: Option<String>,
     /// The variables that the game has to look after.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub variables: Vec<ImportedVariable>,
     /// The rest of the project, when the input was a whole one.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -141,7 +149,7 @@ pub struct ImportReport {
 
 impl ImportReport {
     /// It changes when a field changes meaning or goes away.
-    const FORMAT_VERSION: u32 = 2;
+    pub const FORMAT_VERSION: u32 = 2;
 
     /// Of an import that has made nothing yet.
     pub(crate) const fn empty(family: SourceFamily) -> Self {
@@ -175,8 +183,9 @@ pub struct UnconvertedText {
 }
 
 /// A variable of the other tool's, which Recite's dialogue asks the game about instead.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportedVariable {
     pub name: String,
     pub original_name: String,
@@ -187,7 +196,7 @@ pub struct ImportedVariable {
     pub functions: Vec<VariableFunction>,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "value", rename_all = "snake_case")]
 pub enum VariableValue {
     Text(String),
@@ -197,15 +206,16 @@ pub enum VariableValue {
     Boolean(bool),
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct VariableFunction {
     pub name: String,
     pub access: VariableAccess,
 }
 
 /// What a condition asks about a variable, or what an effect does to it.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum VariableAccess {
     IsTrue,
@@ -219,8 +229,9 @@ pub enum VariableAccess {
 }
 
 /// What a project that Recite exported as JSON has besides its dialogue.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportedProject {
     /// The BCP 47 tag of the language the dialogue is written in.
     pub language: String,
@@ -228,10 +239,14 @@ pub struct ImportedProject {
     /// The schema manifest, as JSON.
     pub schema: Option<String>,
     pub catalogs: Vec<ImportedCatalog>,
+    /// Export provenance persists through the project's original-names sidecar.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) original_names: Option<OriginalNames>,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportedScene {
     pub id: String,
     pub title: Option<String>,
@@ -242,16 +257,18 @@ pub struct ImportedScene {
 }
 
 /// A language's translations as a PO catalogue.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportedCatalog {
     pub language: String,
     pub contents: String,
 }
 
 /// The Recite source generated from one input file.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportedSource {
     /// The input's source identity, as in its items' provenance.
     pub file: String,

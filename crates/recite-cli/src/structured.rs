@@ -9,6 +9,7 @@ use std::process::ExitCode;
 
 use crate::args::Command;
 use crate::error::CliError;
+use crate::i18n::Messages;
 
 mod command;
 #[path = "structured/data.rs"]
@@ -19,7 +20,6 @@ pub(crate) mod error_mapping;
 #[path = "structured/errors.rs"]
 pub(crate) mod errors;
 mod operations;
-pub(crate) mod sequence;
 
 #[cfg(test)]
 mod tests;
@@ -28,9 +28,11 @@ pub(crate) use command::StructuredCommand;
 use emitter::ProtocolWriter;
 use error_mapping::structured_error;
 
-const PROTOCOL_VERSION: u16 = 1;
-
-pub(crate) fn run(command: Command, stdout: &mut dyn Write) -> Result<ExitCode, CliError> {
+pub(crate) fn run(
+    command: Command,
+    stdout: &mut dyn Write,
+    messages: &Messages,
+) -> Result<ExitCode, CliError> {
     let command = match command {
         Command::Watch(args) => return crate::watch::run_structured_watch_command(args, stdout),
         command => command,
@@ -45,18 +47,17 @@ pub(crate) fn run(command: Command, stdout: &mut dyn Write) -> Result<ExitCode, 
     let mut protocol = ProtocolWriter::new(stdout);
     protocol.started(&invocation)?;
 
-    match operations::execute(command) {
+    match operations::execute(command, messages) {
         Ok(outcome) => {
-            let exit_code = outcome.exit_code();
-            protocol.result(&invocation, outcome)?;
+            let exit_code = protocol.result(invocation, outcome)?;
             Ok(ExitCode::from(exit_code))
         }
         Err(failure) => {
-            protocol.error(
-                &invocation,
+            let exit_code = protocol.error(
+                invocation,
                 structured_error(&failure.error, failure.operation, failure.path.as_deref()),
             )?;
-            Ok(ExitCode::from(1))
+            Ok(ExitCode::from(exit_code))
         }
     }
 }

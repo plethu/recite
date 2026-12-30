@@ -1,5 +1,5 @@
 #![cfg(test)]
-//! `recite export --format ink`.
+//! `recite export --to ink`.
 
 use tempfile::TempDir;
 
@@ -42,7 +42,7 @@ fn a_project_is_written_as_a_story_for_each_language() {
     let mut command = recite();
     command
         .current_dir(temp.path())
-        .args(["export", "mill", "--format", "ink", "--output", "out"]);
+        .args(["export", "mill", "--to", "ink", "--output", "out"]);
     run(&mut command).assert_success();
 
     let read = |path: &str| {

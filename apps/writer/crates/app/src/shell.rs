@@ -3,6 +3,7 @@
 #[cfg(target_os = "linux")]
 mod activation;
 mod commands;
+pub mod conversion;
 pub mod keyboard;
 pub mod opening;
 pub mod picker;
@@ -28,6 +29,7 @@ pub enum Request {
     Search(Search),
     /// Switch to the project welcome screen from the Writer's Workspace menu.
     Projects,
+    ExportProject,
     /// Open settings from the Writer's Workspace menu.
     Settings,
     /// Close settings from the Writer's Workspace control, the open sheet's toggle.
@@ -47,6 +49,7 @@ pub enum Search {
 pub struct Shell {
     pub host: Host,
     pub writer: Option<Writer>,
+    pub conversion: Option<conversion::Conversion>,
     pub preferences: recite_writer_session::preferences::Preferences,
     /// Changed only through `set_settings_open`, which tells the open Writer.
     pub(crate) settings_open: bool,
@@ -97,6 +100,7 @@ impl Shell {
         Self {
             host: Host::default(),
             writer: None,
+            conversion: None,
             preferences: recite_writer_session::preferences::Preferences::load(None),
             settings_open: false,
             settings: Default::default(),
@@ -136,6 +140,10 @@ impl Shell {
         })
     }
     pub fn request_close(&mut self) {
+        if self.conversion.is_some() {
+            self.cancel_conversion();
+            return;
+        }
         if self.writer.is_some() {
             self.show_welcome = false;
             self.set_settings_open(false);
@@ -235,7 +243,7 @@ impl Shell {
         reply: Option<mpsc::Sender<Result<(), String>>>,
         cancelled: Option<Arc<atomic::AtomicBool>>,
     ) -> Result<(), String> {
-        if self.opening.is_some() || self.auxiliary {
+        if self.opening.is_some() || self.auxiliary || self.conversion.is_some() {
             return Err("Finish the current project action before opening another project.".into());
         }
         if !self.can_replace() {
@@ -350,6 +358,7 @@ impl Shell {
         match request {
             Some(Request::Search(search)) => self.open_picker(search),
             Some(Request::Projects) => self.toggle_projects(),
+            Some(Request::ExportProject) => self.export_project(),
             Some(Request::Settings) => self.settings_from_menu(),
             Some(Request::CloseSettings) => self.close_settings(),
             None => {}

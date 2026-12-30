@@ -55,7 +55,7 @@ fn export(from: &Path, args: &[&str]) -> Output {
     let mut command = recite();
     command
         .current_dir(from)
-        .args(["export", "mill", "--format"])
+        .args(["export", "mill", "--to"])
         .args(args);
     run(&mut command)
 }
@@ -189,7 +189,7 @@ fn a_preview_repeats_the_game_in_the_command() {
     let shown = stderr(&output);
     assert!(
         shown.ends_with(
-            "  recite export mill --format ink --game unity --accept-partial --output mill-ink\n"
+            "  recite export mill --to ink --game unity --accept-partial --output mill-ink\n"
         ),
         "{shown}"
     );
@@ -235,17 +235,13 @@ fn a_game_the_format_has_no_code_for_is_refused() {
         (
             "yarn",
             "typescript",
-            "--game typescript only works with --format ink\n",
+            "--game typescript only works with --to ink\n",
         ),
-        (
-            "twee",
-            "unity",
-            "--game only works with --format ink or yarn\n",
-        ),
+        ("twee", "unity", "--game only works with --to ink or yarn\n"),
         (
             "script",
             "unity",
-            "--game only works with --format ink or yarn\n",
+            "--game only works with --to ink or yarn\n",
         ),
     ] {
         let output = export(temp.path(), &[format, "--game", game, "--output", "out"]);

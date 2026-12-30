@@ -49,6 +49,7 @@ impl Plan {
         let rerun = summary::Rerun {
             inputs: &self.inputs,
             from: None,
+            guide_root: None,
             mapping: self.mapping_file.as_deref(),
             schema: self.schema.as_deref(),
             game: self.game,
@@ -108,11 +109,19 @@ pub(super) fn run(prompt: &mut Prompt<'_>, folder: &Path) -> Result<(), CliError
             None => return nothing_written(prompt),
         }
     }
-    let Some(root) = ask_folder(prompt, &plan.inputs)? else {
+    let Some(root) = prompt.new_folder(&suggested_output(&plan.inputs))? else {
         return plan.not_written(prompt, partial);
     };
     let schema = plan.schema.as_deref().zip(schema.as_ref());
-    let written = project::write(&root, report, &converted.inputs, block, schema, plan.game)?;
+    let written = project::write(
+        &root,
+        &root,
+        report,
+        &converted.inputs,
+        block,
+        schema,
+        plan.game,
+    )?;
     summary::created(prompt.output, prompt.messages, &written)
 }
 
@@ -321,26 +330,6 @@ fn choose_game(prompt: &mut Prompt<'_>) -> Result<Option<Option<Game>>, CliError
     let question = prompt.messages.text(MsgId::CliImportGuideWhichGame);
     let chosen = prompt.choose_or_none(&question, &options, None)?;
     Ok(chosen.map(|chosen| chosen.map(|index| Game::ALL[index])))
-}
-
-/// A folder for the project that doesn't exist yet.
-fn ask_folder(prompt: &mut Prompt<'_>, inputs: &[PathBuf]) -> Result<Option<PathBuf>, CliError> {
-    let question = prompt.messages.text(MsgId::CliImportGuideFolder);
-    loop {
-        let suggested = display_path(&suggested_output(inputs));
-        let Some(answer) = prompt.text(&question, Some(&suggested))? else {
-            return Ok(None);
-        };
-        let root = PathBuf::from(answer);
-        if !root.exists() {
-            return Ok(Some(root));
-        }
-        let exists = prompt.messages.format(
-            MsgId::CliImportGuideFolderExists,
-            [("path", display_path(&root))],
-        );
-        prompt.retry(&exists)?;
-    }
 }
 
 /// A file beside the records for their columns, named after them, that doesn't exist yet.

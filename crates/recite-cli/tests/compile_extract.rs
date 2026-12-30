@@ -304,3 +304,48 @@ fn asset_ids_name_the_output_from_the_project_root_or_by_file_name() {
     compile(&outside, &source);
     assert_eq!(asset_id(&outside), "story.recitec");
 }
+
+#[test]
+fn compilation_keeps_the_authored_requirement_and_equivalent_operators() {
+    use recite_core::compiled::decode_compiled_dialogue_messagepack;
+
+    let (_temp, root) = v1_pack();
+    let path = root.join("src/arrival.recite");
+    let source = fs::read_to_string(&path).expect("arrival source");
+    let existing = "requires=(object_seen(wire_recorder))";
+    let word = "requires=(not object_seen(wire_recorder) and (object_seen(wire_recorder) or object_seen(wire_recorder)))";
+    let mixed = "requires=(!object_seen(wire_recorder)&&(object_seen(wire_recorder) or object_seen(wire_recorder)))";
+    assert!(source.contains(existing));
+
+    let compile = |requirement: &str| {
+        fs::write(&path, source.replace(existing, requirement)).expect("write requirement");
+        run(recite().current_dir(&root).arg("validate")).assert_success();
+        run(recite()
+            .current_dir(&root)
+            .args(["compile", "src", "--output", "operators.recitec"]))
+        .assert_success();
+        let bytes = fs::read(root.join("operators.recitec")).expect("compiled asset");
+        decode_compiled_dialogue_messagepack(&bytes)
+            .expect("decode compiled asset")
+            .into_payload()
+            .choices
+            .into_iter()
+            .find(|choice| choice.id.as_str() == "wpgvzx4")
+            .expect("compiled choice")
+    };
+    let written = compile(word);
+    let symbolic = compile(mixed);
+    assert_eq!(
+        written.availability_requirement_source_text.as_deref(),
+        Some(word)
+    );
+    assert_eq!(
+        symbolic.availability_requirement_source_text.as_deref(),
+        Some(mixed)
+    );
+    assert!(written.availability_requirement.is_some());
+    assert_eq!(
+        written.availability_requirement,
+        symbolic.availability_requirement
+    );
+}

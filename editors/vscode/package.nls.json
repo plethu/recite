@@ -6,6 +6,8 @@
   "lsp-client-configuration-path-description": "Executable used to start the local recite-lsp language server. A bare name is resolved through PATH; a path is resolved relative to the project root.",
   "lsp-client-configuration-args-description": "Arguments passed to recite-lsp without a shell. The server currently speaks LSP over stdio.",
   "lsp-client-configuration-project-root-description": "Optional project root for language-server discovery. Relative paths are resolved from the first workspace folder. Leave empty to use the workspace folder.",
+  "vscode-command-import-title": "Recite: Import from another tool…",
+  "vscode-command-export-title": "Recite: Export project to…",
   "vscode-command-validate-title": "Recite: Validate",
   "vscode-command-compile-title": "Recite: Compile",
   "vscode-command-extract-title": "Recite: Extract messages",

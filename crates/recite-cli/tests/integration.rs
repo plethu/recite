@@ -1,5 +1,7 @@
 #![cfg(test)]
 
+#[path = "articy_import.rs"]
+mod articy_import;
 #[path = "assign_ids.rs"]
 mod assign_ids;
 #[cfg(feature = "bench")]
