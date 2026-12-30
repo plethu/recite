@@ -6,6 +6,9 @@ pub mod vim;
 use crate::messages::{MsgId, text};
 use recite_config::WriterCommand;
 
+#[cfg(test)]
+mod tests;
+
 pub fn vim_alias(query: &str) -> Option<WriterCommand> {
     match query.trim().trim_start_matches(':') {
         "w" => Some(WriterCommand::Save),
@@ -16,43 +19,47 @@ pub fn vim_alias(query: &str) -> Option<WriterCommand> {
 }
 
 pub fn label(command: WriterCommand, focused: bool) -> String {
-    match command {
-        WriterCommand::Script => text(MsgId::WriterWorkspaceScriptView),
-        WriterCommand::Map => text(MsgId::WriterWorkspaceMapView),
-        WriterCommand::Source => text(MsgId::WriterWorkspaceSourceView),
-        WriterCommand::Split => text(MsgId::WriterWorkspaceSplitView),
-        WriterCommand::Focus if focused => text(MsgId::WriterWorkspaceExitFocus),
-        WriterCommand::Focus => text(MsgId::WriterWorkspaceFocusWriting),
-        WriterCommand::Sidebar => "Show or hide the scene list".into(),
-        WriterCommand::CopyLink => "Copy link".into(),
-        WriterCommand::Commands => text(MsgId::WriterWorkspaceCommands),
-        WriterCommand::GoTo => text(MsgId::WriterWorkspaceGoTo),
-        WriterCommand::OpenProject => text(MsgId::WriterGuiOpenProject),
-        WriterCommand::Save => text(MsgId::WriterWorkspaceSave),
-        WriterCommand::SaveAll => text(MsgId::WriterWorkspaceSaveAll),
-        WriterCommand::Apply => text(MsgId::WriterApplyDraft),
-        WriterCommand::Undo => text(MsgId::WriterWorkspaceUndo),
-        WriterCommand::Redo => text(MsgId::WriterWorkspaceRedo),
-        WriterCommand::AddBeat => text(MsgId::WriterGuiAddBeat),
-        WriterCommand::AddLine => text(MsgId::WriterGuiAddLine),
-        WriterCommand::AddReply => text(MsgId::WriterGuiAddReply),
-        WriterCommand::Preview => text(MsgId::WriterGuiTryScene),
-        WriterCommand::Localise => text(MsgId::WriterLocalise),
-        WriterCommand::Declarations => text(MsgId::WriterDeclarations),
-        WriterCommand::Coverage => "Check coverage".into(),
-        WriterCommand::Build => text(MsgId::WriterBuildScenes),
-        WriterCommand::Rename => text(MsgId::WriterRenameProject),
-        WriterCommand::Settings => text(MsgId::WriterGuiUserPreferences),
+    text(label_id(command, focused))
+}
 
-        WriterCommand::Back => "Back".into(),
-        WriterCommand::Forward => "Forward".into(),
-        WriterCommand::Find => "Find scene or beat".into(),
-        WriterCommand::NextMatch => "Next search match".into(),
-        WriterCommand::PreviousMatch => "Previous search match".into(),
-        WriterCommand::PaneLeft => "Focus pane left".into(),
-        WriterCommand::PaneRight => "Focus pane right".into(),
-        WriterCommand::PaneUp => "Focus pane above".into(),
-        WriterCommand::PaneDown => "Focus pane below".into(),
-        WriterCommand::Close => "Close application".into(),
+fn label_id(command: WriterCommand, focused: bool) -> MsgId {
+    match command {
+        WriterCommand::Script => MsgId::WriterWorkspaceScriptView,
+        WriterCommand::Map => MsgId::WriterWorkspaceMapView,
+        WriterCommand::Source => MsgId::WriterWorkspaceSourceView,
+        WriterCommand::Split => MsgId::WriterWorkspaceSplitView,
+        WriterCommand::Focus if focused => MsgId::WriterWorkspaceExitFocus,
+        WriterCommand::Focus => MsgId::WriterWorkspaceFocusWriting,
+        WriterCommand::Sidebar => MsgId::WriterCommandSidebar,
+        WriterCommand::CopyLink => MsgId::WriterCommandCopyLink,
+        WriterCommand::Commands => MsgId::WriterWorkspaceCommands,
+        WriterCommand::GoTo => MsgId::WriterWorkspaceGoTo,
+        WriterCommand::OpenProject => MsgId::WriterGuiOpenProject,
+        WriterCommand::Save => MsgId::WriterWorkspaceSave,
+        WriterCommand::SaveAll => MsgId::WriterWorkspaceSaveAll,
+        WriterCommand::Apply => MsgId::WriterApplyDraft,
+        WriterCommand::Undo => MsgId::WriterWorkspaceUndo,
+        WriterCommand::Redo => MsgId::WriterWorkspaceRedo,
+        WriterCommand::AddBeat => MsgId::WriterGuiAddBeat,
+        WriterCommand::AddLine => MsgId::WriterGuiAddLine,
+        WriterCommand::AddReply => MsgId::WriterGuiAddReply,
+        WriterCommand::Preview => MsgId::WriterGuiTryScene,
+        WriterCommand::Localise => MsgId::WriterLocalise,
+        WriterCommand::Declarations => MsgId::WriterDeclarations,
+        WriterCommand::Coverage => MsgId::WriterCommandCoverage,
+        WriterCommand::Build => MsgId::WriterBuildScenes,
+        WriterCommand::Rename => MsgId::WriterRenameProject,
+        WriterCommand::Settings => MsgId::WriterGuiUserPreferences,
+
+        WriterCommand::Back => MsgId::WriterCommandBack,
+        WriterCommand::Forward => MsgId::WriterCommandForward,
+        WriterCommand::Find => MsgId::WriterCommandFind,
+        WriterCommand::NextMatch => MsgId::WriterCommandNextMatch,
+        WriterCommand::PreviousMatch => MsgId::WriterCommandPreviousMatch,
+        WriterCommand::PaneLeft => MsgId::WriterCommandPaneLeft,
+        WriterCommand::PaneRight => MsgId::WriterCommandPaneRight,
+        WriterCommand::PaneUp => MsgId::WriterCommandPaneUp,
+        WriterCommand::PaneDown => MsgId::WriterCommandPaneDown,
+        WriterCommand::Close => MsgId::WriterCommandCloseApplication,
     }
 }

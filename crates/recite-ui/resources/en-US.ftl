@@ -1531,6 +1531,21 @@ writer-workspace-save-all = Save project
 
 writer-workspace-command-unavailable = Unavailable in the current view
 
+writer-command-sidebar = Show or hide the scene list
+writer-command-copy-link = Copy link
+writer-command-coverage = Check coverage
+writer-command-back = Back
+writer-command-forward = Forward
+writer-command-find = Find scene or beat
+writer-command-next-match = Next search match
+writer-command-previous-match = Previous search match
+writer-command-pane-left = Focus pane left
+writer-command-pane-right = Focus pane right
+writer-command-pane-up = Focus pane above
+writer-command-pane-down = Focus pane below
+writer-command-close-application = Close application
+writer-command-open-source = Open source in editor
+
 writer-workspace-command-search = Find an action…
 
 writer-workspace-go-to-search = Find a scene or beat…
