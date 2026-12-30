@@ -8,8 +8,7 @@ const importFamily = v.picklist([...exportTarget.options, "csv", "articy"]);
 const diagnostics = v.array(diagnosticRecordSchema);
 
 // Keep the full report for consent checks while validating the fields used by the editor.
-export const readinessSchema = v.picklist(["playable", "needs_repair"]);
-export type Readiness = v.InferOutput<typeof readinessSchema>;
+const readinessSchema = v.picklist(["playable", "needs_repair"]);
 
 const importReport = v.looseObject({
   format_version: v.literal(2),
