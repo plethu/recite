@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand};
 
+use crate::commands::publish_conversion::PublishConversionArgs;
+
 mod edits;
 mod localisation;
 mod play;
@@ -70,6 +72,8 @@ pub(crate) enum Command {
     Completions(CompletionsArgs),
     /// Inspect a bounded migration; write only with --output.
     Import(crate::migration::ImportArgs),
+    #[command(hide = true)]
+    PublishConversion(PublishConversionArgs),
 }
 
 #[derive(Debug, Subcommand)]

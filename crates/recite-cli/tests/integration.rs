@@ -95,6 +95,8 @@ mod project_io;
 mod project_upgrade;
 #[path = "prose_check.rs"]
 mod prose_check;
+#[path = "publish_conversion.rs"]
+mod publish_conversion;
 #[path = "recording_handoff.rs"]
 mod recording_handoff;
 #[path = "rename_ids.rs"]

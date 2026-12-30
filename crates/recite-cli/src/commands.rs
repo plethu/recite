@@ -38,6 +38,7 @@ mod new;
 mod project;
 mod project_files;
 pub(crate) mod prose;
+pub(crate) mod publish_conversion;
 mod recording;
 mod report;
 pub(crate) mod save;
@@ -107,6 +108,7 @@ fn dispatch(
             Ok(())
         }
         Command::Import(args) => crate::migration::run(&args, stderr, messages),
+        Command::PublishConversion(args) => Ok(publish_conversion::run(args, stdout)?),
     }
 }
 

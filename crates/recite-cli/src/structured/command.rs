@@ -64,7 +64,8 @@ impl Command {
             | Self::Explain(_)
             | Self::Play(_)
             | Self::Bench(_)
-            | Self::Completions(_) => return None,
+            | Self::Completions(_)
+            | Self::PublishConversion(_) => return None,
         };
 
         (output_format == OutputFormat::Structured).then(|| StructuredInvocation {
