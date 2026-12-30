@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 
 use super::scene_header::SCENE_HEADER_WIDTHS;
-use super::strings::{STRING_REF_LEN, append_body_string};
+use super::strings::{STRING_REF_LEN, append_body_string, charge_string};
 use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size, word};
 
 #[cfg(test)]
@@ -24,7 +24,10 @@ pub(super) enum LookupError {
 }
 
 #[derive(Debug)]
-pub(super) struct Lookup<'a, 'envelope> {
+pub(super) struct Lookup<'a, 'envelope>(LookupRows<'a, 'envelope>);
+
+#[derive(Debug)]
+pub(super) struct LookupRows<'a, 'envelope> {
     envelope: &'envelope Envelope<'a>,
     table: Table<'a>,
 }
@@ -36,51 +39,17 @@ impl<'a, 'envelope> Lookup<'a, 'envelope> {
         target_count: u32,
         target_id: impl Fn(u32) -> Option<&'row str>,
     ) -> Result<Self, LookupError> {
-        let table = envelope.table(ordinal).ok_or(LookupError::Table)?;
-        if table.row_width != LOOKUP_WIDTH {
-            return Err(LookupError::Table);
-        }
-        if table.row_count != target_count {
-            return Err(LookupError::RowCount);
-        }
-
-        let lookup = Self { envelope, table };
-        // Overlapping prefixes could make comparisons quadratic in the file size.
-        // The writer stores each lookup ID once in this table's part of the pool.
         let mut remaining = envelope.body_strings.len();
-        let mut previous = None;
-        for row_index in 0..target_count {
-            let (id, target) = lookup.entry(row_index)?;
-            remaining = remaining.checked_sub(id.len()).ok_or(LookupError::String)?;
-            if previous.is_some_and(|previous| previous >= id) {
-                return Err(LookupError::Order);
-            }
-            if target >= target_count {
-                return Err(LookupError::TargetIndex);
-            }
-            if target_id(target) != Some(id) {
-                return Err(LookupError::TargetId);
-            }
-            previous = Some(id);
-        }
-        Ok(lookup)
+        LookupRows::read(envelope, ordinal, target_count, &mut remaining)?.validate(target_id)
     }
 
     pub(super) fn entry(&self, row_index: u32) -> Result<(&'a str, u32), LookupError> {
-        let row = self.table.row(row_index).ok_or(LookupError::Table)?;
-        let offset = word(row, 0).ok_or(LookupError::Table)?;
-        let len = word(row, 4).ok_or(LookupError::Table)?;
-        let target = word(row, STRING_REF_LEN).ok_or(LookupError::Table)?;
-        let id = self
-            .envelope
-            .body_string(offset, len)
-            .ok_or(LookupError::String)?;
-        Ok((id, target))
+        self.0.entry(row_index)
     }
 
     pub(super) fn find(&self, id: &str) -> Option<u32> {
         let mut start = 0;
-        let mut end = self.table.row_count;
+        let mut end = self.0.table.row_count;
         while start < end {
             let middle = start.midpoint(end);
             let (candidate, target) = self.entry(middle).ok()?;
@@ -94,14 +63,73 @@ impl<'a, 'envelope> Lookup<'a, 'envelope> {
     }
 }
 
+impl<'a, 'envelope> LookupRows<'a, 'envelope> {
+    pub(super) fn read(
+        envelope: &'envelope Envelope<'a>,
+        ordinal: usize,
+        target_count: u32,
+        remaining: &mut usize,
+    ) -> Result<Self, LookupError> {
+        let table = envelope.table(ordinal).ok_or(LookupError::Table)?;
+        if table.row_width != LOOKUP_WIDTH {
+            return Err(LookupError::Table);
+        }
+        if table.row_count != target_count {
+            return Err(LookupError::RowCount);
+        }
+
+        let lookup = Self { envelope, table };
+        // Budget the keys before comparisons so overlapping references cannot amplify scans.
+        for ordinal in 0..target_count {
+            let (id, _) = lookup.entry(ordinal)?;
+            charge_string(id, remaining).ok_or(LookupError::String)?;
+        }
+        Ok(lookup)
+    }
+
+    pub(super) fn validate<'row>(
+        self,
+        target_id: impl Fn(u32) -> Option<&'row str>,
+    ) -> Result<Lookup<'a, 'envelope>, LookupError> {
+        let target_count = self.table.row_count;
+        let mut previous = None;
+        for row_index in 0..target_count {
+            let (id, target) = self.entry(row_index)?;
+            if previous.is_some_and(|previous| previous >= id) {
+                return Err(LookupError::Order);
+            }
+            if target >= target_count {
+                return Err(LookupError::TargetIndex);
+            }
+            if target_id(target) != Some(id) {
+                return Err(LookupError::TargetId);
+            }
+            previous = Some(id);
+        }
+        Ok(Lookup(self))
+    }
+
+    fn entry(&self, row_index: u32) -> Result<(&'a str, u32), LookupError> {
+        let row = self.table.row(row_index).ok_or(LookupError::Table)?;
+        let offset = word(row, 0).ok_or(LookupError::Table)?;
+        let len = word(row, 4).ok_or(LookupError::Table)?;
+        let target = word(row, STRING_REF_LEN).ok_or(LookupError::Table)?;
+        let id = self
+            .envelope
+            .body_string(offset, len)
+            .ok_or(LookupError::String)?;
+        Ok((id, target))
+    }
+}
+
 pub(super) fn validate_disjoint_ids(
     lines: &Lookup<'_, '_>,
     choices: &Lookup<'_, '_>,
 ) -> Result<(), LookupError> {
-    let mut lines = (0..lines.table.row_count)
+    let mut lines = (0..lines.0.table.row_count)
         .map(|i| lines.entry(i))
         .peekable();
-    let mut choices = (0..choices.table.row_count)
+    let mut choices = (0..choices.0.table.row_count)
         .map(|i| choices.entry(i))
         .peekable();
 

@@ -15,7 +15,7 @@ pub(super) use encode::{Root, encode, table_byte_lengths};
 const ROOT_TABLE: usize = EFFECT_ID_INDEX_TABLE + 1;
 const NODE_TABLE: usize = ROOT_TABLE + 1;
 const CALL_TABLE: usize = NODE_TABLE + 1;
-const ARGUMENT_TABLE: usize = CALL_TABLE + 1;
+pub(super) const ARGUMENT_TABLE: usize = CALL_TABLE + 1;
 const NODE_WIDTH: u32 = 12;
 const NODE_LEN: usize = NODE_WIDTH as usize;
 const CALL_WIDTH: u32 = 16;

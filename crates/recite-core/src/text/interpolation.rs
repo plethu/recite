@@ -121,12 +121,51 @@ pub fn rename_placeholders<'a>(
     Ok(Cow::Owned(output))
 }
 
-/// Calls `found` with the byte range of each placeholder's name, inside its braces, and the name.
 fn scan_placeholders(
     source: &str,
     is_name: impl Fn(&str) -> bool,
-    mut found: impl FnMut(Range<usize>, &str),
+    found: impl FnMut(Range<usize>, &str),
 ) -> Result<(), PlaceholderSyntaxError> {
+    visit_placeholders(source, is_name, found).map_err(|error| {
+        let (kind, message) = match error.kind {
+            ScanErrorKind::Unterminated => (
+                PlaceholderSyntaxKind::Unterminated,
+                "unterminated placeholder".into(),
+            ),
+            ScanErrorKind::InvalidName(name) => (
+                PlaceholderSyntaxKind::InvalidName(name.to_owned()),
+                format!("invalid placeholder name '{name}'"),
+            ),
+            ScanErrorKind::UnescapedClosingBrace => (
+                PlaceholderSyntaxKind::UnescapedClosingBrace,
+                "unescaped closing brace".into(),
+            ),
+        };
+        PlaceholderSyntaxError {
+            kind,
+            message,
+            range: error.range,
+        }
+    })
+}
+
+pub(crate) struct PlaceholderScanError<'a> {
+    kind: ScanErrorKind<'a>,
+    range: Range<usize>,
+}
+
+enum ScanErrorKind<'a> {
+    Unterminated,
+    InvalidName(&'a str),
+    UnescapedClosingBrace,
+}
+
+/// Calls `found` with the borrowed name and its byte range inside the braces.
+pub(crate) fn visit_placeholders<'a>(
+    source: &'a str,
+    is_name: impl Fn(&str) -> bool,
+    mut found: impl FnMut(Range<usize>, &'a str),
+) -> Result<(), PlaceholderScanError<'a>> {
     if memchr2(b'{', b'}', source.as_bytes()).is_none() {
         return Ok(());
     }
@@ -141,28 +180,25 @@ fn scan_placeholders(
             '{' => {
                 let start = index + 1;
                 let Some((end, _)) = chars.by_ref().find(|(_, inner)| *inner == '}') else {
-                    return Err(placeholder_error(
-                        PlaceholderSyntaxKind::Unterminated,
-                        "unterminated placeholder",
-                        index..start,
-                    ));
+                    return Err(PlaceholderScanError {
+                        kind: ScanErrorKind::Unterminated,
+                        range: index..start,
+                    });
                 };
                 let name = &source[start..end];
                 if !is_name(name) {
-                    return Err(placeholder_error(
-                        PlaceholderSyntaxKind::InvalidName(name.to_owned()),
-                        format!("invalid placeholder name '{name}'"),
-                        start..end,
-                    ));
+                    return Err(PlaceholderScanError {
+                        kind: ScanErrorKind::InvalidName(name),
+                        range: start..end,
+                    });
                 }
                 found(start..end, name);
             }
             '}' => {
-                return Err(placeholder_error(
-                    PlaceholderSyntaxKind::UnescapedClosingBrace,
-                    "unescaped closing brace",
-                    index..index + 1,
-                ));
+                return Err(PlaceholderScanError {
+                    kind: ScanErrorKind::UnescapedClosingBrace,
+                    range: index..index + 1,
+                });
             }
             _ => {}
         }
@@ -231,16 +267,4 @@ fn decode_legacy_braces(source: &str) -> String {
         }
     }
     output
-}
-
-fn placeholder_error(
-    kind: PlaceholderSyntaxKind,
-    message: impl Into<String>,
-    range: Range<usize>,
-) -> PlaceholderSyntaxError {
-    PlaceholderSyntaxError {
-        message: message.into(),
-        kind,
-        range,
-    }
 }
