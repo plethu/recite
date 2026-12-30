@@ -2,6 +2,8 @@ use std::str;
 
 mod block_speaker;
 mod lookup;
+mod metadata;
+mod scalar;
 mod scene_header;
 mod source_files;
 mod source_map;
