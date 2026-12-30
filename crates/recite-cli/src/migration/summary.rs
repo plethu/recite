@@ -136,11 +136,13 @@ pub(super) fn created(
         );
         writeln!(stderr, "{line}")?;
     }
-    let next = messages.format(
-        MsgId::CliProjectNext,
-        [("command", shell::play_command(root).as_str())],
-    );
-    writeln!(stderr, "{next}")?;
+    if matches!(written.readiness, super::project::Readiness::Playable) {
+        let next = messages.format(
+            MsgId::CliProjectNext,
+            [("command", shell::play_command(root).as_str())],
+        );
+        writeln!(stderr, "{next}")?;
+    }
     Ok(())
 }
 

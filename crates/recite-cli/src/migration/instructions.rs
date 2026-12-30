@@ -81,7 +81,7 @@ pub(super) struct Instructions<'a> {
     guide: Guide,
     passages: Vec<Passage<'a>>,
     /// The command that compares the project with the files it came from.
-    check: String,
+    check: Check,
 }
 
 impl<'a> Instructions<'a> {
@@ -90,7 +90,6 @@ impl<'a> Instructions<'a> {
     /// None when nothing is left to convert. `has_own_schema` is whether the import was given a
     /// schema, which the project at `root` has a copy of.
     pub(super) fn new(
-        root: &Path,
         report: &'a ImportReport,
         inputs: &Inputs,
         has_own_schema: bool,
@@ -124,8 +123,13 @@ impl<'a> Instructions<'a> {
         Ok(Some(Self {
             guide: Guide::of(inputs.family),
             passages,
-            check: check(root, inputs, has_own_schema)?,
+            check: Check::capture(inputs, has_own_schema)?,
         }))
+    }
+
+    pub(super) fn render(&self, root: &Path) -> Result<String, CliError> {
+        let check = self.check.command(&absolute(root)?);
+        Ok(fmt::from_fn(|formatter| self.formatter(formatter, &check)).to_string())
     }
 
     pub(super) const fn count(&self) -> usize {
@@ -188,24 +192,45 @@ fn lines(provenance: &Provenance) -> RangeInclusive<u32> {
 }
 
 /// `recite import --check`, to run in the project's folder.
-fn check(root: &Path, inputs: &Inputs, has_own_schema: bool) -> Result<String, CliError> {
-    let root = absolute(root)?;
-    let mut words = vec!["recite import".to_owned()];
-    let mut is_named = true;
-    for path in &inputs.named {
-        is_named &= yarn_project::is_project(path) || Family::of_path(path) == Some(inputs.family);
-        let path = relative_to(&root, &absolute(path)?);
-        words.push(shell::word(&display_path(&path)));
+struct Check {
+    paths: Vec<PathBuf>,
+    family: Option<Family>,
+    has_own_schema: bool,
+}
+
+impl Check {
+    fn capture(inputs: &Inputs, has_own_schema: bool) -> Result<Self, CliError> {
+        let needs_family = inputs.named.iter().any(|path| {
+            !yarn_project::is_project(path) && Family::of_path(path) != Some(inputs.family)
+        });
+        let paths = inputs
+            .named
+            .iter()
+            .map(|path| absolute(path))
+            .collect::<Result<_, _>>()?;
+        Ok(Self {
+            paths,
+            family: needs_family.then_some(inputs.family),
+            has_own_schema,
+        })
     }
-    if !is_named {
-        let family = inputs.family.to_possible_value();
-        words.extend(family.map(|family| format!("--from {}", family.get_name())));
+
+    fn command(&self, root: &Path) -> String {
+        let mut words = vec!["recite import".to_owned()];
+        words.extend(
+            self.paths
+                .iter()
+                .map(|path| shell::word(&display_path(&relative_to(root, path)))),
+        );
+        if let Some(family) = self.family.as_ref().and_then(ValueEnum::to_possible_value) {
+            words.push(format!("--from {}", family.get_name()));
+        }
+        if self.has_own_schema {
+            words.push("--schema schema.json".to_owned());
+        }
+        words.push("--check .".to_owned());
+        words.join(" ")
     }
-    if has_own_schema {
-        words.push("--schema schema.json".to_owned());
-    }
-    words.push("--check .".to_owned());
-    Ok(words.join(" "))
 }
 
 /// `path` with its folder's real place, so `..` from it leads where a shell would go. The file or
@@ -225,8 +250,8 @@ fn absolute(path: &Path) -> Result<PathBuf, CliError> {
     })
 }
 
-impl fmt::Display for Instructions<'_> {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Instructions<'_> {
+    fn formatter(&self, formatter: &mut fmt::Formatter<'_>, check: &str) -> fmt::Result {
         let (introduction, schema) = TEMPLATE.split_once(SCHEMA).ok_or(fmt::Error)?;
         let count = match self.count() {
             1 => "1 passage".to_owned(),
@@ -236,7 +261,7 @@ impl fmt::Display for Instructions<'_> {
             ("{count}", count.as_str()),
             ("{tool}", self.guide.tool),
             ("{ids}", &self.guide.ids),
-            ("{check}", &self.check),
+            ("{check}", check),
         ]
         .into_iter()
         .fold(introduction.to_owned(), |introduction, (name, text)| {
@@ -252,7 +277,7 @@ impl fmt::Display for Instructions<'_> {
                 file = Some(&passage.file.path);
                 write!(formatter, "### `{}`\n\n", passage.file.path)?;
             }
-            passage.fmt(formatter)?;
+            write!(formatter, "{passage}")?;
         }
         let used = self.passages.iter().flat_map(|passage| &passage.patterns);
         let used = used.map(|pattern| pattern.title()).collect::<BTreeSet<_>>();
