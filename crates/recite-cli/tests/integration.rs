@@ -65,6 +65,8 @@ mod import_unconverted;
 mod ink_export;
 #[path = "json_export.rs"]
 mod json_export;
+#[path = "lsp.rs"]
+mod lsp;
 #[path = "migration.rs"]
 mod migration;
 #[path = "named_arguments.rs"]

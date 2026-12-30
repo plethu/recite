@@ -64,6 +64,7 @@ impl Command {
             | Self::Explain(_)
             | Self::Play(_)
             | Self::Bench(_)
+            | Self::Lsp { .. }
             | Self::Completions(_)
             | Self::PublishConversion(_) => return None,
         };

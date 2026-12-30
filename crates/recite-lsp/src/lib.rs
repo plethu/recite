@@ -28,6 +28,8 @@ mod diagnostics;
 mod documents;
 mod edit_projection;
 pub(crate) mod features;
+#[cfg(feature = "stdio")]
+mod launcher;
 mod paths;
 mod position;
 mod protocol;
@@ -37,6 +39,8 @@ mod session;
 mod summary;
 mod workspace;
 
+#[cfg(feature = "stdio")]
+pub use launcher::run_stdio_cli;
 #[cfg(feature = "stdio")]
 pub use server::{ServerError, run_stdio, run_stdio_with_catalog, run_stdio_with_locale};
 pub use session::{Session, SessionError};

@@ -93,6 +93,9 @@ fn dispatch(
         Command::Project(command) => project::run(command, stderr, messages),
         Command::Save(command) => save::run(command, stdout, stderr, messages),
         Command::Explain(args) => explain_command(&args, stdout, messages),
+        Command::Lsp { .. } => {
+            Err(std::io::Error::other("the language server requires access to stdio").into())
+        }
         Command::Watch(args) => run_watch_command(args, stderr, messages),
         Command::Run(args) => runtime_command(&args, RuntimeOutput::Run, stdout, stderr, messages),
         Command::Trace(args) => trace_command(&args, stdout, stderr, messages),

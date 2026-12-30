@@ -53,6 +53,8 @@ fn static_resource_specs_preserve_client_ownership() {
     use Client::{Cli, Lsp, NativeGui, Neovim, Tui, VsCode, VsCodium};
     let cases: &[(MsgId, &[Client])] = &[
         (MsgId::CliFmtSummary, &[Cli]),
+        (MsgId::CliHelpCommandLsp, &[Cli]),
+        (MsgId::CliHelpArgLspStdio, &[Cli]),
         (MsgId::TuiReady, &[Tui]),
         (MsgId::WriterPreview, &[NativeGui]),
         (MsgId::LspHoverRequires, &[Lsp]),

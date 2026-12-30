@@ -53,6 +53,10 @@ pub(crate) enum Command {
     Save(SaveCommand),
     Explain(ExplainArgs),
     Watch(WatchArgs),
+    Lsp {
+        #[arg(long)]
+        stdio: bool,
+    },
     Run(RuntimeArgs),
     Trace(TraceArgs),
     Coverage(CoverageArgs),
