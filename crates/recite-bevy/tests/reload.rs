@@ -14,8 +14,10 @@ use bevy_ecs::system::Res;
 use bevy_ecs::world::Ref;
 use recite_bevy::{
     AdapterErrorKind, ReciteAssetImport, ReciteAssetStatus, ReciteChoiceAccepted,
-    ReciteDialogueAsset, ReciteOutput, ReciteOutputValue, ReciteOwner, RecitePlugin, ReciteRequest,
-    ReciteSession, ReciteSessionOutput, ReciteSessionRequest, ReciteSet,
+    ReciteDialogueAsset, ReciteEffectMessage, ReciteEndingMessage, ReciteErrorMessage,
+    ReciteLineMessage, ReciteOutput, ReciteOutputValue, ReciteOwner, RecitePlugin,
+    RecitePromptMessage, ReciteRequest, ReciteResumeFallbackMessage, ReciteSession,
+    ReciteSessionOutput, ReciteSessionRequest, ReciteSet,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
@@ -132,11 +134,20 @@ fn every_running_session_moves_once_and_plays_on() {
     start(&mut app, &handle);
     let bark = start_session(&mut app, &handle);
 
+    assert_eq!(drain::<ReciteLineMessage>(&mut app).len(), 4);
+    assert_eq!(drain::<RecitePromptMessage>(&mut app).len(), 2);
+
     let edited = SCENE
         .replace("It's ready.", "All done.")
         .replace("Ta.", "Cheers.");
     rebuild(&mut app, &handle, &edited);
 
+    assert!(drain::<ReciteLineMessage>(&mut app).is_empty());
+    assert!(drain::<RecitePromptMessage>(&mut app).is_empty());
+    assert!(drain::<ReciteEffectMessage>(&mut app).is_empty());
+    assert!(drain::<ReciteEndingMessage>(&mut app).is_empty());
+    assert!(drain::<ReciteResumeFallbackMessage>(&mut app).is_empty());
+    assert!(drain::<ReciteErrorMessage>(&mut app).is_empty());
     let owner = drain::<ReciteOutput>(&mut app);
     let barks = drain::<ReciteSessionOutput>(&mut app);
     assert_eq!((owner.len(), barks.len()), (1, 1));
@@ -197,6 +208,7 @@ fn a_session_whose_place_is_gone_says_so_once_and_plays_on() {
     start(&mut app, &handle);
 
     rebuild(&mut app, &handle, &SCENE.replace(":: start", ":: opening"));
+    assert!(drain::<ReciteResumeFallbackMessage>(&mut app).is_empty());
     let [output] = <[_; 1]>::try_from(drain::<ReciteOutput>(&mut app)).expect("one output");
     for _ in 0..3 {
         app.update();
@@ -219,11 +231,20 @@ fn a_session_whose_place_is_gone_says_so_once_and_plays_on() {
 fn an_error_names_the_asset_and_the_next_revision_is_tried() {
     let (mut app, handle) = app();
     start(&mut app, &handle);
+    let session = start_session(&mut app, &handle);
     let unanswered = SCENE.replace(
         "> @ready\n  It's ready.",
         "> bind=(car:string=$car) @ready\n  The {car} is ready.",
     );
     rebuild(&mut app, &handle, &unanswered);
+    let [owner_error, entity_error] =
+        <[_; 2]>::try_from(drain::<ReciteErrorMessage>(&mut app)).expect("two reload errors");
+    for (message, expected_session) in [(owner_error, None), (entity_error, Some(session))] {
+        assert_eq!(message.session, expected_session);
+        assert_eq!(message.sequence.get(), 1);
+        assert_eq!(message.handle_id, Some(handle.id()));
+        assert_eq!(message.error.kind(), AdapterErrorKind::Localisation);
+    }
     let [output] = <[_; 1]>::try_from(drain::<ReciteOutput>(&mut app)).expect("one output");
     assert!(matches!(
         output.value,

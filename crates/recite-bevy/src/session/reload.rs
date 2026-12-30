@@ -7,7 +7,7 @@ use bevy_ecs::world::{Mut, World};
 
 use super::{Detached, ReciteOwner, ReciteSession};
 use crate::asset::AssetCache;
-use crate::output::{ReciteOutput, ReciteSessionOutput};
+use crate::output::write_output;
 
 /// Offers newly accepted revisions to the sessions that play them. It watches the cache instead of
 /// reading import messages, which expire while a game has this system paused.
@@ -20,11 +20,7 @@ pub(crate) fn reload_sessions(world: &mut World, mut seen: Local<Option<Tick>>) 
     if world.resource::<ReciteOwner>().0.is_behind(world) {
         world.resource_scope(|world, mut owner: Mut<ReciteOwner>| {
             if let Some((sequence, value)) = owner.0.reload(world, None) {
-                world.write_message(ReciteOutput {
-                    sequence,
-                    value,
-                    conversation: owner.0.conversation(),
-                });
+                write_output(world, None, sequence, value, owner.0.conversation());
             }
         });
     }
@@ -42,12 +38,7 @@ pub(crate) fn reload_sessions(world: &mut World, mut seen: Local<Option<Tick>>) 
         let conversation = detached.state.conversation();
         drop(detached);
         if let Some((sequence, value)) = output {
-            world.write_message(ReciteSessionOutput {
-                session,
-                sequence,
-                value,
-                conversation,
-            });
+            write_output(world, Some(session), sequence, value, conversation);
         }
     }
 }

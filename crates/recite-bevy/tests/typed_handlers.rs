@@ -17,6 +17,8 @@ use recite_core::EffectId;
 use recite_core::compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId};
 use recite_runtime::{DialogueEvent, EffectAck};
 
+#[path = "typed_handlers/messages.rs"]
+mod messages;
 #[path = "typed_handlers/scrollback.rs"]
 mod scrollback;
 
@@ -151,22 +153,6 @@ fn frames(app: &mut App) {
 fn complete(app: &mut App, ack: ReciteAck) {
     ack.complete(&mut app.world_mut().commands());
     app.world_mut().flush();
-}
-
-#[test]
-fn effects_reach_their_handlers_and_completing_one_continues_the_conversation() {
-    let mut app = app();
-    app.add_recite_effect(chime).add_recite_effect(give);
-    let handle = load(&mut app, SHOP);
-    write(&mut app, ReciteRequest::start(handle));
-    app.update();
-    assert_eq!(app.world().resource::<Log>().0, ["chime", "lamp x2"]);
-    app.update();
-    assert_eq!(heard(&mut app), ["All yours."]);
-    assert_eq!(
-        app.world().resource::<Log>().0,
-        ["chime", "lamp x2", "receipt x1"]
-    );
 }
 
 #[test]

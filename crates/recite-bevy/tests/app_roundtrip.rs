@@ -1,3 +1,6 @@
+#[path = "app_roundtrip/messages.rs"]
+mod messages;
+
 use bevy_app::App;
 use bevy_asset::{AssetPlugin, Assets, Handle};
 use bevy_ecs::message::{MessageCursor, Messages};

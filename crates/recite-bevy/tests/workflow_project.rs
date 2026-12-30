@@ -6,8 +6,9 @@ use bevy_app::App;
 use bevy_asset::{AssetPlugin, Assets, Handle};
 use bevy_ecs::message::{MessageCursor, Messages};
 use recite_bevy::{
-    ReciteConditions, ReciteDialogueAsset, ReciteOutput, ReciteOutputValue, ReciteOwner,
-    RecitePlugin, ReciteRequest, ReciteRestore, ReciteStart,
+    ReciteConditions, ReciteDialogueAsset, ReciteEffectMessage, ReciteLineMessage, ReciteOutput,
+    ReciteOutputValue, ReciteOwner, RecitePlugin, RecitePromptMessage, ReciteRequest,
+    ReciteRestore, ReciteStart,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
@@ -143,6 +144,13 @@ fn maintained_workflow_plays_on_across_a_snapshot_and_a_refresh()
             .iter()
             .any(|event| matches!(event, DialogueEvent::Effect(effect) if effect.id == pending))
     );
+    let mut effects = MessageCursor::<ReciteEffectMessage>::default();
+    let [restored_effect] = effects
+        .read(app.world().resource::<Messages<ReciteEffectMessage>>())
+        .collect::<Vec<_>>()
+        .try_into()
+        .expect("one restored effect");
+    assert_eq!(restored_effect.effect.id, pending);
     let prompt = batch(send(
         &mut app,
         &mut cursor,
@@ -152,6 +160,24 @@ fn maintained_workflow_plays_on_across_a_snapshot_and_a_refresh()
         },
     ));
     assert!(prompt.iter().any(|event| matches!(event, DialogueEvent::Prompt { line: Some(line), choices } if line.source_text.contains("LACUNA") && choices.len() == 3)));
+    let mut prompts = MessageCursor::<RecitePromptMessage>::default();
+    let [projected_prompt] = prompts
+        .read(app.world().resource::<Messages<RecitePromptMessage>>())
+        .collect::<Vec<_>>()
+        .try_into()
+        .expect("one prompt");
+    let prompt_line = projected_prompt.line.as_ref().expect("prompt line");
+    assert!(matches!(
+        &prompt[projected_prompt.position.get()],
+        DialogueEvent::Prompt { line: Some(line), choices }
+            if line == prompt_line && choices == &projected_prompt.choices
+    ));
+    let mut lines = MessageCursor::<ReciteLineMessage>::default();
+    assert!(
+        lines
+            .read(app.world().resource::<Messages<ReciteLineMessage>>())
+            .all(|message| message.line.id != prompt_line.id)
+    );
     let original_revision = app
         .world()
         .resource::<ReciteOwner>()

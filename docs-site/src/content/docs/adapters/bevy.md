@@ -102,6 +102,55 @@ fn show_dialogue(mut outputs: MessageReader<ReciteOutput>) {
 }
 ```
 
+### Read one kind of output
+
+If your system matches a single kind of event in `ReciteOutput` or `ReciteSessionOutput`, replace
+that match with a reader for the corresponding message. `RecitePlugin` registers all six queues. A
+reader in `ReciteSet::Output` sees messages in the update that produced them.
+
+```rust
+use bevy_app::{App, Update};
+use bevy_ecs::{message::MessageReader, schedule::IntoScheduleConfigs};
+use recite_bevy::{ReciteLineMessage, ReciteSet};
+
+fn show_lines(mut lines: MessageReader<ReciteLineMessage>) {
+    for message in lines.read() {
+        if message.session.is_none() {
+            println!("{}", message.line.text);
+        }
+    }
+}
+
+fn install_line_reader(app: &mut App) {
+    app.add_systems(Update, show_lines.in_set(ReciteSet::Output));
+}
+```
+
+Call `install_line_reader` on the app that has `RecitePlugin`.
+
+| Message                       | What it carries                                                            |
+| ----------------------------- | -------------------------------------------------------------------------- |
+| `ReciteLineMessage`           | A standalone line.                                                         |
+| `RecitePromptMessage`         | Choices and the prompt’s optional line.                                    |
+| `ReciteEffectMessage`         | An immediate or blocking effect request.                                   |
+| `ReciteEndingMessage`         | A dialogue ending and its deferred effects.                                |
+| `ReciteErrorMessage`          | An output error and its optional asset handle ID, including reload errors. |
+| `ReciteResumeFallbackMessage` | The fallback from an attempt to restore a saved session.                   |
+
+Each message has a session (`None` for the main conversation) and the same `OutputSequence` as its
+batch. Line, prompt, effect, and ending messages also carry a zero-based `OutputPosition` within
+that batch. A prompt’s line belongs to the prompt. Deferred effects belong to the ending. These four
+queues project the events in `Dialogue` and `Resumed` batches. Snapshots, explicit `End` replies,
+successful reloads, and reload fallbacks are available through the batch readers. Missing-session
+replies still arrive through `ReciteSessionMissing`.
+
+Each typed reader sees writes in order. During an update the main conversation’s requests run first,
+then entity requests, then acknowledgements from typed effect handlers, then debug reloads. For
+exact order across kinds within a session, read the ordered batches from `ReciteOutput` or
+`ReciteSessionOutput`. Sequence numbers are per session. Choose one reader path for each action to
+avoid presenting it twice. Registered effect handlers still run from the ordered batches. Use effect
+messages to observe those requests, or to handle effects the adapter leaves to your game.
+
 ### Effects and conditions
 
 Write each effect and condition as a Rust type with its arguments as fields, and add a handler:

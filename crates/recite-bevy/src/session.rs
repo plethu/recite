@@ -7,9 +7,7 @@ use recite_adapter::AdapterError;
 
 use crate::asset::ReciteRevision;
 use crate::handlers::Acknowledgement;
-use crate::output::{
-    ReciteChoiceAccepted, ReciteOutput, ReciteSessionMissing, ReciteSessionOutput,
-};
+use crate::output::{ReciteChoiceAccepted, ReciteSessionMissing, write_output};
 
 #[cfg(debug_assertions)]
 mod reload;
@@ -114,11 +112,7 @@ pub(crate) fn process_requests(world: &mut World) {
 
 fn answer_owner(world: &mut World, owner: &mut SessionState, request: ReciteRequest) {
     let (sequence, value, accepted) = owner.answer(world, None, request);
-    world.write_message(ReciteOutput {
-        sequence,
-        value,
-        conversation: owner.conversation(),
-    });
+    write_output(world, None, sequence, value, owner.conversation());
     if let Some(accepted) = accepted {
         send_accepted(world, accepted);
     }
@@ -203,12 +197,7 @@ fn answer_session(world: &mut World, request: ReciteSessionRequest) {
         .answer(detached.world, Some(session), request);
     let conversation = detached.state.conversation();
     drop(detached);
-    world.write_message(ReciteSessionOutput {
-        session,
-        sequence,
-        value,
-        conversation,
-    });
+    write_output(world, Some(session), sequence, value, conversation);
     if let Some(accepted) = accepted {
         send_accepted(world, accepted);
     }

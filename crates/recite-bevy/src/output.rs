@@ -1,6 +1,7 @@
 use bevy_asset::AssetId;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::message::Message;
+use bevy_ecs::world::World;
 use recite_adapter::{AdapterError, ReloadFallback, scrollback::AcceptedChoice};
 use recite_runtime::DialogueEvent;
 use recite_runtime::resume::{ResumeFallback, ResumeReport};
@@ -8,7 +9,12 @@ use recite_runtime::resume::{ResumeFallback, ResumeReport};
 use crate::handlers::Conversation;
 use crate::{ReciteDialogueAsset, ReciteRequest};
 
+mod messages;
 mod sequence;
+pub use messages::{
+    OutputPosition, ReciteEffectMessage, ReciteEndingMessage, ReciteErrorMessage,
+    ReciteLineMessage, RecitePromptMessage, ReciteResumeFallbackMessage,
+};
 pub use sequence::OutputSequence;
 
 /// One observed result. Each request gets a monotonic sequence number and an
@@ -83,4 +89,28 @@ pub enum ReciteOutputValue {
         error: AdapterError,
         handle_id: Option<AssetId<ReciteDialogueAsset>>,
     },
+}
+
+pub(crate) fn write_output(
+    world: &mut World,
+    session: Option<Entity>,
+    sequence: OutputSequence,
+    value: ReciteOutputValue,
+    conversation: Conversation,
+) {
+    messages::project(world, session, sequence, &value);
+    if let Some(session) = session {
+        world.write_message(ReciteSessionOutput {
+            session,
+            sequence,
+            value,
+            conversation,
+        });
+    } else {
+        world.write_message(ReciteOutput {
+            sequence,
+            value,
+            conversation,
+        });
+    }
 }

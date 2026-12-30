@@ -3,6 +3,8 @@
 //! Add [`RecitePlugin`] after Bevy's `AssetPlugin`. Send [`ReciteRequest`] messages in order and
 //! read [`ReciteOutput`] messages after [`ReciteSet::ProcessRequests`]; the [`ReciteOwner`]
 //! resource holds that session. For more at once, spawn a [`ReciteSession`] for each.
+//! Systems in [`ReciteSet::Output`] can also read a single kind of output, such as
+//! [`ReciteLineMessage`]. The ordered batches contain the full result of each request.
 //! The adapter never executes game-side effects.
 
 mod asset;
@@ -26,8 +28,9 @@ pub use handlers::{
     ReciteEffectProblem, ReciteUnhandledCall, unhandled_calls,
 };
 pub use output::{
-    OutputSequence, ReciteChoiceAccepted, ReciteOutput, ReciteOutputValue, ReciteSessionMissing,
-    ReciteSessionOutput,
+    OutputPosition, OutputSequence, ReciteChoiceAccepted, ReciteEffectMessage, ReciteEndingMessage,
+    ReciteErrorMessage, ReciteLineMessage, ReciteOutput, ReciteOutputValue, RecitePromptMessage,
+    ReciteResumeFallbackMessage, ReciteSessionMissing, ReciteSessionOutput,
 };
 pub use plugin::{RecitePlugin, ReciteSet};
 pub use schema::{

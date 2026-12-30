@@ -11,8 +11,10 @@ use crate::handlers::{
 use crate::session::reload_sessions;
 use crate::session::{RequestCursors, process_requests};
 use crate::{
-    ReciteAssetStatus, ReciteDialogueAsset, ReciteDialogueLoader, ReciteOutput, ReciteOwner,
-    ReciteRequest, ReciteSessionMissing, ReciteSessionOutput, ReciteSessionRequest,
+    ReciteAssetStatus, ReciteDialogueAsset, ReciteDialogueLoader, ReciteEffectMessage,
+    ReciteEndingMessage, ReciteErrorMessage, ReciteLineMessage, ReciteOutput, ReciteOwner,
+    RecitePromptMessage, ReciteRequest, ReciteResumeFallbackMessage, ReciteSessionMissing,
+    ReciteSessionOutput, ReciteSessionRequest,
 };
 
 /// Public schedule boundaries. Prepare game state before `ProcessRequests`,
@@ -43,6 +45,12 @@ impl Plugin for RecitePlugin {
             .add_message::<ReciteOutput>()
             .add_message::<ReciteSessionRequest>()
             .add_message::<ReciteSessionOutput>()
+            .add_message::<ReciteLineMessage>()
+            .add_message::<RecitePromptMessage>()
+            .add_message::<ReciteEffectMessage>()
+            .add_message::<ReciteEndingMessage>()
+            .add_message::<ReciteErrorMessage>()
+            .add_message::<ReciteResumeFallbackMessage>()
             .add_message::<ReciteSessionMissing>()
             .add_message::<ReciteAssetStatus>()
             .add_message::<Acknowledgement>()
