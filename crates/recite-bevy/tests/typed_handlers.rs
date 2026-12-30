@@ -17,6 +17,9 @@ use recite_core::EffectId;
 use recite_core::compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId};
 use recite_runtime::{DialogueEvent, EffectAck};
 
+#[path = "typed_handlers/scrollback.rs"]
+mod scrollback;
+
 const SHOP: &str = concat!(
     ":: start default\n",
     "! immediate chime()\n",

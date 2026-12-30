@@ -12,6 +12,9 @@ use crate::ReciteDialogueAsset;
 pub enum ReciteRequest {
     Start(ReciteStart),
     SelectChoice(ChoiceId),
+    /// Selects normally and, on success, also sends a
+    /// [`ReciteChoiceAccepted`](crate::ReciteChoiceAccepted) for scrollback.
+    SelectChoiceForScrollback(ChoiceId),
     /// Checks the waiting prompt's conditions again, for after the game changes state the prompt
     /// may depend on, and emits the prompt with the availability they give now.
     RecheckPrompt,

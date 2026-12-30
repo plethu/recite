@@ -13,9 +13,9 @@ use bevy_ecs::schedule::IntoScheduleConfigs;
 use bevy_ecs::system::Res;
 use bevy_ecs::world::Ref;
 use recite_bevy::{
-    AdapterErrorKind, ReciteAssetImport, ReciteAssetStatus, ReciteDialogueAsset, ReciteOutput,
-    ReciteOutputValue, ReciteOwner, RecitePlugin, ReciteRequest, ReciteSession,
-    ReciteSessionOutput, ReciteSessionRequest, ReciteSet,
+    AdapterErrorKind, ReciteAssetImport, ReciteAssetStatus, ReciteChoiceAccepted,
+    ReciteDialogueAsset, ReciteOutput, ReciteOutputValue, ReciteOwner, RecitePlugin, ReciteRequest,
+    ReciteSession, ReciteSessionOutput, ReciteSessionRequest, ReciteSet,
 };
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
@@ -175,10 +175,17 @@ fn a_choice_made_in_the_same_frame_applies_to_what_the_player_saw() {
     app.update();
     assert!(drain::<ReciteOutput>(&mut app).is_empty());
 
-    write(&mut app, choose_cash());
+    write(
+        &mut app,
+        ReciteRequest::SelectChoiceForScrollback(ChoiceId::new("cash").expect("choice")),
+    );
     app.update();
 
     let outputs = drain::<ReciteOutput>(&mut app);
+    let [accepted] =
+        <[_; 1]>::try_from(drain::<ReciteChoiceAccepted>(&mut app)).expect("one accepted choice");
+    assert_eq!(accepted.session, None);
+    assert_eq!(accepted.sequence, outputs[0].sequence);
     assert!(
         matches!(&outputs[0].value, ReciteOutputValue::Dialogue(events) if text(events) == ["Ta."])
     );

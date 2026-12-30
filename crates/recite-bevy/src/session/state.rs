@@ -1,7 +1,10 @@
 use bevy_asset::AssetId;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::world::World;
-use recite_adapter::{AdapterError, AdapterErrorKind, RestoreOutcome, SessionDriver, StartRequest};
+use recite_adapter::{
+    AdapterError, AdapterErrorKind, RestoreOutcome, SessionDriver, StartRequest,
+    scrollback::AcceptedChoice,
+};
 use recite_runtime::DialogueSessionOptions;
 
 use super::request::{ReciteRequest, ReciteRestore, ReciteStart};
@@ -9,7 +12,7 @@ use crate::ReciteDialogueAsset;
 use crate::asset::{AssetCache, CachedRevision, ReciteRevision};
 use crate::context::SessionHost;
 use crate::handlers::Conversation;
-use crate::output::{OutputSequence, ReciteOutputValue};
+use crate::output::{OutputSequence, ReciteChoiceAccepted, ReciteOutputValue};
 
 #[cfg(debug_assertions)]
 mod reload;
@@ -46,10 +49,15 @@ impl SessionState {
         world: &World,
         entity: Option<Entity>,
         request: ReciteRequest,
-    ) -> (OutputSequence, ReciteOutputValue) {
+    ) -> (
+        OutputSequence,
+        ReciteOutputValue,
+        Option<ReciteChoiceAccepted>,
+    ) {
         let handle_id = request.handle_id();
+        let mut accepted = None;
         let value = self
-            .apply(&SessionHost { world, entity }, request)
+            .apply(&SessionHost { world, entity }, request, &mut accepted)
             .unwrap_or_else(|error| ReciteOutputValue::Error { error, handle_id });
         let started = handle_id.is_some()
             && matches!(
@@ -61,7 +69,16 @@ impl SessionState {
         }
         #[cfg(debug_assertions)]
         self.reloading.follow(handle_id, &value);
-        (self.number(), value)
+        let sequence = self.number();
+        (
+            sequence,
+            value,
+            accepted.map(|accepted| ReciteChoiceAccepted {
+                session: entity,
+                sequence,
+                accepted,
+            }),
+        )
     }
 
     pub(super) fn conversation(&self) -> Conversation {
@@ -78,6 +95,7 @@ impl SessionState {
         &mut self,
         host: &SessionHost<'_>,
         request: ReciteRequest,
+        accepted: &mut Option<AcceptedChoice>,
     ) -> Result<ReciteOutputValue, AdapterError> {
         match request {
             ReciteRequest::Start(ReciteStart {
@@ -106,6 +124,14 @@ impl SessionState {
             ReciteRequest::SelectChoice(choice) => {
                 let resolution = host.resolution(self.variant.as_deref());
                 let events = self.driver.select_choice(choice, host, resolution)?;
+                Ok(ReciteOutputValue::Dialogue(events))
+            }
+            ReciteRequest::SelectChoiceForScrollback(choice) => {
+                let resolution = host.resolution(self.variant.as_deref());
+                let (proof, events) = self
+                    .driver
+                    .select_choice_for_scrollback(choice, host, resolution)?;
+                *accepted = Some(proof);
                 Ok(ReciteOutputValue::Dialogue(events))
             }
             ReciteRequest::RecheckPrompt => {
