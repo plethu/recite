@@ -6,6 +6,8 @@ mod app_roundtrip;
 mod conformance;
 #[path = "native_asset.rs"]
 mod native_asset;
+#[path = "reactive_harbour.rs"]
+mod reactive_harbour;
 #[path = "reload.rs"]
 #[cfg(debug_assertions)]
 mod reload;

@@ -182,11 +182,16 @@ for side in control candidate; do
     # even when its expected-case list was not updated.
     filters=('*')
     if [[ "$bench" == workflows ]]; then
-      filters=("${parameters[@]/#/*::}" '*::sources_400')
+      filters=("${parameters[@]/#/*::}" '*::sources_400' '*::scrollback_short' '*::scrollback_long')
     fi
     if [[ "$side" == control ]]; then
       case "$bench" in
-        workflows) mapfile -t filters < <(control_filters workflows && echo '*::sources_400') ;;
+        workflows)
+          mapfile -t filters < <(control_filters workflows && echo '*::sources_400')
+          if [[ -f "$control/crates/recite-adapter/src/scrollback/mod.rs" ]]; then
+            filters+=('*::scrollback_short' '*::scrollback_long')
+          fi
+          ;;
         bound_text) mapfile -t filters < <(control_filters bound_text) ;;
       esac
     fi

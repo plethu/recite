@@ -78,6 +78,18 @@ const LATER_CASES: &[LaterCase] = &[
         owner: "crates/recite-lsp/src/workspace/affected_files.rs",
     },
     LaterCase {
+        bench: "tools/recite-perf/benches/workflows.rs",
+        function: "scrollback_append",
+        module: "scrollback",
+        owner: "crates/recite-adapter/src/scrollback/mod.rs",
+    },
+    LaterCase {
+        bench: "tools/recite-perf/benches/workflows.rs",
+        function: "scrollback_recent",
+        module: "scrollback",
+        owner: "crates/recite-adapter/src/scrollback/mod.rs",
+    },
+    LaterCase {
         bench: PROSE,
         function: "prose_edit",
         module: "edited_prose",

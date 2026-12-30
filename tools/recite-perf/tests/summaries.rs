@@ -202,27 +202,11 @@ fn full_scope_requires_medium_for_every_operation() {
 #[test]
 fn workflow_source_count_case_cannot_be_renamed_or_duplicated() {
     for scope in [Scope::Pr, Scope::Full] {
-        let fixtures: &[&str] = if matches!(scope, Scope::Pr) {
-            &["small", "realistic"]
-        } else {
-            &["small", "realistic", "medium"]
-        };
-        let mut cases = Vec::new();
-        for function in [
-            "compile",
-            "encode",
-            "decode",
-            "next_line",
-            "localised_next",
-            "choose",
-            "traverse",
-            "preview_recovery",
-        ] {
-            for id in fixtures {
-                cases.push(summary(function, id));
-            }
+        let mut cases = pr();
+        let case = cases.pop().unwrap();
+        if matches!(scope, Scope::Full) {
+            cases.extend(PROJECT_WORKFLOWS.map(|function| summary(function, "medium")));
         }
-        let case = summary("adapter_choice", "sources_400");
         cases.push(case.clone());
         check_summaries(Cursor::new(lines(&cases)), scope, &Uncompared::default()).unwrap();
         cases.push(case);

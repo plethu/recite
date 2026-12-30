@@ -1,13 +1,15 @@
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::Entity;
-use bevy_ecs::message::{Message, MessageCursor, Messages};
+use bevy_ecs::message::{Message, MessageCursor, MessageRegistry, Messages};
 use bevy_ecs::resource::Resource;
 use bevy_ecs::world::{Mut, World};
 use recite_adapter::AdapterError;
 
 use crate::asset::ReciteRevision;
 use crate::handlers::Acknowledgement;
-use crate::output::{ReciteOutput, ReciteSessionMissing, ReciteSessionOutput};
+use crate::output::{
+    ReciteChoiceAccepted, ReciteOutput, ReciteSessionMissing, ReciteSessionOutput,
+};
 
 #[cfg(debug_assertions)]
 mod reload;
@@ -111,12 +113,22 @@ pub(crate) fn process_requests(world: &mut World) {
 }
 
 fn answer_owner(world: &mut World, owner: &mut SessionState, request: ReciteRequest) {
-    let (sequence, value) = owner.answer(world, None, request);
+    let (sequence, value, accepted) = owner.answer(world, None, request);
     world.write_message(ReciteOutput {
         sequence,
         value,
         conversation: owner.conversation(),
     });
+    if let Some(accepted) = accepted {
+        send_accepted(world, accepted);
+    }
+}
+
+fn send_accepted(world: &mut World, accepted: ReciteChoiceAccepted) {
+    if !world.contains_resource::<Messages<ReciteChoiceAccepted>>() {
+        MessageRegistry::register_message::<ReciteChoiceAccepted>(world);
+    }
+    world.write_message(accepted);
 }
 
 /// Does nothing when the effect's conversation is over.
@@ -186,7 +198,7 @@ fn answer_session(world: &mut World, request: ReciteSessionRequest) {
         world.write_message(ReciteSessionMissing { session, request });
         return;
     };
-    let (sequence, value) = detached
+    let (sequence, value, accepted) = detached
         .state
         .answer(detached.world, Some(session), request);
     let conversation = detached.state.conversation();
@@ -197,4 +209,7 @@ fn answer_session(world: &mut World, request: ReciteSessionRequest) {
         value,
         conversation,
     });
+    if let Some(accepted) = accepted {
+        send_accepted(world, accepted);
+    }
 }

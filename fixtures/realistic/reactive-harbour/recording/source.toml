@@ -1,0 +1,13 @@
+format_version = 1
+
+[items.fresh_rope]
+status = "unvoiced"
+
+[items.gate_greeting]
+status = "recorded"
+revision = "r1-440b6369364c218a"
+
+[[items.gate_greeting.takes]]
+reference = "audio/gate_greeting.wav"
+revision = "r1-440b6369364c218a"
+handoff = "harbour-demo"

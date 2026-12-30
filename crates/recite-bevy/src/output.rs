@@ -1,7 +1,7 @@
 use bevy_asset::AssetId;
 use bevy_ecs::entity::Entity;
 use bevy_ecs::message::Message;
-use recite_adapter::{AdapterError, ReloadFallback};
+use recite_adapter::{AdapterError, ReloadFallback, scrollback::AcceptedChoice};
 use recite_runtime::DialogueEvent;
 use recite_runtime::resume::{ResumeFallback, ResumeReport};
 
@@ -29,6 +29,21 @@ pub struct ReciteSessionOutput {
     pub sequence: OutputSequence,
     pub value: ReciteOutputValue,
     pub(crate) conversation: Conversation,
+}
+
+/// Proof of an opt-in selection, paired with its ordinary output by session and sequence.
+/// The first accepted opt-in choice registers this queue. Call
+/// `app.add_message::<ReciteChoiceAccepted>()` at startup if a system needs it every frame.
+/// A single presentation owner drains these messages to move each proof into scrollback.
+/// Capture the displayed response before sending the request. The ordinary output may already
+/// contain the next prompt.
+#[derive(Message, Debug)]
+#[non_exhaustive]
+pub struct ReciteChoiceAccepted {
+    /// None for the main conversation.
+    pub session: Option<Entity>,
+    pub sequence: OutputSequence,
+    pub accepted: AcceptedChoice,
 }
 
 /// Hands back a request whose entity has no [`ReciteSession`](crate::ReciteSession), because it has

@@ -26,7 +26,8 @@ pub use handlers::{
     ReciteEffectProblem, ReciteUnhandledCall, unhandled_calls,
 };
 pub use output::{
-    OutputSequence, ReciteOutput, ReciteOutputValue, ReciteSessionMissing, ReciteSessionOutput,
+    OutputSequence, ReciteChoiceAccepted, ReciteOutput, ReciteOutputValue, ReciteSessionMissing,
+    ReciteSessionOutput,
 };
 pub use plugin::{RecitePlugin, ReciteSet};
 pub use schema::{
@@ -46,4 +47,5 @@ pub use recite_bevy_macros::{ReciteCondition, ReciteEffect, ReciteId, ReciteSymb
 pub use recite_core::{ast::EffectMode, schema::SchemaTypeRef};
 pub use recite_runtime::{ConditionValue, DialogueArgument};
 
+pub use recite_adapter::scrollback;
 pub use recite_adapter::{AdapterError, AdapterErrorKind, ReciteDialogueCatalog, ReloadFallback};

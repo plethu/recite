@@ -152,7 +152,16 @@ fn expected(scope: Scope) -> BTreeSet<String> {
             .iter()
             .map(move |fixture| format!("{function}/{fixture}"))
     })
-    .chain(std::iter::once("adapter_choice/sources_400".to_owned()))
+    .chain(
+        [
+            "adapter_choice/sources_400",
+            "scrollback_append/scrollback_short",
+            "scrollback_append/scrollback_long",
+            "scrollback_recent/scrollback_short",
+            "scrollback_recent/scrollback_long",
+        ]
+        .map(str::to_owned),
+    )
     .collect()
 }
 

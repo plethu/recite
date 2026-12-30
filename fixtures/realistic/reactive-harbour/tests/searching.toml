@@ -1,0 +1,13 @@
+[dialogue]
+scene = "harbour"
+choices = ["try_knot", "ask_seal", "ask_tide", "ask_tide", "leave_gate"]
+
+[conditions]
+"seamanship_at_least(3)" = true
+"companion_present(ives)" = true
+"lantern_stage()" = { enum = "searching" }
+"asked(seal)" = [false, false, false, true, true, true]
+"knot_result()" = { enum = "passed" }
+
+[effects]
+auto_ack_blocking = true

@@ -163,3 +163,130 @@ fn visit_history_fixture_plays_the_full_hub() {
     );
     assert_eq!(events.last().expect("final event")["type"], "end");
 }
+
+#[test]
+fn reactive_harbour_covers_the_scene_and_tracks_recording_in_both_languages() {
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/realistic/reactive-harbour");
+    let temp = TempDir::new().expect("tempdir");
+    copy_dir(&fixture, temp.path());
+    let cli = |args: &[&str]| run(recite().current_dir(temp.path()).args(args));
+    let json = |args: &[&str]| {
+        let output = cli(args);
+        output.assert_success();
+        serde_json::from_slice::<serde_json::Value>(&output.stdout).expect("CLI JSON")
+    };
+
+    cli(&["compile"]).assert_success();
+    cli(&["catalog", "status", "--check"]).assert_success();
+    let coverage = json(&["coverage", "--format", "json"]);
+    assert_eq!(coverage["complete"], true);
+    assert_eq!(coverage["diagnostics"], serde_json::json!([]));
+    for (kind, minimum) in [("blocks", 5), ("lines", 12), ("choices", 4), ("arms", 11)] {
+        let counts = &coverage["counts"][kind];
+        assert!(counts["total"].as_u64().expect("total") >= minimum);
+        assert_eq!(counts["visited"], counts["total"], "coverage of {kind}");
+    }
+    let runs: Vec<_> = coverage["runs"]
+        .as_array()
+        .expect("coverage runs")
+        .iter()
+        .map(|run| {
+            assert_eq!(run["outcome"], "completed", "{run}");
+            run["fixture"].as_str().expect("fixture path")
+        })
+        .collect();
+    assert_eq!(
+        runs,
+        [
+            "tests/returned-fr.toml",
+            "tests/searching.toml",
+            "tests/unassigned.toml"
+        ]
+    );
+
+    for (path, greeting, expected_lines, seal_availability, seal_text) in [
+        (
+            "tests/searching.toml",
+            "Mind the step. The sea took the last one.",
+            &[
+                "gate_greeting",
+                "fresh_rope",
+                "ives_interjection",
+                "lantern_search",
+                "seal_notice",
+                "knot_passed",
+                "seal_answer",
+                "tide_answer",
+                "tide_answer",
+            ][..],
+            &[true, true, false, false, false][..],
+            "Whose seal is that on the gate?",
+        ),
+        (
+            "tests/returned-fr.toml",
+            "Attention à la marche. La mer a emporté la dernière.",
+            &["gate_greeting", "lantern_returned", "knot_failed"][..],
+            &[false, false][..],
+            "À qui est ce sceau sur la grille ?",
+        ),
+    ] {
+        let trace = json(&["trace", "--fixture", path]);
+        let events = trace["events"].as_array().expect("trace events");
+        let lines: Vec<_> = events
+            .iter()
+            .filter_map(|event| event.get("line"))
+            .collect();
+        assert_eq!(lines[0]["text"], greeting);
+        assert_eq!(
+            lines
+                .iter()
+                .map(|line| line["id"].as_str().expect("line ID"))
+                .collect::<Vec<_>>(),
+            expected_lines
+        );
+        let availability: Vec<_> = events
+            .iter()
+            .filter_map(|event| event["prompt"]["choices"].as_array())
+            .map(|choices| {
+                let seal = choices
+                    .iter()
+                    .find(|choice| choice["id"] == "ask_seal")
+                    .expect("the seal choice stays visible");
+                assert_eq!(seal["text"], seal_text);
+                seal["is_available"].as_bool().expect("availability")
+            })
+            .collect();
+        assert_eq!(availability, seal_availability);
+
+        let effects: Vec<_> = events
+            .iter()
+            .filter_map(|event| event.get("effect"))
+            .collect();
+        assert_eq!(effects[0]["function"], "try_harbour_knot");
+        assert_eq!(effects[0]["args"][0]["value"], 4);
+        if path == "tests/searching.toml" {
+            assert_eq!(effects.len(), 2);
+            assert_eq!(effects[1]["function"], "remember_topic");
+            assert_eq!(effects[1]["args"][0]["value"], "seal");
+        } else {
+            assert_eq!(effects.len(), 1);
+        }
+        assert!(effects.iter().all(|effect| effect["mode"] == "blocking"));
+        assert_eq!(events.last().expect("final event")["type"], "end");
+    }
+
+    let source = json(&["recording", "status", "--format", "json"]);
+    assert!(source["locale"].is_null());
+    assert_eq!(
+        source["counts"],
+        serde_json::json!({"recorded": 1, "to_record": 10, "unvoiced": 1})
+    );
+    let french = json(&["recording", "status", "--locale", "fr", "--format", "json"]);
+    assert_eq!(french["locale"], "fr");
+    assert_eq!(
+        french["counts"],
+        serde_json::json!({"to_record": 11, "unvoiced": 1})
+    );
+    assert!(temp.path().join("audio/gate_greeting.wav").is_file());
+}
