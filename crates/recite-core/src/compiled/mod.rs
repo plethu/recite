@@ -4,6 +4,8 @@ pub const MAX_COMPILED_CONDITION_DEPTH: usize = 128;
 mod calls;
 mod dialogue;
 mod fingerprint;
+#[cfg(test)]
+mod flat;
 mod header;
 mod lookup;
 mod messagepack;

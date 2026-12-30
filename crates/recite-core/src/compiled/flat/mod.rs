@@ -1,0 +1,240 @@
+use std::str;
+
+#[cfg(test)]
+mod tests;
+
+const MAGIC: &[u8; 8] = b"RECITEF\0";
+const VERSION: u32 = 1;
+const SUPPORTED_FEATURES: u32 = 0;
+const PREFIX_LEN: usize = 40;
+const ENTRY_LEN: usize = 16;
+const MAX_TABLES: usize = 64;
+const TABLE_ALIGNMENT: u32 = 8;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum EnvelopeError {
+    Schema,
+    Prefix,
+    Version,
+    Features,
+    Directory,
+    Table,
+    Padding,
+    Pool,
+    Size,
+    Allocation,
+}
+
+#[derive(Debug)]
+pub(super) struct Envelope<'a> {
+    bytes: &'a [u8],
+    directory: &'a [[u8; ENTRY_LEN]],
+    pub(super) pool_offset: u32,
+    pub(super) body_strings: &'a str,
+    pub(super) header_strings: &'a str,
+}
+
+#[derive(Debug, Eq, PartialEq)]
+pub(super) struct Table<'a> {
+    pub(super) rows: &'a [u8],
+    pub(super) row_count: u32,
+    pub(super) row_width: u32,
+}
+
+// A schema supplies widths in wire order. The ordinal is each table's identity.
+impl<'a> Envelope<'a> {
+    pub(super) fn read(bytes: &'a [u8], row_widths: &[u32]) -> Result<Self, EnvelopeError> {
+        let count = table_count(row_widths)?;
+        let file_len = wire_size(bytes.len())?;
+        let prefix = bytes.get(..PREFIX_LEN).ok_or(EnvelopeError::Prefix)?;
+        if !prefix.starts_with(MAGIC) || !prefix.ends_with(&[0; 8]) {
+            return Err(EnvelopeError::Prefix);
+        }
+        if word(prefix, 8) != Some(VERSION) {
+            return Err(EnvelopeError::Version);
+        }
+        let features = word(prefix, 12).ok_or(EnvelopeError::Prefix)?;
+        if features & !SUPPORTED_FEATURES != 0 {
+            return Err(EnvelopeError::Features);
+        }
+        if word(prefix, 16) != Some(count) {
+            return Err(EnvelopeError::Directory);
+        }
+
+        let directory_end = PREFIX_LEN + row_widths.len() * ENTRY_LEN;
+        let directory = bytes
+            .get(PREFIX_LEN..directory_end)
+            .ok_or(EnvelopeError::Directory)?
+            .as_chunks::<ENTRY_LEN>()
+            .0;
+        let mut cursor = wire_size(directory_end)?;
+        for (entry_bytes, &width) in directory.iter().zip(row_widths) {
+            let entry = DirectoryEntry::read(entry_bytes).ok_or(EnvelopeError::Directory)?;
+            let offset = aligned_table_start(cursor)?;
+            if entry.offset != offset
+                || entry.width != width
+                || entry.len != row_bytes(entry.count, width)?
+            {
+                return Err(EnvelopeError::Table);
+            }
+            let padding = file_range(bytes, cursor, offset).ok_or(EnvelopeError::Table)?;
+            if padding.iter().any(|&byte| byte != 0) {
+                return Err(EnvelopeError::Padding);
+            }
+            cursor = entry.end()?;
+            if cursor > file_len {
+                return Err(EnvelopeError::Table);
+            }
+        }
+
+        let pool_offset = word(prefix, 20).ok_or(EnvelopeError::Prefix)?;
+        let pool_len = word(prefix, 24).ok_or(EnvelopeError::Prefix)?;
+        let header_offset = word(prefix, 28).ok_or(EnvelopeError::Prefix)?;
+        if pool_offset != cursor || add_size(pool_offset, pool_len)? != file_len {
+            return Err(EnvelopeError::Pool);
+        }
+        let body = file_range(bytes, pool_offset, header_offset).ok_or(EnvelopeError::Pool)?;
+        let header = file_range(bytes, header_offset, file_len).ok_or(EnvelopeError::Pool)?;
+        Ok(Self {
+            bytes,
+            directory,
+            pool_offset,
+            body_strings: str::from_utf8(body).map_err(|_| EnvelopeError::Pool)?,
+            header_strings: str::from_utf8(header).map_err(|_| EnvelopeError::Pool)?,
+        })
+    }
+
+    pub(super) fn table(&self, ordinal: usize) -> Option<Table<'a>> {
+        let entry = DirectoryEntry::read(self.directory.get(ordinal)?)?;
+        let rows = file_range(self.bytes, entry.offset, entry.end().ok()?)?;
+        Some(Table {
+            rows,
+            row_count: entry.count,
+            row_width: entry.width,
+        })
+    }
+}
+
+pub(super) fn write(
+    row_widths: &[u32],
+    tables: &[&[u8]],
+    body_strings: &str,
+    header_strings: &str,
+) -> Result<Vec<u8>, EnvelopeError> {
+    let count = table_count(row_widths)?;
+    if tables.len() != row_widths.len() {
+        return Err(EnvelopeError::Directory);
+    }
+
+    let mut entries = [DirectoryEntry::default(); MAX_TABLES];
+    let entries = &mut entries[..tables.len()];
+    let mut cursor = wire_size(PREFIX_LEN + entries.len() * ENTRY_LEN)?;
+    for (entry, (&rows, &width)) in entries.iter_mut().zip(tables.iter().zip(row_widths)) {
+        let len = wire_size(rows.len())?;
+        if !len.is_multiple_of(width) {
+            return Err(EnvelopeError::Table);
+        }
+        *entry = DirectoryEntry {
+            offset: aligned_table_start(cursor)?,
+            len,
+            count: len / width,
+            width,
+        };
+        cursor = entry.end()?;
+    }
+
+    // A scene header can replace the pool suffix without moving any table or body string.
+    let pool_offset = cursor;
+    let header_offset = add_size(pool_offset, wire_size(body_strings.len())?)?;
+    let file_len = add_size(header_offset, wire_size(header_strings.len())?)?;
+    let pool_len = file_len - pool_offset;
+    let mut bytes = Vec::new();
+    bytes
+        .try_reserve_exact(index(file_len)?)
+        .map_err(|_| EnvelopeError::Allocation)?;
+    bytes.extend_from_slice(MAGIC);
+    for value in [
+        VERSION,
+        SUPPORTED_FEATURES,
+        count,
+        pool_offset,
+        pool_len,
+        header_offset,
+        0,
+        0,
+    ] {
+        bytes.extend_from_slice(&value.to_le_bytes());
+    }
+    for entry in entries.iter() {
+        for value in [entry.offset, entry.len, entry.count, entry.width] {
+            bytes.extend_from_slice(&value.to_le_bytes());
+        }
+    }
+    for (entry, &rows) in entries.iter().zip(tables) {
+        bytes.resize(index(entry.offset)?, 0);
+        bytes.extend_from_slice(rows);
+    }
+    bytes.extend_from_slice(body_strings.as_bytes());
+    bytes.extend_from_slice(header_strings.as_bytes());
+    Ok(bytes)
+}
+
+#[derive(Clone, Copy, Default)]
+struct DirectoryEntry {
+    offset: u32,
+    len: u32,
+    count: u32,
+    width: u32,
+}
+
+impl DirectoryEntry {
+    fn read(bytes: &[u8]) -> Option<Self> {
+        Some(Self {
+            offset: word(bytes, 0)?,
+            len: word(bytes, 4)?,
+            count: word(bytes, 8)?,
+            width: word(bytes, 12)?,
+        })
+    }
+
+    fn end(self) -> Result<u32, EnvelopeError> {
+        add_size(self.offset, self.len)
+    }
+}
+
+fn table_count(row_widths: &[u32]) -> Result<u32, EnvelopeError> {
+    if row_widths.len() > MAX_TABLES || row_widths.contains(&0) {
+        return Err(EnvelopeError::Schema);
+    }
+    wire_size(row_widths.len())
+}
+
+fn word(bytes: &[u8], offset: usize) -> Option<u32> {
+    Some(u32::from_le_bytes(*bytes.get(offset..)?.first_chunk()?))
+}
+
+fn file_range(bytes: &[u8], start: u32, end: u32) -> Option<&[u8]> {
+    bytes.get(index(start).ok()?..index(end).ok()?)
+}
+
+fn index(value: u32) -> Result<usize, EnvelopeError> {
+    usize::try_from(value).map_err(|_| EnvelopeError::Size)
+}
+
+fn wire_size(value: usize) -> Result<u32, EnvelopeError> {
+    u32::try_from(value).map_err(|_| EnvelopeError::Size)
+}
+
+fn add_size(left: u32, right: u32) -> Result<u32, EnvelopeError> {
+    left.checked_add(right).ok_or(EnvelopeError::Size)
+}
+
+fn row_bytes(count: u32, width: u32) -> Result<u32, EnvelopeError> {
+    count.checked_mul(width).ok_or(EnvelopeError::Size)
+}
+
+fn aligned_table_start(offset: u32) -> Result<u32, EnvelopeError> {
+    offset
+        .checked_next_multiple_of(TABLE_ALIGNMENT)
+        .ok_or(EnvelopeError::Size)
+}
