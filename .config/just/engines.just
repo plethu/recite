@@ -29,8 +29,8 @@ check part="all":
 # Run the copyable CLI project and Bevy companion together.
 workflow:
     cargo build --locked -p recite
-    python3 scripts/check-workflow.py --recite target/debug/recite
-    python3 scripts/check-team-workflow.py --recite target/debug/recite
+    python3 scripts/check-workflow.py --recite "${CARGO_TARGET_DIR:-target}/debug/recite"
+    python3 scripts/check-team-workflow.py --recite "${CARGO_TARGET_DIR:-target}/debug/recite"
     cargo test --locked -p recite-bevy --test integration workflow_project::
 
 # Run Bevy App tests, a clean consumer of local packages, and lint the visual example, which is
