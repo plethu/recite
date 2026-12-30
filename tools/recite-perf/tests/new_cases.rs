@@ -2,9 +2,9 @@ use std::io::Cursor;
 
 use gungraun_summary::either_or_both::EitherOrBoth;
 use gungraun_summary::v7::{BenchmarkSummary, Metric, ToolMetricResults};
-use recite_perf::{Scope, SourceRead, Uncompared, check_heap_peaks, check_summaries};
+use recite_perf::{Scope, SourceRead, Uncompared, check_heap_peaks};
 
-use super::support::{lines, pr, summary, writer};
+use super::support::{check_summaries, lines, pr, summary, writer};
 
 /// `summary` as Gungraun reports a workload whose requested control was never saved.
 fn without_control(mut summary: BenchmarkSummary) -> BenchmarkSummary {

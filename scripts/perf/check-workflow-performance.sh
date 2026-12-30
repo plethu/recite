@@ -227,7 +227,8 @@ if selected workflows; then
   diff -u "$evidence/control-events.json" "$evidence/candidate-events.json"
   corpus="pr"
   [[ "$scope" != full ]] || corpus="full"
-  "$checker" check "$corpus" "$evidence/candidate-workflows.jsonl" "${uncompared[@]}"
+  "$checker" check "$corpus" "$evidence/candidate-workflows.jsonl" "${uncompared[@]}" \
+    --compiler-allocations "$evidence/candidate-compiler-allocations.json"
 fi
 for bench in "${benches[@]}"; do
   [[ "$bench" != workflows ]] || continue

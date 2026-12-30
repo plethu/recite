@@ -1,5 +1,7 @@
 #![cfg(test)]
 
+#[path = "decode_heap.rs"]
+mod decode_heap;
 #[path = "new_cases.rs"]
 mod new_cases;
 #[path = "prepare.rs"]

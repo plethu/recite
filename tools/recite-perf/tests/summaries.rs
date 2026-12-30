@@ -1,11 +1,11 @@
 use std::io::Cursor;
 
-use super::support::{self, PROJECT_WORKFLOWS, lines, pr, summary, writer};
+use super::support::{self, PROJECT_WORKFLOWS, check_summaries, lines, pr, summary, writer};
 use gungraun_summary::either_or_both::EitherOrBoth;
 use gungraun_summary::v7::{
     DhatMetric, EventKind, Metric, MetricKind, ToolMetricResults, ToolRegression,
 };
-use recite_perf::{Scope, Uncompared, check_summaries};
+use recite_perf::{Scope, Uncompared};
 
 #[test]
 fn accepts_complete_paired_profiles_including_zero_allocation_work() {

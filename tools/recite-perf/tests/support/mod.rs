@@ -1,8 +1,26 @@
+use std::io::BufRead;
+
 use gungraun_summary::either_or_both::EitherOrBoth;
 use gungraun_summary::v7::{
     BenchmarkKind, BenchmarkSummary, DhatMetric, EventKind, Metric, MetricResult, MetricResults,
     Profile, ProfileData, ProfileTotal, Profiles, Tool, ToolMetricResults,
 };
+use recite_perf::{DecodeAssetSizes, Scope, Uncompared};
+
+pub(super) fn check_summaries(
+    reader: impl BufRead,
+    scope: Scope,
+    uncompared: &Uncompared,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let assets = DecodeAssetSizes::read(
+        &br#"[
+            {"fixture": "small", "asset_bytes": 1024},
+            {"fixture": "realistic:v1-pack", "asset_bytes": 1024},
+            {"fixture": "medium", "asset_bytes": 1024}
+        ]"#[..],
+    )?;
+    recite_perf::check_summaries(reader, scope, uncompared, &assets)
+}
 
 fn measurement(new: u64, old: u64) -> MetricResult {
     MetricResult {

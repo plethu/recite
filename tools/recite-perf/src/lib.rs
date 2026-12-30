@@ -1,7 +1,9 @@
 //! Coverage checks around the upstream Gungraun measurement/report owner.
+mod decode_heap;
 mod heap_peak;
 mod required_workloads;
 mod uncompared;
+pub use decode_heap::DecodeAssetSizes;
 pub use heap_peak::check_heap_peaks;
 pub use uncompared::{SourceRead, Uncompared};
 
@@ -31,6 +33,7 @@ pub fn check_summaries(
     reader: impl BufRead,
     scope: Scope,
     uncompared: &Uncompared,
+    decode_assets: &DecodeAssetSizes,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut seen = BTreeSet::new();
     for line in reader.lines() {
@@ -58,7 +61,12 @@ pub fn check_summaries(
         if !seen.insert(key.clone()) {
             return Err(format!("duplicate workload: {key}").into());
         }
-        check_metrics(&summary, pairing).map_err(|error| format!("{key}: {error}"))?;
+        let blocks = check_metrics(&summary, pairing).map_err(|error| format!("{key}: {error}"))?;
+        if summary.function_name == "decode" {
+            decode_assets
+                .check(id, blocks)
+                .map_err(|error| format!("{key}: {error}"))?;
+        }
     }
     let expected = required_workloads::expected(scope);
     if seen != expected {
@@ -98,9 +106,9 @@ fn paired(
 fn check_metrics(
     summary: &BenchmarkSummary,
     pairing: Pairing,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<u64, Box<dyn std::error::Error>> {
     let mut instructions = false;
-    let mut heap = false;
+    let mut heap = None;
     for profile in &summary.profiles.0 {
         let total = &profile.data.total;
         if !total.regressions.is_empty() {
@@ -129,26 +137,30 @@ fn check_metrics(
                 instructions = true;
             }
             ToolMetricResults::Dhat(metrics) => {
-                if heap {
+                if heap.is_some() {
                     return Err("duplicate heap profile".into());
                 }
-                for metric in [
-                    DhatMetric::TotalBytes,
-                    DhatMetric::TotalBlocks,
-                    DhatMetric::AtTGmaxBytes,
-                ] {
+                for metric in [DhatMetric::TotalBytes, DhatMetric::AtTGmaxBytes] {
                     paired(
                         &metrics.0.get(&metric).ok_or("heap counter missing")?.values,
                         pairing,
                     )?;
                 }
-                heap = true;
+                let (blocks, _) = paired(
+                    &metrics
+                        .0
+                        .get(&DhatMetric::TotalBlocks)
+                        .ok_or("heap block counter missing")?
+                        .values,
+                    pairing,
+                )?;
+                heap = Some(blocks);
             }
             _ => return Err("unexpected profiling tool".into()),
         }
     }
-    if !instructions || !heap {
-        return Err("instruction or heap profile missing".into());
+    match heap {
+        Some(blocks) if instructions => Ok(blocks),
+        _ => Err("instruction or heap profile missing".into()),
     }
-    Ok(())
 }

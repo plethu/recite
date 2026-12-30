@@ -4,7 +4,7 @@ use std::io::BufReader;
 use std::path::PathBuf;
 
 use clap::{Parser, Subcommand, ValueEnum};
-use recite_perf::{Scope, Uncompared, check_heap_peaks, check_summaries};
+use recite_perf::{DecodeAssetSizes, Scope, Uncompared, check_heap_peaks, check_summaries};
 
 mod prepare;
 
@@ -26,6 +26,9 @@ enum Command {
         /// Which dialogue sources the control could read, as the `source_reads` example prints them.
         #[arg(long)]
         source_reads: Option<PathBuf>,
+        /// The candidate's compiler allocation report with encoded asset lengths.
+        #[arg(long, required_if_eq_any([("scope", "pr"), ("scope", "full")]))]
+        compiler_allocations: Option<PathBuf>,
     },
     /// Add the current private harness to an archived control workspace, and print the benchmark
     /// functions the control is too old to run.
@@ -58,6 +61,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             summaries,
             new_cases,
             source_reads,
+            compiler_allocations,
         } => {
             let mut uncompared = Uncompared::default();
             if let Some(path) = new_cases {
@@ -74,7 +78,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 SelectedScope::Authoring => Scope::Authoring,
                 SelectedScope::Prose => Scope::Prose,
             };
-            check_summaries(BufReader::new(File::open(&summaries)?), scope, &uncompared)?;
+            let decode_assets = match compiler_allocations {
+                Some(path) => DecodeAssetSizes::read(BufReader::new(File::open(path)?))?,
+                None => DecodeAssetSizes::default(),
+            };
+            check_summaries(
+                BufReader::new(File::open(&summaries)?),
+                scope,
+                &uncompared,
+                &decode_assets,
+            )?;
             let profiles = summaries
                 .parent()
                 .unwrap_or_else(|| std::path::Path::new("."))
