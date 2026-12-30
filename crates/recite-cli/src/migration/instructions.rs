@@ -7,62 +7,20 @@ use std::path::{Path, PathBuf};
 
 use clap::ValueEnum;
 use recite_import::{ImportItem, ImportReport, ImportedSource};
-use recite_import::{Location, Provenance, SourceMapping};
+use recite_import::{Location, MigrationFindingKind, MigrationRemedy, Provenance, SourceMapping};
 
 use super::{Family, Inputs, yarn_project};
 use crate::error::CliError;
 use crate::fs::{display_path, relative_to};
 use crate::shell;
 
-mod patterns;
+mod guide;
 
-use patterns::Pattern;
+use guide::{Guide, heading};
 
 /// The whole file, apart from the patterns and the passages.
 const TEMPLATE: &str = include_str!("instructions.md");
 const SCHEMA: &str = "## Add to the schema\n";
-
-/// What depends on the tool that a script is from.
-struct Guide {
-    tool: &'static str,
-    /// What to do about the IDs of the lines and choices, as the last items of a list.
-    ids: String,
-    /// Every pattern, each under its own heading.
-    patterns: &'static str,
-}
-
-impl Guide {
-    fn of(family: Family) -> Self {
-        let (ids, patterns) = match family {
-            Family::Ink => (
-                ids_from("an `#id:` tag", "#id:"),
-                include_str!("instructions/ink.md"),
-            ),
-            Family::Twee => (
-                "Leave the ID out of each new line and choice.".to_owned(),
-                include_str!("instructions/twine.md"),
-            ),
-            _ => (
-                ids_from("a `#line:` tag", "#line:"),
-                include_str!("instructions/yarn.md"),
-            ),
-        };
-        Self {
-            tool: family.tool(),
-            ids,
-            patterns,
-        }
-    }
-}
-
-/// How to give a line its ID from `a_tag`, which starts with `tag`.
-fn ids_from(a_tag: &str, tag: &str) -> String {
-    format!(
-        "If a line has {a_tag}, use the tag as its ID, in lower case. If it starts with a digit,\n   \
-         put `_` before it. `{tag}Loaf` becomes `@loaf`, and `{tag}0e3d` becomes `@_0e3d`.\n\
-         5. If a line has no tag, or its ID is already taken, leave the ID out."
-    )
-}
 
 /// What's wrong with each line of the files that were imported.
 type Problems<'a> = BTreeMap<(&'a str, u32), Vec<&'a ImportItem>>;
@@ -74,7 +32,7 @@ struct Passage<'a> {
     /// Its first line.
     text: &'a str,
     reasons: Vec<String>,
-    patterns: BTreeSet<Pattern>,
+    patterns: BTreeSet<MigrationRemedy>,
 }
 
 pub(super) struct Instructions<'a> {
@@ -94,9 +52,12 @@ impl<'a> Instructions<'a> {
         inputs: &Inputs,
         has_own_schema: bool,
     ) -> Result<Option<Self>, CliError> {
+        let Some(guide) = Guide::of(inputs.family) else {
+            return Ok(None);
+        };
         let mut problems = Problems::new();
         for item in &report.items {
-            if matches!(item.construct.as_str(), "held_back" | "unread") {
+            if item.migration_finding().is_some() {
                 let line = *lines(&item.provenance).start();
                 let at = (item.provenance.file.as_str(), line);
                 problems.entry(at).or_default().push(item);
@@ -107,13 +68,7 @@ impl<'a> Instructions<'a> {
             let written = file.source.lines().collect::<Vec<_>>();
             for mapping in &file.mappings {
                 if mapping.construct == SourceMapping::TODO {
-                    passages.push(Passage::new(
-                        inputs.family,
-                        file,
-                        &written,
-                        mapping,
-                        &problems,
-                    ));
+                    passages.push(Passage::new(file, &written, mapping, &problems));
                 }
             }
         }
@@ -121,7 +76,7 @@ impl<'a> Instructions<'a> {
             return Ok(None);
         }
         Ok(Some(Self {
-            guide: Guide::of(inputs.family),
+            guide,
             passages,
             check: Check::capture(inputs, has_own_schema)?,
         }))
@@ -139,7 +94,6 @@ impl<'a> Instructions<'a> {
 
 impl<'a> Passage<'a> {
     fn new(
-        family: Family,
         file: &'a ImportedSource,
         written: &[&'a str],
         mapping: &'a SourceMapping,
@@ -166,13 +120,14 @@ impl<'a> Passage<'a> {
                 if !is_first {
                     reason = format!("{}: {reason}", code(text));
                 }
-                if problem.construct == "unread" {
-                    reason.push_str(" You can also fix the script and import it again.");
+                if let Some(finding) = problem.migration_finding() {
+                    patterns.extend(finding.remedies());
+                    if finding.kind == MigrationFindingKind::Unread {
+                        reason.push_str(" You can also fix the script and import it again.");
+                    }
                 }
                 reasons.push(reason);
             }
-            let is_problem = problems.iter().any(|item| item.construct == "held_back");
-            patterns.extend(Pattern::of(family, text, is_problem));
         }
         Self {
             file,
@@ -257,10 +212,11 @@ impl Instructions<'_> {
             1 => "1 passage".to_owned(),
             count => format!("{count} passages"),
         };
+        let ids = self.guide.ids();
         let introduction = [
             ("{count}", count.as_str()),
             ("{tool}", self.guide.tool),
-            ("{ids}", &self.guide.ids),
+            ("{ids}", &ids),
             ("{check}", check),
         ]
         .into_iter()
@@ -280,7 +236,9 @@ impl Instructions<'_> {
             write!(formatter, "{passage}")?;
         }
         let used = self.passages.iter().flat_map(|passage| &passage.patterns);
-        let used = used.map(|pattern| pattern.title()).collect::<BTreeSet<_>>();
+        let used = used
+            .filter_map(|&pattern| heading(pattern))
+            .collect::<BTreeSet<_>>();
         formatter.write_char('\n')?;
         let mut sections = self.guide.patterns.split("\n## ");
         if let Some(title) = sections.next().filter(|_| !used.is_empty()) {
@@ -308,8 +266,7 @@ impl fmt::Display for Passage<'_> {
         for reason in &self.reasons {
             writeln!(formatter, "  - {reason}")?;
         }
-        for pattern in &self.patterns {
-            let title = pattern.title();
+        for title in self.patterns.iter().filter_map(|&pattern| heading(pattern)) {
             let anchor = title.to_lowercase().replace(' ', "-");
             writeln!(formatter, "  - See [{title}](#{anchor})")?;
         }

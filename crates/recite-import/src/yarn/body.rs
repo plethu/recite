@@ -1,4 +1,5 @@
 //! The body of a node as statements.
+use crate::{MigrationRemedy, guidance::Advice};
 use std::iter::Peekable;
 use std::vec::IntoIter;
 
@@ -161,9 +162,10 @@ impl<'a> Reader<'a> {
                         self.body();
                     }
                     StatementKind::Unsupported {
-                        detail:
-                            "Recite has no line groups. Use a condition to choose between lines."
-                                .into(),
+                        detail: Advice::with(
+                            "Recite has no line groups. Use a condition to choose between lines.",
+                            MigrationRemedy::LineGroup,
+                        ),
                         ends: false,
                     }
                 }
@@ -202,7 +204,7 @@ impl<'a> Reader<'a> {
         }
         self.open_levels -= 1;
         StatementKind::Unsupported {
-            detail: enclosing.instead().into(),
+            detail: enclosing.instead(),
             ends: false,
         }
     }

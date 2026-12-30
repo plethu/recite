@@ -1,4 +1,5 @@
 //! What tells one tool's scripts from another's.
+use crate::MigrationRemedy;
 use std::borrow::Cow;
 
 use super::syntax::{Script, SourceLine};
@@ -16,8 +17,11 @@ pub(crate) struct Tool {
     pub(crate) reads_and_first: bool,
     /// The tag that has a line's ID.
     pub(crate) id_tag: &'static str,
+    pub(crate) choice_remedy: MigrationRemedy,
     /// Words that can't be one of the game's functions.
     pub(crate) functions: &'static [&'static str],
+    /// Guidance for calls to source-language functions that have to be rewritten.
+    pub(crate) function_remedy: Option<fn(&str) -> Option<MigrationRemedy>>,
     /// Reads each file.
     pub(crate) parse: for<'a> fn(&[ImportFile<'a>], &Tags<'_>) -> Vec<Script<'a>>,
     /// What's said in some lines of a script.

@@ -31,7 +31,7 @@ pub(super) enum ItemKind<'a> {
     Stop,
     Comment(&'a str),
     /// Something Recite doesn't have.
-    Unsupported(Cow<'static, str>),
+    Unsupported(crate::guidance::Advice),
 }
 
 pub(super) struct Link<'a> {

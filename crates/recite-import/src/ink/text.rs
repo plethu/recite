@@ -1,4 +1,5 @@
 //! What an Ink line says, as Recite writes it.
+use crate::{MigrationRemedy, guidance::Advice};
 use std::borrow::Cow;
 
 use super::INK;
@@ -54,27 +55,27 @@ impl<'a> wording::Words<'a> for Words<'_, '_, 'a> {
 
 impl<'a> Words<'_, '_, 'a> {
     /// Reads `texts`, which follow each other on one line.
-    pub(super) fn read_all(&self, texts: &[&'a str]) -> Result<Wording<'a>, String> {
+    pub(super) fn read_all(&self, texts: &[&'a str]) -> Result<Wording<'a>, Advice> {
         let mut pieces = Vec::new();
         for text in texts {
             if depth(text) > MAX_NESTING {
-                return Err(TOO_MANY.to_owned());
+                return Err(TOO_MANY.into());
             }
             self.read(text, &mut pieces)?;
         }
-        self.wording(pieces)
+        Ok(self.wording(pieces)?)
     }
 
-    fn read(&self, text: &'a str, pieces: &mut Vec<Piece<'a>>) -> Result<(), String> {
+    fn read(&self, text: &'a str, pieces: &mut Vec<Piece<'a>>) -> Result<(), Advice> {
         let mut rest = text;
         loop {
             let end = find(rest, |rest| rest.starts_with('{') || rest.starts_with(GLUE));
             let (plain, special) = rest.split_at(end);
             if find(plain, |rest| rest.starts_with("->")) < plain.len() {
-                return Err(JUMP.to_owned());
+                return Err(JUMP.into());
             }
             if find(plain, |rest| rest.starts_with('#')) < plain.len() {
-                return Err(TAG.to_owned());
+                return Err(TAG.into());
             }
             if !plain.is_empty() {
                 pieces.push(Piece::Said(Part::Text(plain.into())));
@@ -88,9 +89,9 @@ impl<'a> Words<'_, '_, 'a> {
             }
             let (inner, after) = braced(special).ok_or("This `{` has no `}`.")?;
             pieces.push(match read_braces(inner) {
-                Braced::Sequence => return Err(SEQUENCE.to_owned()),
+                Braced::Sequence => return Err(Advice::with(SEQUENCE, MigrationRemedy::Sequence)),
                 Braced::Unreadable => {
-                    return Err("Use only one `|` in braces with a condition.".to_owned());
+                    return Err("Use only one `|` in braces with a condition.".into());
                 }
                 Braced::Value(source) => Piece::Said(self.value(source)?),
                 Braced::Either {
@@ -114,7 +115,7 @@ impl<'a> Words<'_, '_, 'a> {
     }
 
     /// What braces around `source` show.
-    fn value(&self, source: &'a str) -> Result<Part<'a>, String> {
+    fn value(&self, source: &'a str) -> Result<Part<'a>, Advice> {
         let Some(expressions) = self.expressions else {
             return Ok(Part::Variable("value".into()));
         };
@@ -128,8 +129,11 @@ impl<'a> Words<'_, '_, 'a> {
             Some(Literal::Number(number)) => as_shown(number).into(),
             Some(Literal::Boolean(value)) => value.to_string().into(),
             None => {
-                return Err(format!(
-                    "Recite can only show a variable here. Work out `{source}` in your game."
+                return Err(Advice::with(
+                    format!(
+                        "Recite can only show a variable here. Work out `{source}` in your game."
+                    ),
+                    MigrationRemedy::Calculation,
                 ));
             }
         }))

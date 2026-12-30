@@ -309,3 +309,34 @@ fn the_command_in_the_instructions_works_from_a_linked_folder() {
         "{instructions}"
     );
 }
+
+#[test]
+fn guidance_comes_from_unsupported_constructs_instead_of_passage_fragments() {
+    for (file, script, example, misleading) in [
+        (
+            "shop.yarn",
+            "title: Start\n---\n<<once>>\n    Nadia: Is visited( a function?\n<<endonce>>\n===\n",
+            "Once",
+            "Visited nodes",
+        ),
+        (
+            "shop.ink",
+            "=== shop ===\nHello.\n<- other // {one|two}\n-> END\n=== other ===\nBye.\n-> END\n",
+            "Threads",
+            "Sequences",
+        ),
+        (
+            "shop.twee",
+            ":: Shop\nHello.\n<<audio \"either(1)\" play>>\n",
+            "Sound and pictures",
+            "Random choices",
+        ),
+    ] {
+        let temp = TempDir::new().unwrap();
+        let project = import_file(temp.path(), file, script);
+        let guide = fs::read_to_string(project.join("MIGRATION.md")).unwrap();
+        assert!(guide.contains(&format!("### {example}\n")), "{guide}");
+        assert!(!guide.contains(misleading), "{guide}");
+        assert_eq!(guide.matches("- [ ]").count(), 1, "{guide}");
+    }
+}

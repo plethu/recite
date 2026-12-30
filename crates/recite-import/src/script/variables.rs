@@ -1,4 +1,5 @@
 //! What a script's variables are called, and the values they're given.
+use crate::guidance::Advice;
 use std::collections::BTreeMap;
 
 use recite_core::ast::InterpolationType;
@@ -128,7 +129,7 @@ pub(crate) fn visit<'a>(scripts: &[Script<'a>], visitor: &mut impl FnMut(&Statem
 
 /// Calls `visitor` with every condition in `scripts` that can be read.
 pub(crate) fn conditions<'a>(scripts: &[Script<'a>], visitor: &mut impl FnMut(&Expression<'a>)) {
-    let mut read = |condition: &Option<Result<Expression<'a>, String>>| {
+    let mut read = |condition: &Option<Result<Expression<'a>, Advice>>| {
         if let Some(Ok(condition)) = condition {
             visitor(condition);
         }

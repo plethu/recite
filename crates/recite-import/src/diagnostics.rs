@@ -50,6 +50,7 @@ pub(super) fn item(
         provenance,
         construct: construct.to_owned(),
         action,
+        migration_finding: None,
         follow_up: follow_up.to_owned(),
     })
 }

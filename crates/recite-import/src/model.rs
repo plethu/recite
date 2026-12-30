@@ -82,7 +82,7 @@ pub enum Action {
     Unresolved,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[non_exhaustive]
 #[serde(deny_unknown_fields)]
 pub struct ImportItem {
@@ -91,6 +91,29 @@ pub struct ImportItem {
     pub construct: String,
     pub action: Action,
     pub follow_up: String,
+    #[serde(skip)]
+    pub(crate) migration_finding: Option<crate::MigrationFinding>,
+}
+
+impl PartialEq for ImportItem {
+    fn eq(&self, other: &Self) -> bool {
+        // Guidance is available during import. Equality also applies to stored reports.
+        self.diagnostic == other.diagnostic
+            && self.provenance == other.provenance
+            && self.construct == other.construct
+            && self.action == other.action
+            && self.follow_up == other.follow_up
+    }
+}
+
+impl Eq for ImportItem {}
+
+impl ImportItem {
+    /// Guidance from the importer that identified a passage it left unconverted.
+    #[must_use]
+    pub const fn migration_finding(&self) -> Option<crate::MigrationFinding> {
+        self.migration_finding
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

@@ -1,12 +1,28 @@
 //! Yarn's expressions.
+use crate::{MigrationRemedy, guidance::Advice};
 use std::borrow::Cow;
 
 use super::YARN;
 use super::scan::string_len;
 use crate::script::expression::{self, Assignment, Expression, Literal, Token, first_literal};
 
-pub(super) fn condition(source: &str) -> Result<Expression<'_>, String> {
-    expression::condition(&YARN, &tokens(source)?)
+pub(super) fn condition(source: &str) -> Result<Expression<'_>, Advice> {
+    let tokens = tokens(source)?;
+    expression::condition(&YARN, &tokens).map_err(|detail| Advice::with(detail, remedy(&tokens)))
+}
+
+pub(super) fn remedy(tokens: &[Token<'_>]) -> MigrationRemedy {
+    tokens
+        .windows(2)
+        .find_map(|pair| match pair {
+            [Token::Name(function), Token::Symbol("(")] => visit_remedy(function),
+            _ => None,
+        })
+        .unwrap_or(MigrationRemedy::Calculation)
+}
+
+pub(super) fn visit_remedy(function: &str) -> Option<MigrationRemedy> {
+    matches!(function, "visited" | "visited_count").then_some(MigrationRemedy::Visited)
 }
 
 /// The value of an expression that is only text, a number, or true or false.
@@ -54,7 +70,7 @@ fn declared<'a>(tokens: &[Token<'a>]) -> Option<(Cow<'a, str>, Literal<'a>)> {
     }
 }
 
-fn tokens(source: &str) -> Result<Vec<Token<'_>>, String> {
+pub(super) fn tokens(source: &str) -> Result<Vec<Token<'_>>, String> {
     const PAIRS: [&str; 8] = ["==", "!=", "&&", "||", "<=", ">=", "+=", "-="];
     let mut tokens = Vec::new();
     let mut rest = source.trim_start();

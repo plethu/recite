@@ -1,4 +1,5 @@
 //! The expressions of SugarCube and Harlowe.
+use crate::{MigrationRemedy, guidance::Advice};
 use std::borrow::Cow;
 
 use super::format::Format;
@@ -271,12 +272,30 @@ impl<'a> Story<'a> {
         if let [Token::Name(function), Token::Symbol("("), ..] = tokens.as_slice() {
             return StatementKind::Effect(self.call(function, &tokens));
         }
-        StatementKind::Set(expression::assignment(&tokens).ok_or_else(|| {
-            format!(
-                "Recite can only set a variable, add to it or subtract from it. Do `{source}` in \
-                 your game."
+        if let Some(assignment) = expression::assignment(&tokens) {
+            return StatementKind::Set(Ok(assignment));
+        }
+        let detail = format!(
+            "Recite can only set a variable, add to it or subtract from it. Do `{source}` in \
+             your game."
+        );
+        let remedy = if tokens.windows(2).any(|pair| {
+            matches!(
+                pair,
+                [
+                    Token::Name("either" | "random" | "randomFloat"),
+                    Token::Symbol("(")
+                ]
             )
-        }))
+        }) {
+            MigrationRemedy::Random
+        } else {
+            MigrationRemedy::Calculation
+        };
+        StatementKind::Unsupported {
+            detail: Advice::with(detail, remedy),
+            ends: false,
+        }
     }
 
     fn call(&self, function: &'a str, tokens: &[Token<'a>]) -> Effect<'a> {

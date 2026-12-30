@@ -4,10 +4,10 @@ use super::tags::Tag;
 use super::units::{Unit, is_markup_escape, speaker, units};
 use crate::script::text::{Plural, TagKind, Tags, Text, placeholder, shown};
 
-pub(super) fn read(source: &str, tags: &Tags<'_>) -> Result<Text, String> {
+pub(super) fn read(source: &str, tags: &Tags<'_>) -> Result<Text, crate::guidance::Advice> {
     let units = units(source)?;
     let (speaker, text) = speaker(&units)?;
-    write(speaker, text, None, tags)?.checked(&YARN)
+    Ok(write(speaker, text, None, tags)?.checked(&YARN)?)
 }
 
 /// What `units` say for the counts that a language puts in `category`, without a speaker's name.

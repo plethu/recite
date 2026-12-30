@@ -235,6 +235,8 @@ fn targets<'a>(scripts: &[Script<'a>]) -> BTreeSet<Cow<'a, str>> {
     targets
 }
 
+use crate::{MigrationFinding, MigrationFindingKind};
+
 struct Importer<'r, 'a> {
     request: &'r ImportRequest<'a>,
     project: Project<'r>,
@@ -264,8 +266,29 @@ impl<'r> Importer<'r, '_> {
             issue,
             provenance(source_id, &[problem.at])?,
             construct,
-            problem.detail.clone(),
+            problem.advice.detail.clone(),
         )?);
+        Ok(())
+    }
+
+    fn migration_finding(
+        &mut self,
+        file: FileIndex,
+        kind: MigrationFindingKind,
+        problem: &Problem<'_>,
+    ) -> Result<(), ImportError> {
+        let mut finding = item(
+            ImportIssue::Unsupported,
+            provenance(self.place(file).source_id, &[problem.at])?,
+            kind.construct(),
+            problem.advice.detail.clone(),
+        )?;
+        finding.migration_finding = Some(MigrationFinding {
+            kind,
+            remedy: problem.advice.remedy,
+            choice_remedy: problem.choice_remedy,
+        });
+        self.items.push(finding);
         Ok(())
     }
 
@@ -327,7 +350,7 @@ impl<'r> Importer<'r, '_> {
         let place = self.place(file);
         if !node.problems.is_empty() {
             for problem in &node.problems {
-                self.report(ImportIssue::Unsupported, file, "unread", problem)?;
+                self.migration_finding(file, MigrationFindingKind::Unread, problem)?;
             }
             return Ok(vec![lower::unread(id, place, node)?]);
         }
@@ -339,13 +362,13 @@ impl<'r> Importer<'r, '_> {
         } = lower::node(&mut self.project, place, id, node)?;
         problems.sort_by_key(|problem| problem.at.line_number);
         for problem in problems {
-            self.report(ImportIssue::Unsupported, file, "held_back", &problem)?;
+            self.migration_finding(file, MigrationFindingKind::HeldBack, &problem)?;
         }
         for loss in losses {
             self.report(ImportIssue::Loss, file, "node", &loss)?;
         }
         for change in changes {
-            if self.reported.insert(change.detail.clone()) {
+            if self.reported.insert(change.advice.detail.clone()) {
                 self.report(ImportIssue::Loss, file, "node", &change)?;
             }
         }

@@ -25,7 +25,7 @@ pub(super) struct Converter<'c, 's, 'a> {
 
 fn said<'a>(text: Result<Text, String>) -> Said<'a> {
     Said {
-        text,
+        text: text.map_err(Into::into),
         condition: None,
         id: None,
         hashtags: Vec::new(),
@@ -220,7 +220,11 @@ impl<'c, 's, 'a> Converter<'c, 's, 'a> {
     ) -> Vec<Branch<'a>> {
         let branches = branches.iter().map(|branch| Branch {
             at: branch.at,
-            condition: self.asked(branch.asks),
+            condition: self.asked(branch.asks).map(|condition| {
+                condition.map_err(|detail| {
+                    crate::guidance::Advice::with(detail, crate::MigrationRemedy::Calculation)
+                })
+            }),
             body: convert(self, &branch.items),
         });
         branches.collect()

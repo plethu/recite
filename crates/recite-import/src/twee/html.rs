@@ -1,6 +1,7 @@
 //! HTML in a passage.
 use super::reader::{Items, Reader};
 use super::syntax::{Item, ItemKind, Link};
+use crate::{MigrationRemedy, guidance::Advice};
 
 /// The tags that show text the way a style does.
 const STYLES: &[(&str, &str)] = &[
@@ -191,7 +192,7 @@ pub(super) fn read<'a>(reader: &mut Reader<'a>, items: &mut Items<'a>) -> bool {
         items.add(Item {
             at,
             last: reader.last(),
-            kind: ItemKind::Unsupported(detail.into()),
+            kind: ItemKind::Unsupported(Advice::with(detail, MigrationRemedy::Media)),
         });
         return true;
     } else {

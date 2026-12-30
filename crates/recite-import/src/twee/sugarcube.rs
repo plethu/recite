@@ -302,7 +302,7 @@ impl<'a> Reader<'a> {
     fn other_macro(&mut self, at: SourceLine<'a>, found: &Macro<'a>, items: &mut Items<'a>) {
         let is_container = self.skip_to_close(found.whole_name);
         let detail = match builtin(found.whole_name) {
-            Some(Builtin::Unsupported(detail)) => detail.into(),
+            Some(Builtin::Unsupported(detail)) => detail,
             Some(Builtin::Silent) => return,
             None if is_container => format!(
                 "Recite can't convert `<<{}>>`. Write the text inside it in Recite, and use an \

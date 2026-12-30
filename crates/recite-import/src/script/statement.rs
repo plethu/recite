@@ -1,4 +1,5 @@
 //! A script's statements as Recite's.
+use crate::{MigrationRemedy, guidance::Advice};
 use recite_core::ast::EffectMode;
 use recite_core::schema::ProjectSchema;
 
@@ -64,13 +65,19 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 }
                 return Ok(true);
             }
-            StatementKind::Set(change) => {
-                let change = change.as_ref().map_err(String::clone);
-                let call = change.and_then(|(variable, assignment)| {
-                    values::assignment(variable, assignment, self.project)
-                });
-                self.effect(at, call)
-            }
+            StatementKind::Set(change) => match change {
+                Ok((variable, assignment)) => {
+                    let call = values::assignment(variable, assignment, self.project);
+                    self.effect(at, call)
+                }
+                Err(detail) => {
+                    self.problem(
+                        at,
+                        Advice::with(detail.clone(), MigrationRemedy::Calculation),
+                    );
+                    None
+                }
+            },
             StatementKind::Effect(effect) => {
                 let call = values::effect(effect, self.project.types);
                 self.effect(at, call)

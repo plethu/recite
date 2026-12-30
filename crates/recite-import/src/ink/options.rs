@@ -1,6 +1,7 @@
 //! Ink's choices as options, along with those that Ink offers at the same time.
 mod conditions;
 
+use crate::{MigrationRemedy, guidance::Advice};
 use std::slice;
 
 use conditions::{Asked, combined, prompt_guard};
@@ -65,7 +66,7 @@ impl<'a> Converter<'_, '_, 'a> {
                 Some(ItemKind::Wait) => 2,
                 _ => 1,
             };
-            let held = self.held(first, detail.to_owned());
+            let held = self.held(first, detail.into());
             statements.push(Statement {
                 last: items[count - 1].last,
                 ..held
@@ -97,7 +98,7 @@ impl<'a> Converter<'_, '_, 'a> {
     }
 
     /// `item` as something to convert by hand, with the labels in it.
-    fn held(&mut self, item: &Item<'a>, detail: String) -> Statement<'a> {
+    fn held(&mut self, item: &Item<'a>, detail: Advice) -> Statement<'a> {
         let tagged = self.first_tag();
         let has_run_on = self.shared.has_run_on;
         let loss_count = self.shared.losses.len();
@@ -241,7 +242,11 @@ impl<'a> Converter<'_, '_, 'a> {
     fn once(&mut self, offer: &Offered<'_, 'a>) -> (Option<Asked<'a>>, Vec<Statement<'a>>) {
         let choice = offer.choice;
         let own = choice.conditions.iter();
-        let own = own.map(|source| self.expressions().condition(source));
+        let own = own.map(|source| {
+            self.expressions()
+                .condition(source)
+                .map_err(|detail| Advice::with(detail, MigrationRemedy::Calculation))
+        });
         let mut conditions = offer
             .conditions
             .iter()
@@ -351,14 +356,14 @@ impl<'a> Converter<'_, '_, 'a> {
         )
     }
 
-    fn choice_text(&self, texts: &[&'a str]) -> Result<Text, String> {
+    fn choice_text(&self, texts: &[&'a str]) -> Result<Text, crate::guidance::Advice> {
         match self.words().read_all(texts)? {
             Wording::Always(text) => Ok(text),
-            Wording::Nothing => Err("This has no text.".to_owned()),
+            Wording::Nothing => Err("This has no text.".into()),
             Wording::Either { .. } => Err(
                 "A choice in Recite can't have a condition in its text. Write a choice for each \
                  case."
-                    .to_owned(),
+                    .into(),
             ),
         }
     }

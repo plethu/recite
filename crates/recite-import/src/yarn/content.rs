@@ -2,6 +2,7 @@
 use super::scan::{command, said};
 use crate::script::syntax::{Said, StatementKind};
 use crate::script::text::Tags;
+use crate::{MigrationRemedy, guidance::Advice};
 
 pub(super) enum Content<'a> {
     Comment(&'a str),
@@ -11,7 +12,7 @@ pub(super) enum Content<'a> {
     /// One line of a group that Yarn Spinner chooses from.
     GroupedLine,
     /// A command that starts or ends other statements, when it can't be read.
-    Broken(String),
+    Broken(Advice),
 }
 
 pub(super) enum Command<'a> {
@@ -45,13 +46,14 @@ impl Enclosing {
         }
     }
 
-    pub(super) const fn instead(self) -> &'static str {
+    pub(super) fn instead(self) -> Advice {
         match self {
-            Self::Once => {
+            Self::Once => Advice::with(
                 "Recite has no `<<once>>`. Use a condition to check whether these lines have \
-                 played."
-            }
-            Self::Enum => "Recite has no enums. Use text or numbers for the values instead.",
+                 played.",
+                MigrationRemedy::Once,
+            ),
+            Self::Enum => "Recite has no enums. Use text or numbers for the values instead.".into(),
         }
     }
 }
@@ -71,7 +73,9 @@ pub(super) fn content<'a>(text: &'a str, tags: &Tags<'_>) -> (Content<'a>, Optio
     } else if text.starts_with("<<") {
         command(text).map(|(command, comment)| (Content::Command(command), comment))
     } else {
-        said(text, tags).map(|(said, comment)| (Content::Line(said), comment))
+        said(text, tags)
+            .map(|(said, comment)| (Content::Line(said), comment))
+            .map_err(Advice::from)
     };
     read.unwrap_or_else(|problem| {
         let name = text.strip_prefix("<<").map(str::trim_start);
@@ -85,7 +89,7 @@ pub(super) fn content<'a>(text: &'a str, tags: &Tags<'_>) -> (Content<'a>, Optio
                 Content::Broken(problem)
             }
             _ => Content::Command(Command::statement(StatementKind::Unsupported {
-                detail: problem.into(),
+                detail: problem,
                 ends: matches!(name, Some("jump" | "stop")),
             })),
         };

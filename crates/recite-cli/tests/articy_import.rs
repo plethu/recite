@@ -147,6 +147,7 @@ fn articy_gate_losses_require_acceptance_and_stop_play_at_the_gate() {
         .args(args)
         .arg("--accept-partial"))
     .assert_success();
+    assert!(!temp.path().join("out/MIGRATION.md").exists());
     let play = run(recite()
         .current_dir(temp.path().join("out"))
         .args(["play", "--ui", "plain"]));

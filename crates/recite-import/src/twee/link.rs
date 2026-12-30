@@ -2,6 +2,7 @@
 use super::format::Format;
 use super::reader::{Items, Reader};
 use super::syntax::{Item, ItemKind, Link};
+use crate::{MigrationRemedy, guidance::Advice};
 
 /// How SugarCube's images start.
 const IMAGES: [&str; 3] = ["[img[", "[<img[", "[>img["];
@@ -67,7 +68,10 @@ pub(super) fn read<'a>(reader: &mut Reader<'a>, items: &mut Items<'a>) -> bool {
         && let Some(end) = rest.find("]]")
     {
         reader.offset += end + "]]".len();
-        items.push(at, ItemKind::Unsupported(NOT_TEXT.into()));
+        items.push(
+            at,
+            ItemKind::Unsupported(Advice::with(NOT_TEXT, MigrationRemedy::Media)),
+        );
         return true;
     }
     // A link is all on one line.

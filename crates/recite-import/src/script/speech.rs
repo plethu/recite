@@ -1,4 +1,5 @@
 //! A script's lines and options as Recite lines and choices.
+use crate::guidance::Advice;
 use std::borrow::Cow;
 
 use recite_core::ast::InterpolationType;
@@ -63,7 +64,11 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         notes: &mut Vec<Record<'static>>,
     ) -> Result<Option<ChoiceRecord<'static>>, ImportError> {
         notes.extend(choice.comments.iter().copied().map(comment));
+        let first_problem = self.lowered.problems.len();
         let Some(mut record) = self.attempt(|lowering| lowering.offered(choice))? else {
+            if let Some(problem) = self.lowered.problems.get_mut(first_problem) {
+                problem.choice_remedy = Some(self.project.tool.choice_remedy);
+            }
             notes.push(self.todo(choice.at, choice.last)?);
             if let Next::To(Some(target)) = next
                 && choice.completes()
@@ -117,7 +122,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         let requires = match &said.condition {
             None => None,
             Some(condition) => {
-                let condition = condition.as_ref().map_err(String::clone);
+                let condition = condition.as_ref().map_err(Advice::clone);
                 let condition =
                     condition.and_then(|condition| values::condition(condition, self.project));
                 match condition {

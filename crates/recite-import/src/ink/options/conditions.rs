@@ -1,7 +1,8 @@
+use crate::guidance::Advice;
 use crate::script::expression::Expression;
 use crate::script::syntax::Options;
 
-pub(super) type Asked<'a> = Result<Expression<'a>, String>;
+pub(super) type Asked<'a> = Result<Expression<'a>, Advice>;
 
 // An Ink fallback puts the prompt inside a branch. A lock guaranteed by that branch
 // cannot hide the choice, even if other choices also require more specific conditions.

@@ -173,6 +173,7 @@ fn csv_dispatches_to_the_mapped_record_importer() {
         assert_eq!(start, "Start");
         let project = temp.path().join("out");
         let source = fs::read_to_string(project.join("src/lines.recite")).expect("imported CSV");
+        assert!(!project.join("MIGRATION.md").exists());
         assert!(
             source.contains("> @signal\n  The signal returns."),
             "{source}"
@@ -462,6 +463,7 @@ fn partial_json_with_an_unknown_speaker_needs_repair() {
         let output = run(&mut command);
         output.assert_success();
         assert!(root.join("partial/recite.project.toml").is_file());
+        assert!(!root.join("partial/MIGRATION.md").exists());
         assert!(!root.join("partial/build/main.recitec").exists());
         assert_eq!(
             fs::read(root.join("partial/schema.json")).unwrap(),

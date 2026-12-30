@@ -224,7 +224,7 @@ impl<'a> Reader<'a> {
             }
             HarloweMacro::Unsupported(detail) => {
                 self.attached(at);
-                ItemKind::Unsupported((*detail).into())
+                ItemKind::Unsupported(detail.clone())
             }
         };
         self.push_from(at, kind, items);
