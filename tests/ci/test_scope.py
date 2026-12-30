@@ -68,6 +68,8 @@ class ScopeTests(unittest.TestCase):
             "crates/recite-lsp/src/server.rs",
             "crates/recite-ui/src/args.rs",
             "crates/recite-adapter/src/catalog/import.rs",
+            "crates/recite-cli/src/migration/project/build.rs",
+            "crates/recite-import/src/dialogue/read.rs",
         ):
             with self.subTest(path=path):
                 self.assertIn("workflow-performance", selected(path))

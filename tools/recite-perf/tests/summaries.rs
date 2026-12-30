@@ -107,6 +107,8 @@ fn authoring_requires_each_schema_lsp_and_catalogue_case_with_paired_counters() 
         summary("lsp_change", "files_400"),
         summary("project_build", "files_40"),
         summary("project_build", "files_400"),
+        summary("project_import", "single_scene"),
+        summary("project_import", "multi_scene"),
         summary("catalog_import", "cold_100"),
         summary("catalog_import", "populated_10000"),
         summary("catalog_coverage", "entries_100"),

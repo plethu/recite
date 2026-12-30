@@ -53,6 +53,8 @@ fn expected(scope: Scope) -> BTreeSet<String> {
                 "lsp_change/files_400",
                 "project_build/files_40",
                 "project_build/files_400",
+                "project_import/single_scene",
+                "project_import/multi_scene",
             ]
             .map(str::to_owned),
         )
