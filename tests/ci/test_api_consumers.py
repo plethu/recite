@@ -67,16 +67,18 @@ class BaselineTests(unittest.TestCase):
         self.assertIn("/baseline-source/crates/recite-core", checked[0])
         self.assertIn(f"{self.repo}/crates/recite-core", checked[1])
 
-    def test_bootstrap_is_limited_to_the_designated_parent(self):
+    def test_bootstrap_only_before_the_fixtures_have_ever_existed(self):
         archived = consumers.archive_baseline(self.parent, self.root)
-        with self.assertRaisesRegex(ValueError, "missing consumer fixture"):
-            consumers.baseline_fixtures(self.parent, archived, self.root)
-        with patch.object(consumers, "BOOTSTRAP_BASE", self.parent):
-            snapshot = consumers.baseline_fixtures(self.parent, archived, self.root)
-            self.assertEqual(
-                (snapshot / "patch/src/main.rs").read_bytes(),
-                (self.fixtures / "patch/src/main.rs").read_bytes(),
-            )
+        snapshot = consumers.baseline_fixtures(self.parent, archived, self.root)
+        self.assertEqual(
+            (snapshot / "patch/src/main.rs").read_bytes(),
+            (self.fixtures / "patch/src/main.rs").read_bytes(),
+        )
+        self.git("rm", "-qr", str(consumers.FIXTURES))
+        self.git("commit", "-qm", "remove fixtures")
+        removed = self.git("rev-parse", "HEAD")
+        with self.assertRaisesRegex(ValueError, "missing consumer fixtures"):
+            consumers.baseline_fixtures(removed, archived, self.root)
 
     def test_missing_source_does_not_fall_back(self):
         (self.fixtures / "consumer/src/main.rs").unlink()

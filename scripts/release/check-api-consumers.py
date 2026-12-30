@@ -13,7 +13,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = Path("tests/release/api-consumers")
-BOOTSTRAP_BASE = "ecc9e8dd12370f8e4a9d9645063c443abe283816"
 FIXTURE_FILES = (
     "consumer/src/main.rs",
     "consumer/recite.project.toml",
@@ -59,7 +58,12 @@ def require_fixtures(fixtures):
 
 def baseline_fixtures(base, baseline, scratch):
     fixtures = baseline / FIXTURES
-    if base == BOOTSTRAP_BASE and not fixtures.exists():
+    if not fixtures.exists():
+        prior = subprocess.check_output(
+            ["git", "log", "-1", "--format=%H", base, "--", str(FIXTURES)], cwd=ROOT
+        )
+        if prior:
+            raise ValueError("missing consumer fixtures after their introduction")
         print(f"Bootstrapping consumers from the checkout for {base}", flush=True)
         fixtures = scratch / "bootstrap-fixtures"
         shutil.copytree(ROOT / FIXTURES, fixtures)
@@ -138,12 +142,19 @@ def run(base, patch):
         workspace = metadata(ROOT, "--no-deps")
         target = workspace["target_directory"]
 
+        # Older baselines without the Bevy derives can exercise the parser consumer.
+        legacy = (
+            not (baseline / FIXTURES).exists()
+            and not (baseline / "crates/recite-bevy-macros/Cargo.toml").is_file()
+        )
         for label, root in (("baseline", baseline), ("current", ROOT)):
             print(f"Checking standalone consumer against {label}", flush=True)
             dependencies = "[dependencies]\n" + "".join(
                 f"{crate} = {path_dependency(root, crate)}\n" for crate in CRATES
             )
-            client = prepare_client(fixtures, "consumer", scratch / label, dependencies)
+            client = prepare_client(
+                fixtures, "patch" if legacy else "consumer", scratch / label, dependencies
+            )
             check_client(client, target)
 
         if patch:
