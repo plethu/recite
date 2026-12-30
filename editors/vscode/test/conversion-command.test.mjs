@@ -149,6 +149,10 @@ function conversionTest(name, check) {
               if (args[0] === "publish-conversion" && ui.incompatibleCli)
                 return spawn(command, ["--version"], options);
               const child = spawn(command, args, options);
+              if (args[0] === "publish-conversion" && ui.previewDuringPublish)
+                ui.concurrent = registry.finite("import", ["--from", "ink", input], {
+                  diagnostics: false,
+                });
               const outputFlag = args.indexOf("--output");
               if (outputFlag >= 0 && ui.afterStage) {
                 const afterStage = ui.afterStage;
@@ -428,6 +432,25 @@ conversionTest(
       (await readdir(root)).filter((name) => name.startsWith(".recite-conversion-")),
       [],
     );
+  },
+);
+
+conversionTest(
+  "a concurrent preview cannot hide the result of a committed publication",
+  async ({ api, ui, errors, imported }) => {
+    ui.consent = true;
+    ui.continueReview = true;
+    ui.previewDuringPublish = true;
+    const result = await api.commands.executeCommand("recite.import");
+    await ui.concurrent;
+    assert.equal(result?.terminal.data.project.value, imported);
+    assert.equal(ui.written.length, 1);
+    assert.deepEqual(errors, []);
+    await api.commands.executeCommand("recite.import");
+    await ui.concurrent;
+    assert.equal(errors.length, 1);
+    assert.ok(errors[0].includes(imported));
+    assert.equal(ui.written.length, 1);
   },
 );
 

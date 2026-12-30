@@ -68,7 +68,8 @@ export interface EditorOptions {
   clock?: { setTimeout?: typeof setTimeout; clearTimeout?: typeof clearTimeout };
 }
 export interface FiniteSession {
-  generation: number;
+  generation: number | undefined;
+  retired: boolean;
   invocationId: string;
   child: CommandChild | undefined;
   promise: Promise<unknown> | undefined;
