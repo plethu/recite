@@ -112,5 +112,6 @@ allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = [
     "https://github.com/plethu/accesskit",
     "https://github.com/plethu/copypasta",
+    "https://github.com/plethu/imaging",
     "https://github.com/plethu/xilem",
 ]
