@@ -166,6 +166,16 @@ cp "$repo_root/fixtures/schema/valid/multilingual_scene.json" "$tmpdir/multiling
 "$recite" compile --schema "$tmpdir/multilingual/multilingual_scene.json" \
   --output "$tmpdir/dialogue/multilingual_scene.recitec" \
   "$repo_root/fixtures/recite/valid/adapter_conformance/multilingual_scene.recite"
+"$recite" compile --schema "$repo_root/fixtures/schema/valid/generated_manifest.json" \
+  --output "$tmpdir/dialogue/reasons.recitec" \
+  "$repo_root/fixtures/recite/valid/adapter_conformance/availability_reasons.recite"
+"$recite" compile --output "$tmpdir/dialogue/typed_outputs.recitec" \
+  "$tmpdir/dialogue/typed_outputs.recite"
+cp "$tmpdir/dialogue/typed_outputs.recitec" "$tmpdir/dialogue/typed_original.recitec"
+# Keep the asset ID and landmarks while changing a blocking effect in the saved trail.
+sed 's/grant_item(map,/grant_item(compass,/' \
+  "$tmpdir/dialogue/typed_outputs.recite" >"$tmpdir/dialogue/typed_changed.recite"
+"$recite" compile --output "$tmpdir/dialogue/typed_outputs.recitec" "$tmpdir/dialogue/typed_changed.recite"
 "$recite" import "$repo_root/fixtures/import/market.yarn" --game godot --output "$tmpdir/market"
 # The typed call fixture has a DialogueCalls class too, and a Godot project can only have one.
 sed -i 's/DialogueCalls/MarketCalls/g' "$tmpdir/market/game/"{,handlers/}*.gd

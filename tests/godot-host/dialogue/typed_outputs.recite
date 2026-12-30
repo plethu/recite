@@ -1,0 +1,16 @@
+:: start default
+> speaker=guide tone=calm @intro
+  Ready to begin?
+  ? echo=line(reply) tone=bright @continue
+    Continue.
+    -> work
+  ? echo=selected_text @leave
+    Leave.
+    -> END
+
+:: work
+> @reply
+  Here we go.
+! deferred finished_work("done")
+! blocking grant_item(map, 2, 1.5, true)
+-> END

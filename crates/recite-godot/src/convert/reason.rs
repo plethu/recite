@@ -86,7 +86,7 @@ fn reason_dictionary(reason: &ChoiceAvailabilityReason) -> VarDictionary {
     dictionary
 }
 
-fn reason_args_array(reason: &ChoiceAvailabilityReason) -> VarArray {
+pub(crate) fn reason_args_array(reason: &ChoiceAvailabilityReason) -> VarArray {
     let mut array = VarArray::new();
     for arg in &reason.args {
         let mut dictionary = argument_dictionary(&arg.value);
@@ -96,7 +96,7 @@ fn reason_args_array(reason: &ChoiceAvailabilityReason) -> VarArray {
     array
 }
 
-fn origin_dictionary(origin: &ChoiceAvailabilityReasonOrigin) -> VarDictionary {
+pub(crate) fn origin_dictionary(origin: &ChoiceAvailabilityReasonOrigin) -> VarDictionary {
     let mut dictionary = VarDictionary::new();
     dictionary.set("kind", reason_origin_kind(origin));
     match origin {

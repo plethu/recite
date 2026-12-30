@@ -20,6 +20,7 @@ func _ready() -> void:
 	failures.append_array(preload("res://po_catalog.gd").run(self))
 	_run_reentrant_signal_check()
 	failures.append_array(preload("res://output_isolation.gd").run(self))
+	failures.append_array(preload("res://typed_outputs.gd").run(self))
 	_run_schema_export_checks()
 	failures.append_array(await preload("res://typed_calls.gd").run(self))
 	failures.append_array(preload("res://multilingual_playback.gd").run(self))
@@ -469,6 +470,12 @@ func _run_schema_change_restore_check() -> void:
 		"restore against a schema-only change should resume and report the change"
 	)
 	if outcome.get("outcome") == "resumed":
+		var outputs: Array[ReciteOutput] = resumed.typed_outputs()
+		var prompt: RecitePrompt = outputs[0].as_prompt()
+		_require(
+			resumed.resume_fallback() == null and prompt.choices()[0].text() == "Continue.",
+			"successful restore should return a typed prompt and no fallback"
+		)
 		var aggregate: Dictionary = resumed.as_dictionary()
 		aggregate["outputs"][0]["choices"][0]["text"] = "changed restored choice"
 		aggregate["restore_outcome"]["prompt"] = "changed aggregate report"
@@ -500,6 +507,23 @@ func _check_fallback_isolation(result: ReciteOperationResult) -> void:
 			"exact-only restore should return a fallback with the saved prompt landmark"
 		)
 		return
+	var typed: ReciteResumeFallback = result.resume_fallback()
+	_require(
+		(
+			typed != null
+			and typed.reason() == outcome.reason
+			and typed.has_required_level()
+			and typed.required_level() == outcome.required_level
+			and typed.has_allowed_level()
+			and typed.allowed_level() == outcome.allowed_level
+			and not typed.has_reason_landmark()
+			and typed.reason_landmark().is_empty()
+			and not typed.has_locale()
+			and typed.locale().is_empty()
+			and typed.pending_effect() == null
+		),
+		"level refusal should expose typed limits and preserve absent fallback fields"
+	)
 	landmark["kind"] = "changed direct landmark"
 	var aggregate := result.as_dictionary()
 	aggregate["restore_outcome"]["landmark"]["choices"] = PackedStringArray(["changed"])

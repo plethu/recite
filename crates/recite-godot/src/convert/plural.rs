@@ -8,7 +8,7 @@ use recite_runtime::{
 
 use super::core::set_variant;
 
-pub(super) fn plural_dictionary(plural: &DialoguePlural) -> VarDictionary {
+pub(crate) fn plural_dictionary(plural: &DialoguePlural) -> VarDictionary {
     let mut dictionary = VarDictionary::new();
     dictionary.set("singular_source_text", plural.singular_source_text.as_str());
     dictionary.set("plural_source_text", plural.plural_source_text.as_str());

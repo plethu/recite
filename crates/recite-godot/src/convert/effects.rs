@@ -35,7 +35,7 @@ pub(crate) fn effect_dictionary(effect: &DialogueEffectRequest) -> VarDictionary
     dictionary
 }
 
-fn effect_args_array(effect: &DialogueEffectRequest) -> VarArray {
+pub(crate) fn effect_args_array(effect: &DialogueEffectRequest) -> VarArray {
     let mut array = VarArray::new();
     for argument in &effect.args {
         push_variant(
@@ -46,7 +46,7 @@ fn effect_args_array(effect: &DialogueEffectRequest) -> VarArray {
     array
 }
 
-fn source_span_dictionary(span: &SourceSpan) -> VarDictionary {
+pub(crate) fn source_span_dictionary(span: &SourceSpan) -> VarDictionary {
     let (file, start_line, start_column, end) = source_span_parts(span);
     let mut dictionary = VarDictionary::new();
     dictionary.set("file", file);
@@ -66,7 +66,7 @@ fn source_span_dictionary(span: &SourceSpan) -> VarDictionary {
     dictionary
 }
 
-pub(super) fn metadata_array(entries: &[MetadataEntry]) -> VarArray {
+pub(crate) fn metadata_array(entries: &[MetadataEntry]) -> VarArray {
     let mut array = VarArray::new();
     for (key, value) in metadata_entries(entries) {
         let mut dictionary = VarDictionary::new();

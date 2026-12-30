@@ -58,11 +58,7 @@ fn choice_dictionary(choice: &DialogueChoice) -> VarDictionary {
         "availability",
         availability_dictionary(&choice.availability).to_variant(),
     );
-    let (echo, line_id) = match &choice.echo {
-        ChoiceEchoMode::None => ("none", None),
-        ChoiceEchoMode::SelectedText => ("selected_text", None),
-        ChoiceEchoMode::ExplicitLine(id) => ("explicit_line", Some(id.as_str())),
-    };
+    let (echo, line_id) = choice_echo(&choice.echo);
     dictionary.set("echo", echo);
     set_variant(
         &mut dictionary,
@@ -70,4 +66,12 @@ fn choice_dictionary(choice: &DialogueChoice) -> VarDictionary {
         line_id.map_or_else(Variant::nil, |line_id| line_id.to_variant()),
     );
     dictionary
+}
+
+pub(crate) fn choice_echo(echo: &ChoiceEchoMode) -> (&'static str, Option<&str>) {
+    match echo {
+        ChoiceEchoMode::None => ("none", None),
+        ChoiceEchoMode::SelectedText => ("selected_text", None),
+        ChoiceEchoMode::ExplicitLine(id) => ("explicit_line", Some(id.as_str())),
+    }
 }

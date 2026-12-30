@@ -10,6 +10,9 @@ use crate::convert::{
     bytes_to_packed, error_dictionary, fallback_dictionary, output_dictionary, output_kind,
     outputs_array, result_dictionary, resumed_dictionary,
 };
+use crate::typed_output::{
+    ReciteEffect, ReciteEnding, ReciteLine, RecitePrompt, ReciteResumeFallback,
+};
 
 #[derive(Default)]
 enum OperationOutcome {
@@ -21,7 +24,7 @@ enum OperationOutcome {
         outputs: Vec<Arc<ReciteOutput>>,
         report: ResumeReport,
     },
-    Fallback(Box<ResumeFallback>),
+    Fallback(Arc<ResumeFallback>),
     Error(Arc<AdapterError>),
 }
 
@@ -50,7 +53,7 @@ impl ReciteOperationResult {
     }
 
     pub(crate) fn fallback(fallback: Box<ResumeFallback>) -> Gd<Self> {
-        Self::new(OperationOutcome::Fallback(fallback))
+        Self::new(OperationOutcome::Fallback(Arc::from(fallback)))
     }
 
     pub(crate) fn failure(error: impl Into<Arc<AdapterError>>) -> Gd<Self> {
@@ -76,6 +79,28 @@ impl ReciteOperationResult {
                 outputs_array(outputs.iter().map(Arc::as_ref))
             }
             _ => VarArray::new(),
+        }
+    }
+
+    #[func]
+    fn typed_outputs(&self) -> Array<Gd<ReciteOutputObject>> {
+        match &self.outcome {
+            OperationOutcome::Outputs(outputs) | OperationOutcome::Resumed { outputs, .. } => {
+                outputs
+                    .iter()
+                    .cloned()
+                    .map(ReciteOutputObject::new)
+                    .collect()
+            }
+            _ => Array::new(),
+        }
+    }
+
+    #[func]
+    fn resume_fallback(&self) -> Option<Gd<ReciteResumeFallback>> {
+        match &self.outcome {
+            OperationOutcome::Fallback(fallback) => Some(ReciteResumeFallback::new(fallback)),
+            _ => None,
         }
     }
 
@@ -154,6 +179,26 @@ impl ReciteOutputObject {
         self.output
             .as_deref()
             .map_or_else(GString::new, |output| GString::from(output_kind(output)))
+    }
+
+    #[func]
+    fn as_line(&self) -> Option<Gd<ReciteLine>> {
+        ReciteLine::from_event(self.output.as_ref()?)
+    }
+
+    #[func]
+    fn as_prompt(&self) -> Option<Gd<RecitePrompt>> {
+        RecitePrompt::from_event(self.output.as_ref()?)
+    }
+
+    #[func]
+    fn as_effect(&self) -> Option<Gd<ReciteEffect>> {
+        ReciteEffect::from_event(self.output.as_ref()?)
+    }
+
+    #[func]
+    fn as_ending(&self) -> Option<Gd<ReciteEnding>> {
+        ReciteEnding::from_event(self.output.as_ref()?)
     }
 }
 

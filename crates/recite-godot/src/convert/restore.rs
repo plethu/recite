@@ -31,13 +31,10 @@ pub(crate) fn fallback_dictionary(fallback: &ResumeFallback) -> VarDictionary {
     dictionary.set("outcome", "fallback");
     dictionary.set("reason", fallback_reason_name(&fallback.reason));
     // Every key is present, nil when it does not apply, as in the C ABI report.
-    let (required, allowed) = match &fallback.reason {
-        ResumeFallbackReason::LevelRefused { required, allowed } => (
-            resume_level_name(*required).to_variant(),
-            resume_level_name(*allowed).to_variant(),
-        ),
-        _ => (Variant::nil(), Variant::nil()),
-    };
+    let (required, allowed) = fallback_levels(&fallback.reason)
+        .map_or((Variant::nil(), Variant::nil()), |(required, allowed)| {
+            (required.to_variant(), allowed.to_variant())
+        });
     set_variant(&mut dictionary, "required_level", required);
     set_variant(&mut dictionary, "allowed_level", allowed);
     set_variant(
@@ -74,14 +71,10 @@ pub(crate) fn fallback_dictionary(fallback: &ResumeFallback) -> VarDictionary {
                 effect_dictionary(effect).to_variant()
             }),
     );
-    let mut history = PackedStringArray::new();
-    for choice in &fallback.selected_choice_history {
-        history.push(choice.as_str());
-    }
     set_variant(
         &mut dictionary,
         "selected_choice_history",
-        history.to_variant(),
+        selected_choice_history(fallback).to_variant(),
     );
     set_variant(
         &mut dictionary,
@@ -94,7 +87,7 @@ pub(crate) fn fallback_dictionary(fallback: &ResumeFallback) -> VarDictionary {
     dictionary
 }
 
-fn landmark_dictionary(landmark: &ResumeLandmark) -> VarDictionary {
+pub(crate) fn landmark_dictionary(landmark: &ResumeLandmark) -> VarDictionary {
     let mut dictionary = VarDictionary::new();
     dictionary.set("kind", landmark_kind(landmark));
     set_variant(
@@ -108,4 +101,23 @@ fn landmark_dictionary(landmark: &ResumeLandmark) -> VarDictionary {
     }
     set_variant(&mut dictionary, "choices", choices.to_variant());
     dictionary
+}
+
+pub(crate) fn fallback_levels(
+    reason: &ResumeFallbackReason,
+) -> Option<(&'static str, &'static str)> {
+    match reason {
+        ResumeFallbackReason::LevelRefused { required, allowed } => {
+            Some((resume_level_name(*required), resume_level_name(*allowed)))
+        }
+        _ => None,
+    }
+}
+
+pub(crate) fn selected_choice_history(fallback: &ResumeFallback) -> PackedStringArray {
+    let mut history = PackedStringArray::new();
+    for choice in &fallback.selected_choice_history {
+        history.push(choice.as_str());
+    }
+    history
 }
