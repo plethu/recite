@@ -247,7 +247,7 @@ fn a_declared_tag_in_any_script_reaches_the_game_and_its_translations() {
         .arg("--fixture")
         .arg(&fixture));
     played.assert_success().assert_stderr("");
-    played.assert_stdout_contains("[強調]待って[/強調][注][笑]");
+    played.assert_stdout_contains(r"[強調]待って[/強調][注]\[笑\]");
 
     for (translation, accepted) in [("[強調]Wait[/強調]", true), ("Wait", false)] {
         write_file(
