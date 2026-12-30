@@ -144,7 +144,7 @@ if [[ -f "$sample_dir/BasicDialogue.unity" ]]; then
 fi
 
 if command -v dotnet >/dev/null 2>&1; then
-  if ! cargo build -p recite-ffi -p recite --quiet; then
+  if ! cargo build --locked -p recite-ffi -p recite --quiet; then
     fail "recite-ffi native library build failed"
   fi
   tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/recite-unity-check.XXXXXX")"
@@ -201,6 +201,26 @@ TOML
     || fail "Unity typed call fixture is out of date; run recite schema bindings in $headless_dir/Calls"
   export RECITE_UNITY_CALLS_ASSET="$tmpdir/calls.recitec"
 
+  multilingual_dir="$tmpdir/multilingual"
+  multilingual_schema="$repo_root/fixtures/schema/valid/multilingual_scene.json"
+  multilingual_source="$repo_root/fixtures/recite/valid/adapter_conformance/multilingual_scene.recite"
+  mkdir "$multilingual_dir"
+  cp "$multilingual_schema" "$multilingual_dir/schema.json"
+  cat >"$multilingual_dir/recite.project.toml" <<'TOML'
+format_version = 1
+
+[project]
+schema = "schema.json"
+
+[bindings.unity]
+path = "MultilingualBindings.cs"
+namespace = "Recite.Tests.Multilingual"
+TOML
+  export RECITE_UNITY_MULTILINGUAL_ASSET="$tmpdir/multilingual.recitec"
+  "$target_dir/debug/recite" compile --schema "$multilingual_schema" \
+    -o "$RECITE_UNITY_MULTILINGUAL_ASSET" "$multilingual_source" || fail "Unity multilingual fixture failed to compile"
+  "$target_dir/debug/recite" schema bindings "$multilingual_dir" || fail "Unity multilingual bindings failed to generate"
+
   "$target_dir/debug/recite" import "$repo_root/fixtures/import/market.yarn" --game unity --output "$tmpdir/market" \
     || fail "Unity import fixture failed to build"
   export RECITE_UNITY_IMPORT_ASSET="$tmpdir/market/build/main.recitec"
@@ -211,6 +231,7 @@ TOML
   export RECITE_UNITY_SCHEMA_A="$tmpdir/schema-a.recitec" RECITE_UNITY_SCHEMA_B="$tmpdir/schema-b.recitec"
   if ! dotnet build "$headless_dir/HeadlessRuntime.csproj" --artifacts-path "$tmpdir/artifacts" \
     -p:ImportedGame="$tmpdir/market/game" \
+    -p:MultilingualBindings="$multilingual_dir/MultilingualBindings.cs" \
     --configfile "$headless_dir/NuGet.Config" --disable-build-servers --nologo -v:minimal >"$tmpdir/build.log" 2>&1; then
     cat "$tmpdir/build.log" >&2
     fail "Unity runtime subset dotnet build failed"
