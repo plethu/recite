@@ -25,9 +25,6 @@ pub(crate) fn capture(path: &Path) -> Result<(Vec<u8>, SchemaLoadReport), CliErr
     let bytes = fs::read(path).map_err(read)?;
     let source = std::str::from_utf8(&bytes)
         .map_err(|error| read(io::Error::new(io::ErrorKind::InvalidData, error)))?;
-    let report = load_schema_manifest_str(
-        display_path(path),
-        source.strip_prefix('\u{feff}').unwrap_or(source),
-    );
+    let report = load_schema_manifest_str(display_path(path), source.trim_prefix('\u{feff}'));
     Ok((bytes, report))
 }

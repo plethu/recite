@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 use std::{fs, io};
 
+use recite_config::is_excluded_source_name;
 use recite_import::{ImportFile, TranslationTable, articy_dependencies, ink_includes};
 
 use super::story::Translations;
@@ -57,10 +58,8 @@ impl Inputs {
             let relative = absolute.trim_prefix(&shared);
             let source_id = slash_path(relative)
                 .ok_or_else(|| ImportInputError::NonUtf8Path { path: path.clone() })?;
-            let recite_path = format!(
-                "{SOURCE_FOLDER}/{}",
-                slash_path(&relative.with_extension("recite")).unwrap_or_default()
-            );
+            let recite_path = source_path(relative)
+                .ok_or_else(|| ImportInputError::NonUtf8Path { path: path.clone() })?;
             if let Some(earlier) = inputs.iter().find(|input| input.source_id == source_id) {
                 return Err(ImportInputError::Repeated {
                     path: earlier.path.clone(),
@@ -275,6 +274,20 @@ fn shared_folder(paths: &[PathBuf]) -> PathBuf {
         while !path.starts_with(&shared) && shared.pop() {}
     }
     shared
+}
+
+// Explicit inputs and project globs can name files that normal Recite discovery skips.
+fn source_path(relative: &Path) -> Option<String> {
+    let mut path = SOURCE_FOLDER.to_owned();
+    for component in relative.with_extension("recite").components() {
+        let name = component.as_os_str().to_str()?;
+        path.push('/');
+        if is_excluded_source_name(name) {
+            path.push('_');
+        }
+        path.push_str(name);
+    }
+    Some(path)
 }
 
 pub(super) fn slash_path(path: &Path) -> Option<String> {

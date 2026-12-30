@@ -93,6 +93,25 @@ fn a_folder_with_no_story_is_refused() {
 }
 
 #[test]
+fn explicitly_named_hidden_sources_are_discoverable_after_import() {
+    let temp = folder(&[(".story.yarn", DOCK)]);
+    let (files, _) = import(temp.path(), &[".story.yarn"]);
+    assert_eq!(files, ["_.story.recite"]);
+    recite()
+        .current_dir(temp.path())
+        .args(["project", "validate", "out"])
+        .assert_success();
+
+    let clash = folder(&[(".story.yarn", DOCK), ("_.story.yarn", YARN)]);
+    let error = refusal(
+        clash.path(),
+        &[".story.yarn", "_.story.yarn", "--output", "out"],
+    );
+    assert!(error.contains("src/_.story.recite"), "{error}");
+    assert!(!clash.path().join("out").exists());
+}
+
+#[test]
 fn a_yarn_spinner_project_says_which_scripts_it_has() {
     let project = r#"{
         "projectFileVersion": 3,
@@ -112,9 +131,13 @@ fn a_yarn_spinner_project_says_which_scripts_it_has() {
         let (files, start) = import(temp.path(), &[named]);
         assert_eq!(
             files,
-            ["game/Story/build/start.recite", "shared/dock.recite"]
+            ["game/Story/_build/start.recite", "shared/dock.recite"]
         );
         assert_eq!(start, "Start");
+        recite()
+            .current_dir(temp.path())
+            .args(["project", "validate", "out"])
+            .assert_success();
         let fixture = write_file(temp.path(), "run.toml", "[dialogue]\n");
         let output = run(recite()
             .arg("run")
