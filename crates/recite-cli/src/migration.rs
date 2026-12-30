@@ -56,10 +56,8 @@ pub(crate) struct ImportArgs {
     pub(crate) check: Option<PathBuf>,
     #[arg(long, requires = "output")]
     pub(crate) accept_partial: bool,
-    /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,
-    /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
 }

@@ -32,31 +32,23 @@ pub(crate) struct Cli {
 pub(crate) enum Command {
     New(NewArgs),
     Validate(ValidateArgs),
-    /// Spelling and grammar in dialogue prose.
     #[command(subcommand)]
     Prose(ProseCommand),
     Fmt(FmtArgs),
     Compile(CompileArgs),
     Extract(ExtractArgs),
-    /// Dialogue PO catalogues and their review state.
     #[command(subcommand)]
     Catalog(CatalogCommand),
-    /// Recording handoffs and returned takes.
     #[command(subcommand)]
     Recording(RecordingCommand),
-    /// Stable line and choice IDs.
     #[command(subcommand)]
     Id(IdCommand),
-    /// Blocks, the beats a scene is made of.
     #[command(subcommand)]
     Block(BlockCommand),
-    /// Schema manifests and their producers.
     #[command(subcommand)]
     Schema(SchemaCommand),
-    /// Project manifests and compiled-asset freshness.
     #[command(subcommand)]
     Project(ProjectCommand),
-    /// Players' saved sessions across dialogue patches.
     #[command(subcommand)]
     Save(SaveCommand),
     Explain(ExplainArgs),
@@ -70,7 +62,6 @@ pub(crate) enum Command {
     Play(PlayArgs),
     Bench(BenchArgs),
     Completions(CompletionsArgs),
-    /// Inspect a bounded migration; write only with --output.
     Import(crate::migration::ImportArgs),
     #[command(hide = true)]
     PublishConversion(PublishConversionArgs),
@@ -83,16 +74,12 @@ pub(crate) enum ProseCommand {
 
 #[derive(Debug, Args)]
 pub(crate) struct ProseCheckArgs {
-    /// Select human-readable or version-1 newline-delimited structured output.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,
-    /// Caller-owned identifier copied into each structured protocol record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
-    /// Apply spelling fixes that have exactly one suggestion; readable output only.
     #[arg(long, conflicts_with = "format")]
     pub(crate) fix: bool,
-    /// With --fix, list the fixes without writing them.
     #[arg(long, requires = "fix")]
     pub(crate) dry_run: bool,
     pub(crate) paths: Vec<PathBuf>,
@@ -100,16 +87,12 @@ pub(crate) struct ProseCheckArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct FmtArgs {
-    /// Change nothing; fail when any file is not in the canonical layout.
     #[arg(long)]
     pub(crate) check: bool,
-    /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,
-    /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
-    /// Sources to format; defaults to the sources of the project here.
     pub(crate) paths: Vec<PathBuf>,
 }
 
@@ -156,19 +139,14 @@ impl ValidateOnly {
 
 #[derive(Debug, Args)]
 pub(crate) struct ValidateArgs {
-    /// Schema manifest whose declarations, metadata and markup policy are checked.
     #[arg(long)]
     pub(crate) schema: Option<PathBuf>,
-    /// Report only this diagnostic category; syntax errors are always reported.
     #[arg(long, value_enum, value_name = "CATEGORY")]
     pub(crate) only: Option<ValidateOnly>,
-    /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,
-    /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
-    /// Sources to read; defaults to the sources of the project here.
     pub(crate) paths: Vec<PathBuf>,
 }
 
@@ -192,61 +170,46 @@ pub(crate) struct ProjectUpgradeArgs {
 
 #[derive(Debug, Args)]
 pub(crate) struct ProducerFreshnessArgs {
-    /// Project to check: its declared schema against a fresh export from its producer.
     #[arg(conflicts_with_all = ["expected", "actual"])]
     pub(crate) project_root: Option<PathBuf>,
-    /// Previously exported manifest containing expected producer fingerprints.
     #[arg(long)]
     pub(crate) expected: Option<PathBuf>,
-    /// Current producer export to compare with the expected manifest.
     #[arg(long)]
     pub(crate) actual: Option<PathBuf>,
 }
 
 #[derive(Debug, Args)]
 pub(crate) struct InspectSchemaArgs {
-    /// Standalone Recite TOML or generated schema manifest JSON.
     pub(crate) schema: PathBuf,
 }
 
 #[derive(Debug, Args)]
 pub(crate) struct SchemaBindingsArgs {
-    /// Project whose `[bindings]` settings say what to write.
     pub(crate) project_root: Option<PathBuf>,
 }
 
 #[derive(Debug, Args)]
 pub(crate) struct ExportSchemaArgs {
-    /// Standalone Recite TOML or generated schema manifest JSON.
     #[arg(long)]
     pub(crate) schema: PathBuf,
-    /// Canonical generated schema manifest JSON destination.
     #[arg(long)]
     pub(crate) output: PathBuf,
-    /// Engine producer kind that owns the generated manifest.
     #[arg(long, requires = "producer_id")]
     pub(crate) producer_kind: Option<String>,
-    /// Stable engine registration or resource ID, independent of file path.
     #[arg(long, requires = "producer_kind")]
     pub(crate) producer_id: Option<String>,
-    /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,
-    /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
 }
 
 #[derive(Debug, Args)]
 pub(crate) struct WatchArgs {
-    /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,
-    /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
-    /// After each build, report where saves from this git revision or
-    /// compiled asset resume. Readable output only.
     #[arg(long, value_name = "REF|ASSET")]
     pub(crate) baseline: Option<String>,
     #[arg(value_name = "PROJECT_ROOT", default_value = ".")]
@@ -275,13 +238,10 @@ pub(crate) struct CompileArgs {
     pub(crate) output: Option<PathBuf>,
     #[arg(long)]
     pub(crate) schema: Option<PathBuf>,
-    /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,
-    /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
-    /// Sources to read; defaults to the sources of the project here.
     pub(crate) paths: Vec<PathBuf>,
 }
 
@@ -291,13 +251,10 @@ pub(crate) struct ExtractArgs {
     pub(crate) output: Option<PathBuf>,
     #[arg(long)]
     pub(crate) schema: Option<PathBuf>,
-    /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,
-    /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
-    /// Sources to read; defaults to the sources of the project here.
     pub(crate) paths: Vec<PathBuf>,
 }
 
@@ -308,10 +265,8 @@ pub(crate) struct RuntimeArgs {
     pub(crate) block: Option<String>,
     #[arg(long)]
     pub(crate) fixture: Option<PathBuf>,
-    /// Print readable text, or one JSON record per line for editors and CI.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub(crate) format: OutputFormat,
-    /// Identifier to copy into each structured record.
     #[arg(long)]
     pub(crate) invocation_id: Option<String>,
 }

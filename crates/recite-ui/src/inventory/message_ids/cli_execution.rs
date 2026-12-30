@@ -42,6 +42,8 @@ macro_rules! cli_execution {
                 ExplainListItem => "explain-list-item",
                 CliHelpCommandSchemaCheck => "cli-help-command-schema-check",
                 CliHelpArgSchemaFreshRoot => "cli-help-arg-schema-fresh-root",
+                CliHelpArgSchemaCheckExpected => "cli-help-arg-schema-check-expected",
+                CliHelpArgSchemaCheckActual => "cli-help-arg-schema-check-actual",
                 CliHelpGroupAuthoring => "cli-help-group-authoring",
                 CliHelpGroupBuilding => "cli-help-group-building",
                 CliHelpGroupLocalisation => "cli-help-group-localisation",
