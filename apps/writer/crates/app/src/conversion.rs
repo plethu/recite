@@ -161,9 +161,7 @@ async fn write(
     }
     let destination = destination(&source.path, output)?;
     let parent = destination.parent().ok_or("Choose a parent folder.")?;
-    let workspace = tempfile::Builder::new()
-        .prefix(".recite-conversion-")
-        .tempdir_in(parent)
+    let workspace = recite_config::publication::workspace(parent)
         .map_err(|error| format!("Cannot prepare the destination. {error}"))?;
     let staged = workspace.path().join("project");
     let stage = Stage {

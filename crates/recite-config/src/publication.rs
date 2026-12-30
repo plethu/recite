@@ -27,6 +27,18 @@ pub fn destination(source: &Path, output: &Path) -> Result<PathBuf, String> {
     }
 }
 
+/// Keep a reviewed tree private while preparing it on the destination filesystem.
+pub fn workspace(parent: &Path) -> io::Result<tempfile::TempDir> {
+    let mut workspace = tempfile::Builder::new();
+    workspace.prefix(".recite-conversion-");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        workspace.permissions(fs::Permissions::from_mode(0o700));
+    }
+    workspace.tempdir_in(parent)
+}
+
 /// Move a staged tree into place without replacing any existing entry.
 /// If the filesystem lacks an exclusive rename, leave the destination untouched.
 /// Copying and then rolling back by name could delete a concurrent replacement.

@@ -62,14 +62,7 @@ pub(crate) fn publish<'a>(
         path: output.to_owned(),
         source,
     };
-    let mut workspace = tempfile::Builder::new();
-    workspace.prefix(".recite-conversion-");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        workspace.permissions(fs::Permissions::from_mode(0o700));
-    }
-    let stage = workspace.tempdir_in(parent).map_err(failed)?;
+    let stage = recite_config::publication::workspace(parent).map_err(failed)?;
     let project = stage.path().join("project");
     fs::create_dir(&project).map_err(failed)?;
     for (path, contents) in files {

@@ -95,3 +95,17 @@ fn publication_never_replaces_a_dangling_link() {
     assert_eq!(fs::read_link(&output).unwrap(), Path::new("missing"));
     assert!(staged.is_dir());
 }
+
+#[cfg(unix)]
+#[test]
+fn staging_is_private_even_in_a_shared_parent() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let parent = tempfile::tempdir().unwrap();
+    let stage = workspace(parent.path()).unwrap();
+    assert_eq!(stage.path().parent(), Some(parent.path()));
+    assert_eq!(
+        stage.path().metadata().unwrap().permissions().mode() & 0o077,
+        0
+    );
+}
