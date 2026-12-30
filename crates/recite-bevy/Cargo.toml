@@ -27,6 +27,7 @@ thiserror.workspace = true
 
 [dev-dependencies]
 recite-compiler.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 

@@ -14,5 +14,8 @@ order: 5
 - Scripts ask your game for what they need and request changes by name, checked before you build,
   instead of reading and changing engine state directly.
 
+See [Writing reactive RPG dialogue](/guides/reactive-rpg-dialogue/) for a Bevy host that resolves a
+skill check and lets players reread the conversation.
+
 Coming from an engine plugin? There's no importer for these formats, so the
 [manual migration notes](/migration/manual/) walk through moving scripts over by hand.

@@ -23,6 +23,9 @@ To try the full working example from a checkout:
 cargo run -p recite-bevy --example headless_dialogue
 ```
 
+[Writing reactive RPG dialogue](/guides/reactive-rpg-dialogue/) runs a quest hub with typed
+handlers, saves and player scrollback in a headless Bevy app.
+
 To see dialogue on screen, run the visual example, which shows a `bevy_ui` dialogue box with the
 speaker, the line and numbered choices (it is a separate Cargo workspace, so its first build
 compiles Bevy's renderer):
