@@ -35,6 +35,8 @@ test("the shared artifact serves both VS Code and VSCodium without semantic fork
       "recite.run",
       "recite.trace",
       "recite.renameBlock",
+      "recite.import",
+      "recite.export",
     ],
   );
   assert.match(manifest.repository.url, /github\.com\/plethu\/recite\.git$/);

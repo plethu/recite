@@ -63,6 +63,8 @@ for (const command of [
   "recite.run",
   "recite.trace",
   "recite.renameBlock",
+  "recite.import",
+  "recite.export",
 ]) {
   assert(
     manifest.activationEvents?.includes(`onCommand:${command}`),
@@ -148,6 +150,8 @@ assert(
       "recite.run",
       "recite.trace",
       "recite.renameBlock",
+      "recite.import",
+      "recite.export",
     ]),
   "command contributions must remain stable and complete",
 );

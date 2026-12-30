@@ -43,7 +43,7 @@ test("structured errors accept generated categories and codes without accepting 
   for (const code of errorCodes) {
     assert.equal(validStructuredError({ category: "input", code, operation: "validate" }), true);
   }
-  for (const code of ["import", "import_json", "structured_stderr", "not-a-wire-code"]) {
+  for (const code of ["structured_stderr", "not-a-wire-code"]) {
     assert.equal(validStructuredError({ category: "input", code, operation: "validate" }), false);
   }
 });

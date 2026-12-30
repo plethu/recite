@@ -93,6 +93,7 @@ export async function executeFiniteCommand(
         configuration.projectRoot,
       );
     }
+    if (command === "import" || command === "export") return result;
     const detail = JSON.stringify(result.terminal.data);
     if (result.terminal.status === "content_diagnostics") {
       registry.userInterface.commandContentDiagnostics(detail);

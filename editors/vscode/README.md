@@ -106,3 +106,22 @@ packaging and publication smoke remain release work. Run `scripts/editors/check-
 installed VS Code and VSCodium activation checks; it prints the observed host versions and
 assertions. The same VSIX can be submitted to the VS Code Marketplace or Open VSX when those
 distribution decisions are made.
+
+### Import and export projects
+
+In a trusted workspace, run **Recite: Import from another tool…** or **Recite: Export project to…**
+from the command palette. Import takes one or more files in the chosen format. Export reads the
+saved project under the effective Recite project root. Review the planned files and conversion
+findings in the Recite output channel, then enter the path of a new folder and confirm. A partial
+conversion asks you to accept the changes and omissions explicitly. Dismiss any prompt to cancel
+before writing. Recite refuses an existing destination.
+
+For other editors, run a CLI preview by leaving out `--output`. Review its report before running the
+write command. Add `--accept-partial` to the write only if you accept the reported losses.
+
+```sh
+recite import "source story.ink" --from ink
+recite import "source story.ink" --from ink --output "imported project"
+recite export "recite project" --to yarn
+recite export "recite project" --to yarn --output "yarn project"
+```

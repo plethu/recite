@@ -29,6 +29,7 @@ import {
   finiteCommand,
   replaceFiniteDiagnostics,
 } from "./finite-commands.ts";
+import { convertProject } from "./conversion-command.ts";
 import { WatchCommand } from "./watch-command.ts";
 
 const COMMANDS: ReadonlyArray<
@@ -41,6 +42,8 @@ const COMMANDS: ReadonlyArray<
   ["recite.watch.stop", (registry) => registry.watchStop()],
   ["recite.run", (registry, args: CommandArguments) => registry.run(args)],
   ["recite.trace", (registry, args: CommandArguments) => registry.trace(args)],
+  ["recite.import", (registry) => convertProject(registry, "import")],
+  ["recite.export", (registry) => convertProject(registry, "export")],
 ]);
 
 const EMPTY_DIAGNOSTICS = Object.freeze({

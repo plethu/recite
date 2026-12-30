@@ -138,6 +138,8 @@ pub(super) const fn for_message(id: MsgId) -> &'static [ProjectionDeclaration] {
         | MsgId::LspClientConfigurationArgsDescription
         | MsgId::LspClientConfigurationProjectRootDescription => &VSCODE_PACKAGE_PROJECTIONS,
         MsgId::VscodeCommandValidateTitle
+        | MsgId::VscodeCommandImportTitle
+        | MsgId::VscodeCommandExportTitle
         | MsgId::VscodeCommandCompileTitle
         | MsgId::VscodeCommandExtractTitle
         | MsgId::VscodeCommandWatchStartTitle
@@ -155,6 +157,19 @@ pub(super) const fn for_message(id: MsgId) -> &'static [ProjectionDeclaration] {
         | MsgId::VscodeCommandWorkspaceRequired
         | MsgId::VscodeCommandCliPathInvalid
         | MsgId::VscodeCommandInputInvalid
+        | MsgId::VscodeImportFormat
+        | MsgId::VscodeExportFormat
+        | MsgId::VscodeImportInputs
+        | MsgId::VscodeConversionDestination
+        | MsgId::VscodeConversionConfirm
+        | MsgId::VscodeConversionReview
+        | MsgId::VscodeConversionContinue
+        | MsgId::VscodeConversionConfirmPartial
+        | MsgId::VscodeConversionWrite
+        | MsgId::VscodeConversionWritePartial
+        | MsgId::VscodeConversionPreview
+        | MsgId::VscodeConversionNoPreview
+        | MsgId::VscodeConversionWritten
         | MsgId::VscodeCommandWatchRunning
         | MsgId::VscodeCommandWatchNotRunning
         | MsgId::VscodeCommandWatchStopTimeout

@@ -752,6 +752,12 @@ detail = "string"
 [arguments."neovim-command-watch-status"]
 detail = "string"
 
+[arguments."vscode-conversion-preview"]
+detail = "string"
+
+[arguments."vscode-conversion-written"]
+detail = "string"
+
 [arguments."vscode-command-result"]
 detail = "string"
 

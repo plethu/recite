@@ -43,13 +43,16 @@ export function isValidUiCall(node, contracts, uiNames) {
   const contract = method && contracts[method];
   if (!contract) return false;
   const expectsPayload =
-    ((contract.kind === "projection" || contract.kind === "visible-projection") &&
+    ((contract.kind === "projection" ||
+      contract.kind === "visible-projection" ||
+      contract.kind === "output-projection") &&
       contract.argument) ||
     contract.kind === "passthrough" ||
     contract.kind === "host-passthrough" ||
     (contract.kind === "host-capability-projection" && contract.argument) ||
     (contract.kind === "host-input-projection" && contract.argument) ||
-    contract.kind === "host-membership";
+    contract.kind === "host-membership" ||
+    contract.kind === "modal-confirmation";
   assert(
     node.arguments.length === (expectsPayload ? 1 : 0) &&
       (!expectsPayload || isDirectPayload(node.arguments[0])),

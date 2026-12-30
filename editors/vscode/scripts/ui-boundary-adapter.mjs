@@ -1,8 +1,7 @@
 import { isMemberCall, memberMethod, propertyName } from "./ui-boundary-ast.mjs";
-import {
-  COMMAND_UI_METHOD_CONTRACTS,
-  validateCommandMethod,
-} from "./ui-boundary-command-contracts.mjs";
+import { COMMAND_UI_METHOD_CONTRACTS } from "./ui-boundary-command-contracts.mjs";
+import { validateCommandMethod } from "./ui-boundary-command-validation.mjs";
+
 const MESSAGE_MODULE = "./messages.ts";
 const MESSAGE_WRAPPER = "clientMessage";
 
@@ -153,9 +152,7 @@ export function validateAdapter(ast, file, expected) {
 
   const ids = [
     "lsp-client-display-name",
-    ...Object.values(UI_METHOD_CONTRACTS)
-      .filter((contract) => contract.id)
-      .map((contract) => contract.id),
+    ...Object.values(UI_METHOD_CONTRACTS).flatMap(({ id, action }) => [id, action].filter(Boolean)),
   ];
   assert(
     ids.every((id) => expected.has(id)),
@@ -190,7 +187,7 @@ function validateMethod(property, contract, file) {
     assertMessageCall(projection, file, contract.id, contract.argument);
     return;
   }
-  if (contract.kind === "visible-projection") {
+  if (contract.kind === "visible-projection" || contract.kind === "output-projection") {
     assert(
       method.params.length === (contract.argument ? 1 : 0),
       `UI method ${propertyName(property)} has the wrong argument count (${file})`,
@@ -206,6 +203,15 @@ function validateMethod(property, contract, file) {
     );
     assertMessageCall(append.expression.arguments[0], file, contract.id, contract.argument);
     const notify = method.body.body[1];
+    if (contract.kind === "output-projection") {
+      assert(
+        notify.type === "ExpressionStatement" &&
+          isOutputCall(notify.expression, "show") &&
+          notify.expression.arguments[0].value === true,
+        `UI method ${propertyName(property)} must show output without taking focus (${file})`,
+      );
+      return;
+    }
     assert(
       notify.type === "ExpressionStatement" &&
         isWindowMessageCall(notify.expression, contract.host),
