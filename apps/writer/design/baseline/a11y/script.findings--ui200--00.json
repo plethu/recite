@@ -75,7 +75,7 @@
 {"role":"Image","label":"◆","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[348.0,1132.0,372.0,1156.0],"text":null},
 {"role":"Document","label":null,"value":"crossing: some players who saved here in v1 will lose their place because a line or reply was removed.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[97.0,1185.0,1145.0,1252.0],"text":[28.0,37.0]},
 {"role":"Document","label":null,"value":"landing: 1 line or reply needs translating into French.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[97.0,1260.0,1145.0,1294.0],"text":[28.0,37.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,231.0,1175.0,687.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,231.0,1175.0,687.0],"text":null},
 {"role":"Label","label":null,"value":"harbour · quay","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[57.0,696.0,1018.0,728.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Beat 1 of 3","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[1026.0,696.0,1143.0,728.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,764.0,159.0,796.0],"text":[24.0,32.0]},

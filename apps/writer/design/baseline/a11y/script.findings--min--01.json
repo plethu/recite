@@ -86,7 +86,7 @@
 {"role":"Label","label":null,"value":"Beat","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[474.0,449.0,504.0,469.0],"text":[14.0,18.0]},
 {"role":"Document","label":null,"value":"landing: 1 line or reply needs translating into French.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[248.0,499.0,868.0,516.0],"text":[14.0,18.0]},
 {"role":"Document","label":null,"value":"crossing: some players who saved here in v1 will lose their place because a line or reply was removed.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[248.0,524.0,868.0,558.0],"text":[14.0,18.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[872.0,90.0,884.0,589.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[872.0,90.0,884.0,589.0],"text":null},
 {"role":"Label","label":null,"value":"harbour › landing","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[312.0,98.0,868.0,114.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"harbour · landing","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[224.0,598.0,802.0,614.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"Beat 3 of 3","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[810.0,598.0,868.0,614.0],"text":[12.0,15.0]},

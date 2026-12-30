@@ -18,6 +18,18 @@ mise exec -- just writer check
 `--editor nvim` and repeated `--editor-arg` choose the external editor; without them Writer uses the
 system's preferred application. Arguments are passed without a shell.
 
+## Import and export
+
+Use **Import from another tool** on Welcome or **Export project** in the Workspace menu. Confirm the
+source format or choose an export format, then review the findings and enter a new destination
+folder. Export uses the project saved on disk. Save your Writer changes first to include them.
+
+Conversion requires a compatible `recite` CLI beside Writer or in an absolute directory on `PATH`
+outside the launch directory. Set `RECITE_WRITER_CLI` to an absolute executable path to select a
+specific installation. For flat JSON or CSV, enter the path to a field mapping JSON file after
+selecting the format. For an articy:draft X manifest, choose **Change format** if Writer detects
+JSON, then select **articy:draft X**. See `recite import --help` for the mapping options.
+
 ## Requirements
 
 Builds need the platform graphics and window-system libraries and pkg-config. The workspace has its

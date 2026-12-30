@@ -5,7 +5,7 @@
 {"role":"ScrollView","label":"Welcome","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[0.0,202.0,1200.0,555.0],"text":[32.0,39.0]},
 {"role":"Heading","label":"Projects","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[320.0,349.0,439.0,385.0],"text":[32.0,39.0]},
 {"role":"Label","label":null,"value":"Projects","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[320.0,349.0,439.0,385.0],"text":[32.0,39.0]},
-{"role":"Document","label":null,"value":"Open a project or create one to start writing.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[320.0,397.0,880.0,414.0],"text":[14.0,18.0]},
+{"role":"Document","label":null,"value":"Open or create a Recite project, or import from Ink, Yarn Spinner, Twine and more.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[320.0,397.0,880.0,414.0],"text":[14.0,18.0]},
 {"role":"TabList","label":"Project","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[320.0,426.0,665.0,459.0],"text":[14.0,18.0]},
 {"role":"Tab","label":"Open an existing project","value":null,"interactive":true,"focusable":true,"focused":true,"disabled":false,"bounds":[320.0,426.0,503.0,459.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Open an existing project","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[333.0,433.0,490.0,453.0],"text":[14.0,18.0]},
@@ -20,5 +20,7 @@
 {"role":"Label","label":null,"value":"Open selected project","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[333.0,562.0,475.0,582.0],"text":[14.0,18.0]},
 {"role":"Button","label":"Try temporary examples","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[496.0,555.0,678.0,588.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Try temporary examples","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[509.0,562.0,665.0,582.0],"text":[14.0,18.0]},
+{"role":"Button","label":"Import from another tool…","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[686.0,555.0,884.0,588.0],"text":[14.0,18.0]},
+{"role":"Label","label":null,"value":"Import from another tool…","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[699.0,562.0,871.0,582.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Choose a project folder first.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[320.0,596.0,497.0,616.0],"text":[14.0,18.0]}
 ]}

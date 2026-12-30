@@ -60,7 +60,7 @@
 {"role":"Document","label":null,"value":"Saved as tests/relay.toml. Coverage won't run it until fixtures under [discovery] in recite.project.toml include it.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,578.0,1144.0,645.0],"text":[28.0,37.0]},
 {"role":"Button","label":"Open fixture","value":null,"interactive":true,"focusable":true,"focused":true,"disabled":false,"bounds":[264.0,653.0,473.0,719.0],"text":[28.0,37.0]},
 {"role":"Label","label":null,"value":"Open fixture","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[289.0,666.0,448.0,706.0],"text":[28.0,37.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,539.0,1175.0,740.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,539.0,1175.0,740.0],"text":null},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,764.0,159.0,796.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[198.0,764.0,333.0,796.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Saved the run as tests/relay.toml.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[373.0,764.0,1184.0,796.0],"text":[24.0,32.0]}

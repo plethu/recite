@@ -86,7 +86,7 @@
 {"role":"Label","label":null,"value":"Beat","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[555.0,562.0,585.0,582.0],"text":[14.0,18.0]},
 {"role":"Document","label":null,"value":"schema.json: Recite 0.4.0 won't accept the name `1st`, because of the '1' · start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, in any script","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[305.0,612.0,1145.0,646.0],"text":[14.0,18.0]},
 {"role":"Document","label":null,"value":"schema.json: Recite 0.4.0 won't accept the name `2nd`, because of the '2' · start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, in any script","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[305.0,654.0,1145.0,688.0],"text":[14.0,18.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,91.0,1175.0,719.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,91.0,1175.0,719.0],"text":null},
 {"role":"Label","label":null,"value":"harbour › landing","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[393.0,99.0,1143.0,115.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"harbour · landing","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[281.0,728.0,1077.0,744.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"Beat 3 of 3","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[1085.0,728.0,1143.0,744.0],"text":[12.0,15.0]},

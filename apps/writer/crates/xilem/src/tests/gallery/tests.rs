@@ -7,6 +7,10 @@ use std::fs;
 /// Scenes whose layout is worth checking at the window, scale and contrast extremes.
 const EXTREMES: &[&str] = &[
     "start.welcome",
+    "conversion.import",
+    "conversion.export",
+    "conversion.partial",
+    "conversion.invalid",
     "script.sample",
     "script.speaker-names",
     "script.speaker-names-long",
@@ -77,6 +81,7 @@ fn capture_gallery() {
         let full = matches!(variant.id, "light" | "dark");
         record.limit((!full).then_some(EXTREMES));
         scenes::stills(&mut record, variant);
+        scenes::conversions(&mut record, variant);
         scenes::speakers(&mut record, variant);
         scenes::prose(&mut record, variant);
         scenes::findings(&mut record, variant);

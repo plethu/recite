@@ -71,6 +71,23 @@ impl Worker {
                     .proxy
                     .message(Output::Chosen(selected.map(|file| file.path().to_owned())));
             }
+            Job::ChooseConversionInput(choice) => {
+                use recite_writer_app::shell::conversion::Choice;
+                let dialog = rfd::AsyncFileDialog::new().set_title("Choose conversion source");
+                let selected = match choice {
+                    Choice::File => dialog.pick_file().await,
+                    Choice::Folder => dialog.pick_folder().await,
+                };
+                let _ = self.proxy.message(Output::ConversionInput(
+                    selected.map(|file| file.path().to_owned()),
+                ));
+            }
+            Job::Convert(job) => {
+                let proxy = self.proxy.clone();
+                tokio::spawn(async move {
+                    let _ = proxy.message(Output::ConversionFinished(job.run().await));
+                });
+            }
             Job::Create { path, name } => {
                 let proxy = self.proxy.clone();
                 tokio::task::spawn_blocking(move || {

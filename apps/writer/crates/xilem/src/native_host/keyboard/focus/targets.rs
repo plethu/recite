@@ -163,8 +163,6 @@ pub(super) fn first_wedge(root: &RenderRoot) -> Option<WidgetId> {
     }
     None
 }
-/// Whether `focused` lies outside every mounted modal surface while one is mounted, as a field
-/// behind a rename's slip can be left holding focus.
 /// Whether `id` is a control marked to hand focus to a successor when it goes or becomes
 /// unavailable.
 pub(super) fn returns_focus(root: &RenderRoot, id: WidgetId) -> bool {
@@ -175,6 +173,17 @@ pub(super) fn returns_focus(root: &RenderRoot, id: WidgetId) -> bool {
 /// The enabled control inside a mounted modal surface marked to take focus when the one holding
 /// it becomes unavailable, as Cancel preparation does for the Configure preview slip's Start.
 pub(super) fn modal_return_focus(root: &RenderRoot) -> Option<WidgetId> {
+    modal_target(root, |widget| {
+        widget
+            .downcast::<Button>()
+            .is_some_and(|button| button.get_prop::<ReturnFocus>().0)
+    })
+}
+
+fn modal_target(
+    root: &RenderRoot,
+    matches: impl Fn(&WidgetRef<'_, dyn Widget>) -> bool,
+) -> Option<WidgetId> {
     let mut pending = vec![(root.get_subwindow_root(0), false)];
     while let Some((widget, modal)) = pending.pop() {
         if widget.ctx().is_stashed() || widget.ctx().is_disabled() {
@@ -184,11 +193,7 @@ pub(super) fn modal_return_focus(root: &RenderRoot) -> Option<WidgetId> {
             || widget
                 .downcast::<SizedBox>()
                 .is_some_and(|surface| surface.get_prop::<ModalSurface>().0);
-        if modal
-            && widget
-                .downcast::<Button>()
-                .is_some_and(|button| button.get_prop::<ReturnFocus>().0)
-        {
+        if modal && matches(&widget) {
             return Some(widget.id());
         }
         pending.extend(
@@ -201,6 +206,8 @@ pub(super) fn modal_return_focus(root: &RenderRoot) -> Option<WidgetId> {
     }
     None
 }
+/// Whether `focused` lies outside every mounted modal surface while one is mounted, as a field
+/// behind a rename's slip can be left holding focus.
 pub(super) fn outside_modal(root: &RenderRoot, focused: WidgetId) -> bool {
     let mut inside = None;
     let mut mounted = false;
@@ -220,4 +227,24 @@ pub(super) fn outside_modal(root: &RenderRoot, focused: WidgetId) -> bool {
         pending.extend(widget.children().into_iter().map(|child| (child, modal)));
     }
     mounted && inside == Some(false)
+}
+
+/// Masonry creates the scrollbar inside the portal. Use the report's reserved gutter
+/// for its pointer target without widening the printed thumb.
+pub(super) fn prepare_conversion_scrollbar(root: &mut RenderRoot) {
+    use xilem::masonry::{
+        layout::AsUnit,
+        properties::Padding,
+        theme,
+        widgets::{Flex, Portal},
+    };
+
+    let Some(id) = modal_target(root, |widget| widget.downcast::<Portal<Flex>>().is_some()) else {
+        return;
+    };
+    let track = theme::SCROLLBAR_WIDTH + 2. * theme::SCROLLBAR_PAD;
+    root.edit_widget(id, |mut widget| {
+        Portal::vertical_scrollbar_mut(&mut widget.downcast::<Portal<Flex>>())
+            .insert_prop(Padding::left((24. - track).max(0.).px()));
+    });
 }

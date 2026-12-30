@@ -61,6 +61,20 @@ fn document_menu_escape_owns_its_release_and_yields_to_an_open_picker() {
 }
 
 #[test]
+fn escape_dismisses_export_before_the_workspace_menu_that_opened_it() {
+    let (mut root, _signals) = mounted();
+    let (mut context, messages) = context();
+    context.document_menu = crate::attention::DocumentMenu::Open;
+    context.modal = Some(Modal::Conversion);
+    context.writer_active = false;
+    scope(&mut root, context);
+    let mut keyboard = Keyboard::default();
+    let escape = NativeKey::Named(NamedKey::Escape);
+    assert!(keyboard.key_event(&root, press(&escape, KeyCode::Escape), false));
+    assert_eq!(action(&messages), Action::DismissModal(Modal::Conversion));
+}
+
+#[test]
 fn native_commands_own_the_press_repeat_and_release_even_after_the_scope_changes() {
     let (mut root, _signals) = mounted();
     let (context, messages) = context();
@@ -338,4 +352,38 @@ fn personal_function_and_shifted_physical_bindings_reach_the_native_command_host
             false
         ));
     }
+}
+
+#[test]
+fn escape_from_export_returns_focus_to_the_workspace_action() {
+    use crate::app::{App, tests::gallery_page};
+    use crate::tests::support::{
+        self,
+        mounted::{Drive, mount},
+    };
+    use xilem::masonry::accesskit::Role;
+    use xilem::testing::Query;
+
+    let folder = support::project(recite_writer_model::FIXTURE).unwrap();
+    let app = App::with_writer(support::open(&folder).unwrap());
+    let mut view = mount(app, gallery_page);
+    let mut keyboard = Keyboard::default();
+    view.activate("Workspace");
+    view.settle_with(|root| keyboard.synchronize(root));
+    let export = view.id(Query::new().role(Role::Button).name("Export project…"));
+    let tag = view.harness_mut().make_dyn_tag_for_widget(export);
+    view.harness_mut().focus_on(tag);
+    view.settle_with(|root| keyboard.synchronize(root));
+    view.activate("Export project…");
+    view.settle_with(|root| keyboard.synchronize(root));
+    assert!(view.shows_text("Choose a format to preview"));
+    let escape = NativeKey::Named(NamedKey::Escape);
+    assert!(keyboard.key_event(
+        view.harness_mut().render_root(),
+        press(&escape, KeyCode::Escape),
+        false
+    ));
+    view.settle_with(|root| keyboard.synchronize(root));
+    assert!(view.state().conversion.is_none());
+    assert_eq!(view.harness().focused_widget_id(), Some(export));
 }

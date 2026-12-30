@@ -54,7 +54,7 @@
 {"role":"Label","label":null,"value":"The tide's turned early.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,529.0,1144.0,587.0],"text":[40.0,59.0]},
 {"role":"Label","label":null,"value":"HARBOURMASTER ILSE MARROW OF THE LOWER QUAY","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[56.0,665.0,248.0,836.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Then the boats come in before the bell.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,645.0,1144.0,703.0],"text":[40.0,59.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,539.0,1175.0,740.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1163.0,539.0,1175.0,740.0],"text":null},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,764.0,159.0,796.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[198.0,764.0,333.0,796.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Split needs a wider window","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[373.0,764.0,667.0,796.0],"text":[24.0,32.0]}

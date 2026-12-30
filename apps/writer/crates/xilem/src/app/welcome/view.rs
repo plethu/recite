@@ -42,6 +42,10 @@ struct Layout {
     direction: Axis,
 }
 impl Layout {
+    fn stacked_actions(self) -> bool {
+        self.width < COLUMN * f64::from(self.scale)
+    }
+
     fn resolve(app: &App) -> Self {
         let scale = crate::presentation::scale(&app.preferences.config.writer);
         let width = (app.viewport.width - 2. * space::GROUPS)
@@ -123,11 +127,16 @@ fn fields(app: &App, layout: Layout) -> impl WidgetView<App> + use<> {
     let busy = app.opening.is_some() || app.auxiliary;
     let Layout { scale, width, .. } = layout;
     flex_col((
-        identity::hero(&app.theme, width.min(HERO * f64::from(scale))),
+        // Stacked actions leave less height for the form and its examples.
+        if layout.stacked_actions() {
+            identity::wordmark(&app.theme, scale)
+        } else {
+            identity::hero(&app.theme, HERO * f64::from(scale))
+        },
         page_heading(scale, "Projects"),
         paragraph(
             scale,
-            "Open a project or create one to start writing.",
+            "Open or create a Recite project, or import from Ink, Yarn Spinner, Twine and more.",
             width,
         ),
         // Opening and creating are two tabs over their fields on the desk.
@@ -233,12 +242,12 @@ fn name(app: &App, layout: Layout) -> impl WidgetView<App> + use<> {
 }
 
 fn submission(app: &App, layout: Layout) -> impl WidgetView<App> + use<> {
-    let Layout {
-        scale,
-        width,
-        direction,
-        ..
-    } = layout;
+    let Layout { scale, width, .. } = layout;
+    let direction = if layout.stacked_actions() {
+        Axis::Vertical
+    } else {
+        Axis::Horizontal
+    };
     let busy = app.opening.is_some() || app.auxiliary;
     sized_box(
         flex_col((
@@ -269,6 +278,14 @@ fn submission(app: &App, layout: Layout) -> impl WidgetView<App> + use<> {
                 // One primary; the examples are a quiet way in. Closing belongs to the window.
                 print::action(scale, "Try temporary examples", busy, |app: &mut App| {
                     app.show_examples()
+                }),
+                app.opening.is_none().then(|| {
+                    print::action(
+                        scale,
+                        "Import from another tool…",
+                        busy,
+                        |app: &mut App| app.import_project(),
+                    )
                 }),
             ))
             .direction(direction)

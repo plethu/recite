@@ -85,7 +85,7 @@
 {"role":"GenericContainer","label":"Preview value: tickets","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[329.0,543.0,771.0,577.0],"text":[14.0,18.0]},
 {"role":"TextInput","label":"Preview value: tickets","value":"many","interactive":true,"focusable":true,"focused":true,"disabled":false,"bounds":[342.0,550.0,758.0,570.0],"text":[14.0,18.0]},
 {"role":"Label","label":null,"value":"Error: Enter a whole number.","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[349.0,585.0,529.0,605.0],"text":[14.0,18.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[781.0,338.0,793.0,605.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[781.0,338.0,793.0,605.0],"text":null},
 {"role":"Label","label":null,"value":"Saved to disk","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,630.0,87.0,646.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"no problems","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[107.0,630.0,175.0,646.0],"text":[12.0,15.0]},
 {"role":"Label","label":null,"value":"Split needs a wider window","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[195.0,630.0,342.0,646.0],"text":[12.0,15.0]}

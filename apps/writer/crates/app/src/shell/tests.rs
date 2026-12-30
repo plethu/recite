@@ -1,3 +1,6 @@
+#[path = "conversion/tests.rs"]
+mod conversion_flow;
+
 use super::*;
 use crate::test_support;
 use recite_writer_model::OfferedChoice;

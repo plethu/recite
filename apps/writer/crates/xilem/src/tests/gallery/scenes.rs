@@ -2,6 +2,7 @@
 //!
 //! Scene ids are stable: comparisons match baseline frames by id, so rename one only together with
 //! a new baseline. Add a scene when a surface or state ships; reviewers cannot judge what is absent.
+mod conversion;
 mod coverage;
 mod declarations;
 mod findings;
@@ -13,6 +14,7 @@ mod run_fixture;
 mod speakers;
 mod stills;
 mod transitions;
+pub(super) use conversion::conversions;
 pub(super) use findings::findings;
 pub(super) use in_place::in_place;
 pub(super) use prose::prose;
@@ -29,7 +31,7 @@ use crate::app::{App, tests::gallery_page};
 use crate::session::Session;
 use crate::specimen::tests::gallery as specimen_gallery;
 use recite_config::{WriterCommand, WriterPresentationField};
-use recite_writer_app::shell::Search;
+use recite_writer_app::shell::{Search, conversion::Conversion};
 use recite_writer_session::ProjectSession;
 use recite_writer_session::location::{Location, Screen};
 use std::fs;
@@ -118,21 +120,30 @@ pub(super) fn examples(document: &str) -> Writer {
 }
 
 pub(super) fn stage(
-    mut app: App,
+    app: App,
     variant: Variant,
 ) -> Stage<App, impl WidgetView<App, Widget = Passthrough> + use<>> {
+    stage_with(app, variant, gallery_page)
+}
+
+fn stage_with<V: WidgetView<App>>(
+    mut app: App,
+    variant: Variant,
+    page: fn(&mut App) -> V,
+) -> Stage<App, V> {
     variant.configure(&mut app.preferences.config.writer);
     // Opening a project hands the Writer the shell's preferences; an already open one needs them too.
     let config = app.preferences.config.clone();
     if let Some(writer) = app.writer.as_mut() {
         writer.configure(config);
     }
-    Stage::new(app, gallery_page, App::gallery_look, loading, variant.frame)
+    Stage::new(app, page, App::gallery_look, loading, variant.frame)
 }
 
 /// Whether a project is opening, or the open one's workers are starting, saving or navigating.
 fn loading(app: &App) -> bool {
     app.opening.is_some()
+        || app.conversion.as_ref().is_some_and(Conversion::busy)
         || app.writer.as_ref().is_some_and(|writer| {
             writer.work.sender.is_none()
                 || writer.navigation.sender.is_none()

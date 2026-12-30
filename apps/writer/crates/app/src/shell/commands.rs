@@ -10,6 +10,9 @@ use recite_writer_model::{EditOperation, StructuralCommand};
 
 impl Shell {
     pub fn run_command(&mut self, command: WriterCommand) {
+        if self.conversion.is_some() {
+            return;
+        }
         if self.picker.is_some() {
             match command {
                 WriterCommand::Commands => self.open_picker(picker::Search::Commands),

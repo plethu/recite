@@ -9,6 +9,7 @@ pub struct Scope {
     pub(super) welcome: bool,
     pub(super) project_form: Option<FormScope>,
     pub(super) settings: bool,
+    pub(super) conversion: bool,
     pub(super) picker: Option<(picker::PickerInstance, picker::Mode, picker::PickerRevision)>,
     pub(super) keymap: recite_config::Keymap,
 }
@@ -81,6 +82,7 @@ impl Scope {
         self.welcome == other.welcome
             && self.project_form == other.project_form
             && self.settings == other.settings
+            && self.conversion == other.conversion
             && self.picker == other.picker
             && self.keymap == other.keymap
     }
@@ -110,8 +112,10 @@ impl Scope {
                 }
             }),
             welcome: app.show_welcome,
-            project_form: (app.show_welcome && !app.settings_open).then(|| FormScope::capture(app)),
+            project_form: (app.show_welcome && !app.settings_open && app.conversion.is_none())
+                .then(|| FormScope::capture(app)),
             settings: app.settings_open,
+            conversion: app.conversion.is_some(),
             keymap: app.preferences.config.ui.keymap,
             picker: app
                 .picker

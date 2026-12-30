@@ -51,7 +51,7 @@
 {"role":"TextInput","label":"Preview wording","value":"","interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[251.0,609.0,1123.0,649.0],"text":[28.0,37.0]},
 {"role":"CheckBox","label":"Include unsaved translations","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[226.0,686.0,640.0,748.0],"text":[28.0,37.0]},
 {"role":"Label","label":null,"value":"Include unsaved translations","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[273.0,699.0,637.0,733.0],"text":[28.0,37.0]},
-{"role":"ScrollBar","label":null,"value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1158.0,334.0,1170.0,719.0],"text":null},
+{"role":"ScrollBar","label":"Scroll pane","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[1158.0,334.0,1170.0,719.0],"text":null},
 {"role":"Label","label":null,"value":"Unsaved changes","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[16.0,764.0,204.0,796.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Preview needs an applied edit","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[244.0,764.0,566.0,796.0],"text":[24.0,32.0]},
 {"role":"Label","label":null,"value":"Split needs a wider window","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[606.0,764.0,900.0,796.0],"text":[24.0,32.0]}

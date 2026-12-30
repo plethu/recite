@@ -32,6 +32,10 @@ and the scenes in its `stills`, `in_place` and `transitions` modules:
   reply. Each step is a frame; `strips/` joins them into one image per sequence.
 - **Specimen**: every production control and type style, with hover, pressed and focus states.
 
+The gallery builds the workspace CLI to exercise import and export with real files. To use an
+existing build, set `RECITE_WRITER_CLI` to its absolute path. Filter on `conversion.` to capture
+just those scenes.
+
 Every scene renders in `light` and `dark`. Layout-sensitive scenes also render in `mono`
 (monochrome), `min` (the 900×650 minimum window) and `ui200` (200% interface scale).
 

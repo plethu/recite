@@ -1,6 +1,7 @@
 //! Native window ownership over the toolkit-independent application shell.
 #[cfg(target_os = "linux")]
 mod activation;
+mod conversion;
 pub(super) mod keyboard;
 mod opening;
 pub(super) mod picker;

@@ -1,0 +1,22 @@
+{"frame":"conversion.import--light--02","nodes":[
+{"role":"Dialog","label":"Import from another tool","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[247.0,40.0,953.0,411.0],"text":[32.0,39.0]},
+{"role":"Heading","label":"Import from another tool","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,57.0,854.0,93.0],"text":[32.0,39.0]},
+{"role":"Label","label":null,"value":"Import from another tool","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,57.0,854.0,93.0],"text":[32.0,39.0]},
+{"role":"Button","label":"Cancel","value":null,"interactive":true,"focusable":true,"focused":true,"disabled":false,"bounds":[862.0,59.0,932.0,92.0],"text":[14.0,18.0]},
+{"role":"Label","label":null,"value":"Cancel","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[875.0,66.0,919.0,86.0],"text":[14.0,18.0]},
+{"role":"ScrollView","label":"Conversion details","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,105.0,932.0,279.0],"text":[24.0,29.0]},
+{"role":"Status","label":"Conversion status","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,105.0,932.0,105.0],"text":null},
+{"role":"Label","label":null,"value":"Source","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,117.0,308.0,137.0],"text":[14.0,18.0]},
+{"role":"Document","label":null,"value":"/tmp/recite-gallery-conversion/lamp.ink","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,141.0,908.0,158.0],"text":[14.0,18.0]},
+{"role":"Status","label":"Preview result","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,170.0,932.0,219.0],"text":[24.0,29.0]},
+{"role":"Heading","label":"No conversion losses found","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,170.0,555.0,198.0],"text":[24.0,29.0]},
+{"role":"Label","label":null,"value":"No conversion losses found","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,170.0,555.0,198.0],"text":[24.0,29.0]},
+{"role":"Document","label":null,"value":"Ink · 1 output file","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,202.0,908.0,219.0],"text":[14.0,18.0]},
+{"role":"Label","label":null,"value":"New destination folder","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,291.0,932.0,311.0],"text":[14.0,18.0]},
+{"role":"GenericContainer","label":"New destination folder","value":null,"interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[264.0,315.0,932.0,349.0],"text":[14.0,18.0]},
+{"role":"TextInput","label":"New destination folder","value":"","interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[277.0,322.0,919.0,342.0],"text":[14.0,18.0]},
+{"role":"Button","label":"Change format","value":null,"interactive":true,"focusable":true,"focused":false,"disabled":false,"bounds":[264.0,357.0,384.0,390.0],"text":[14.0,18.0]},
+{"role":"Label","label":null,"value":"Change format","interactive":false,"focusable":false,"focused":false,"disabled":false,"bounds":[277.0,364.0,371.0,384.0],"text":[14.0,18.0]},
+{"role":"Button","label":"Import to new folder","value":null,"interactive":true,"focusable":false,"focused":false,"disabled":true,"bounds":[772.0,357.0,932.0,390.0],"text":[14.0,18.0]},
+{"role":"Label","label":null,"value":"Import to new folder","interactive":false,"focusable":false,"focused":false,"disabled":true,"bounds":[785.0,364.0,919.0,384.0],"text":[14.0,18.0]}
+]}

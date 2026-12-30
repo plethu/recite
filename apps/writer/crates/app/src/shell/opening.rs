@@ -11,6 +11,8 @@ pub enum Job {
     #[cfg(target_os = "linux")]
     Listen(ActivationInbox),
     Browse,
+    ChooseConversionInput(super::conversion::Choice),
+    Convert(crate::conversion::Job),
     Create {
         path: PathBuf,
         name: String,
@@ -50,6 +52,8 @@ pub struct Opened {
 pub enum Output {
     Opened(Opened),
     Chosen(Option<PathBuf>),
+    ConversionInput(Option<PathBuf>),
+    ConversionFinished(Result<crate::conversion::Finished, String>),
     Created(Result<PathBuf, String>),
     #[cfg(target_os = "linux")]
     Activation(Box<recite_writer_session::activation::IncomingRoute>),
@@ -145,6 +149,8 @@ impl Shell {
     pub fn accept_project_output(&mut self, output: Output) {
         match output {
             Output::Opened(output) => self.accept_open(output),
+            Output::ConversionInput(path) => self.conversion_input(path),
+            Output::ConversionFinished(result) => self.accept_conversion(result),
             Output::Chosen(path) => {
                 self.auxiliary = false;
                 if let Some(path) = path {
