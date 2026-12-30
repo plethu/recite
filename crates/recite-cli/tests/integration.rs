@@ -53,6 +53,8 @@ mod fixture_lists;
 mod fmt;
 #[path = "help.rs"]
 mod help;
+#[path = "import_assets.rs"]
+mod import_assets;
 #[path = "import_game_code.rs"]
 mod import_game_code;
 #[path = "import_projects.rs"]
