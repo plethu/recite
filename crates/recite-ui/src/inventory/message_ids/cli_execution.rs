@@ -32,6 +32,8 @@ macro_rules! cli_execution {
                 CliHelpArgBenchOutput => "cli-help-arg-bench-output",
                 CliHelpArgBenchBaseline => "cli-help-arg-bench-baseline",
                 CliHelpArgBenchSamples => "cli-help-arg-bench-samples",
+                CliHelpCommandLsp => "cli-help-command-lsp",
+                CliHelpArgLspStdio => "cli-help-arg-lsp-stdio",
                 CliHelpCommandCompletions => "cli-help-command-completions",
                 CliHelpArgCompletionsShell => "cli-help-arg-completions-shell",
                 ExplainCode => "explain-code",

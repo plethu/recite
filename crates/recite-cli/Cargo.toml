@@ -26,8 +26,8 @@ path = "src/main.rs"
 
 [features]
 default = ["prose"]
-# Built-in offline spelling and grammar checking for `recite prose check`.
-prose = ["recite-prose/harper"]
+# Built-in offline spelling and grammar checking for the CLI and language server.
+prose = ["recite-prose/harper", "recite-lsp/prose"]
 # `recite bench` and the benchmark harness it links, a tenth of the release binary. Release builds
 # leave it out; `cargo install recite --features bench` adds it.
 bench = ["dep:recite-benchmarks"]
@@ -50,6 +50,7 @@ recite-config = { workspace = true, features = ["host"] }
 recite-core.workspace = true
 recite-fixture.workspace = true
 recite-import.workspace = true
+recite-lsp = { workspace = true, features = ["stdio"] }
 recite-parser.workspace = true
 recite-prose.workspace = true
 recite-protocol.workspace = true

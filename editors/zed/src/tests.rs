@@ -72,7 +72,8 @@ fn missing_binary_error_names_install_and_configuration() {
     let error = resolve(LauncherSettings::default(), None)
         .expect_err("missing PATH binary must be actionable");
 
-    assert!(error.contains("Install it separately"));
+    assert!(error.contains("Install Recite"));
+    assert!(error.contains(r#"["lsp"]"#));
     assert!(error.contains("binary.path"));
 }
 

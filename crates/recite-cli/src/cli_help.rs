@@ -12,8 +12,7 @@ use crate::args::Cli;
 use crate::i18n::{Messages, MsgId, UiLocale};
 use crate::tui::TuiSettings;
 
-pub(crate) fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Cli, Error> {
-    let args = args.into_iter().collect::<Vec<_>>();
+pub(crate) fn parse(args: Vec<OsString>) -> Result<Cli, Error> {
     let messages = if requests_help(&args) {
         help_messages()
     } else {
@@ -75,7 +74,9 @@ fn localise_command(command: &mut clap::Command, messages: &Messages) {
 const COMMAND_GROUPS: [(MsgId, &[&str]); 6] = [
     (
         MsgId::CliHelpGroupAuthoring,
-        &["new", "validate", "prose", "fmt", "id", "block", "import"],
+        &[
+            "new", "validate", "prose", "fmt", "id", "block", "import", "lsp",
+        ],
     ),
     (
         MsgId::CliHelpGroupBuilding,

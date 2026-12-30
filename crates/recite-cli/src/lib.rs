@@ -19,8 +19,9 @@
 //! ]);
 //! ```
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::io::{self, IsTerminal, Write};
+use std::path::Path;
 use std::process::ExitCode;
 
 mod args;
@@ -57,6 +58,19 @@ use tui::TuiSettings;
 const SUCCESS: ExitCode = ExitCode::SUCCESS;
 
 pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
+    let mut args = args.into_iter().peekable();
+    if args.peek().is_some_and(|arg| is_lsp_alias(arg)) {
+        return recite_lsp::run_stdio_cli(args.skip(1));
+    }
+
+    let args: Vec<_> = args.collect();
+    if let [_, command, flags @ ..] = args.as_slice()
+        && command == "lsp"
+        && (flags.is_empty() || matches!(flags, [flag] if flag == "--stdio"))
+    {
+        return recite_lsp::run_stdio_cli(flags);
+    }
+
     let cli = match cli_help::parse(args) {
         Ok(cli) => cli,
         Err(error) => {
@@ -65,12 +79,21 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
             return ExitCode::from(u8::try_from(error.exit_code()).unwrap_or(2));
         }
     };
+    // Clap also accepts a trailing `--`. The server's I/O threads need to acquire these locks.
+    if let Command::Lsp { stdio } = cli.command {
+        return recite_lsp::run_stdio_cli(stdio.then_some("--stdio"));
+    }
+
+    run_cli_command(cli.command)
+}
+
+fn run_cli_command(command: Command) -> ExitCode {
     let mut stdout = io::stdout().lock();
     let mut stderr = io::stderr().lock();
-    let error_messages = error_messages_for_command(&cli.command);
+    let error_messages = error_messages_for_command(&command);
 
-    if cli.command.structured_invocation().is_some() {
-        return match structured::run(cli.command, &mut stdout, &error_messages) {
+    if command.structured_invocation().is_some() {
+        return match structured::run(command, &mut stdout, &error_messages) {
             Ok(exit_code) => exit_code,
             Err(error) => {
                 let message = error.to_user_message(&error_messages);
@@ -96,12 +119,12 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
         color && io::stderr().is_terminal(),
         stderr_columns,
     );
-    let fixture_run = match &cli.command {
+    let fixture_run = match &command {
         Command::Run(args) => Some(args.clone()),
         Command::Trace(args) => Some(args.runtime.clone()),
         _ => None,
     };
-    let result = commands::run_command(cli.command, &mut stdout, &mut stderr, &error_messages);
+    let result = commands::run_command(command, &mut stdout, &mut stderr, &error_messages);
 
     match result {
         Ok(()) => SUCCESS,
@@ -118,6 +141,12 @@ pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
             ExitCode::from(1)
         }
     }
+}
+
+fn is_lsp_alias(executable: &OsStr) -> bool {
+    Path::new(executable).file_name().is_some_and(|name| {
+        name.eq_ignore_ascii_case("recite-lsp") || name.eq_ignore_ascii_case("recite-lsp.exe")
+    })
 }
 
 fn error_messages_for_command(command: &Command) -> Messages {

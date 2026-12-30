@@ -138,9 +138,9 @@ fn dispatch(command: Command, messages: &Messages) -> Result<StructuredOutcome, 
                 metrics: args.metrics,
             },
         ),
-        // Watch is a streaming lifecycle handled before this finite dispatcher. The rest are
-        // human-only; listing them keeps a new command from silently landing here.
+        // Watch streams structured output through its own handler.
         Command::Watch(_)
+        | Command::Lsp { .. }
         | Command::Id(
             IdCommand::Check(_)
             | IdCommand::Assign(_)

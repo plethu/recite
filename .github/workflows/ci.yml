@@ -147,6 +147,9 @@ jobs:
       - name: Check contribution gate fixtures
         run: bash tests/contribution-gate/check.sh
 
+      - name: Check Homebrew tap updates
+        run: bash tests/release/check-homebrew.sh
+
       - name: Check winget manifests against the winget schema
         run: bash tests/release/check-winget.sh
 

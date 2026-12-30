@@ -67,12 +67,9 @@ audit:
     done
     exit "$status"
 
-# Write the third-party licence notices each CLI/LSP archive includes.
+# Write the third-party licence notices for the CLI and its embedded language server.
 notices:
-    for pair in recite:recite-cli recite-lsp:recite-lsp; do \
-      package="${pair%%:*}"; \
-      scripts/release/third-party-notices.sh "target/notices/$package/THIRD-PARTY-NOTICES.md" "crates/${pair#*:}/Cargo.toml" "$package"; \
-    done
+    scripts/release/third-party-notices.sh target/notices/recite/THIRD-PARTY-NOTICES.md crates/recite-cli/Cargo.toml recite
 
 # Write the shell completion scripts each CLI archive includes, from this checkout's recite.
 completions:
@@ -81,7 +78,7 @@ completions:
       cargo run --quiet --locked -p recite -- completions "$shell" > "target/completions/recite.$shell"; \
     done
 
-# Produce local CLI/LSP artifacts using cargo-dist's archive and checksum machinery.
+# Produce local Recite artifacts using cargo-dist's archive and checksum machinery.
 build target: notices completions
     mkdir -p target/distrib
     mise -E release exec -- dist build --artifacts=local --target "$1" --output-format=json > "target/$1-dist-manifest.json"

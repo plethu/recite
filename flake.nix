@@ -65,8 +65,10 @@
       inherit (packages) recite recite-writer;
       cli-smoke = packages.pkgs.runCommand "recite-smoke" {} ''
         ${packages.recite}/bin/recite --help > /dev/null
-        ${packages.recite}/bin/recite --version > /dev/null
-        test -x ${packages.recite}/bin/recite-lsp
+        ${packages.recite}/bin/recite lsp --help > /dev/null
+        test ${packages.recite}/bin/recite -ef ${packages.recite}/bin/recite-lsp
+        test "$(${packages.recite}/bin/recite --version)" = "recite ${packages.recite.version}"
+        test "$(${packages.recite}/bin/recite-lsp --version)" = "recite-lsp ${packages.recite.version}"
         touch "$out"
       '';
       # Evaluates the Home Manager module against a stand-in for Home Manager's

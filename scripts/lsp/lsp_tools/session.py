@@ -264,12 +264,12 @@ def main(argv=None):
             "require >=20 edits, 0 <= burst-every < edits, and finite positive timing budgets"
         )
     report = {
-        "provenance": provenance(args.binary.resolve(), args.project.resolve()),
+        "provenance": provenance(args.binary.absolute(), args.project.resolve()),
         "binary_sha256": hashlib.sha256(args.binary.read_bytes()).hexdigest(),
         "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "project": str(args.project.resolve()),
         "result": run(
-            args.binary.resolve(),
+            args.binary.absolute(),
             args.project.resolve(),
             args.edits,
             args.interval_ms,

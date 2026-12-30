@@ -1,11 +1,9 @@
 use crate::{Result, inventory::files, version};
 use serde::{Deserialize, Serialize};
 use std::fmt::Write as _;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    fs,
-    path::Path,
-};
+use std::{collections::BTreeMap, fs, path::Path};
+
+mod distribution;
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -26,39 +24,6 @@ struct Workflow {
     run: String,
 }
 
-fn validate_targets(plan: &serde_json::Value, releases: &[serde_json::Value]) -> Result<()> {
-    let config: toml::Value = toml::from_str(&fs::read_to_string("dist-workspace.toml")?)?;
-    let targets: BTreeSet<_> = config
-        .get("dist")
-        .and_then(|dist| dist.get("targets"))
-        .and_then(toml::Value::as_array)
-        .ok_or("missing configured distribution targets")?
-        .iter()
-        .map(|target| target.as_str().ok_or("invalid distribution target"))
-        .collect::<std::result::Result<_, _>>()?;
-    if targets.is_empty() {
-        return Err("distribution target list cannot be empty".into());
-    }
-    for release in releases {
-        let archives: BTreeSet<_> = release["artifacts"]
-            .as_array()
-            .ok_or("missing release artifacts")?
-            .iter()
-            .filter_map(serde_json::Value::as_str)
-            .map(|id| &plan["artifacts"][id])
-            .filter(|artifact| artifact["kind"] == "executable-zip")
-            .flat_map(|artifact| artifact["target_triples"].as_array().into_iter().flatten())
-            .filter_map(serde_json::Value::as_str)
-            .collect();
-        if archives != targets {
-            return Err(
-                "each CLI/LSP release must cover every configured distribution target".into(),
-            );
-        }
-    }
-    Ok(())
-}
-
 pub(super) fn seal(
     version: &str,
     commit: &str,
@@ -67,42 +32,7 @@ pub(super) fn seal(
     output: &Path,
 ) -> Result<()> {
     let files = files(artifacts)?;
-    let plan: serde_json::Value = serde_json::from_slice(&fs::read(plan)?)?;
-    if plan["announcement_tag"].as_str() != Some(&format!("v{version}")) {
-        return Err("distribution plan has a different release tag".into());
-    }
-    let releases = plan["releases"]
-        .as_array()
-        .ok_or("distribution plan has no releases")?;
-    let names: std::collections::BTreeSet<_> = releases
-        .iter()
-        .filter_map(|release| release["app_name"].as_str())
-        .collect();
-    if names != ["recite", "recite-lsp"].into_iter().collect() || releases.len() != 2 {
-        return Err("distribution plan must contain exactly CLI and LSP releases".into());
-    }
-    if releases
-        .iter()
-        .any(|release| release["app_version"].as_str() != Some(version))
-    {
-        return Err("distribution plan has a different component version".into());
-    }
-    validate_targets(&plan, releases)?;
-    let mut assets = BTreeMap::new();
-    for artifact in plan["artifacts"]
-        .as_object()
-        .ok_or("distribution plan has no artifacts")?
-        .values()
-    {
-        let name = artifact["name"]
-            .as_str()
-            .ok_or("distribution artifact has no name")?;
-        let source = format!("cli/{name}");
-        if !files.contains_key(&source) {
-            return Err(format!("missing planned distribution artifact: {name}").into());
-        }
-        assets.insert(name.to_owned(), source);
-    }
+    let mut assets = distribution::planned_assets(version, plan, &files)?;
     for (group, extension) in [
         ("recite-writer-linux-x86_64-preview", "deb"),
         ("recite-writer-macos-arm64-preview", "dmg"),

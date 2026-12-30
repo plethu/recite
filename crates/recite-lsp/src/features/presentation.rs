@@ -1,9 +1,12 @@
 //! Semantic tokens and inlay hints from the compiler's highlights and editor hints.
 
+#[cfg(feature = "stdio")]
+use lsp_types::InitializeParams;
+#[cfg(feature = "stdio")]
 use lsp_types::request::{InlayHintRefreshRequest, Request as _, SemanticTokensRefresh};
 use lsp_types::{
-    InitializeParams, InlayHint, InlayHintKind, InlayHintLabel, Range, SemanticToken,
-    SemanticTokenType, SemanticTokens, SemanticTokensLegend, TextEdit,
+    InlayHint, InlayHintKind, InlayHintLabel, Range, SemanticToken, SemanticTokenType,
+    SemanticTokens, SemanticTokensLegend, TextEdit,
 };
 use recite_compiler::authoring::{AuthoringQuery, EditorHint, HighlightKind};
 use recite_core::{DocumentKey, SourceLineIndex, SourcePosition};
@@ -41,12 +44,14 @@ pub(crate) fn semantic_tokens_legend() -> SemanticTokensLegend {
 
 /// The refresh requests a client takes, sent when other documents or the schema change what an
 /// open document shows.
+#[cfg(feature = "stdio")]
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct PresentationRefresh {
     inlay_hints: bool,
     semantic_tokens: bool,
 }
 
+#[cfg(feature = "stdio")]
 impl PresentationRefresh {
     pub(crate) fn negotiate(params: &InitializeParams) -> Self {
         let workspace = params.capabilities.workspace.as_ref();

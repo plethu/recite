@@ -19,6 +19,10 @@ on:
         description: Release tracking issue containing accepted scope and compatibility notes
         required: true
         type: string
+      winget:
+        description: Submit the verified Windows package to winget-pkgs (stable versions only)
+        type: boolean
+        default: false
       crates:
         description: Publish every publishable workspace crate to crates.io (stable versions only)
         type: boolean
@@ -141,7 +145,6 @@ jobs:
         env:
           TAP_KEY: ${{ secrets.HOMEBREW_TAP_SSH_KEY }}
         run: |
-          (cd target/publication/assets && grep -E '  recite(-lsp)?\.rb$' SHA256SUMS | sha256sum -c -)
           # The key never outlives this step, whichever way it exits.
           key="$RUNNER_TEMP/tap-key"
           trap 'rm -f "$key"' EXIT
@@ -150,16 +153,15 @@ jobs:
           echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/known_hosts"
           export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
           git clone --depth 1 git@github.com:plethu/homebrew-tap.git "$RUNNER_TEMP/tap"
-          mkdir -p "$RUNNER_TEMP/tap/Formula"
-          cp target/publication/assets/recite.rb target/publication/assets/recite-lsp.rb "$RUNNER_TEMP/tap/Formula/"
+          scripts/release/stage-homebrew.sh target/publication/assets "$RUNNER_TEMP/tap"
           cd "$RUNNER_TEMP/tap"
           git add Formula
           if git diff --cached --quiet; then echo "The tap already has $VERSION"; exit 0; fi
           git -c user.name='Recite release' -c user.email='recite-release@users.noreply.github.com' \
             commit -m "recite $VERSION"
           git push origin HEAD
-      - name: Open the winget-pkgs pull requests
-        if: "!contains(inputs.version, '-')"
+      - name: Submit the Windows package to winget-pkgs
+        if: "inputs.winget && !contains(inputs.version, '-')"
         env:
           GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
         run: |

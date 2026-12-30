@@ -8,3 +8,5 @@ cli-help-arg-output-compile = Write MessagePack compiled asset bytes to this pat
 cli-help-arg-asset-play = Project folder or compiled .recitec artefact to play; defaults to the project here, built in memory
 cli-help-arg-ui = Interactive UI mode
 cli-help-arg-help = Show help
+cli-help-command-lsp = Launch the Recite language server
+cli-help-arg-lsp-stdio = Use standard input and output (the default transport)

@@ -63,16 +63,20 @@
     version = cliVersion;
     src = source;
     cargoLock.lockFile = ../Cargo.lock;
-    cargoBuildFlags = ["-p" "recite" "-p" "recite-lsp"];
+    cargoBuildFlags = ["-p" "recite"];
     cargoTestFlags = ["-p" "recite"];
     doCheck = false;
     nativeBuildInputs = [pkgs.installShellFiles];
-    postInstall = lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
-      installShellCompletion --cmd recite \
-        --bash <("$out/bin/recite" completions bash) \
-        --zsh <("$out/bin/recite" completions zsh) \
-        --fish <("$out/bin/recite" completions fish)
-    '';
+    postInstall =
+      ''
+        ln -s recite "$out/bin/recite-lsp"
+      ''
+      + lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
+        installShellCompletion --cmd recite \
+          --bash <("$out/bin/recite" completions bash) \
+          --zsh <("$out/bin/recite" completions zsh) \
+          --fish <("$out/bin/recite" completions fish)
+      '';
     meta = {
       description = "Recite dialogue compiler CLI and language server";
       mainProgram = "recite";

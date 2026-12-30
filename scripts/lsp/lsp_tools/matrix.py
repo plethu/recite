@@ -46,9 +46,13 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--native-trace", action="store_true")
     args = parser.parse_args(argv)
+    # The CLI selects stdio by the link name, so keep it in argv[0].
+    for server in (args.binary, args.control):
+        if server is not None and not server.is_file():
+            parser.error(f"server binary not found: {server}")
     run(
-        args.binary.resolve(strict=True),
+        args.binary.absolute(),
         args.output.resolve(),
-        control=args.control.resolve(strict=True) if args.control else None,
+        control=args.control.absolute() if args.control else None,
         native_trace=args.native_trace,
     )

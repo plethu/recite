@@ -98,26 +98,123 @@ fn receipt_rejects_changed_missing_extra_and_wrong_identity_artifacts() {
         ]),
         "different version or commit",
     );
-    candidate.write("artifacts/cli/recite.tar.xz", b"changed archive");
+    candidate.write(
+        "artifacts/cli/recite-x86_64-unknown-linux-gnu.tar.xz",
+        b"changed archive",
+    );
     failure(&candidate.verify(), "differ from");
-    candidate.write("artifacts/cli/recite.tar.xz", b"archive");
+    candidate.write(
+        "artifacts/cli/recite-x86_64-unknown-linux-gnu.tar.xz",
+        b"archive",
+    );
     candidate.write("artifacts/extra", b"unexpected");
     failure(&candidate.verify(), "differ from");
     fs::remove_file(candidate.root().join("artifacts/extra")).unwrap();
-    fs::remove_file(candidate.root().join("artifacts/cli/recite.tar.xz")).unwrap();
+    fs::remove_file(
+        candidate
+            .root()
+            .join("artifacts/cli/recite-x86_64-unknown-linux-gnu.tar.xz"),
+    )
+    .unwrap();
     failure(&candidate.seal(), "missing planned distribution artifact");
     failure(&candidate.verify(), "differ from");
 }
 
 #[test]
-fn incomplete_targets_writer_groups_and_integrations_cannot_be_sealed() {
+fn receipt_requires_one_recite_release_at_the_prepared_version() {
     let candidate = Candidate::new();
-    let mut plan: Value =
+    let plan: Value =
         serde_json::from_slice(&fs::read(candidate.root().join("plan.json")).unwrap()).unwrap();
-    plan["artifacts"]["recite.tar.xz"]["target_triples"] = json!([]);
-    candidate.write("plan.json", &serde_json::to_vec(&plan).unwrap());
+    let release = &plan["releases"][0];
+    let mut old_server = release.clone();
+    old_server["app_name"] = json!("recite-lsp");
+    let mut wrong_version = release.clone();
+    wrong_version["app_version"] = json!("0.2.0-beta.2");
+
+    for (releases, error) in [
+        (json!([]), "exactly one recite release"),
+        (json!([old_server]), "exactly one recite release"),
+        (json!([release, old_server]), "exactly one recite release"),
+        (json!([release, release]), "exactly one recite release"),
+        (json!([wrong_version]), "different component version"),
+    ] {
+        let mut invalid = plan.clone();
+        invalid["releases"] = releases;
+        candidate.write("plan.json", &serde_json::to_vec(&invalid).unwrap());
+        failure(&candidate.seal(), error);
+    }
+
+    let mut wrong_tag = plan;
+    wrong_tag["announcement_tag"] = json!("v0.2.0-beta.2");
+    candidate.write("plan.json", &serde_json::to_vec(&wrong_tag).unwrap());
+    failure(&candidate.seal(), "different release tag");
+}
+
+#[test]
+fn receipt_requires_one_archive_for_each_target() {
+    const ARCHIVE: &str = "recite-aarch64-apple-darwin.tar.xz";
+    let candidate = Candidate::new();
+    let plan: Value =
+        serde_json::from_slice(&fs::read(candidate.root().join("plan.json")).unwrap()).unwrap();
+    for (targets, error) in [
+        (Value::Null, "must specify exactly one target"),
+        (json!([]), "must specify exactly one target"),
+        (
+            json!(["aarch64-apple-darwin", "x86_64-apple-darwin"]),
+            "must specify exactly one target",
+        ),
+        (json!([false]), "invalid distribution archive target"),
+        (
+            json!(["aarch64-pc-windows-msvc"]),
+            "unexpected or duplicate distribution archive target",
+        ),
+        (
+            json!(["x86_64-apple-darwin"]),
+            "unexpected or duplicate distribution archive target",
+        ),
+    ] {
+        let mut invalid = plan.clone();
+        invalid["artifacts"][ARCHIVE]["target_triples"] = targets;
+        candidate.write("plan.json", &serde_json::to_vec(&invalid).unwrap());
+        failure(&candidate.seal(), error);
+    }
+
+    let mut duplicate_id = plan.clone();
+    duplicate_id["releases"][0]["artifacts"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!(ARCHIVE));
+    candidate.write("plan.json", &serde_json::to_vec(&duplicate_id).unwrap());
+    failure(&candidate.seal(), "duplicate release artifact");
+
+    let mut orphan = plan.clone();
+    orphan["artifacts"]["recite-lsp.tar.xz"] = json!({
+        "name": "recite-lsp.tar.xz",
+        "kind": "executable-zip",
+        "target_triples": ["aarch64-apple-darwin"],
+    });
+    candidate.write("plan.json", &serde_json::to_vec(&orphan).unwrap());
+    failure(&candidate.seal(), "artifacts outside the recite release");
+
+    let mut missing_artifact = plan;
+    missing_artifact["artifacts"]
+        .as_object_mut()
+        .unwrap()
+        .remove(ARCHIVE);
+    candidate.write("plan.json", &serde_json::to_vec(&missing_artifact).unwrap());
+    failure(&candidate.seal(), "missing distribution artifact in plan");
+
+    missing_artifact["releases"][0]["artifacts"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|id| id != ARCHIVE);
+    candidate.write("plan.json", &serde_json::to_vec(&missing_artifact).unwrap());
     failure(&candidate.seal(), "every configured distribution target");
-    candidate.artifacts();
+}
+
+#[test]
+fn incomplete_writer_groups_and_integrations_cannot_be_sealed() {
+    let candidate = Candidate::new();
     fs::remove_dir_all(
         candidate
             .root()
@@ -181,7 +278,12 @@ fn public_assets_preserve_dist_urls_and_disambiguate_host_metadata() {
         "artifacts",
         "assets",
     ]));
-    assert!(candidate.root().join("assets/recite.tar.xz").is_file());
+    assert!(
+        candidate
+            .root()
+            .join("assets/recite-x86_64-unknown-linux-gnu.tar.xz")
+            .is_file()
+    );
     for integration in [
         "recite-vscode-0.1.0.vsix",
         "recite-godot-addon-0.2.0-beta.1.zip",

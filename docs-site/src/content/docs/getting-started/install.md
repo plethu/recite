@@ -3,47 +3,49 @@ title: Install
 description: Install the recite CLI and language server, and Writer if you want it.
 ---
 
-Recite has two command-line programs: `recite`, which checks, builds, plays and tests dialogue, and
-`recite-lsp`, the language server your editor starts for diagnostics and completion. Install both in
-whichever way suits your system.
+The `recite` command includes the language server. Run `recite lsp` to start it over standard input
+and output. The shell and PowerShell installers, Homebrew and Nix also provide the `recite-lsp`
+command that editors use by default.
 
 ## macOS and Linux
 
 ```bash
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/plethu/recite/releases/latest/download/recite-installer.sh | sh
-curl --proto '=https' --tlsv1.2 -LsSf https://github.com/plethu/recite/releases/latest/download/recite-lsp-installer.sh | sh
 ```
 
 Or with [Homebrew](https://brew.sh/):
 
 ```bash
-brew install plethu/tap/recite plethu/tap/recite-lsp
+brew install plethu/tap/recite
 ```
+
+If you installed the separate Homebrew language server, run `brew uninstall recite-lsp` before
+installing or upgrading `plethu/tap/recite`. Both packages would otherwise link the same command.
 
 ## Windows
 
 ```powershell
 powershell -ExecutionPolicy Bypass -c "irm https://github.com/plethu/recite/releases/latest/download/recite-installer.ps1 | iex"
-powershell -ExecutionPolicy Bypass -c "irm https://github.com/plethu/recite/releases/latest/download/recite-lsp-installer.ps1 | iex"
 ```
 
-Or with winget:
+## Release archives
 
-```powershell
-winget install Plethu.Recite
-winget install Plethu.ReciteLanguageServer
-```
-
-Microsoft reviews each new winget version before it appears, so a release can reach the installer
-script a few days before it reaches winget.
+If you unpack a [release archive](https://github.com/plethu/recite/releases/latest) yourself, put
+the executable on your `PATH`. For editors that start `recite-lsp`, run `ln -s recite recite-lsp` in
+the same directory on macOS or Linux. On Windows, run `New-Item -ItemType HardLink -Path
+recite-lsp.exe -Target .\recite.exe` in PowerShell. Recreate the link when you replace the
+executable.
 
 ## Cargo, Nix, or from source
 
 With Rust 1.100 or newer, from [rustup](https://rustup.rs/):
 
 ```bash
-cargo install --locked recite recite-lsp
+cargo install --locked recite
 ```
+
+For editors that require the `recite-lsp` command, also run `cargo install --locked recite-lsp`. You
+can skip this step if your editor accepts `recite` as the command and `lsp` as its argument.
 
 With Nix, install directly from the flake:
 
@@ -77,6 +79,7 @@ To build the latest development version instead, clone the repository and instal
 git clone https://github.com/plethu/recite
 cd recite
 cargo install --locked --path crates/recite-cli
+# Optional command for editors
 cargo install --locked --path crates/recite-lsp
 ```
 
@@ -84,11 +87,11 @@ cargo install --locked --path crates/recite-lsp
 
 ```bash
 recite --version
-recite-lsp --version
+recite lsp --help
 ```
 
-Both print the same version. Then [set up your editor](/getting-started/editors/), or carry on
-without one.
+If your editor runs `recite-lsp`, check that `recite-lsp --version` prints the same version number
+as `recite --version`. Then [set up your editor](/getting-started/editors/).
 
 ## Shell completions
 

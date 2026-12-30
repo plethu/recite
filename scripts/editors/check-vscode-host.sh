@@ -201,8 +201,12 @@ echo "== build Recite binaries and deterministic VSIX =="
   cargo build --locked -q -p recite-lsp -p recite
   bun run --filter recite-vscode package
 )
-lsp_bin="${RECITE_LSP_BIN:-$repo_root/target/debug/recite-lsp}"
-cli_bin="${RECITE_CLI_BIN:-$repo_root/target/debug/recite}"
+target_dir="${CARGO_TARGET_DIR:-$repo_root/target}"
+if [[ "$target_dir" != /* ]]; then
+  target_dir="$repo_root/$target_dir"
+fi
+lsp_bin="${RECITE_LSP_BIN:-$target_dir/debug/recite-lsp}"
+cli_bin="${RECITE_CLI_BIN:-$target_dir/debug/recite}"
 vsix="$repo_root/editors/vscode/recite-vscode-0.1.0.vsix"
 for executable in "$lsp_bin" "$cli_bin"; do
   if [[ ! -x "$executable" ]]; then

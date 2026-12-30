@@ -164,7 +164,7 @@ def main(argv=None):
         generate(root, documents=40, blocks=20, lines=20, shared_destinations=10)
         server_env = {}
         passed = run(
-            args.binary.resolve(),
+            args.binary.absolute(),
             root,
             args.output,
             args.cycles,

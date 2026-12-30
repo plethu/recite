@@ -139,7 +139,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.samples < 1:
         parser.error("samples must be positive")
-    binary = args.binary.resolve()
+    binary = args.binary.absolute()
     runs = []
     for root in args.roots:
         result = measure(

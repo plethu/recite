@@ -24,7 +24,7 @@ pub(crate) fn resolve(
         }
         Some(path) => path,
         None => path_fallback.ok_or_else(|| {
-            "Recite requires `recite-lsp`. Install it separately and make it available on PATH, or configure `lsp.recite-lsp.binary.path` in Zed settings; the extension does not download or bundle the server.".to_string()
+            "Could not find `recite-lsp` on PATH. Install Recite or set `lsp.recite-lsp.binary.path` to the CLI and `arguments` to [\"lsp\"] in Zed settings.".to_string()
         })?,
     };
 

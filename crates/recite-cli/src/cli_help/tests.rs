@@ -143,10 +143,29 @@ fn full_path_and_legacy_keys_render_fixture_overrides() {
         compile.get_about().map(ToString::to_string).as_deref(),
         Some("Compile dialogue source to a MessagePack .recitec artefact")
     );
+    let mut lsp = command.find_subcommand("lsp").expect("lsp command").clone();
+    let lsp_help = lsp.render_long_help().to_string();
+    assert!(lsp_help.contains("Launch the Recite language server"));
+    assert!(lsp_help.contains("Use standard input and output (the default transport)"));
+
     let mut play = play.clone();
     assert!(
         play.render_long_help()
             .to_string()
             .contains("compiled .recitec artefact to play")
     );
+}
+
+#[test]
+fn parsed_lsp_is_a_protocol_command_without_structured_cli_output() {
+    use crate::args::Command;
+
+    for (args, explicit_stdio) in [
+        (&["recite", "lsp", "--stdio"][..], true),
+        (&["recite", "lsp", "--"], false),
+    ] {
+        let cli = super::parse(args.iter().map(Into::into).collect()).expect("valid lsp command");
+        assert!(matches!(cli.command, Command::Lsp { stdio } if stdio == explicit_stdio));
+        assert!(cli.command.structured_invocation().is_none());
+    }
 }

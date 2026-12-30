@@ -212,7 +212,14 @@ printf '%s\n' \
 chmod +x "$delayed_lsp"
 
 echo "== Neovim headless filetype/LSP/structured-command checks =="
-"$cargo_bin" build --locked -q -p recite-lsp -p recite
+(
+  cd "$repo_root"
+  "$cargo_bin" build --locked -q -p recite-lsp -p recite
+)
+target_dir="${CARGO_TARGET_DIR:-$repo_root/target}"
+if [[ "$target_dir" != /* ]]; then
+  target_dir="$repo_root/$target_dir"
+fi
 
 parser_root="$scratch/parser-runtime"
 mkdir -p "$parser_root/parser"
@@ -228,15 +235,15 @@ fi
 run_nvim() {
   RECITE_PLUGIN="$plugin_root" \
     RECITE_PARSER_ROOT="$parser_root" \
-    RECITE_LSP="$repo_root/target/debug/recite-lsp" \
+    RECITE_LSP="$target_dir/debug/recite-lsp" \
     RECITE_TEST_PROJECT="$project" \
     RECITE_SECOND_PROJECT="$second_project" \
     RECITE_INVALID_PROJECT="$invalid_project" \
     RECITE_MISSING_PROJECT="$missing_project" \
     RECITE_UNICODE_PROJECT="$unicode_project" \
     RECITE_DELAYED_LSP="$delayed_lsp" \
-    RECITE_LSP_TARGET="$repo_root/target/debug/recite-lsp" \
-    RECITE_CLI="$repo_root/target/debug/recite" \
+    RECITE_LSP_TARGET="$target_dir/debug/recite-lsp" \
+    RECITE_CLI="$target_dir/debug/recite" \
     RECITE_REPO_ROOT="$repo_root" \
     RECITE_PARSER_AVAILABLE="$parser_available" \
     env -u RECITE_CONFIG -u NVIM_APPNAME -u VIMINIT -u EXINIT -u VIMRUNTIME \

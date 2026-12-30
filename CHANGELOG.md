@@ -8,6 +8,9 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- Run `recite lsp` to start the language server. The installers, Homebrew and Nix also provide
+  `recite-lsp` for existing editor configurations. If you installed the separate Homebrew server,
+  run `brew uninstall recite-lsp` before upgrading `recite`.
 - Writer and the language server mark text that needs translating as you write. In Project settings,
   you can name the release players have, and Writer marks where an edit would make their saves lose
   their place.

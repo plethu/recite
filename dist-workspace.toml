@@ -13,6 +13,7 @@ targets = [
     "x86_64-pc-windows-msvc",
 ]
 installers = ["shell", "powershell", "homebrew"]
+bin-aliases = { recite = ["recite-lsp"] }
 tap = "plethu/homebrew-tap"
 pr-run-mode = "plan"
 hosting = ["github"]
