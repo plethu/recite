@@ -36,6 +36,18 @@ fn rejects_scene_blocks_missing_from_the_exported_sources() {
 }
 
 #[test]
+fn rejects_duplicate_scene_ids_before_export() {
+    let (_, scene) = MANIFEST.split_once("[[scenes]]").expect("scene");
+    let manifest = format!("{MANIFEST}[[scenes]]{scene}");
+    assert_invalid_scene(
+        &manifest,
+        "RECITE_PROJECT002",
+        10,
+        "duplicate scene id 'opening'",
+    );
+}
+
+#[test]
 fn rejects_scene_participants_missing_from_the_schema() {
     let manifest = MANIFEST.replace("\"rowan\"", "\"missing\"");
     assert_invalid_scene(

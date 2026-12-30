@@ -8,14 +8,20 @@ use crate::{
     toml_spans::TomlSpanIndex,
 };
 
-/// Check scene references against dialogue compiled from the whole project and its schema.
+/// Check scene identities and references against the whole project's dialogue and schema.
+/// A source export can omit participants when there are no speakers to declare.
 #[must_use]
 pub fn validate_project_scene_references(
     manifest: &ProjectManifestSource,
     dialogue: &CompiledDialogue,
     schema: Option<&ProjectSchema>,
 ) -> Vec<Diagnostic> {
-    let mut diagnostics = Vec::new();
+    let mut diagnostics = validate_duplicate_scene_ids(
+        manifest.file(),
+        manifest.source_text_ref(),
+        manifest.manifest(),
+        Some(manifest.spans_ref()),
+    );
     for (index, scene) in manifest.manifest().scenes.iter().enumerate() {
         diagnostics.extend(validate_scene_block(dialogue, scene, || {
             manifest.scene_key_span(index, "block")
