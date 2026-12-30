@@ -7,6 +7,14 @@ use std::{
 };
 use tempfile::TempDir;
 
+const TARGETS: [&str; 5] = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+    "x86_64-pc-windows-msvc",
+];
+
 pub(super) struct Candidate {
     directory: TempDir,
     pub(super) commit: String,
@@ -40,7 +48,7 @@ impl Candidate {
         );
         candidate.write(
             "dist-workspace.toml",
-            b"[dist]\ntargets=['x86_64-unknown-linux-gnu']\n",
+            format!("[dist]\ntargets={}\n", json!(TARGETS)).as_bytes(),
         );
         candidate.write(
             ".gitignore",
@@ -72,13 +80,20 @@ impl Candidate {
 
     pub(super) fn artifacts(&self) {
         let mut artifacts = serde_json::Map::new();
-        let mut releases = Vec::new();
-        for app in ["recite", "recite-lsp"] {
-            let name = format!("{app}.tar.xz");
+        let mut archive_ids = Vec::new();
+        for target in TARGETS {
+            let extension = if target.ends_with("windows-msvc") {
+                "zip"
+            } else {
+                "tar.xz"
+            };
+            let name = format!("recite-{target}.{extension}");
             self.write(&format!("artifacts/cli/{name}"), b"archive");
-            artifacts.insert(name.clone(), json!({"name":name, "kind":"executable-zip", "target_triples":["x86_64-unknown-linux-gnu"]}));
-            releases
-                .push(json!({"app_name":app, "app_version":"0.2.0-beta.1", "artifacts":[name]}));
+            artifacts.insert(
+                name.clone(),
+                json!({"name":name, "kind":"executable-zip", "target_triples":[target]}),
+            );
+            archive_ids.push(name);
         }
         for (platform, extension) in [
             ("linux-x86_64", "deb"),
@@ -101,8 +116,15 @@ impl Candidate {
         ] {
             self.write(&format!("artifacts/integrations/{integration}"), b"package");
         }
-        let plan =
-            json!({"announcement_tag":"v0.2.0-beta.1", "releases":releases, "artifacts":artifacts});
+        let plan = json!({
+            "announcement_tag": "v0.2.0-beta.1",
+            "releases": [{
+                "app_name": "recite",
+                "app_version": "0.2.0-beta.1",
+                "artifacts": archive_ids,
+            }],
+            "artifacts": artifacts,
+        });
         self.write("plan.json", &require(serde_json::to_vec(&plan)));
         self.write(
             "artifacts/cli/dist-manifest.json",
