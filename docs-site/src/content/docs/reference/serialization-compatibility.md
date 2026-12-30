@@ -9,13 +9,15 @@ readers can reject incompatible formats instead of misinterpreting bytes:
 | Boundary                         | Codec &amp; version                   | Version field(s)                                   |
 | -------------------------------- | ------------------------------------- | -------------------------------------------------- |
 | **Compiled assets (`.recitec`)** | Deterministic MessagePack (`0` / `0`) | `format_version`, `compiler_compatibility_version` |
-| **Saved sessions (snapshots)**   | MessagePack (`1`)                     | Snapshot format version                            |
+| **Saved sessions (snapshots)**   | MessagePack (`1`)                     | `snapshot_format_version`                          |
 | **FFI output batches**           | Named-map MessagePack (`0`)           | `batch_format_version`                             |
 | **FFI condition payloads**       | MessagePack callback                  | Bound to C ABI version                             |
 
 Compact JSON is used for human/CI inspection (`recite trace`, `recite schema inspect`, `recite save
 inspect --format json`) rather than binary runtime exchange.
 
-Hosts must reject any unsupported `batch_format_version` or asset version rather than falling back
-silently—the Unity adapter and native loaders enforce this directly. Before 1.0, these format
-versions may still bump between minor releases; recompile `.recitec` assets when upgrading.
+Hosts must reject unsupported versions. The Unity adapter and native loaders enforce this when
+reading batches or assets. These fields are wire version counters. The format major in the
+[support policy](/reference/support/#conditions-for-stability) describes the compatibility window
+that starts when Recite declares a format stable. Until then, formats may change between minor
+releases. Recompile `.recitec` assets when upgrading.
