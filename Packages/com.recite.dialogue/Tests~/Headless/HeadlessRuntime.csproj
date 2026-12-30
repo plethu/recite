@@ -13,5 +13,6 @@
     />
     <Compile Include="$(ImportedGame)/**/*.cs" />
     <Compile Include="ReciteUnityMultilingualCases.cs;$(MultilingualBindings)" />
+    <Compile Include="ReciteUnityServiceEventCases.cs" />
   </ItemGroup>
 </Project>

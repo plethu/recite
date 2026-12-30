@@ -4,7 +4,7 @@ using Recite.Unity.Native;
 
 namespace Recite.Unity
 {
-    public sealed class ReciteDialogueService : IDisposable
+    public sealed partial class ReciteDialogueService : IDisposable
     {
         private readonly NativeSession native = new NativeSession();
         private readonly ConditionCallbacks conditions = new ConditionCallbacks();
@@ -104,7 +104,10 @@ namespace Recite.Unity
             conditions.Add(handler);
         }
 
-        internal int Conversation => native.Conversation;
+        /// <summary>
+        /// Changes when a conversation starts or ends. Effect IDs can repeat across conversations.
+        /// </summary>
+        internal int Conversation { get; private set; }
 
         /// <summary>The calls <paramref name="asset"/> makes that have no handler or don't fit it.</summary>
         internal IReadOnlyList<string> UnhandledCalls(ReciteDialogueAsset asset, EffectHandlers effects)
@@ -127,7 +130,10 @@ namespace Recite.Unity
             return problems;
         }
 
-        public ReciteOutputBatch Start(ReciteDialogueAsset asset, string startBlock = null, string locale = null, string variant = null)
+        public ReciteOutputBatch Start(ReciteDialogueAsset asset, string startBlock = null, string locale = null, string variant = null) =>
+            RunBatch(() => StartSession(asset, startBlock, locale, variant), beginsConversation: true);
+
+        private ReciteOutputBatch StartSession(ReciteDialogueAsset asset, string startBlock, string locale, string variant)
         {
             ThrowIfDisposed();
             if (HasActiveSession)
@@ -152,13 +158,15 @@ namespace Recite.Unity
             }
             catch
             {
-                End();
+                CloseSession();
                 SetStoredVariant(previousVariant);
                 throw;
             }
         }
 
-        public ReciteOutputBatch SelectChoice(string choiceId)
+        public ReciteOutputBatch SelectChoice(string choiceId) => RunBatch(() => Choose(choiceId));
+
+        private ReciteOutputBatch Choose(string choiceId)
         {
             ThrowIfDisposed();
             native.RequireActive();
@@ -179,7 +187,9 @@ namespace Recite.Unity
         /// Checks the waiting prompt's conditions again, for after the game changes state the prompt
         /// may depend on, and returns the prompt with the availability they give now.
         /// </summary>
-        public ReciteOutputBatch RecheckPrompt()
+        public ReciteOutputBatch RecheckPrompt() => RunBatch(Recheck);
+
+        private ReciteOutputBatch Recheck()
         {
             ThrowIfDisposed();
             native.RequireActive();
@@ -195,7 +205,10 @@ namespace Recite.Unity
             return OutputDecoder.DecodeBatch(ref batch);
         }
 
-        public ReciteOutputBatch AcknowledgeEffect(string effectRequestId, bool completed = true, string failureReason = null)
+        public ReciteOutputBatch AcknowledgeEffect(string effectRequestId, bool completed = true, string failureReason = null) =>
+            RunBatch(() => Acknowledge(effectRequestId, completed, failureReason));
+
+        private ReciteOutputBatch Acknowledge(string effectRequestId, bool completed, string failureReason)
         {
             ThrowIfDisposed();
             native.RequireActive();
@@ -231,7 +244,10 @@ namespace Recite.Unity
         /// to the compiled asset throws <see cref="ReciteStatus.SaveLoadIncompatibility"/>;
         /// use <see cref="Resume"/> to load saves after a patch.
         /// </summary>
-        public ReciteOutputBatch Restore(ReciteDialogueAsset asset, ReciteSessionSnapshot snapshot, string variant = null)
+        public ReciteOutputBatch Restore(ReciteDialogueAsset asset, ReciteSessionSnapshot snapshot, string variant = null) =>
+            RunBatch(() => RestoreSession(asset, snapshot, variant), beginsConversation: true);
+
+        private ReciteOutputBatch RestoreSession(ReciteDialogueAsset asset, ReciteSessionSnapshot snapshot, string variant)
         {
             ThrowIfDisposed();
             if (snapshot == null)
@@ -258,7 +274,7 @@ namespace Recite.Unity
             }
             catch
             {
-                End();
+                CloseSession();
                 SetStoredVariant(previousVariant);
                 throw;
             }
@@ -276,6 +292,22 @@ namespace Recite.Unity
             ReciteSessionSnapshot snapshot,
             ReciteResumeLevel maxLevel = ReciteResumeLevel.Relocated,
             string variant = null)
+        {
+            var result = RunOperation(() => ResumeSession(asset, snapshot, maxLevel, variant));
+            if (result.IsResumed)
+            {
+                Conversation++;
+                PublishBatch(result.Batch);
+            }
+            else
+            {
+                PublishNotice(result.Fallback);
+            }
+            return result;
+        }
+
+        private ReciteRestoreResult ResumeSession(
+            ReciteDialogueAsset asset, ReciteSessionSnapshot snapshot, ReciteResumeLevel maxLevel, string variant)
         {
             ThrowIfDisposed();
             if (snapshot == null)
@@ -312,7 +344,7 @@ namespace Recite.Unity
                 var payload = OutputDecoder.DecodeResumeReport(ref reportBuffer);
                 if (payload.Fallback != null)
                 {
-                    End();
+                    CloseSession();
                     SetStoredVariant(previousVariant);
                     return ReciteRestoreResult.FellBack(payload.Fallback);
                 }
@@ -321,7 +353,7 @@ namespace Recite.Unity
             }
             catch
             {
-                End();
+                CloseSession();
                 SetStoredVariant(previousVariant);
                 throw;
             }
@@ -384,6 +416,13 @@ namespace Recite.Unity
 
         public void End()
         {
+            var wasActive = HasActiveSession;
+            CloseSession();
+            if (wasActive) Conversation++;
+        }
+
+        private void CloseSession()
+        {
             native.End();
             conditions.ReleaseBorrowedResults();
         }
@@ -392,10 +431,12 @@ namespace Recite.Unity
         {
             native.CheckThread();
             if (disposed) return;
+            if (HasActiveSession) End();
             native.Dispose();
             conditions.Dispose();
             poCatalog?.Dispose();
             disposed = true;
+            pendingEvents.Clear();
         }
 
         private void SetNativeInterpolationValues()
