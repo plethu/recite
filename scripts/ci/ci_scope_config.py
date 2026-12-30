@@ -10,6 +10,7 @@ WORKING_TREE = "WORKING_TREE"
 LANES = frozenset(
     {
         "rust",
+        "rust-api",
         "hosts",
         "writer",
         "editor-native",
@@ -31,6 +32,7 @@ LANES = frozenset(
         "installed-editors",
     }
 )
+PR_ONLY = frozenset({"rust-api"})
 WRITER_DISTRIBUTION = frozenset({"packages", "nix-packages", "flatpak-packages"})
 DISTRIBUTION = WRITER_DISTRIBUTION | {"cli-packages"}
 # Lanes that only weekly, manual and release runs select.
@@ -52,7 +54,7 @@ RUST = frozenset(
 JS = frozenset({"docs", "site", "editor", "lsp-sessions"})
 # Timings are too noisy on shared runners to hold up a pull request, so they run after merge.
 COMPARISONS = frozenset({"benchmark-smoke"})
-RUST_BUILD = RUST | {"lsp-sessions", "docs", "site", "workflow-performance"}
+RUST_BUILD = RUST | {"rust-api", "lsp-sessions", "docs", "site", "workflow-performance"}
 JUST = frozenset({"maintainability"})
 JUST_QUALITY = LANES - COMPLETE_ONLY - {"windows-publisher"}
 ENGINE = frozenset({"rust", "hosts", "maintainability"})
@@ -282,6 +284,7 @@ def shared_config_lanes(path, base, head):
             return LANES
         job_lanes = {
             "rust": {"rust"},
+            "rust-api": {"rust-api"},
             "windows-publisher": {"windows-publisher"},
             "docs": {"docs", "site"},
             "site": {"site"},

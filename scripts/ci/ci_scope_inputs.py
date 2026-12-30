@@ -97,6 +97,49 @@ def tooling_owners(path):
     return None
 
 
+def rust_api_input(path):
+    item = PurePosixPath(path)
+    if item.name == "Cargo.toml":
+        # Manifest routing already distinguishes build inputs from spelling metadata.
+        return False
+    shared_inputs = {
+        "justfile",
+        "dist-workspace.toml",
+        ".gitignore",
+        "AGENTS.md",
+        "CONTRIBUTING.md",
+        ".github/CODEOWNERS",
+        ".github/maintainers.txt",
+        ".github/required-status-checks.json",
+        "scripts/check-git-policy.sh",
+        "scripts/check-trusted-pr-policy.sh",
+    }
+    return (
+        path.startswith(
+            (
+                "crates/",
+                ".cargo/",
+                "examples/",
+                "samples/",
+                "fixtures/",
+                "schemas/",
+                ".github/workflows/",
+                ".github/actions/",
+                "scripts/ci/",
+                "scripts/release/",
+                "scripts/git-policy/",
+                "tests/ci/",
+                "tests/release/",
+                "tests/trusted-policy/",
+            )
+        )
+        or item.suffix == ".rs"
+        or item.name in {"rust-toolchain", "rust-toolchain.toml"}
+        or config_kind(path) in {("mise", ""), ("mise", "release"), ("just", "release.just")}
+        or path in shared_inputs
+    )
+
+
 def just_source(path, content):
     """Compare the effective directory, rather than its spelling after a move."""
     source = content.decode()

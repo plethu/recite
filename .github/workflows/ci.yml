@@ -60,6 +60,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       rust: ${{ steps.scope.outputs.rust }}
+      rust-api: ${{ steps.scope.outputs.rust-api }}
       flatpak-packages: ${{ steps.scope.outputs.flatpak-packages }}
       nix-packages: ${{ steps.scope.outputs.nix-packages }}
       release-plan: ${{ steps.scope.outputs.release-plan }}
@@ -165,6 +166,37 @@ jobs:
       lane: core
       ref: ${{ inputs.ref || '' }}
       depth: ${{ needs.changes.outputs.depth }}
+
+  rust-api:
+    name: Rust API compatibility
+    needs: changes
+    if: needs.changes.outputs.rust-api == 'true' && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      MISE_ENV: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned API check tools
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: rust python just aqua:cli/cli aqua:jqlang/jq github:obi1kenobi/cargo-semver-checks
+      - name: Resolve PR compatibility baselines
+        id: api_policy
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release/api-policy.py pr-baseline --base "$BASE_SHA" --branch "$BASE_REF"
+      - name: Check PR Rust API compatibility
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PATCH_TAG: ${{ steps.api_policy.outputs.patch_tag }}
+        run: python3 scripts/release/api-policy.py pr-check --base "$BASE_SHA" --patch-tag "$PATCH_TAG"
 
   hosts:
     needs: changes
@@ -659,6 +691,7 @@ jobs:
       - changes
       - git-policy
       - rust
+      - rust-api
       - flatpak-packages
       - nix-packages
       - release-plan
