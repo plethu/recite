@@ -9,6 +9,7 @@ use crate::native_host::keyboard::focus::slip_anchor;
 use crate::presentation::{space, tokens::size};
 use crate::workspaces::tests::ToolDriver;
 use xilem::masonry::core::{Widget, WidgetId, WidgetRef};
+use xilem::masonry::kurbo::Vec2;
 use xilem::masonry::theme;
 use xilem::masonry::widgets::{Button, Flex};
 
@@ -165,7 +166,7 @@ fn preview_inputs_hug_their_fields_and_scroll_at_the_minimum_window_size() {
         .mouse_move(Rect::new(bounds.x0, bounds.y0, bounds.x1, bounds.y1).center());
     mounted
         .harness_mut()
-        .mouse_wheel(xilem::masonry::kurbo::Vec2::new(0., -2. * range));
+        .mouse_wheel(Vec2::new(0., -2. * range));
     mounted.settle();
     let node = support::access_node(mounted.harness(), viewport).unwrap();
     assert_eq!(node.data().scroll_y(), Some(range));
