@@ -33,6 +33,10 @@ assets:
     done
     compile runtime_surface runtime_surface
     compile plural_runtime plural_runtime
+    cargo run --locked --quiet -p recite --bin recite -- compile \
+        --schema fixtures/schema/valid/multilingual_scene.json \
+        fixtures/recite/valid/adapter_conformance/multilingual_scene.recite \
+        -o "$assets/multilingual_scene.recitec"
     # The typed calls the tests use have to match their schema.
     calls="{{ package }}/calls"
     cargo run --locked --quiet -p recite --bin recite -- project validate --fresh "$calls"

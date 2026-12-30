@@ -248,6 +248,48 @@ describe("adapter conformance", async () => {
   };
   const scenario = (id: string) => manifest.scenarios.find((candidate) => candidate.id === id)!;
 
+  test("preserves multilingual names and values during playback", async () => {
+    const session = new Session();
+    let evaluated = false;
+    session.onCondition("鍵がある", (args) => {
+      expect(args).toEqual([{ kind: "identifier", value: "金" }]);
+      evaluated = true;
+      return true;
+    });
+    session.setValues({ "نام\u200cکاربر": "لیلا" });
+
+    const opening = session.start(await dialogue("multilingual_scene"), "", "");
+    expect(evaluated).toBe(true);
+    expect(kinds(opening)).toEqual(["prompt"]);
+    const prompt = only(opening, "prompt");
+    expect(prompt.line).toBeNull();
+    expect(prompt.choices).toHaveLength(1);
+    expect(prompt.choices[0]).toMatchObject({
+      id: "open_door",
+      text: "Open the door.",
+      availability: { is_available: true },
+    });
+
+    const selected = session.choose("open_door");
+    expect(kinds(selected)).toEqual(["effect", "line", "end"]);
+    const effect = only(selected, "effect");
+    expect(effect.mode).toBe("immediate");
+    expect(effect.function).toBe("افتح");
+    expect(effect.args).toEqual([
+      { kind: "identifier", value: "синий" },
+      { kind: "integer", value: 2 },
+    ]);
+    const line = only(selected, "line");
+    expect(line).toMatchObject({
+      id: "door_open",
+      source_text: "[強調]Bonjour, {نام\u200cکاربر}![/強調]",
+      text: "[強調]Bonjour, لیلا![/強調]",
+      speaker: "दीपा",
+    });
+    expect(line.metadata).toEqual([{ key: "tonalité", value: { kind: "string", value: "calme" } }]);
+    expect(only(selected, "end").deferred_effects).toEqual([]);
+  });
+
   test("plural_line_structured_metadata_adapter_runner_required", async () => {
     const expected = scenario("plural_line_structured_metadata_adapter_runner_required");
     expect(expected.execution_mode).toBe("adapter_runner_required");
