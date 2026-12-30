@@ -163,7 +163,7 @@ const SCRIPT_SCHEMA: &str = r#"{
 
 #[test]
 fn dialogue_comes_back_from_scripts() {
-    assert_comes_back_from_scripts(SCRIPT, Some(&schema(SCRIPT_SCHEMA)));
+    assert_comes_back_from_scripts(SCRIPT, Some(&schema(SCRIPT_SCHEMA)), 1);
 }
 
 #[test]
@@ -175,15 +175,24 @@ fn dialogue_without_a_schema_comes_back_from_scripts() {
         "  ? @pay\n    Pay.\n    -> done\n\n",
         ":: done\n-> END\n",
     );
-    assert_comes_back_from_scripts(source, None);
+    assert_comes_back_from_scripts(source, None, 0);
 }
 
-fn assert_comes_back_from_scripts(source: &str, schema: Option<&ProjectSchema>) {
-    for (export, import, extension) in [
-        (ExportFamily::Yarn, SourceFamily::Yarn, ".yarn"),
-        (ExportFamily::Ink, SourceFamily::Ink, ".ink"),
+fn assert_comes_back_from_scripts(
+    source: &str,
+    schema: Option<&ProjectSchema>,
+    ink_visibility_losses: usize,
+) {
+    for (export, import, extension, visibility_losses) in [
+        (ExportFamily::Yarn, SourceFamily::Yarn, ".yarn", 0),
+        (
+            ExportFamily::Ink,
+            SourceFamily::Ink,
+            ".ink",
+            ink_visibility_losses,
+        ),
     ] {
-        assert_comes_back_from_script(source, schema, export, import, extension);
+        assert_comes_back_from_script(source, schema, export, import, extension, visibility_losses);
     }
 }
 
@@ -193,6 +202,7 @@ fn assert_comes_back_from_script(
     exported_as: ExportFamily,
     imported_as: SourceFamily,
     extension: &str,
+    visibility_losses: usize,
 ) {
     let sources = [ExportSource::new("src/quay.recite", source)];
     let mut request = ExportRequest::new(exported_as, "quay", &sources);
@@ -215,11 +225,17 @@ fn assert_comes_back_from_script(
     let mut request = ImportRequest::new(imported_as, &files);
     request.schema = schema;
     let report = import(&request).expect("import");
-    assert_eq!(
-        report.status,
-        ImportStatus::Complete,
-        "{scripts:#?}\n{report:#?}"
-    );
+    let expected = if visibility_losses == 0 {
+        ImportStatus::Complete
+    } else {
+        ImportStatus::Partial
+    };
+    assert_eq!(report.status, expected, "{scripts:#?}\n{report:#?}");
+    assert_eq!(report.items.len(), visibility_losses, "{report:#?}");
+    for item in &report.items {
+        let message = item.diagnostic.compatibility_message().unwrap_or_default();
+        assert!(message.contains("locked option"), "{item:#?}");
+    }
     let inferred = report.schema.as_deref().map(|schema| {
         let report = load_schema_manifest_str("schema.json", schema);
         report.into_result().expect("schema").0

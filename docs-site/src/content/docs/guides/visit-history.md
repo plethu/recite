@@ -34,12 +34,10 @@ to the questions, so the next query sees the update.
 
 The chart has its own prompt inside `:if not asked(chart)`. After the player sees the chart, Recite
 skips the entire branch, including the prompt and both its options. The beacon shares a prompt with
-repeatable options. Its `requires=(not asked(beacon))` keeps the row visible and locks it. With the
-0.3.x syntax, omit a whole prompt with `:if`, or use `requires` for a visible lock within a mixed
-prompt. When a former Ink option was hidden, a visible lock changes what the player sees. See
-[Ink conversion](/migration/ink/#variables) and the
-[visibility-loss report](https://github.com/plethu/recite/issues/745). Keep each choice ID unique
-when moving a question to its own prompt.
+repeatable options. Its `requires=(not asked(beacon))` keeps the row visible and locks it. If you
+import a story from Ink, check the preview for [hidden choices](/migration/ink/#hidden-choices)
+that would reveal their text when locked. Keep each choice ID unique when moving a question to its
+own prompt.
 
 ## Save the history
 

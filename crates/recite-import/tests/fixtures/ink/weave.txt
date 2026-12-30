@@ -17,10 +17,12 @@ She looks away. The rope creaks. The wind picks up.
 ? Go below
 > 1
 The wind picks up.
+LOCKED Listen
 ? Go back a step
 ? Go below
 > 1
 Go to the stern. The helm is locked. The wind picks up.
+LOCKED Listen
 ? Go back a step
 ? Go below
 > 2

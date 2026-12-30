@@ -207,6 +207,47 @@ fn an_incomplete_project_is_written_only_with_partial_acceptance() {
 }
 
 #[test]
+fn hidden_ink_choices_make_a_preview_partial_and_require_acceptance() {
+    let temp = TempDir::new().expect("tempdir");
+    write_file(
+        temp.path(),
+        "input.ink",
+        "VAR met = false\n+ {met} [Ask again] -> END\n+ [Leave] -> END\n",
+    );
+    let import = |args: &[&str]| {
+        run(recite()
+            .current_dir(temp.path())
+            .args(["import", "input.ink"])
+            .args(args))
+    };
+
+    let preview = import(&[]);
+    preview.assert_success();
+    preview.assert_stderr_contains("input.ink:2");
+    preview.assert_stderr_contains("Recite shows its text as a locked option");
+    preview.assert_stderr_contains("recite import input.ink --accept-partial --output input");
+
+    let structured = import(&["--format", "structured"]);
+    structured.assert_success();
+    let report = &result(&structured)["data"]["report"];
+    assert_eq!(report["status"], "partial");
+    let items = report["items"].as_array().expect("items");
+    assert_eq!(items.len(), 1, "{report}");
+    assert_eq!(items[0]["action"], "converted_with_loss");
+    assert_eq!(items[0]["provenance"]["file"], "input.ink");
+    assert_eq!(items[0]["provenance"]["record_key"], "2");
+    assert!(items[0]["diagnostic"].to_string().contains("locked option"));
+
+    let refused = import(&["--output", "input"]);
+    refused.assert_failure();
+    refused.assert_stderr_contains("--accept-partial --output");
+    assert_eq!(files_under(temp.path()), ["input.ink"]);
+    import(&["--accept-partial", "--output", "input"]).assert_success();
+    let source = fs::read_to_string(temp.path().join("input/src/input.recite")).expect("source");
+    assert!(source.contains("? requires=(met())"), "{source}");
+}
+
+#[test]
 fn a_written_project_is_never_written_over() {
     let temp = TempDir::new().expect("tempdir");
     let input = fixture(

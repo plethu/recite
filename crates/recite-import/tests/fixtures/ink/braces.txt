@@ -1,4 +1,6 @@
 The door is shut.
+LOCKED Unlock it
+LOCKED Give up
 ? Kick it
 ? Look under the mat
 > 1
@@ -10,7 +12,9 @@ Thud. You sit down.
 ? Kick once more
 > 1
 The door is still shut.
+LOCKED Unlock it
 ? Give up
+LOCKED Kick it
 ? Look under the mat
 > 1
 You go home. You kicked it twice.

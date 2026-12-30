@@ -1,18 +1,24 @@
 A stall.
 ? Buy an apple
+LOCKED Ask for one back
 ? Look around
 > 2
 Nothing much.
 ? Buy an apple
+LOCKED Ask for one back
+LOCKED Look around
 > 1
 You have 1.
+LOCKED Buy an apple
 ? Ask for one back
+LOCKED Look around
 > 1
 Now 2. You're rich. Leaving.
 ? Go back
 ? Go home
 > 1
 The stall again. Leaving again.
+LOCKED Go back
 ? Go home
 > 1
 END

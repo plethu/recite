@@ -7,12 +7,12 @@ use super::lower::{Lowering, Next, comment};
 use super::syntax::{Choice, Said, SourceLine, Statement, StatementKind};
 use super::text::Text;
 use super::{provenance, values};
-use crate::ImportError;
 use crate::dialogue::Origin;
 use crate::dialogue::statements::{
     ChoiceRecord, Echo, LineRecord, Placeholder, Plural, Statement as Record,
 };
 use crate::dialogue::values::Metadata;
+use crate::{ImportError, SourceFamily};
 
 impl<'n, 's> Lowering<'n, '_, 's> {
     pub(super) fn line(
@@ -145,6 +145,13 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         }
         let placeholders = self.placeholders(choice.at, &text.variables, None);
         let (id, origin) = self.id(choice.at, said)?;
+        if requires.is_some() && self.project.tool.family == SourceFamily::Ink {
+            self.loss(
+                choice.at,
+                "Ink hides this choice when it is unavailable. Recite shows its text as a \
+                 locked option. To hide it, use `:if` to show a prompt that omits this choice.",
+            );
+        }
         Ok(Some(ChoiceRecord {
             id: id.into(),
             text: text.text.into(),

@@ -2,31 +2,37 @@ The hall. You smell soup.
 ? Shelf
 ? Kitchen
 ? Sit
+LOCKED Leave
 > 1
 A dusty shelf. Back in the hall. You know the shelf. You smell soup.
 ? Shelf
 ? Kitchen
 ? Sit
+LOCKED Leave
 > 3
 You sit. 1 so far. Your legs feel better. Back in the hall. You know the shelf. You smell soup.
 ? Shelf
 ? Kitchen
 ? Sit
+LOCKED Leave
 > 3
 You sit. 2 so far. Your legs feel better. Much better. Back in the hall. You know the shelf. You smell soup.
 ? Shelf
 ? Kitchen
 ? Sit
+LOCKED Leave
 > 2
 Soup. Your legs feel better. Much better. Back in the hall. You know the shelf. You know both.
 ? Shelf
 ? Kitchen
 ? Sit
+LOCKED Leave
 > 1
 Still dusty. A dusty shelf. Your legs feel better. Much better. Back in the hall. You know the shelf. You know both.
 ? Shelf
 ? Kitchen
 ? Sit
+LOCKED Leave
 > 2
 More soup. Your legs feel better. Much better. Back in the hall. You know the shelf. You know both.
 ? Shelf

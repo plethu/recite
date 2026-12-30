@@ -6,6 +6,7 @@ Board A hatch. It's locked. The bell rings.
 ? Sit
 > 1
 Nothing.
+LOCKED Board
 ? Leave
 > 1
 Leave

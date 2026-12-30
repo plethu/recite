@@ -25,7 +25,9 @@ fn a_story_becomes_blocks() {
         details(&report),
         [
             "Ink shows a line that ends in a `->` together with the line it goes to. Recite shows \
-          them separately."
+          them separately.",
+            VISIBILITY_LOSS,
+            VISIBILITY_LOSS,
         ]
     );
 }
@@ -74,6 +76,36 @@ fn a_choice_that_cannot_come_up_again_needs_no_variable() {
     );
     assert!(!source.contains("picked_stop"), "{source}");
 }
+
+#[test]
+fn hidden_choices_report_visibility_loss_at_each_source_line() {
+    let report = read(include_str!("fixtures/ink/visibility.ink"));
+    assert_eq!(report.status, ImportStatus::Partial, "{report:#?}");
+    let sources = report
+        .items
+        .iter()
+        .map(|item| item.provenance.record_key.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(sources, ["4", "5"], "{report:#?}");
+    assert_eq!(details(&report), [VISIBILITY_LOSS; 2]);
+}
+
+#[test]
+fn a_whole_prompt_can_disappear_in_favour_of_an_ink_fallback() {
+    let report = read(concat!(
+        "VAR met = false\n",
+        "+ {met} [Ask] -> END\n",
+        "+ {met} [Apologise] -> END\n",
+        "+ -> END\n",
+    ));
+    assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
+    let source = &report.files[0].source;
+    assert!(source.contains(":if met()"), "{source}");
+    assert!(!source.contains("requires="), "{source}");
+}
+
+const VISIBILITY_LOSS: &str = "Ink hides this choice when it is unavailable. Recite shows its text as a locked option. \
+     To hide it, use `:if` to show a prompt that omits this choice.";
 
 /// A name for what the import remembers can already be one of the story's own.
 #[test]
@@ -227,4 +259,17 @@ fn an_included_file_says_where_its_first_lines_play() {
     let report = import(&ImportRequest::new(SourceFamily::Ink, &files)).expect("import");
     let expected = "Ink plays this where the file is included. In Recite, jump to `start` there.";
     assert!(details(&report).contains(&expected), "{report:#?}");
+}
+
+#[test]
+fn an_ink_fallback_guarantees_the_common_part_of_the_choice_conditions() {
+    let report = read(concat!(
+        "VAR met = false\n",
+        "VAR ready = false\n",
+        "+ {met} [Ask] -> END\n",
+        "+ {met && ready} [Continue] -> END\n",
+        "+ -> END\n",
+    ));
+    assert_eq!(details(&report), [VISIBILITY_LOSS]);
+    assert_eq!(report.items[0].provenance.record_key, "4");
 }
