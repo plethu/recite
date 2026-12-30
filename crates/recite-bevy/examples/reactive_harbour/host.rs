@@ -44,7 +44,8 @@ pub(super) struct Harbour {
 impl Harbour {
     pub(super) fn new(root: &Path) -> Result<Self> {
         let mut app = App::new();
-        app.add_plugins((AssetPlugin::default(), RecitePlugin));
+        app.add_plugins((AssetPlugin::default(), RecitePlugin))
+            .add_message::<ReciteChoiceAccepted>();
         game::install(&mut app);
         let (dialogue, block) = project::load(&mut app, root)?;
         assert_eq!(unhandled_calls(app.world(), &dialogue), []);

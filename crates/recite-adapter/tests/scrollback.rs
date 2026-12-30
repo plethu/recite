@@ -14,8 +14,8 @@ use recite_adapter::{
 use recite_core::{ChoiceId, LocaleId, ScalarValue};
 use recite_runtime::{
     ChoiceEchoMode, ConditionQuery, ConditionValue, DialogueEvent, DialogueLine,
-    DialogueSessionOptions, EffectAck, LocaleResolution, localisation::InterpolationValues,
-    resume::ResumeOptions,
+    DialogueSessionOptions, EffectAck, EmptyDialogueContext, LocaleResolution,
+    localisation::InterpolationValues, resume::ResumeOptions,
 };
 
 use crate::support::asset;
@@ -43,6 +43,53 @@ const SCENE: &str = r#"
 
 fn branch(value: u64) -> HistoryBranchId {
     HistoryBranchId::new(NonZeroU64::new(value).expect("branch starts at one"))
+}
+
+#[test]
+fn an_explicit_echo_survives_as_one_spoken_response() -> TestResult {
+    let asset = asset(
+        ":: start default\n? echo=line(reply) @agree\n  Agree.\n  -> END\n> @reply\n  Count me in.\n",
+    )?;
+    let mut driver = SessionDriver::new();
+    let resolution = LocaleResolution::new();
+    let events = driver.start(StartRequest::new(&asset), &EmptyDialogueContext, resolution)?;
+    let [DialogueEvent::Prompt { choices, .. }] = events.as_slice() else {
+        panic!("expected an offer");
+    };
+    let choice = &choices[0];
+    let ChoiceEchoMode::ExplicitLine(echo) = &choice.echo else {
+        panic!("expected an authored echo");
+    };
+    let (accepted, _) = driver.select_choice_for_scrollback(
+        choice.id.clone(),
+        &EmptyDialogueContext,
+        resolution,
+    )?;
+    let mut history = Scrollback::new(branch(1), Retention::All);
+    let slot = history.presentation();
+    let spoken = DisplayedText::new("Count me in.", None);
+    assert_ne!(spoken.text, choice.text);
+    let selected = history.record_choice(slot, accepted, Some(echo.clone()), spoken.clone())?;
+    assert_eq!(
+        history.record_line(
+            slot,
+            asset.dialogue().header.asset_id.clone(),
+            echo.clone(),
+            spoken.clone()
+        ),
+        Err(ScrollbackError::StalePresentation)
+    );
+    let save: ScrollbackSave = serde_json::from_slice(&serde_json::to_vec(&history.save())?)?;
+    let restored = save.open(branch(2), Retention::All)?;
+    assert_eq!(restored.forward(None, 2)?.count(), 1);
+    let decision = restored.previous_decision(None)?.expect("saved response");
+    assert_eq!(decision.occurrence(), selected);
+    assert_eq!(decision.displayed(), &spoken);
+    assert!(matches!(
+        decision.authored(),
+        AuthoredText::Choice { id, echo_line: Some(line), .. } if id == &choice.id && line == echo
+    ));
+    Ok(())
 }
 
 fn line(

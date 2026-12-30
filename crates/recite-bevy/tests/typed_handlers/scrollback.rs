@@ -5,7 +5,28 @@ use recite_bevy::{
 };
 use recite_core::ChoiceId;
 
-use super::{Log, SHOP, app, chime, give, load, write};
+use super::{Log, SHOP, app, chime, give, heard, load, write};
+
+#[test]
+fn ordinary_selections_do_not_install_a_scrollback_queue() {
+    let mut app = app();
+    let handle = load(
+        &mut app,
+        ":: shop default\n? @buy\n  Buy.\n  -> sold\n:: sold\n> @sale\n  Sold.\n-> END\n",
+    );
+    write(&mut app, ReciteRequest::start(handle));
+    app.update();
+    write(
+        &mut app,
+        ReciteRequest::SelectChoice(ChoiceId::new("buy").expect("choice")),
+    );
+    app.update();
+    assert_eq!(heard(&mut app), ["Sold."]);
+    assert!(
+        !app.world()
+            .contains_resource::<Messages<ReciteChoiceAccepted>>()
+    );
+}
 
 #[test]
 fn opt_in_choice_reports_the_entity_and_keeps_effects_in_output_order() {

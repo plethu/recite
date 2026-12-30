@@ -11,9 +11,8 @@ use crate::handlers::{
 use crate::session::reload_sessions;
 use crate::session::{RequestCursors, process_requests};
 use crate::{
-    ReciteAssetStatus, ReciteChoiceAccepted, ReciteDialogueAsset, ReciteDialogueLoader,
-    ReciteOutput, ReciteOwner, ReciteRequest, ReciteSessionMissing, ReciteSessionOutput,
-    ReciteSessionRequest,
+    ReciteAssetStatus, ReciteDialogueAsset, ReciteDialogueLoader, ReciteOutput, ReciteOwner,
+    ReciteRequest, ReciteSessionMissing, ReciteSessionOutput, ReciteSessionRequest,
 };
 
 /// Public schedule boundaries. Prepare game state before `ProcessRequests`,
@@ -42,7 +41,6 @@ impl Plugin for RecitePlugin {
             .init_resource::<ReciteHandlers>()
             .add_message::<ReciteRequest>()
             .add_message::<ReciteOutput>()
-            .add_message::<ReciteChoiceAccepted>()
             .add_message::<ReciteSessionRequest>()
             .add_message::<ReciteSessionOutput>()
             .add_message::<ReciteSessionMissing>()

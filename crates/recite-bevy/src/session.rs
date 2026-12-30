@@ -1,13 +1,15 @@
 use bevy_ecs::component::Component;
 use bevy_ecs::entity::Entity;
-use bevy_ecs::message::{Message, MessageCursor, Messages};
+use bevy_ecs::message::{Message, MessageCursor, MessageRegistry, Messages};
 use bevy_ecs::resource::Resource;
 use bevy_ecs::world::{Mut, World};
 use recite_adapter::AdapterError;
 
 use crate::asset::ReciteRevision;
 use crate::handlers::Acknowledgement;
-use crate::output::{ReciteOutput, ReciteSessionMissing, ReciteSessionOutput};
+use crate::output::{
+    ReciteChoiceAccepted, ReciteOutput, ReciteSessionMissing, ReciteSessionOutput,
+};
 
 #[cfg(debug_assertions)]
 mod reload;
@@ -118,8 +120,15 @@ fn answer_owner(world: &mut World, owner: &mut SessionState, request: ReciteRequ
         conversation: owner.conversation(),
     });
     if let Some(accepted) = accepted {
-        world.write_message(accepted);
+        send_accepted(world, accepted);
     }
+}
+
+fn send_accepted(world: &mut World, accepted: ReciteChoiceAccepted) {
+    if !world.contains_resource::<Messages<ReciteChoiceAccepted>>() {
+        MessageRegistry::register_message::<ReciteChoiceAccepted>(world);
+    }
+    world.write_message(accepted);
 }
 
 /// Does nothing when the effect's conversation is over.
@@ -201,6 +210,6 @@ fn answer_session(world: &mut World, request: ReciteSessionRequest) {
         conversation,
     });
     if let Some(accepted) = accepted {
-        world.write_message(accepted);
+        send_accepted(world, accepted);
     }
 }

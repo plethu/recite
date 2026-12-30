@@ -32,6 +32,8 @@ pub struct ReciteSessionOutput {
 }
 
 /// Proof of an opt-in selection, paired with its ordinary output by session and sequence.
+/// The first accepted opt-in choice registers this queue. Call
+/// `app.add_message::<ReciteChoiceAccepted>()` at startup if a system needs it every frame.
 /// A single presentation owner drains these messages to move each proof into scrollback.
 /// Capture the displayed response before sending the request. The ordinary output may already
 /// contain the next prompt.
