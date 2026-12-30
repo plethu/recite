@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "types": {
+    "鍵": { "kind": "enum", "values": ["金", "銀"] },
+    "цвет": { "kind": "enum", "values": ["синий", "красный"] }
+  },
+  "speakers": {
+    "दीपा": {}
+  },
+  "inputs": {
+    "نام‌کاربر": { "type": "string" }
+  },
+  "conditions": {
+    "鍵がある": {
+      "code_name": "has_key",
+      "params": [{ "name": "種類", "type": "enum:鍵" }],
+      "returns": "bool"
+    }
+  },
+  "effects": {
+    "افتح": {
+      "modes": ["immediate"],
+      "params": [
+        { "name": "रंग", "type": "enum:цвет" },
+        { "name": "عدد", "type": "int" }
+      ]
+    }
+  },
+  "metadata": {
+    "tonalité": { "type": "symbol", "targets": ["line"] }
+  },
+  "markup": {
+    "強調": { "requires_closing": true, "translatable": true }
+  }
+}

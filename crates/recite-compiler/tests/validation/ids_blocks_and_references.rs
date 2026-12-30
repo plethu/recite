@@ -1,6 +1,17 @@
 use super::*;
 
 #[test]
+fn rejects_non_ascii_line_and_choice_ids() {
+    let file = lower(
+        "dialogue/ids.recite",
+        ":: start default\n> @café\n  Hello.\n? @選択\n  Finish.\n  -> END\n",
+    );
+    let report = validate_source_files(&[file]);
+
+    assert_codes(&report, ["RECITE_ID007", "RECITE_ID008"]);
+}
+
+#[test]
 fn validates_missing_and_duplicate_line_and_choice_ids_in_source_order() {
     let files = vec![lower(
         "dialogue/tavern.recite",

@@ -1,0 +1,10 @@
+:: start default
+? requires=(鍵がある(種類=金)) @open_door
+  Open the door.
+  -> дверь
+
+:: дверь
+! immediate افتح(रंग=синий, عدد=2)
+> speaker=दीपा tonalité=calme bind=(نام‌کاربر:string=$نام‌کاربر) @door_open
+  [強調]Bonjour, {نام‌کاربر}![/強調]
+-> END
