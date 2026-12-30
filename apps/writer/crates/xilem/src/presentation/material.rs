@@ -1,7 +1,7 @@
 //! Decorative print marks reuse the native canvas recording and do not own input.
 use xilem::{
     WidgetView,
-    core::memoize,
+    core::views::memoize,
     masonry::{
         imaging::Painter,
         kurbo::{BezPath, Circle, Rect, Shape},
@@ -9,7 +9,7 @@ use xilem::{
     },
     peniko::Color,
     style::Style,
-    view::{canvas, sized_box},
+    views::{canvas, sized_box},
 };
 
 mod backdrop;

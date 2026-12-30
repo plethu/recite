@@ -11,7 +11,7 @@ use recite_writer_app::localisation::refresh::{Update, UpdateIndex};
 use recite_writer_session::typography::FONT_PROSE;
 use xilem::accessibility::Accessibility;
 use xilem::masonry::parley::style::FontWeight;
-use xilem::view::{FlexExt, button};
+use xilem::views::{FlexExt, button};
 
 pub(super) fn refresh(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let state = &writer.localisation;

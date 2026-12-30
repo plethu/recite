@@ -14,7 +14,7 @@ use xilem::{
     masonry::{kurbo::Axis, layout::AsUnit},
     peniko::Color,
     style::{Padding, Style},
-    view::{CrossAxisAlignment, FlexExt, FlexParams, flex, flex_row, sized_box},
+    views::{CrossAxisAlignment, FlexExt, FlexParams, flex, flex_row, sized_box},
 };
 
 /// The slip's hard stock offset, right and down.

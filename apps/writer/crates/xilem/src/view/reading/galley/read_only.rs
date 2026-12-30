@@ -5,7 +5,7 @@ use crate::view::reading::passage::{RouteFace, absorbed, continuation_row, ends,
 use recite_writer_app::reading::ReplyNumber;
 use recite_writer_model::Passage;
 use xilem::masonry::properties::Dimensions;
-use xilem::view::{Label, MainAxisAlignment};
+use xilem::views::{Label, MainAxisAlignment};
 
 /// A beat whose fields are not mounted: its heading button, then its rows as read-only text in
 /// reading order.

@@ -4,7 +4,7 @@ pub(crate) mod tests;
 mod view;
 use crate::{map::Workspace, presentation::Theme};
 use recite_config::{WriterConfig, WriterPresentationField, WriterTheme};
-use xilem::{AppState, WindowId, winit::dpi};
+use xilem::{WindowId, WindowView, winit::dpi};
 
 struct Specimen {
     window: WindowId,
@@ -33,11 +33,6 @@ impl Default for Specimen {
             workspace: Workspace::Script,
             reviewed: false,
         }
-    }
-}
-impl AppState for Specimen {
-    fn keep_running(&self) -> bool {
-        !self.closed
     }
 }
 impl Specimen {
@@ -72,34 +67,22 @@ impl Specimen {
 pub(super) fn run() -> Result<(), String> {
     let state = Specimen::default();
     let defaults = state.theme.initial_properties();
-    let application_defaults = state.theme.initial_properties();
-    let application = xilem::Xilem::new(state, |state: &mut Specimen| {
-        std::iter::once(
-            xilem::window(
-                state.window,
-                "Recite — Component specimen",
-                view::specimen(state),
-            )
-            .with_default_properties(state.theme.properties.clone())
-            .with_base_color(state.theme.palette.canvas)
-            .with_options(|_| {
-                xilem::WindowOptions::new("Recite — Component specimen")
-                    .with_initial_inner_size(dpi::LogicalSize::new(1200., 800.))
-                    .with_min_inner_size(dpi::LogicalSize::new(760., 650.))
-                    .on_close(|state: &mut Specimen| state.closed = true)
-            }),
-        )
-    })
-    .with_default_properties(application_defaults);
-    let application = recite_writer_session::typography::BUNDLED_FONTS
-        .iter()
-        .fold(application, |app, (_, bytes)| app.with_font(bytes.to_vec()));
-    let event_loop = xilem::EventLoop::with_user_event()
-        .build()
-        .map_err(|error| error.to_string())?;
-    let proxy = event_loop.create_proxy();
-    let (driver, windows) = application
-        .into_driver_and_windows(move |event| proxy.send_event(event).map_err(|error| error.0));
-    crate::native_host::run(event_loop, windows, driver, defaults)
+    crate::native_host::run(state, window, |state| !state.closed, defaults)
         .map_err(|error| error.to_string())
+}
+
+fn window(state: &mut Specimen) -> WindowView<Specimen> {
+    xilem::window(
+        state.window,
+        "Recite — Component specimen",
+        view::specimen(state),
+    )
+    .with_default_properties(state.theme.properties.clone())
+    .with_base_color(state.theme.palette.canvas)
+    .with_options(|options| {
+        options
+            .with_initial_inner_size(dpi::LogicalSize::new(1200., 800.))
+            .with_min_inner_size(dpi::LogicalSize::new(760., 650.))
+            .on_close(|state: &mut Specimen| state.closed = true)
+    })
 }

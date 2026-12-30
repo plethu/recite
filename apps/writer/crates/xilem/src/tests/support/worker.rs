@@ -3,9 +3,9 @@ use super::mounted::Logic;
 use std::time::Duration;
 use xilem::{
     ViewCtx,
-    core::{NoElement, View, fork},
+    core::{NoElement, View, views::fork},
     testing::ViewHarness,
-    view::label,
+    views::label,
 };
 
 /// The time a worker has to reply before a test fails.

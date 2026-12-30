@@ -7,7 +7,7 @@ use recite_writer_session::PageIndex;
 use recite_writer_session::preview::trace::{
     FieldPreview, ListPage, Place, Projection, RecordPage, Section, ValuePage, ValuePosition,
 };
-use xilem::{masonry::properties::LineBreaking, view::button};
+use xilem::{masonry::properties::LineBreaking, views::button};
 mod record;
 mod value;
 

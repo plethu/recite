@@ -3,7 +3,7 @@ use crate::tests::support::mounted::mount_with;
 use crate::tests::support::writer::{Writing, mount_writer};
 use std::fmt::Write as _;
 use xilem::masonry::{accesskit, testing::TestHarnessParams};
-use xilem::view::sized_box;
+use xilem::views::sized_box;
 
 fn navigate_after_render(
     writer: &mut Writer,

@@ -6,14 +6,14 @@ use recite_writer_session::map::synopsis;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use xilem::core::MessageProxy;
-use xilem::core::fork;
+use xilem::core::views::fork;
 use xilem::masonry::{
     core::WidgetId,
     testing::{TestHarness, TestHarnessParams},
     widgets::{Button, Passthrough},
 };
 use xilem::testing::ViewHarness;
-use xilem::view::task_raw;
+use xilem::views::task_raw;
 
 /// Each card's proxies, in the order its rows were built.
 type Proxies = Arc<Mutex<BTreeMap<String, Vec<MessageProxy<String>>>>>;

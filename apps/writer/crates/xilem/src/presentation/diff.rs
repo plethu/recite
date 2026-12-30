@@ -11,7 +11,7 @@ use xilem::{
     masonry::{core::ArcStr, kurbo::Axis, layout::AsUnit},
     peniko::Color,
     style::Style,
-    view::{CrossAxisAlignment, flex_col, flex_row, sized_box},
+    views::{CrossAxisAlignment, flex_col, flex_row, sized_box},
 };
 
 /// How a diff sets its text: manuscript prose or source, at a text size.

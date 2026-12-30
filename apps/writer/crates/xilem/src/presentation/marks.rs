@@ -19,7 +19,7 @@ use xilem::{
     },
     peniko::Color,
     style::Style,
-    view::{flex_col, sized_box},
+    views::{flex_col, sized_box},
 };
 
 /// A decorative wedge's side, where a row or card repeats a problem its name already gives.

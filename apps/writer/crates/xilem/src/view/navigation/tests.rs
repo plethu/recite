@@ -21,7 +21,7 @@ use xilem::masonry::{
     kurbo::Rect,
     widgets::{Button, Passthrough},
 };
-use xilem::view::PointerButton;
+use xilem::views::PointerButton;
 
 fn surface(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
     keyed((), crate::view::writer(writer))

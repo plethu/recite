@@ -10,7 +10,7 @@ use xilem::{
 };
 
 pub(crate) fn translations() -> impl View<Writer, (), ViewCtx, Element = NoElement> {
-    xilem::view::worker(
+    xilem::views::worker(
         |proxy, requests| {
             serve(
                 proxy,
@@ -29,7 +29,7 @@ pub(crate) fn translations() -> impl View<Writer, (), ViewCtx, Element = NoEleme
 }
 
 pub(crate) fn save_impact() -> impl View<Writer, (), ViewCtx, Element = NoElement> {
-    xilem::view::worker(
+    xilem::views::worker(
         |proxy, requests| {
             serve(
                 proxy,

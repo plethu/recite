@@ -3,7 +3,7 @@ use crate::tests::support::mounted::Logic;
 use masonry::core::WidgetId;
 use xilem::WidgetView;
 use xilem::testing::{Query, ViewHarness};
-use xilem::view::{flex_col, text_button, text_input};
+use xilem::views::{flex_col, text_button, text_input};
 
 /// A document's draft field, keyed by which document it edits.
 type Draft = (u64, String);

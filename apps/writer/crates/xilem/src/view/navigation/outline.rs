@@ -14,7 +14,7 @@ use xilem::core::MessageResult;
 use xilem::masonry::layout::UnitPoint;
 use xilem::masonry::widgets::ScrollAlign;
 use xilem::style::Padding;
-use xilem::view::{virtual_scroll, zstack};
+use xilem::views::{virtual_scroll, zstack};
 
 /// What every beat row shares.
 struct Rows<'a> {

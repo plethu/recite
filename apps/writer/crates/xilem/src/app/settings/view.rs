@@ -11,12 +11,12 @@ use crate::presentation::slip::slip;
 use crate::presentation::tokens::size;
 use crate::presentation::{Icon, label, print, prose, space, text_button};
 use recite_writer_app::COMPACT_WINDOW;
-use xilem::view::portal;
+use xilem::views::portal;
 use xilem::{
     WidgetView,
     masonry::layout::{AsUnit, Dim},
     style::Style,
-    view::{CrossAxisAlignment, FlexSpacer, flex_col, flex_row, indexed_stack, sized_box},
+    views::{CrossAxisAlignment, FlexSpacer, flex_col, flex_row, indexed_stack, sized_box},
 };
 
 /// The sheet's width: 360px, or the window less a margin either side below the comfortable

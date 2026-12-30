@@ -14,7 +14,7 @@ use xilem::{
 };
 
 pub(crate) fn worker() -> impl View<Writer, (), ViewCtx, Element = NoElement> {
-    xilem::view::worker(
+    xilem::views::worker(
         serve,
         |state: &mut Writer, sender| state.trial.sender = Some(sender),
         Writer::accept_trial,

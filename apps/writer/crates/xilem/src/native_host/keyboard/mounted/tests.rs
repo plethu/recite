@@ -83,6 +83,7 @@ fn mounted() -> (RenderRoot, mpsc::Receiver<RenderRootSignal>) {
         RenderRootOptions {
             default_properties: Arc::new(theme::default_property_set()),
             use_system_fonts: false,
+            window_title: String::new(),
             size_policy: WindowSizePolicy::User,
             size: (900, 500).into(),
             scale_factor: 1.,

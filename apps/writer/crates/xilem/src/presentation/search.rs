@@ -10,7 +10,7 @@ use xilem::{
     },
     peniko::Color,
     style::{Padding, Style},
-    view::{sized_box, zstack},
+    views::{sized_box, zstack},
 };
 
 /// Room the field's text leaves for the icon, beyond its usual padding.

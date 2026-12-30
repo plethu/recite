@@ -18,7 +18,7 @@ use xilem::{
         widgets::{Button, TextInput},
     },
     style::Style,
-    view::{
+    views::{
         CrossAxisAlignment, FlexExt, flex_col, flex_row, sized_box, text_input, virtual_scroll,
     },
 };

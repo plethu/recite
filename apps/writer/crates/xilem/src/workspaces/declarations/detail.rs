@@ -3,7 +3,7 @@
 //! when it is long.
 use super::*;
 use crate::presentation::pane;
-use xilem::view::portal;
+use xilem::views::portal;
 
 /// The chosen declaration, or a prompt to choose one.
 /// `height` is the column's: the prose area takes what the name and kind leave of it.

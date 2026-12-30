@@ -6,7 +6,7 @@ use crate::presentation::tokens::size;
 use crate::presentation::{Type, Typeset, print, space};
 use recite_config::{Keymap, WriterPaneSide, WriterPresentationField as Field, WriterTheme};
 use xilem::masonry::properties::LineBreaking;
-use xilem::view::{FlexExt, checkbox};
+use xilem::views::{FlexExt, checkbox};
 mod reading;
 
 pub(super) fn personal(app: &App, width: f64) -> impl WidgetView<App> + use<> {

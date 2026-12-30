@@ -12,9 +12,10 @@ use crate::workspaces::rename::inline as rename;
 use chrome::app_bar;
 use xilem::{
     WidgetView,
+    core::views::fork,
     masonry::layout::{AsUnit, Dim, UnitPoint},
     style::{Padding, Style},
-    view::{
+    views::{
         CrossAxisAlignment, FlexExt, FlexSpacer, disabled, flex_col, flex_row, indexed_stack,
         sized_box, zstack,
     },
@@ -41,8 +42,8 @@ pub(super) fn app(app: &mut App) -> impl WidgetView<App> + use<> {
     };
     keyboard::host(
         app,
-        xilem::core::fork(
-            xilem::view::resize_observer(
+        fork(
+            xilem::views::resize_observer(
                 |app: &mut App, size| app.viewport = size,
                 desk(
                     app.theme.grain.clone(),

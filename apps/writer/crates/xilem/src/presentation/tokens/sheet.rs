@@ -11,7 +11,7 @@ use xilem::{
         core::ArcStr,
         parley::{LineHeight, style::FontWeight},
     },
-    view::Label,
+    views::Label,
 };
 
 /// The sheet's size: the reading size R and the UI scale that zooms it.

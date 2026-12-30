@@ -4,7 +4,7 @@ use xilem::masonry::accesskit;
 use xilem::masonry::kurbo::{Point, Vec2};
 use xilem::masonry::testing::TestHarnessParams;
 use xilem::testing::ViewHarness;
-use xilem::view::{button, label};
+use xilem::views::{button, label};
 type State = (bool, Cell<usize>);
 
 fn control(affine: Affine) -> impl WidgetView<State, Widget = Passthrough> {

@@ -8,8 +8,8 @@ use crate::presentation::tokens::size;
 use crate::presentation::{Icon, Type, print};
 use xilem::masonry::kurbo::Axis;
 use xilem::masonry::widgets::{FlexBasis, FlexParams};
-use xilem::view::FlexSpacer;
-use xilem::view::{GridExt, GridTrackSize, button, grid};
+use xilem::views::FlexSpacer;
+use xilem::views::{GridExt, GridTrackSize, button, grid};
 
 /// One row from about 600 logical pixels: history, workspace modes, then the scene's
 /// tools with Save as the only raised action. Narrower windows move the modes to a second row.

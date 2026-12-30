@@ -4,7 +4,7 @@ use crate::presentation::segments::{segment, segments};
 use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{Type, Typeset, search_field};
-use xilem::{InsertNewline, masonry::properties::AccessibleLabel, view::text_input};
+use xilem::{masonry::properties::AccessibleLabel, style::InsertNewline, views::text_input};
 
 pub(super) fn inputs(state: &Specimen) -> impl WidgetView<Specimen> + use<> {
     let scale = state.scale();

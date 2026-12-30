@@ -41,7 +41,7 @@ impl From<Input> for NativeAction {
 }
 #[derive(Clone, Copy)]
 struct PointerPress {
-    button: Option<xilem::view::PointerButton>,
+    button: Option<xilem::views::PointerButton>,
     motion: Motion,
 }
 #[derive(Clone, Copy)]
@@ -116,7 +116,7 @@ impl Widget for InputWidget {
             && let Some(press) = action.downcast_ref::<widgets::ButtonPress>()
         {
             let clicks = std::mem::take(&mut self.clicks);
-            if clicks == 2 && press.button == Some(xilem::view::PointerButton::Primary) {
+            if clicks == 2 && press.button == Some(xilem::views::PointerButton::Primary) {
                 ctx.submit_action::<NativeAction>(Input::Rename);
                 ctx.set_handled();
                 return;

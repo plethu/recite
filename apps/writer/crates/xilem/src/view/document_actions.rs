@@ -11,7 +11,7 @@ use crate::presentation::space;
 use crate::presentation::tokens::size;
 use xilem::masonry::layout::Dim;
 use xilem::masonry::properties::LineBreaking;
-use xilem::view::{FlexSpacer, MainAxisAlignment};
+use xilem::views::{FlexSpacer, MainAxisAlignment};
 mod menu;
 pub(super) use menu::panel;
 

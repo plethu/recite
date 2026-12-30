@@ -120,7 +120,7 @@ impl xilem::core::RawProxy for Results {
     ) -> Result<(), xilem::core::ProxyError> {
         self.0
             .send(message)
-            .map_err(|error| xilem::core::ProxyError::DriverFinished(error.0))
+            .map_err(|_| xilem::core::ProxyError::DriverFinished)
     }
     fn dyn_debug(&self) -> &dyn std::fmt::Debug {
         self

@@ -12,7 +12,7 @@ use xilem::{
 };
 
 pub(super) fn worker() -> impl View<App, (), ViewCtx, Element = NoElement> {
-    xilem::view::worker(
+    xilem::views::worker(
         serve,
         |app: &mut App, sender| app.connect_project_worker(sender),
         |app: &mut App, output| app.accept_project_output(output),

@@ -12,9 +12,7 @@ mod mounted;
 struct Recorder(mpsc::Sender<SendMessage>);
 impl RawProxy for Recorder {
     fn send_message(&self, _path: Arc<[ViewId]>, message: SendMessage) -> Result<(), ProxyError> {
-        self.0
-            .send(message)
-            .map_err(|error| ProxyError::DriverFinished(error.0))
+        self.0.send(message).map_err(|_| ProxyError::DriverFinished)
     }
     fn dyn_debug(&self) -> &dyn std::fmt::Debug {
         self

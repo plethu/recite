@@ -17,7 +17,7 @@ use xilem::{
 };
 
 pub(crate) fn panel(writer: &Writer) -> impl xilem::WidgetView<Writer> + use<> {
-    xilem::view::indexed_stack((
+    xilem::views::indexed_stack((
         declarations::panel(writer),
         builds::panel(writer),
         settings::panel(writer),
@@ -40,7 +40,7 @@ pub(crate) fn panel(writer: &Writer) -> impl xilem::WidgetView<Writer> + use<> {
 // Conditional task lifetime follows active jobs, independently of the selected screen.
 pub(crate) fn jobs(writer: &Writer) -> impl ViewSequence<Writer, (), ViewCtx, NoElement> + use<> {
     writer.project_jobs_busy().then(|| {
-        xilem::view::task(
+        xilem::views::task(
             |proxy, _: &mut Writer| async move {
                 loop {
                     tokio::time::sleep(std::time::Duration::from_millis(100)).await;

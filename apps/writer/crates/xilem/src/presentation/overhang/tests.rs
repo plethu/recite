@@ -6,7 +6,7 @@ use xilem::masonry::kurbo::Point;
 use xilem::masonry::layout::AsUnit;
 use xilem::masonry::widgets::Passthrough;
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, button, flex_col, flex_row, sized_box};
+use xilem::views::{CrossAxisAlignment, button, flex_col, flex_row, sized_box};
 
 /// How much each route reaches past the height its row counts.
 const REACH: f64 = 16.;

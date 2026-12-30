@@ -1,7 +1,7 @@
 use super::*;
 use crate::presentation::disclosure;
 use crate::presentation::space;
-use xilem::view::button;
+use xilem::views::button;
 pub(super) fn incoming(
     writer: &Writer,
     beat: &beat::Beat,

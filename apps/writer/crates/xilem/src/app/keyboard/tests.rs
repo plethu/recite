@@ -21,7 +21,7 @@ mod opening;
 fn mount_host(app: App) -> ViewHarness<App, impl Logic<App>> {
     ViewHarness::with_params(
         app,
-        |app: &mut App| host(app, xilem::view::label("Keyboard host")),
+        |app: &mut App| host(app, xilem::views::label("Keyboard host")),
         TestHarnessParams::DEFAULT.with_size((300, 100)),
     )
 }

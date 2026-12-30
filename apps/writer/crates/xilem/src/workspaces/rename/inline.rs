@@ -16,7 +16,9 @@ use xilem::masonry::layout::{AsUnit, Dim};
 use xilem::masonry::parley::style::FontWeight;
 use xilem::masonry::properties::{AccessibleLabel, LineBreaking};
 use xilem::style::{Padding, Style};
-use xilem::view::{CrossAxisAlignment, FlexExt, button, flex_col, flex_row, sized_box, text_input};
+use xilem::views::{
+    CrossAxisAlignment, FlexExt, button, flex_col, flex_row, sized_box, text_input,
+};
 
 /// How the slip sets its actions: in one row under a heading or card, stacked in the narrow
 /// sidebar.

@@ -18,7 +18,7 @@ impl std::fmt::Debug for Output {
     }
 }
 pub(crate) fn worker() -> impl View<Writer, (), ViewCtx, Element = NoElement> {
-    xilem::view::worker(
+    xilem::views::worker(
         serve,
         |writer: &mut Writer, sender| writer.workspaces.tools.sender = Some(sender),
         |writer: &mut Writer, Output { completed, retire }| {

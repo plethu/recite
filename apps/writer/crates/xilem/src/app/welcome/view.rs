@@ -8,7 +8,7 @@ use crate::presentation::space;
 use crate::presentation::tokens::breakpoint;
 use crate::presentation::{Type, Typeset};
 use crate::presentation::{identity, label, paragraph, print, text_button};
-use xilem::view::portal;
+use xilem::views::portal;
 use xilem::{
     WidgetView,
     masonry::{
@@ -17,7 +17,7 @@ use xilem::{
         properties::{AccessibleLabel, LineBreaking},
     },
     style::Style,
-    view::{
+    views::{
         CrossAxisAlignment, FlexExt, FlexSpacer, MainAxisAlignment, flex_col, flex_row,
         resize_observer, sized_box, text_input,
     },

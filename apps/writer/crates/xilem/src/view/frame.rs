@@ -6,12 +6,12 @@ use crate::presentation::group::inert;
 use crate::presentation::material::{Texture, cover, screen};
 use crate::presentation::pane;
 use crate::workspaces::rename::inline::floats;
-use xilem::view::portal;
+use xilem::views::portal;
 use xilem::{
     WidgetView,
     masonry::layout::{AsUnit, UnitPoint},
     style::Style,
-    view::{CrossAxisAlignment, FlexExt, flex_col, flex_row, indexed_stack, zstack},
+    views::{CrossAxisAlignment, FlexExt, flex_col, flex_row, indexed_stack, zstack},
 };
 
 pub(super) fn frame<V: WidgetView<Writer>>(

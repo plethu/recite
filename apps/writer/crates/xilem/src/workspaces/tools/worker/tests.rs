@@ -3,7 +3,7 @@ use crate::Phase;
 use crate::tests::support::worker::Replies as _;
 use recite_writer_session::declarations::DeclarationAction;
 use std::sync::{Arc, Mutex};
-use xilem::{core::fork, testing::ViewHarness, view::label};
+use xilem::{core::views::fork, testing::ViewHarness, views::label};
 
 /// What the window showed while the worker ran: whether project jobs held it open, and its
 /// declaration session's progress once it has one.

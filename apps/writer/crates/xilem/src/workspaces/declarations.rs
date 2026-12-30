@@ -25,7 +25,7 @@ use xilem::{
     masonry::properties::AccessibleLabel,
     masonry::{kurbo::Axis, layout::AsUnit, properties::Dimensions},
     style::Style,
-    view::{CrossAxisAlignment, FlexExt, flex_col, flex_row, text_input, virtual_scroll},
+    views::{CrossAxisAlignment, FlexExt, flex_col, flex_row, text_input, virtual_scroll},
 };
 
 pub(crate) fn panel(writer: &Writer) -> impl WidgetView<Writer> + use<> {
@@ -61,7 +61,7 @@ pub(crate) fn panel(writer: &Writer) -> impl WidgetView<Writer> + use<> {
                 ),
             ),
         ),
-        xilem::view::indexed_stack((
+        xilem::views::indexed_stack((
             inspection(writer),
             source::panel(writer),
             producer::controls(writer),

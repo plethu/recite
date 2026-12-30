@@ -11,7 +11,7 @@ use crate::presentation::{Type, Typeset};
 use recite_writer_model::EditOperation;
 use xilem::accessibility::Accessibility;
 use xilem::masonry::properties::{AccessibleLabel, LineBreaking};
-use xilem::view::FlexSequence;
+use xilem::views::FlexSequence;
 
 /// The repair page: `importing` when a recovered draft waits for its repaired text, otherwise the
 /// accepted source has a syntax `error` to repair in the editor. One muted caption says what to

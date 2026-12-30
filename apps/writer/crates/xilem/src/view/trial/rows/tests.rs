@@ -1,7 +1,7 @@
 use super::*;
 use crate::tests::support::{self, mounted::mount_with};
 use xilem::masonry::testing::TestHarnessParams;
-use xilem::view::label;
+use xilem::views::label;
 
 #[test]
 fn a_long_name_above_its_line_wraps_within_the_measure() {

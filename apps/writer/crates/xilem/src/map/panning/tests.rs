@@ -18,7 +18,7 @@ use xilem::{
         widgets::Passthrough,
     },
     testing::ViewHarness,
-    view::PointerButton,
+    views::PointerButton,
 };
 
 const STEPS: usize = 180;

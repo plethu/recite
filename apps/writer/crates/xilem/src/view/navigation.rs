@@ -1,6 +1,6 @@
 use super::*;
 use crate::presentation::pane;
-use xilem::view::portal;
+use xilem::views::portal;
 mod outline;
 #[cfg(test)]
 mod tests;
@@ -18,7 +18,7 @@ use crate::presentation::{disclosure, disclosure_width, group::named};
 use outline::outline;
 use xilem::masonry::parley::style::FontWeight;
 use xilem::masonry::properties::LineBreaking;
-use xilem::view::button;
+use xilem::views::button;
 
 /// The scene list's width: as allocated while shown, and its preferred width while retained
 /// hidden, so its rows keep their layout.

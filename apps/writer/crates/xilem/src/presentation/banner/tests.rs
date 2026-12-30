@@ -9,7 +9,7 @@ use crate::tests::support::mounted::{Drive, Logic, Themed, ViewHarness, mount};
 use recite_config::WriterConfig;
 use xilem::core::one_of::Either;
 use xilem::masonry::{core::WidgetId, kurbo::Rect, properties::LineBreaking, widgets::Passthrough};
-use xilem::view::{Label, flex_col, text_button};
+use xilem::views::{Label, flex_col, text_button};
 
 const WIDTH: f64 = 600.;
 

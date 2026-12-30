@@ -24,7 +24,7 @@ use xilem::{
         widgets::Button,
     },
     style::{Padding, Style},
-    view::{self, Label},
+    views::{self, Label},
 };
 
 pub(crate) fn font(families: &'static [&'static str]) -> FontFamily<'static> {
@@ -93,7 +93,7 @@ pub(crate) fn action<S: 'static>(
 ) -> impl WidgetView<S, Widget = Button> {
     styled(
         ControlStyle::Action,
-        view::button(Type::Control.label(scale, text), callback).disabled(disabled),
+        views::button(Type::Control.label(scale, text), callback).disabled(disabled),
     )
 }
 
@@ -106,7 +106,7 @@ pub(crate) fn action_named<S: 'static>(
 ) -> impl WidgetView<S, Widget = Button> {
     styled(
         ControlStyle::Action,
-        view::button(Type::Control.label(scale, text), callback)
+        views::button(Type::Control.label(scale, text), callback)
             .disabled(disabled)
             .accessible_label(name.into()),
     )
@@ -120,13 +120,13 @@ pub(crate) fn workspace<S: 'static>(
     (sheet, expanded, disabled): (bool, bool, bool),
     callback: impl Fn(&mut S) + Send + Sync + 'static,
 ) -> impl WidgetView<S> {
-    view::sized_box(styled(
+    views::sized_box(styled(
         if sheet {
             ControlStyle::ToggleOn
         } else {
             ControlStyle::Action
         },
-        view::button(Type::Control.label(scale, "Workspace"), callback)
+        views::button(Type::Control.label(scale, "Workspace"), callback)
             .expanded(expanded)
             .disabled(disabled),
     ))
@@ -143,7 +143,7 @@ pub(crate) fn action_disclosing<S: 'static>(
 ) -> impl WidgetView<S, Widget = Button> {
     styled(
         ControlStyle::Action,
-        view::button(Type::Control.label(scale, text), callback)
+        views::button(Type::Control.label(scale, text), callback)
             .expanded(expanded)
             .disabled(disabled)
             .accessible_label(name),
@@ -192,7 +192,7 @@ pub(crate) fn primary_described<
     callback: F,
 ) -> impl WidgetView<S> + use<S, T, F> {
     let title = text.into();
-    let button = view::button(
+    let button = views::button(
         // One weight in both states, so the words keep their width and nothing beside the action
         // moves as it becomes available.
         Type::Control
@@ -254,7 +254,7 @@ pub(crate) fn emphasised_returning<
 ) -> impl WidgetView<S> + use<S, T, F> {
     let primary = primary && !disabled;
     let title = text.into();
-    let button = view::button(
+    let button = views::button(
         // One weight in both states, so the words keep their width and nothing beside the action
         // moves as it becomes primary; the fill carries the emphasis.
         Type::Control
@@ -289,12 +289,12 @@ pub(crate) fn end_mark<S: 'static>(
 ) -> impl WidgetView<S> + use<S> {
     use xilem::{
         masonry::layout::{AsUnit, Dim},
-        view::CrossAxisAlignment,
+        views::CrossAxisAlignment,
     };
     let colon = || super::icons::face(scale * 0.6, "◆", super::Icon::Colon, palette.teal);
     // Sized to its content, so a divider can draw its rules either side.
-    view::sized_box(
-        view::flex_row((colon(), id(scale, "END").color(palette.muted), colon()))
+    views::sized_box(
+        views::flex_row((colon(), id(scale, "END").color(palette.muted), colon()))
             .cross_axis_alignment(CrossAxisAlignment::Center)
             .gap((super::space::UNIT * f64::from(scale)).px()),
     )
@@ -305,7 +305,7 @@ pub(crate) fn end_mark<S: 'static>(
 /// between beats.
 pub(crate) fn hairline<S: 'static>(palette: &Palette<Color>) -> impl WidgetView<S> + use<S> {
     use xilem::masonry::{layout::AsUnit, properties::ContentColor};
-    view::divider_h()
+    views::divider_h()
         .thickness(1.px())
         .prop(ContentColor::new(palette.rule))
 }
@@ -320,8 +320,8 @@ pub(crate) fn end_rule<S: 'static>(
     use xilem::masonry::{
         kurbo::Axis, layout::AsUnit, properties::ContentColor, widgets::Placement,
     };
-    view::sized_box(
-        view::divider(Axis::Horizontal, end_mark(scale, palette))
+    views::sized_box(
+        views::divider(Axis::Horizontal, end_mark(scale, palette))
             .placement(Placement::Start)
             .pad((super::space::SIBLINGS * f64::from(scale)).px())
             .dash_pattern(&[1.px(), 3.px()])

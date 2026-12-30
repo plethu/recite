@@ -6,7 +6,7 @@ use xilem::{
         core::CollectionWidget,
         widgets::{Flex, FlexParams},
     },
-    view::CrossAxisAlignment,
+    views::CrossAxisAlignment,
 };
 
 pub(crate) struct Column<K, V> {

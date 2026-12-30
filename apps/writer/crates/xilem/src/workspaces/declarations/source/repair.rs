@@ -11,7 +11,7 @@ pub fn panel(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     }
     let blocked = writer.declaration_action_blocked();
     Some(
-        xilem::view::sized_box(
+        xilem::views::sized_box(
             flex_col((
                 section_heading(scale, "Declaration draft repair"),
                 paragraph(

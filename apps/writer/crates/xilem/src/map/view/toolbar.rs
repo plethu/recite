@@ -6,7 +6,7 @@ use crate::presentation::{Type, Typeset, search_field};
 use recite_writer_model::StructuralCommand;
 use recite_writer_session::palette::TONAL;
 use xilem::core::one_of::Either;
-use xilem::view::{GridExt, GridParams, GridTrackSize, grid, text_input};
+use xilem::views::{GridExt, GridParams, GridTrackSize, grid, text_input};
 mod compact;
 
 pub(super) fn toolbar(state: &Writer, scene: &Scene) -> impl WidgetView<Writer> + use<> {

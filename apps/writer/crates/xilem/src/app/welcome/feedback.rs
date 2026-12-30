@@ -7,7 +7,7 @@ use xilem::{
     WidgetView,
     masonry::layout::AsUnit,
     style::Style,
-    view::{CrossAxisAlignment, flex_col},
+    views::{CrossAxisAlignment, flex_col},
 };
 
 pub(super) fn panel(app: &App, scale: f32, width: f64) -> Option<impl WidgetView<App> + use<>> {

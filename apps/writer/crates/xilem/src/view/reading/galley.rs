@@ -24,7 +24,7 @@ use xilem::masonry::{
     properties::LineBreaking,
     widgets::Flex,
 };
-use xilem::view::{FlexSpacer, MainAxisAlignment, sized_box};
+use xilem::views::{FlexSpacer, MainAxisAlignment, sized_box};
 mod read_only;
 #[cfg(test)]
 mod tests;

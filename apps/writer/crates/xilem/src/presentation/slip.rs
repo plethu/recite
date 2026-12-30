@@ -7,7 +7,7 @@ use xilem::{
     masonry::layout::AsUnit,
     peniko::Color,
     style::{Padding, Style},
-    view::sized_box,
+    views::sized_box,
 };
 
 /// The hard offset of a slip's stock, right and down.

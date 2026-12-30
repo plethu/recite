@@ -20,14 +20,15 @@ use entry::entry;
 use files::files;
 use queue::queue;
 use xilem::{
-    InsertNewline, WidgetView,
+    WidgetView,
     masonry::{
         kurbo::Axis,
         layout::AsUnit,
         properties::{AccessibleLabel, LineBreaking},
     },
+    style::InsertNewline,
     style::Style,
-    view::{CrossAxisAlignment, button, flex_col, flex_row, indexed_stack, sized_box, text_input},
+    views::{CrossAxisAlignment, button, flex_col, flex_row, indexed_stack, sized_box, text_input},
 };
 
 pub(crate) fn panel(writer: &Writer) -> impl WidgetView<Writer> + use<> {

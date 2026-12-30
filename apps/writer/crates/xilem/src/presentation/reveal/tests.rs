@@ -5,7 +5,7 @@ use xilem::masonry::accesskit::Role;
 use xilem::masonry::layout::AsUnit;
 use xilem::masonry::widgets::Passthrough;
 use xilem::style::Style;
-use xilem::view::{flex_col, portal, sized_box};
+use xilem::views::{flex_col, portal, sized_box};
 
 fn view(key: &mut usize) -> impl WidgetView<usize, Widget = Passthrough> + use<> {
     crate::keyed::keyed(

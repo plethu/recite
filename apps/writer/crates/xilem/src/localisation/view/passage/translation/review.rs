@@ -40,7 +40,7 @@ pub(super) fn margin(
             .expanded(row.details)
             .accessible_label(format!("Translation details · {line}")),
         ),
-        xilem::view::FlexSpacer::Flex(1.),
+        xilem::views::FlexSpacer::Flex(1.),
         draft
             .forms
             .iter()

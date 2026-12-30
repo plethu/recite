@@ -5,7 +5,7 @@ use crate::presentation::space;
 use crate::presentation::{Type, Typeset};
 use xilem::masonry::core;
 use xilem::masonry::widgets;
-use xilem::{InsertNewline, masonry::properties::AccessibleLabel, view::text_input};
+use xilem::{masonry::properties::AccessibleLabel, style::InsertNewline, views::text_input};
 
 #[derive(Clone, Copy, Default, PartialEq)]
 pub(crate) struct ArgumentField(pub bool);

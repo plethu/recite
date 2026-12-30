@@ -90,11 +90,11 @@ fn overview_interaction(scale: u16) {
     mounted.harness_mut().mouse_move(point);
     mounted
         .harness_mut()
-        .mouse_button_press(Some(xilem::view::PointerButton::Primary));
+        .mouse_button_press(Some(xilem::views::PointerButton::Primary));
     mounted.harness_mut().mouse_move(point + (30., 0.));
     mounted
         .harness_mut()
-        .mouse_button_release(Some(xilem::view::PointerButton::Primary));
+        .mouse_button_release(Some(xilem::views::PointerButton::Primary));
     mounted.settle();
     assert_eq!(
         mounted.state().map.scene(mounted.state()).unwrap().detail(),
@@ -104,10 +104,10 @@ fn overview_interaction(scale: u16) {
     mounted.harness_mut().mouse_move(point);
     mounted
         .harness_mut()
-        .mouse_button_press(Some(xilem::view::PointerButton::Primary));
+        .mouse_button_press(Some(xilem::views::PointerButton::Primary));
     mounted
         .harness_mut()
-        .mouse_button_release(Some(xilem::view::PointerButton::Primary));
+        .mouse_button_release(Some(xilem::views::PointerButton::Primary));
     mounted.settle();
     assert_eq!(
         mounted.state().map.scene(mounted.state()).unwrap().detail(),

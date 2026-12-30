@@ -3,7 +3,7 @@ use crate::presentation::pane;
 use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{Type, Typeset};
-use xilem::view::portal;
+use xilem::views::portal;
 mod inputs;
 mod samples;
 use super::*;
@@ -13,7 +13,7 @@ use xilem::{
     WidgetView,
     masonry::layout::AsUnit,
     style::Style,
-    view::{CrossAxisAlignment, checkbox, flex_col, flex_row, sized_box},
+    views::{CrossAxisAlignment, checkbox, flex_col, flex_row, sized_box},
 };
 
 pub(super) fn specimen(state: &Specimen) -> impl WidgetView<Specimen> + use<> {
