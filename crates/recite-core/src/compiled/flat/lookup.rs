@@ -45,9 +45,13 @@ impl<'a, 'envelope> Lookup<'a, 'envelope> {
         }
 
         let lookup = Self { envelope, table };
+        // Overlapping prefixes could make comparisons quadratic in the file size.
+        // The writer stores each lookup ID once in this table's part of the pool.
+        let mut remaining = envelope.body_strings.len();
         let mut previous = None;
         for row_index in 0..target_count {
             let (id, target) = lookup.entry(row_index)?;
+            remaining = remaining.checked_sub(id.len()).ok_or(LookupError::String)?;
             if previous.is_some_and(|previous| previous >= id) {
                 return Err(LookupError::Order);
             }

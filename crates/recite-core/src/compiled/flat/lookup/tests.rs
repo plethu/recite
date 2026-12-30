@@ -312,3 +312,23 @@ fn rejects_line_and_choice_id_clash_after_validating_both_tables() -> Result<(),
     );
     Ok(())
 }
+
+#[test]
+fn lookup_cannot_expand_a_shared_prefix_into_unbounded_comparisons() {
+    let widths = &[LOOKUP_WIDTH];
+    let Ok(start) = body_pool_offset(widths, &[24]) else {
+        panic!("fixture layout rejected");
+    };
+    let rows = [start, 2, 0, start, 3, 1].map(u32::to_le_bytes);
+    let Ok(bytes) = write(widths, &[rows.as_flattened()], "abc", "") else {
+        panic!("fixture envelope rejected");
+    };
+    let Ok(envelope) = Envelope::read(&bytes, widths) else {
+        panic!("fixture envelope rejected");
+    };
+    let ids = ["ab", "abc"];
+    assert_eq!(
+        Lookup::read(&envelope, 0, 2, |i| ids.get(index(i).ok()?).copied()).err(),
+        Some(LookupError::String)
+    );
+}
