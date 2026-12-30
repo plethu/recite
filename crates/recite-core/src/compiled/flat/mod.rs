@@ -1,5 +1,6 @@
 use std::str;
 
+mod block_speaker;
 mod lookup;
 mod scene_header;
 mod source_files;

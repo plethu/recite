@@ -1,0 +1,268 @@
+use crate::compiled::{
+    BlockIndex, CompiledBlock, CompiledSpeaker, MetadataIndex, MetadataRange, SourceFileIndex,
+    SourceMapIndex, SpeakerIndex, StatementIndex, StatementRange,
+};
+
+use super::lookup::{BLOCK_LOOKUP_TABLE, Lookup, LookupError};
+use super::scene_header::{SceneHeaderError, SceneHeaderView};
+use super::source_files::SOURCE_MAP_TABLE;
+use super::source_map::{SourceMap, SourceMapError};
+use super::strings::append_body_string;
+use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size, word};
+
+#[cfg(test)]
+mod tests;
+
+pub(super) const BLOCK_TABLE: usize = SOURCE_MAP_TABLE + 1;
+pub(super) const SPEAKER_TABLE: usize = BLOCK_TABLE + 1;
+const BLOCK_WIDTH: u32 = 36;
+const SPEAKER_WIDTH: u32 = 8;
+pub(super) const BLOCK_SPEAKER_WIDTHS: [u32; 2] = [BLOCK_WIDTH, SPEAKER_WIDTH];
+const NO_SPEAKER: u32 = u32::MAX;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum BlockSpeakerError {
+    Table,
+    Header(SceneHeaderError),
+    Sources(SourceMapError),
+    DefaultBlock,
+    Id,
+    SourceFile,
+    SourceMap,
+    Speaker,
+    Statements,
+    Metadata,
+    Lookup(LookupError),
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct RowCounts {
+    pub(super) statements: u32,
+    pub(super) metadata: u32,
+}
+
+#[derive(Debug, Eq, PartialEq)]
+pub(super) struct BlockView<'a> {
+    pub(super) id: &'a str,
+    pub(super) source_file: SourceFileIndex,
+    pub(super) statements: StatementRange,
+    pub(super) metadata: MetadataRange,
+    pub(super) default_speaker: Option<SpeakerIndex>,
+    pub(super) source_map: SourceMapIndex,
+}
+
+#[derive(Debug)]
+pub(super) struct BlockSpeakerRows<'a, 'envelope> {
+    envelope: &'envelope Envelope<'a>,
+    blocks: Table<'a>,
+    speakers: Table<'a>,
+    pub(super) block_lookup: Lookup<'a, 'envelope>,
+}
+
+impl<'a, 'envelope> BlockSpeakerRows<'a, 'envelope> {
+    pub(super) fn read(
+        envelope: &'envelope Envelope<'a>,
+        counts: RowCounts,
+    ) -> Result<Self, BlockSpeakerError> {
+        let blocks = envelope
+            .table(BLOCK_TABLE)
+            .ok_or(BlockSpeakerError::Table)?;
+        let speakers = envelope
+            .table(SPEAKER_TABLE)
+            .ok_or(BlockSpeakerError::Table)?;
+        if [blocks.row_width, speakers.row_width] != BLOCK_SPEAKER_WIDTHS {
+            return Err(BlockSpeakerError::Table);
+        }
+        let header = SceneHeaderView::read(envelope).map_err(BlockSpeakerError::Header)?;
+        if header.default_block.as_u32() >= blocks.row_count {
+            return Err(BlockSpeakerError::DefaultBlock);
+        }
+        let source_map = SourceMap::read(envelope).map_err(BlockSpeakerError::Sources)?;
+        let block_lookup = Lookup::read(envelope, BLOCK_LOOKUP_TABLE, blocks.row_count, |target| {
+            row_id(envelope, blocks.row(target)?)
+        })
+        .map_err(BlockSpeakerError::Lookup)?;
+        let rows = Self {
+            envelope,
+            blocks,
+            speakers,
+            block_lookup,
+        };
+        rows.validate(&source_map, counts)?;
+        Ok(rows)
+    }
+
+    fn validate(
+        &self,
+        source_map: &SourceMap<'_, '_>,
+        counts: RowCounts,
+    ) -> Result<(), BlockSpeakerError> {
+        // Charge each reference before trimming so overlapping IDs cannot amplify byte scans.
+        let mut remaining = self.envelope.body_strings.len();
+        for ordinal in 0..self.blocks.row_count {
+            let block = self.block(BlockIndex::new(ordinal))?;
+            validate_id(block.id, &mut remaining)?;
+            if block.source_file.as_u32() >= source_map.sources().len() {
+                return Err(BlockSpeakerError::SourceFile);
+            }
+            if block.source_map.as_u32() >= source_map.len() {
+                return Err(BlockSpeakerError::SourceMap);
+            }
+            if block
+                .default_speaker
+                .is_some_and(|speaker| speaker.as_u32() >= self.speakers.row_count)
+            {
+                return Err(BlockSpeakerError::Speaker);
+            }
+            if !range_fits(
+                block.statements.start.as_u32(),
+                block.statements.len,
+                counts.statements,
+            ) {
+                return Err(BlockSpeakerError::Statements);
+            }
+            if !range_fits(
+                block.metadata.start.as_u32(),
+                block.metadata.len,
+                counts.metadata,
+            ) {
+                return Err(BlockSpeakerError::Metadata);
+            }
+        }
+        for ordinal in 0..self.speakers.row_count {
+            validate_id(self.speaker(SpeakerIndex::new(ordinal))?, &mut remaining)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn block(&self, block: BlockIndex) -> Result<BlockView<'a>, BlockSpeakerError> {
+        let row = self
+            .blocks
+            .row(block.as_u32())
+            .ok_or(BlockSpeakerError::Table)?;
+        let [
+            _,
+            _,
+            source_file,
+            statements_start,
+            statements_len,
+            metadata_start,
+            metadata_len,
+            speaker,
+            source_map,
+        ] = row.as_chunks::<4>().0
+        else {
+            return Err(BlockSpeakerError::Table);
+        };
+        let speaker = u32::from_le_bytes(*speaker);
+        Ok(BlockView {
+            id: row_id(self.envelope, row).ok_or(BlockSpeakerError::Id)?,
+            source_file: SourceFileIndex::new(u32::from_le_bytes(*source_file)),
+            statements: StatementRange::new(
+                StatementIndex::new(u32::from_le_bytes(*statements_start)),
+                u32::from_le_bytes(*statements_len),
+            ),
+            metadata: MetadataRange::new(
+                MetadataIndex::new(u32::from_le_bytes(*metadata_start)),
+                u32::from_le_bytes(*metadata_len),
+            ),
+            default_speaker: (speaker != NO_SPEAKER).then_some(SpeakerIndex::new(speaker)),
+            source_map: SourceMapIndex::new(u32::from_le_bytes(*source_map)),
+        })
+    }
+
+    pub(super) fn speaker(&self, speaker: SpeakerIndex) -> Result<&'a str, BlockSpeakerError> {
+        let row = self
+            .speakers
+            .row(speaker.as_u32())
+            .ok_or(BlockSpeakerError::Table)?;
+        row_id(self.envelope, row).ok_or(BlockSpeakerError::Id)
+    }
+}
+
+fn row_id<'a>(envelope: &Envelope<'a>, row: &[u8]) -> Option<&'a str> {
+    envelope.body_string(word(row, 0)?, word(row, 4)?)
+}
+
+fn validate_id(id: &str, remaining: &mut usize) -> Result<(), BlockSpeakerError> {
+    *remaining = remaining
+        .checked_sub(id.len())
+        .ok_or(BlockSpeakerError::Id)?;
+    if id.trim().is_empty() {
+        return Err(BlockSpeakerError::Id);
+    }
+    Ok(())
+}
+
+fn range_fits(start: u32, len: u32, count: u32) -> bool {
+    start.checked_add(len).is_some_and(|end| end <= count)
+}
+
+pub(super) fn table_byte_lengths(
+    blocks: usize,
+    speakers: usize,
+) -> Result<[usize; 2], EnvelopeError> {
+    Ok([
+        index(row_bytes(wire_size(blocks)?, BLOCK_WIDTH)?)?,
+        index(row_bytes(wire_size(speakers)?, SPEAKER_WIDTH)?)?,
+    ])
+}
+
+pub(super) fn encode(
+    blocks: &[CompiledBlock],
+    speakers: &[CompiledSpeaker],
+    pool: &mut String,
+    pool_offset: u32,
+) -> Result<[Vec<u8>; 2], EnvelopeError> {
+    let mut tables = [Vec::new(), Vec::new()];
+    for (table, len) in tables
+        .iter_mut()
+        .zip(table_byte_lengths(blocks.len(), speakers.len())?)
+    {
+        table
+            .try_reserve_exact(len)
+            .map_err(|_| EnvelopeError::Allocation)?;
+    }
+    let [block_rows, speaker_rows] = &mut tables;
+    let initial_len = pool.len();
+    let result = (|| {
+        for block in blocks {
+            let speaker = match block.default_speaker {
+                Some(speaker) if speaker.as_u32() == NO_SPEAKER => {
+                    return Err(EnvelopeError::Table);
+                }
+                Some(speaker) => speaker.as_u32(),
+                None => NO_SPEAKER,
+            };
+            block_rows.extend_from_slice(&append_body_string(
+                pool,
+                pool_offset,
+                block.id.as_str(),
+            )?);
+            for value in [
+                block.source_file.as_u32(),
+                block.statements.start.as_u32(),
+                block.statements.len,
+                block.metadata.start.as_u32(),
+                block.metadata.len,
+                speaker,
+                block.source_map.as_u32(),
+            ] {
+                block_rows.extend_from_slice(&value.to_le_bytes());
+            }
+        }
+        for speaker in speakers {
+            speaker_rows.extend_from_slice(&append_body_string(
+                pool,
+                pool_offset,
+                speaker.id.as_str(),
+            )?);
+        }
+        Ok(())
+    })();
+    if result.is_err() {
+        pool.truncate(initial_len);
+    }
+    result?;
+    Ok(tables)
+}
