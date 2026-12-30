@@ -1,6 +1,8 @@
 //! Fixed small stress and authored realistic corpora; preparation is excluded.
 #[path = "support/adapter.rs"]
 mod adapter_support;
+#[path = "support/scrollback.rs"]
+mod scrollback;
 mod support;
 
 use adapter_support::AdapterSources;
@@ -16,6 +18,8 @@ use recite_core::compiled::{CompiledDialogue, decode_compiled_dialogue_messagepa
 use support::{
     Steps, budget, bytes, compiled, compiler, line, localised_line, must, prompt, runtime,
 };
+
+const RUNTIME_INSTRUCTIONS_PERCENT: f64 = 10.0;
 
 #[library_benchmark]
 #[bench::small(args = (BenchmarkFixture::Synthetic(BenchmarkScale::Small)), setup = compiler)]
@@ -98,6 +102,30 @@ fn adapter_choice(mut workload: AdapterSources) -> AdapterSources {
     black_box(workload)
 }
 
+#[library_benchmark(
+    config = support::budget::limits(RUNTIME_INSTRUCTIONS_PERCENT, Some(scrollback::APPEND_INSTRUCTION_CEILING)),
+    teardown = scrollback::validate_append
+)]
+#[bench::scrollback_short(args = (scrollback::SHORT), setup = scrollback::setup)]
+#[bench::scrollback_long(args = (scrollback::LONG), setup = scrollback::setup)]
+fn scrollback_append(mut workload: scrollback::Workload) -> scrollback::Workload {
+    scrollback::append(&mut workload);
+    black_box(workload)
+}
+
+#[library_benchmark(
+    config = support::budget::limits(RUNTIME_INSTRUCTIONS_PERCENT, Some(scrollback::RECENT_INSTRUCTION_CEILING)),
+    teardown = scrollback::validate_page
+)]
+#[bench::scrollback_short(args = (scrollback::SHORT), setup = scrollback::setup)]
+#[bench::scrollback_long(args = (scrollback::LONG), setup = scrollback::setup)]
+fn scrollback_recent(
+    workload: scrollback::Workload,
+) -> (scrollback::Workload, scrollback::RecentPage) {
+    let result = scrollback::page(&workload);
+    black_box((workload, result))
+}
+
 fn preview(fixture: BenchmarkFixture) -> PreviewProject {
     must(PreviewProject::load(fixture))
 }
@@ -116,7 +144,7 @@ fn preview_recovery(project: PreviewProject) -> (PreviewProject, PreviewEvidence
 }
 
 library_benchmark_group!(name = compiler_workflows; config = budget(20.0); benchmarks = compile, encode, decode);
-library_benchmark_group!(name = runtime_workflows; config = budget(10.0); benchmarks = next_line, localised_next, choose, traverse, adapter_choice);
+library_benchmark_group!(name = runtime_workflows; config = budget(RUNTIME_INSTRUCTIONS_PERCENT); benchmarks=next_line,localised_next,choose,traverse,adapter_choice,scrollback_append,scrollback_recent);
 library_benchmark_group!(name = preview_workflows; config = budget(20.0); benchmarks = preview_recovery);
 main!(
     library_benchmark_groups = compiler_workflows,

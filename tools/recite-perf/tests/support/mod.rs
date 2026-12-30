@@ -112,6 +112,12 @@ pub(super) fn pr() -> Vec<BenchmarkSummary> {
     PROJECT_WORKFLOWS
         .into_iter()
         .flat_map(|function| ["small", "realistic"].map(|id| summary(function, id)))
-        .chain([summary("adapter_choice", "sources_400")])
+        .chain([
+            summary("scrollback_append", "scrollback_short"),
+            summary("scrollback_append", "scrollback_long"),
+            summary("scrollback_recent", "scrollback_short"),
+            summary("scrollback_recent", "scrollback_long"),
+            summary("adapter_choice", "sources_400"),
+        ])
         .collect()
 }

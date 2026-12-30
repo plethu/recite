@@ -1,5 +1,5 @@
 //! Gungraun owns counters, baselines, comparison and regression exit codes.
-mod budget;
+pub(super) mod budget;
 pub(super) use budget::budget;
 use recite_benchmarks::compiler::{CompiledProject, CompilerProject};
 use recite_benchmarks::project::BenchmarkProject;
