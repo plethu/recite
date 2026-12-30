@@ -5,7 +5,10 @@ use crate::diagnostic_contracts::project as project_contracts;
 pub use assessment::ProjectAssetFreshness;
 use assessment::SourceIssue;
 
-use super::{ProjectFreshnessInput, ProjectManifestSource, spans::scene_key_span};
+use super::{
+    ProjectFreshnessInput, ProjectManifestSource, spans::scene_key_span,
+    validate::validate_scene_block,
+};
 use crate::{
     Diagnostic, compiled::COMPILED_ASSET_FORMAT_VERSION_V0,
     compiled::COMPILER_COMPATIBILITY_VERSION_V0, toml_spans::TomlSpanIndex,
@@ -69,25 +72,9 @@ fn validate_scene(
 ) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
 
-    if assessment
-        .asset
-        .block_lookup
-        .as_slice()
-        .binary_search_by(|entry| entry.id.as_str().cmp(scene.block.as_str()))
-        .is_err()
-    {
-        diagnostics.push(project_contracts::UNKNOWN_START_BLOCK.error(
-            format!(
-                "scene '{}' references unknown block '{}'",
-                scene.id, scene.block
-            ),
-            scene_key_span(file, source, spans, scene_index, "block"),
-            arguments::SceneIdBlock {
-                scene_id: scene.id.clone(),
-                block: scene.block.clone(),
-            },
-        ));
-    }
+    diagnostics.extend(validate_scene_block(assessment.asset, scene, || {
+        scene_key_span(file, source, spans, scene_index, "block")
+    }));
 
     for participant in &scene.participants {
         if !assessment.speakers.is_empty() && !assessment.speakers.contains(participant.as_str()) {
