@@ -6,11 +6,12 @@ use std::path::{Path, PathBuf};
 use clap::Args;
 use recite_core::schema::ProjectSchema;
 use recite_import::{FieldMapping, ImportReport, ImportRequest, ImportStatus};
+use recite_protocol::conversion::Readiness;
 
 use crate::args::OutputFormat;
 use crate::diagnostics::report_diagnostics;
 use crate::error::{CliError, ImportInputError};
-use crate::i18n::{Messages, MsgId};
+use crate::i18n::Messages;
 
 mod check;
 mod discover;
@@ -73,9 +74,9 @@ pub(crate) enum Outcome {
     /// The import has errors, so it can't be written.
     Invalid,
     /// No `--output`, so nothing was written.
-    Previewed,
+    Previewed(Readiness),
     /// Some items were skipped or changed, and `--accept-partial` wasn't given.
-    AwaitingAcceptance,
+    AwaitingAcceptance(Readiness),
     Written(Written),
 }
 
@@ -83,13 +84,21 @@ pub(crate) struct Written {
     /// The project's folder.
     pub(crate) root: PathBuf,
     pub(crate) game: GameOutcome,
-    readiness: project::Readiness,
+    readiness: Readiness,
     pub(crate) unconverted_passages: usize,
 }
 
 impl Outcome {
+    pub(crate) const fn readiness(&self) -> Option<Readiness> {
+        match self {
+            Self::Invalid => None,
+            Self::Previewed(readiness) | Self::AwaitingAcceptance(readiness) => Some(*readiness),
+            Self::Written(written) => Some(written.readiness),
+        }
+    }
+
     pub(crate) const fn succeeded(&self) -> bool {
-        matches!(self, Self::Previewed | Self::Written(_))
+        matches!(self, Self::Previewed(_) | Self::Written(_))
     }
 }
 
@@ -122,16 +131,19 @@ pub(crate) fn run(
         );
     }
     let mut reviewed = false;
-    let imported = import_with_consent(args, schema.as_ref(), |report, inputs| {
+    let imported = import_with_consent(args, schema.as_ref(), |report, inputs, readiness| {
         if !interactive {
             return Ok(false);
         }
         summary::review(stderr, messages, report, inputs, None)?;
+        summary::preview_readiness(stderr, messages, readiness)?;
         reviewed = true;
         let mut stdin = io::stdin().lock();
-        let count = summary::review_count(report);
-        let question = messages.format(MsgId::CliImportGuideWritePartial, [("count", count)]);
-        Ok(Prompt::new(&mut stdin, stderr, messages).confirm(&question, true)? == Some(true))
+        Ok(summary::confirm_partial(
+            &mut Prompt::new(&mut stdin, stderr, messages),
+            report,
+            readiness,
+        )? == Some(true))
     })?;
     if reviewed {
         if let Outcome::Written(written) = &imported.outcome {
@@ -156,13 +168,13 @@ pub(crate) fn import(
     args: &ImportArgs,
     schema: Option<&CapturedSchema>,
 ) -> Result<Imported, CliError> {
-    import_with_consent(args, schema, |_, _| Ok(false))
+    import_with_consent(args, schema, |_, _, _| Ok(false))
 }
 
 fn import_with_consent(
     args: &ImportArgs,
     schema: Option<&CapturedSchema>,
-    consent: impl FnOnce(&ImportReport, &Inputs) -> Result<bool, CliError>,
+    consent: impl FnOnce(&ImportReport, &Inputs, Readiness) -> Result<bool, CliError>,
 ) -> Result<Imported, CliError> {
     let story = Story::find(args.from, &args.inputs)?;
     let mapping = args.mapping.as_deref().map(read_mapping).transpose()?;
@@ -177,13 +189,13 @@ fn import_with_consent(
         (Some(block), status) => {
             let project = PreparedProject::prepare(&report, &inputs, block, schema, args.game)?;
             match &args.output {
-                None => Outcome::Previewed,
+                None => Outcome::Previewed(project.readiness()),
                 Some(_)
                     if status == ImportStatus::Partial
                         && !args.accept_partial
-                        && !consent(&report, &inputs)? =>
+                        && !consent(&report, &inputs, project.readiness())? =>
                 {
-                    Outcome::AwaitingAcceptance
+                    Outcome::AwaitingAcceptance(project.readiness())
                 }
                 Some(root) => Outcome::Written(
                     project.write(root, args.guide_root.as_deref().unwrap_or(root))?,

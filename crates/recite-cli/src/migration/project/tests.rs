@@ -40,7 +40,8 @@ fn writes_captured_source_and_schema_after_partial_consent() {
         invocation_id: None,
     };
 
-    let imported = import_with_consent(&args, Some(&schema), |_, _| {
+    let imported = import_with_consent(&args, Some(&schema), |_, _, readiness| {
+        assert_eq!(readiness, Readiness::NeedsRepair);
         assert!(!output.exists());
         fs::write(input, "changed").unwrap();
         fs::remove_file(mapping).unwrap();

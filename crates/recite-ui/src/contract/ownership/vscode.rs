@@ -32,6 +32,8 @@ macro_rules! vscode_command_message_ids {
             | MsgId::VscodeConversionPreview
             | MsgId::VscodeConversionNoPreview
             | MsgId::VscodeConversionWritten
+            | MsgId::VscodeConversionPlayable
+            | MsgId::VscodeConversionNeedsRepair
             | MsgId::VscodeCommandWatchRunning
             | MsgId::VscodeCommandWatchNotRunning
             | MsgId::VscodeCommandWatchStopTimeout

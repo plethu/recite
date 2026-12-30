@@ -102,6 +102,42 @@ fn a_partial_import_is_written_only_when_the_writer_agrees() {
 }
 
 #[test]
+fn guided_import_explains_repair_before_consent_and_after_writing() {
+    let root = TempDir::new().expect("tempdir");
+    let folder = root.path();
+    fs::write(
+        folder.join("dock.csv"),
+        "node,text,speaker\nstart,Hello.,operatr\n",
+    )
+    .unwrap();
+    fs::write(
+        folder.join("fields.json"),
+        r#"{"block":"node","text":"text","speaker":"speaker"}"#,
+    )
+    .unwrap();
+    fs::write(
+        folder.join("schema.json"),
+        r#"{"schema_version":1,"speakers":{"operator":{"display_name":"Operator"}}}"#,
+    )
+    .unwrap();
+    let (result, declined) = guided(folder, "\n\n\n");
+    result.expect("declined");
+    assert!(declined.contains("sources need repair"), "{declined}");
+    assert!(
+        declined.contains("Save these partial sources for repair? [no]"),
+        "{declined}"
+    );
+    let destination = folder.join("recovered");
+    assert!(!destination.exists());
+
+    let (result, accepted) = guided(folder, &format!("\n\nyes\n{}\n", destination.display()));
+    result.expect("accepted");
+    assert!(destination.join("src/dock.recite").is_file(), "{accepted}");
+    assert!(accepted.contains("recite project validate"), "{accepted}");
+    assert!(!accepted.contains("recite play"), "{accepted}");
+}
+
+#[test]
 fn a_story_with_variables_can_have_game_code() {
     let story = || {
         let root = TempDir::new().expect("tempdir");

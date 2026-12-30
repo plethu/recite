@@ -170,6 +170,8 @@ pub(super) const fn for_message(id: MsgId) -> &'static [ProjectionDeclaration] {
         | MsgId::VscodeConversionPreview
         | MsgId::VscodeConversionNoPreview
         | MsgId::VscodeConversionWritten
+        | MsgId::VscodeConversionPlayable
+        | MsgId::VscodeConversionNeedsRepair
         | MsgId::VscodeCommandWatchRunning
         | MsgId::VscodeCommandWatchNotRunning
         | MsgId::VscodeCommandWatchStopTimeout

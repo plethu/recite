@@ -5,6 +5,7 @@ use std::path::Path;
 
 use recite_core::schema::{ProjectSchema, export_schema_manifest_json, load_schema_manifest_str};
 use recite_import::{ImportReport, OriginalNames};
+use recite_protocol::conversion::Readiness;
 
 use super::game::{self, Game, GameOutcome};
 use super::instructions::Instructions;
@@ -32,13 +33,11 @@ pub(super) struct PreparedProject<'a> {
     readiness: Readiness,
 }
 
-#[derive(Clone, Copy)]
-pub(super) enum Readiness {
-    Playable,
-    NeedsRepair,
-}
-
 impl<'a> PreparedProject<'a> {
+    pub(super) const fn readiness(&self) -> Readiness {
+        self.readiness
+    }
+
     pub(super) fn prepare(
         report: &'a ImportReport,
         inputs: &'a Inputs,

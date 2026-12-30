@@ -106,12 +106,9 @@ pub(super) fn run(prompt: &mut Prompt<'_>, folder: &Path) -> Result<(), CliError
         return Err(CliError::Diagnostics);
     };
     let partial = report.status == ImportStatus::Partial;
+    summary::preview_readiness(prompt.output, prompt.messages, project.readiness())?;
     if partial {
-        let question = prompt.messages.format(
-            MsgId::CliImportGuideWritePartial,
-            [("count", summary::review_count(report))],
-        );
-        match prompt.confirm(&question, true)? {
+        match summary::confirm_partial(prompt, report, project.readiness())? {
             Some(true) => {}
             Some(false) => return plan.not_written(prompt, partial),
             None => return nothing_written(prompt),

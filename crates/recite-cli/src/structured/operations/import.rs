@@ -25,14 +25,19 @@ pub(super) fn run(args: &ImportArgs) -> Result<StructuredOutcome, CliError> {
     let imported = crate::migration::import(args, schema.as_ref())?;
     let project = match &imported.outcome {
         Outcome::Written(written) => Some(machine_path(&written.root)),
-        Outcome::Invalid | Outcome::Previewed | Outcome::AwaitingAcceptance => None,
+        Outcome::Invalid | Outcome::Previewed(_) | Outcome::AwaitingAcceptance(_) => None,
     };
+    let readiness = imported.outcome.readiness();
     let report = Box::new(imported.report);
     Ok(StructuredOutcome::Conversion(
         if imported.outcome.succeeded() {
-            Conversion::Import { report, project }
+            Conversion::Import {
+                report,
+                project,
+                readiness,
+            }
         } else {
-            Conversion::RefusedImport { report }
+            Conversion::RefusedImport { report, readiness }
         },
     ))
 }

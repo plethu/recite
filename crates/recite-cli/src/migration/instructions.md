@@ -1,7 +1,8 @@
 # Finish the import
 
 {count} couldn't be converted from {tool}. Each one is a `# TODO:` comment with the original script.
-Until you convert them, the dialogue plays as if they weren't there.
+The comments preserve passages for you to restore. Address any validation errors in the
+converted sources and schema before trying the dialogue.
 
 For each one listed below:
 
