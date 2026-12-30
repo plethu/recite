@@ -121,7 +121,7 @@ impl AuthoringSnapshot {
         document: &DocumentSnapshot,
         position: SourcePosition,
     ) -> QueryResult<HoverInfo> {
-        let Some(site) = context::at(key, document.source_index(), position) else {
+        let Some(site) = context::at(document, position) else {
             let Some((name, span, kind)) = self.schema_symbol_at(key, document, position) else {
                 return QueryResult::NoMatch;
             };
@@ -167,9 +167,7 @@ impl AuthoringSnapshot {
             return QueryResult::NoMatch;
         };
         let fact = if candidate.kind() == super::types::CompletionCandidateKind::MetadataValue {
-            let Some(fact) =
-                self.metadata_candidate_fact(key, document.source_index(), position, candidate)
-            else {
+            let Some(fact) = self.metadata_candidate_fact(document, position, candidate) else {
                 return QueryResult::NoMatch;
             };
             fact

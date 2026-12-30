@@ -3,6 +3,7 @@ use recite_core::{
     DocumentKey, SourceLineIndex, SourcePosition, SourceSpan, schema::MetadataTarget,
 };
 
+use super::super::snapshot::DocumentSnapshot;
 use super::types::{BlockTarget, ClauseKind};
 
 mod call;
@@ -68,11 +69,9 @@ pub(super) enum InputSlot {
     PluralCount,
 }
 
-pub(super) fn at(
-    key: &DocumentKey,
-    index: &SourceLineIndex,
-    position: SourcePosition,
-) -> Option<Site> {
+pub(super) fn at(document: &DocumentSnapshot, position: SourcePosition) -> Option<Site> {
+    let key = document.key();
+    let index = document.source_index();
     let source = line_at(index, position.line())?;
     let line = source.text;
     let cursor = byte_at_column(line, position.column());
@@ -179,7 +178,17 @@ pub(super) fn at(
         if assignment.key == SPEAKER_FIELD && !trimmed.starts_with('?') {
             return Some(Site::Speakers(token));
         }
-        if assignment.key == PLURAL_FIELD && trimmed.starts_with('>') {
+        // Keep suggesting count inputs for an unfinished header, unless the parser
+        // has already identified this field as game metadata.
+        if assignment.key == PLURAL_FIELD
+            && trimmed.starts_with('>')
+            && !document.summary().metadata().iter().any(|field| {
+                field.key() == PLURAL_FIELD
+                    && field
+                        .key_span()
+                        .is_some_and(|span| span.start.line() == position.line())
+            })
+        {
             return Some(Site::Inputs {
                 token,
                 slot: InputSlot::PluralCount,

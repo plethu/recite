@@ -98,6 +98,11 @@ const LETTERS: &str = concat!(
     "> bind=(name:string=$player_name) @bound\n",
     "  Morning, {\n",
     "> plural=toll @tolled\n",
+    "  One coin.\n",
+    "  | Several coins.\n",
+    "> plural=toll @price\n",
+    "  A single form.\n",
+    "> plural=\n",
 );
 
 pub(super) fn inputs_complete_and_hover_in_placeholders_and_plural_counts() {
@@ -166,6 +171,15 @@ pub(super) fn inputs_complete_and_hover_in_placeholders_and_plural_counts() {
     let hover = harness.hover(letters.clone(), Position::new(11, 11));
     let shown = serde_json::to_string(&hover).unwrap_or_default();
     assert!(shown.contains("input `toll` -> float"), "{shown}");
+    // The same field on a single-form line is game metadata.
+    assert_eq!(typed(&mut harness, &letters, 14, 9, "="), nothing);
+    let hover = harness.hover(letters.clone(), Position::new(14, 11));
+    let shown = serde_json::to_string(&hover).unwrap_or_default();
+    assert!(!shown.contains("input `toll`"), "{shown}");
+    assert_eq!(
+        typed(&mut harness, &letters, 16, 9, "="),
+        ["letters_remaining"]
+    );
     harness.finish();
 }
 
