@@ -354,6 +354,8 @@ diagnostic-validate-039-help = declare the availability reason in the project sc
 diagnostic-validate-040 = availability reason override `{$reason}` must be parameterless
 diagnostic-validate-040-help = v1 reason= overrides cannot bind parameters
 diagnostic-validate-041 = availability reason `{$reason}` requires a choice requires=(...) clause
+diagnostic-validate-063 = this compiler does not yet support choice visibility
+diagnostic-validate-064 = an `otherwise` choice cannot declare `requires` or `reason`
 
 # RECITE_VALIDATE045-046
 diagnostic-validate-045-unterminated = invalid interpolation binding: unterminated placeholder
@@ -1259,3 +1261,13 @@ diagnostic-import-002-remediation-001 = Review its source provenance and migrate
 diagnostic-import-003-meaning = A conversion may change source presentation or behavior.
 diagnostic-import-003-cause-001 = Native source parsing may normalize the imported text's whitespace.
 diagnostic-import-003-remediation-001 = Compare the generated source with the original and review the change.
+
+# RECITE_VALIDATE063
+diagnostic-validate-063-meaning = This compiler does not yet support choice visibility.
+diagnostic-validate-063-cause-001 = The choice uses `show_if=(...)` or `otherwise`.
+diagnostic-validate-063-remediation-001 = Use a compiler that supports choice visibility, or remove the visibility clause if the choice should always appear.
+
+# RECITE_VALIDATE064
+diagnostic-validate-064-meaning = A fallback choice must be selectable when it appears.
+diagnostic-validate-064-cause-001 = An `otherwise` choice declares a `requires` or `reason` clause.
+diagnostic-validate-064-remediation-001 = Remove the availability clause from the fallback choice.

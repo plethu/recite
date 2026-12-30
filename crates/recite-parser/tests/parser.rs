@@ -30,6 +30,8 @@ mod statements;
 mod support;
 #[path = "parser/syntax_and_fixtures.rs"]
 mod syntax_and_fixtures;
+#[path = "parser/visibility.rs"]
+mod visibility;
 
 use fixture_support::{assert_diagnostic_snapshot, fixture_source};
 use support::*;

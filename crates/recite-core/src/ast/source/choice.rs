@@ -20,6 +20,7 @@ pub struct Choice {
     pub source_text: SourceText,
     pub interpolation: ChoiceInterpolation,
     pub metadata: SourceMetadata,
+    pub visibility: ChoiceVisibility,
     pub availability_requirement: Option<ChoiceAvailabilityRequirement>,
     pub availability_reason_override: Option<ChoiceAvailabilityReasonOverride>,
     pub target: Option<ChoiceTarget>,
@@ -42,6 +43,7 @@ impl Choice {
             source_text,
             interpolation: ChoiceInterpolation::default(),
             metadata: SourceMetadata::new(),
+            visibility: ChoiceVisibility::Always,
             availability_requirement: None,
             availability_reason_override: None,
             target: None,
@@ -91,6 +93,12 @@ impl Choice {
     }
 
     #[must_use]
+    pub fn with_visibility(mut self, visibility: ChoiceVisibility) -> Self {
+        self.visibility = visibility;
+        self
+    }
+
+    #[must_use]
     pub fn with_availability_requirement(
         mut self,
         requirement: ChoiceAvailabilityRequirement,
@@ -124,6 +132,31 @@ impl Choice {
     pub fn with_statements(mut self, statements: Vec<Statement>) -> Self {
         self.statements = statements;
         self
+    }
+}
+
+/// Whether a choice appears in the prompt.
+#[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
+pub enum ChoiceVisibility {
+    #[default]
+    Always,
+    ShowIf {
+        condition: ConditionExpression,
+        span: SourceSpan,
+    },
+    Otherwise {
+        span: SourceSpan,
+    },
+}
+
+impl ChoiceVisibility {
+    #[must_use]
+    pub fn span(&self) -> Option<&SourceSpan> {
+        match self {
+            Self::Always => None,
+            Self::ShowIf { span, .. } | Self::Otherwise { span } => Some(span),
+        }
     }
 }
 

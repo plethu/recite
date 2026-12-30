@@ -92,6 +92,20 @@ pub(crate) fn parse_condition_expression(
     Ok(expression)
 }
 
+pub(crate) fn parse_grouped_condition(
+    path: &str,
+    line: u32,
+    base_column: usize,
+    text: &str,
+) -> Result<ConditionExpression, ParseError> {
+    debug_assert!(text.starts_with('('));
+    let tokens = Lexer::new(path, line, base_column, text).lex(LexContext::Condition)?;
+    let mut parser = Parser::new(path, tokens);
+    let expression = parser.parse_primary()?;
+    parser.expect_end()?;
+    Ok(expression)
+}
+
 pub(crate) fn parse_condition_call(
     path: &str,
     line: u32,

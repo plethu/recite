@@ -379,4 +379,20 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
         ],
         &[r"Declare the tag in the schema, or write `\[` if the brackets are part of the text."],
     ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE063",
+        DiagnosticCategory::Validation,
+        "This compiler does not yet support choice visibility.",
+        &["The choice uses `show_if=(...)` or `otherwise`."],
+        &[
+            "Use a compiler that supports choice visibility, or remove the visibility clause if the choice should always appear.",
+        ],
+    ),
+    DiagnosticExplanation::new(
+        "RECITE_VALIDATE064",
+        DiagnosticCategory::Validation,
+        "A fallback choice must be selectable when it appears.",
+        &["An `otherwise` choice declares a `requires` or `reason` clause."],
+        &["Remove the availability clause from the fallback choice."],
+    ),
 ];

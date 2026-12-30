@@ -76,7 +76,7 @@ impl<'a> Parser<'a> {
         self.parse_primary()
     }
 
-    fn parse_primary(&mut self) -> Result<ConditionExpression, ParseError> {
+    pub(super) fn parse_primary(&mut self) -> Result<ConditionExpression, ParseError> {
         if self.at(TokenKindDiscriminant::LeftParen) {
             let left = self.bump().clone();
             let expression = self.parse_nested(&left.span, Self::parse_or)?;

@@ -1,12 +1,12 @@
 use recite_core::{
-    AvailabilityReasonId, SourceRecoveryClass,
+    AvailabilityReasonId, SourceRecoveryClass, SourceSpan,
     ast::{
         Choice, ChoiceAvailabilityReasonOverride, ChoiceAvailabilityRequirement, ChoiceTarget,
-        SourceText, Statement,
+        ChoiceVisibility, ConditionExpression, SourceText, Statement,
     },
 };
 
-use crate::condition::parse_condition_expression;
+use crate::condition::{ParseError, parse_condition_expression, parse_grouped_condition};
 use crate::diagnostics::{malformed_condition, malformed_header, trailing_choice_if};
 use crate::header::{HeaderField, HeaderKeyValue};
 use crate::markers::StatementMarker;
@@ -33,11 +33,15 @@ impl Lowerer<'_, '_> {
         }
         let choice_fields = &fields[..if_index.unwrap_or(fields.len())];
 
+        let allow_otherwise = fields
+            .iter()
+            .all(|field| field.text == "otherwise" || field.text.contains('='));
         let ChoiceClauses {
             metadata_fields,
+            visibility,
             availability_requirement,
             availability_reason_override,
-        } = self.lower_choice_clauses(choice_fields);
+        } = self.lower_choice_clauses(choice_fields, allow_otherwise);
         let (metadata, echo, interpolation) = self.lower_choice_metadata(&metadata_fields);
         let body = self.lower_prose_body(choice_index, true, false);
         let mut target = None;
@@ -61,6 +65,7 @@ impl Lowerer<'_, '_> {
         .with_metadata(metadata)
         .with_interpolation(interpolation)
         .with_echo(echo)
+        .with_visibility(visibility)
         .with_statements(statements);
         if let Some(requirement) = availability_requirement {
             choice = choice.with_availability_requirement(requirement);
@@ -75,59 +80,95 @@ impl Lowerer<'_, '_> {
         (choice, body.next_index)
     }
 
-    fn lower_choice_clauses<'a>(&mut self, fields: &[HeaderField<'a>]) -> ChoiceClauses<'a> {
-        let mut metadata_fields = Vec::new();
-        let mut availability_requirement = None;
-        let mut availability_reason_override = None;
+    fn lower_choice_clauses<'a>(
+        &mut self,
+        fields: &[HeaderField<'a>],
+        allow_otherwise: bool,
+    ) -> ChoiceClauses<'a> {
+        let mut clauses = ChoiceClauses::default();
+        let (mut saw_show_if, mut saw_otherwise) = (false, false);
+        let (mut saw_requires, mut saw_reason) = (false, false);
 
         for field in fields.iter().copied() {
+            if allow_otherwise && field.text == "otherwise" {
+                if saw_show_if || saw_otherwise {
+                    self.reject_choice_field(field.span(self.path));
+                }
+                if clauses.visibility == ChoiceVisibility::Always {
+                    clauses.visibility = ChoiceVisibility::Otherwise {
+                        span: field.span(self.path),
+                    };
+                }
+                saw_otherwise = true;
+                continue;
+            }
             let Some(kv) = field.key_value(self.path) else {
-                metadata_fields.push(field);
+                clauses.metadata_fields.push(field);
                 continue;
             };
 
             match kv.key {
-                "requires" => {
-                    if availability_requirement.is_some() {
-                        self.mark(SourceRecoveryClass::Metadata);
-                        self.diagnostics.push(malformed_header(kv.key_span));
-                        continue;
+                "show_if" if kv.value.starts_with('(') => {
+                    if saw_show_if || saw_otherwise {
+                        self.reject_choice_field(kv.key_span.clone());
                     }
-                    availability_requirement = self.lower_availability_requirement(&kv);
+                    if !saw_show_if
+                        && let Some(condition) =
+                            self.lower_choice_condition(&kv, parse_grouped_condition)
+                        && clauses.visibility == ChoiceVisibility::Always
+                    {
+                        clauses.visibility = ChoiceVisibility::ShowIf {
+                            condition,
+                            span: kv.field_span,
+                        };
+                    }
+                    saw_show_if = true;
+                }
+                "requires" => {
+                    if saw_requires {
+                        self.reject_choice_field(kv.key_span);
+                    } else {
+                        clauses.availability_requirement = self
+                            .lower_choice_condition(&kv, parse_condition_expression)
+                            .map(|condition| {
+                                ChoiceAvailabilityRequirement::new(condition, kv.field_span)
+                            });
+                    }
+                    saw_requires = true;
                 }
                 "reason" => {
-                    if availability_reason_override.is_some() {
-                        self.mark(SourceRecoveryClass::Metadata);
-                        self.diagnostics.push(malformed_header(kv.key_span));
-                        continue;
+                    if saw_reason {
+                        self.reject_choice_field(kv.key_span);
+                    } else {
+                        clauses.availability_reason_override =
+                            self.lower_availability_reason_override(&kv);
                     }
-                    availability_reason_override = self.lower_availability_reason_override(&kv);
+                    saw_reason = true;
                 }
-                _ => metadata_fields.push(field),
+                _ => clauses.metadata_fields.push(field),
             }
         }
 
-        ChoiceClauses {
-            metadata_fields,
-            availability_requirement,
-            availability_reason_override,
-        }
+        clauses
     }
 
-    fn lower_availability_requirement(
+    fn reject_choice_field(&mut self, span: SourceSpan) {
+        self.mark(SourceRecoveryClass::Metadata);
+        self.diagnostics.push(malformed_header(span));
+    }
+
+    fn lower_choice_condition(
         &mut self,
         kv: &HeaderKeyValue<'_>,
-    ) -> Option<ChoiceAvailabilityRequirement> {
-        match parse_condition_expression(
+        parse: fn(&str, u32, usize, &str) -> Result<ConditionExpression, ParseError>,
+    ) -> Option<ConditionExpression> {
+        match parse(
             self.path,
             kv.value_span.start.line(),
             source_column(kv.value_span.start.column()),
             kv.value,
         ) {
-            Ok(condition) => Some(ChoiceAvailabilityRequirement::new(
-                condition,
-                kv.field_span.clone(),
-            )),
+            Ok(condition) => Some(condition),
             Err(error) => {
                 self.mark(SourceRecoveryClass::ConditionFunctions);
                 super::super::mark_all(self.recovery);
@@ -162,7 +203,9 @@ impl Lowerer<'_, '_> {
     }
 }
 
+#[derive(Default)]
 struct ChoiceClauses<'a> {
+    visibility: ChoiceVisibility,
     metadata_fields: Vec<HeaderField<'a>>,
     availability_requirement: Option<ChoiceAvailabilityRequirement>,
     availability_reason_override: Option<ChoiceAvailabilityReasonOverride>,

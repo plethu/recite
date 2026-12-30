@@ -1,7 +1,8 @@
 use recite_core::{
     SourceExtent, SourceSpan,
     ast::{
-        Block, Choice, Divert, Effect, IfBranch, Line, MatchArm, MatchBranch, SourceFile, Statement,
+        Block, Choice, ChoiceVisibility, Divert, Effect, IfBranch, Line, MatchArm, MatchBranch,
+        SourceFile, Statement,
     },
     lexical::name_refused_later,
     schema::MetadataTarget,
@@ -211,6 +212,7 @@ impl<'a> Validator<'a> {
     }
 
     pub(super) fn validate_choice(&mut self, source_file: &'a SourceFile, choice: &'a Choice) {
+        self.validate_choice_visibility(choice);
         if self.participation.ast_structure() == ValidationCompleteness::Complete {
             self.validate_span(source_file, &choice.span, O::Choice);
             self.validate_source_text(
@@ -239,6 +241,7 @@ impl<'a> Validator<'a> {
         }
         if self.participation.ast_structure() == ValidationCompleteness::Complete
             && self.participation.condition_functions() == ValidationCompleteness::Complete
+            && !matches!(choice.visibility, ChoiceVisibility::Otherwise { .. })
         {
             if let Some(requirement) = &choice.availability_requirement {
                 self.validate_span(

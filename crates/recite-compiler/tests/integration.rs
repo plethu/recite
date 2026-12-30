@@ -86,6 +86,8 @@ mod captured_compile;
 mod catalog_resolution;
 #[path = "catalogued_model.rs"]
 mod catalogued_model;
+#[path = "choice_visibility.rs"]
+mod choice_visibility;
 #[path = "condition_depth.rs"]
 mod condition_depth;
 #[path = "condition_nesting.rs"]

@@ -16,6 +16,8 @@ diagnostic_contracts! {
         UNKNOWN_REASON: Reason = ("RECITE_VALIDATE039", "diagnostic-validate-039");
         PARAMETERIZED_REASON: Reason = ("RECITE_VALIDATE040", "diagnostic-validate-040");
         REASON_WITHOUT_REQUIREMENT: Reason = ("RECITE_VALIDATE041", "diagnostic-validate-041");
+        UNSUPPORTED_CHOICE_VISIBILITY: () = ("RECITE_VALIDATE063", "diagnostic-validate-063");
+        FALLBACK_CHOICE_AVAILABILITY: () = ("RECITE_VALIDATE064", "diagnostic-validate-064");
         CONDITION_DEPTH_EXCEEDED: Limit = ("RECITE_VALIDATE050", "diagnostic-validate-050");
     }
     auxiliary {

@@ -293,6 +293,10 @@ fn translations_that_drop_or_add_markup() {
 // Choice clauses.
 rejects! {
     trailing_choice_if: block("? @c_a if ready()\n  Go.\n  -> END\n") => ["RECITE_PARSE018"];
+    unsupported_choice_visibility: block("? show_if=(ready()) @c_a\n  Go.\n  -> END\n")
+        => ["RECITE_VALIDATE063"];
+    fallback_choice_availability: block("? otherwise requires=(ready()) reason=not_yet @c_a\n  Go.\n  -> END\n")
+        => ["RECITE_VALIDATE063", "RECITE_VALIDATE064", "RECITE_VALIDATE064"];
     undeclared_reason: block("? requires=(ready()) reason=missing @c_a\n  Go.\n  -> END\n")
         => ["RECITE_VALIDATE039"];
     parameterised_reason: block("? requires=(ready()) reason=needs @c_a\n  Go.\n  -> END\n")

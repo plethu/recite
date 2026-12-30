@@ -109,6 +109,8 @@ diagnostic-validate-038-enum	function	string
 diagnostic-validate-039	reason	string
 diagnostic-validate-040	reason	string
 diagnostic-validate-041	reason	string
+diagnostic-validate-063
+diagnostic-validate-064
 diagnostic-validate-050	limit	integer
 diagnostic-validate-017	function	string
 diagnostic-validate-018	actual	integer
@@ -1024,4 +1026,10 @@ diagnostic-validate-061-remediation-001
 diagnostic-validate-062-meaning
 diagnostic-validate-062-cause-001
 diagnostic-validate-062-remediation-001
+diagnostic-validate-063-meaning
+diagnostic-validate-063-cause-001
+diagnostic-validate-063-remediation-001
+diagnostic-validate-064-meaning
+diagnostic-validate-064-cause-001
+diagnostic-validate-064-remediation-001
 diagnostic-legacy-message	message	string

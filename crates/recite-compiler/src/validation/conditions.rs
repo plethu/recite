@@ -1,6 +1,9 @@
 use recite_core::{
     SourceSpan,
-    ast::{Choice, ConditionCall, ConditionExpression},
+    ast::{Choice, ChoiceVisibility, ConditionCall, ConditionExpression},
+    diagnostic_contracts::compiler::conditions::{
+        FALLBACK_CHOICE_AVAILABILITY, UNSUPPORTED_CHOICE_VISIBILITY,
+    },
     schema::ConditionReturnType,
 };
 
@@ -9,6 +12,34 @@ use super::state::Validator;
 use crate::diagnostics;
 
 impl Validator<'_> {
+    pub(super) fn validate_choice_visibility(&mut self, choice: &Choice) {
+        if let Some(span) = choice.visibility.span() {
+            self.diagnostics.push(UNSUPPORTED_CHOICE_VISIBILITY.error(
+                "this compiler does not yet support choice visibility",
+                span.clone(),
+                (),
+            ));
+        }
+
+        if matches!(choice.visibility, ChoiceVisibility::Otherwise { .. }) {
+            let requirement = choice
+                .availability_requirement
+                .as_ref()
+                .map(|clause| &clause.span);
+            let reason = choice
+                .availability_reason_override
+                .as_ref()
+                .map(|clause| &clause.span);
+            for span in requirement.into_iter().chain(reason) {
+                self.diagnostics.push(FALLBACK_CHOICE_AVAILABILITY.error(
+                    "an `otherwise` choice cannot declare `requires` or `reason`",
+                    span.clone(),
+                    (),
+                ));
+            }
+        }
+    }
+
     pub(super) fn validate_boolean_condition_schema(&mut self, condition: &ConditionExpression) {
         match condition {
             ConditionExpression::Call(call) => self.validate_condition_call_schema(call, true),
