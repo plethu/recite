@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use godot::builtin::{Callable, GString, PackedByteArray, VarArray, VarDictionary, Variant};
 use godot::classes::{INode, Node, Timer};
 use godot::prelude::*;
@@ -8,9 +10,7 @@ use crate::adapter::{AdapterError, AdapterErrorKind, AdapterResult, ReciteDialog
 use crate::binding_types::{ReciteAdapterError, ReciteOperationResult, ReciteOutputObject};
 use crate::catalog_resource::ReciteDialogueCatalogResource;
 use crate::condition_callable::evaluate_callable_condition;
-use crate::convert::{
-    error_dictionary, fallback_dictionary, interpolation_values, resumed_dictionary,
-};
+use crate::convert::{error_dictionary, interpolation_values};
 use crate::delivery::Outbox;
 use crate::dialogue_resource::ReciteDialogueResource;
 use crate::handlers::Handlers;
@@ -96,7 +96,7 @@ impl ReciteDialogueNode {
             .driver
             .set_locale_variant(optional_string(variant).as_deref())
         {
-            Ok(()) => ReciteOperationResult::success(VarArray::new()),
+            Ok(()) => ReciteOperationResult::success(Vec::new()),
             Err(error) => self.emit_error_result(error),
         }
     }
@@ -104,7 +104,7 @@ impl ReciteDialogueNode {
     #[func]
     fn clear_locale_variant(&mut self) -> Gd<ReciteOperationResult> {
         match self.driver.set_locale_variant(None) {
-            Ok(()) => ReciteOperationResult::success(VarArray::new()),
+            Ok(()) => ReciteOperationResult::success(Vec::new()),
             Err(error) => self.emit_error_result(error),
         }
     }
@@ -117,7 +117,7 @@ impl ReciteDialogueNode {
         match catalog.bind().cloned_catalog() {
             Ok(catalog) => {
                 self.driver.set_locale_catalog(catalog);
-                ReciteOperationResult::success(VarArray::new())
+                ReciteOperationResult::success(Vec::new())
             }
             Err(error) => self.emit_error_result(error),
         }
@@ -126,7 +126,7 @@ impl ReciteDialogueNode {
     #[func]
     fn clear_locale_catalog(&mut self) -> Gd<ReciteOperationResult> {
         self.driver.clear_locale_catalog();
-        ReciteOperationResult::success(VarArray::new())
+        ReciteOperationResult::success(Vec::new())
     }
 
     #[func]
@@ -216,11 +216,9 @@ impl ReciteDialogueNode {
             Ok(RestoreOutcome::Resumed { report, output }) => {
                 self.watch_for_rebuilds(resource);
                 let outputs = self.emit_outputs(output);
-                ReciteOperationResult::restored(outputs, resumed_dictionary(&report))
+                ReciteOperationResult::resumed(outputs, report)
             }
-            Ok(RestoreOutcome::Fallback(fallback)) => {
-                ReciteOperationResult::restored(VarArray::new(), fallback_dictionary(&fallback))
-            }
+            Ok(RestoreOutcome::Fallback(fallback)) => ReciteOperationResult::fallback(fallback),
             Ok(_) => self.emit_error_result(AdapterError::with_detail(
                 AdapterErrorKind::SaveLoadIncompatibility,
                 "unsupported restore outcome",
@@ -234,7 +232,7 @@ impl ReciteDialogueNode {
         match self.driver.end_session() {
             Ok(()) => {
                 self.outbox.forget_delivery();
-                ReciteOperationResult::success(VarArray::new())
+                ReciteOperationResult::success(Vec::new())
             }
             Err(error) => self.emit_error_result(error),
         }
@@ -315,16 +313,19 @@ impl ReciteDialogueNode {
         match interpolation_values(&values) {
             Ok(values) => {
                 self.driver.set_interpolation_values(values);
-                ReciteOperationResult::success(VarArray::new())
+                ReciteOperationResult::success(Vec::new())
             }
             Err(error) => self.emit_error_result(error),
         }
     }
 
     pub(crate) fn emit_error_result(&mut self, error: AdapterError) -> Gd<ReciteOperationResult> {
-        let error_object = ReciteAdapterError::new(error.clone());
-        self.base_mut()
-            .emit_signal("adapter_error", &[error_object.to_variant()]);
+        let error = Arc::new(error);
+        if self.base().has_connections("adapter_error") {
+            let error_object = ReciteAdapterError::new(Arc::clone(&error));
+            self.base_mut()
+                .emit_signal("adapter_error", &[error_object.to_variant()]);
+        }
         ReciteOperationResult::failure(error)
     }
 }
@@ -336,7 +337,7 @@ pub(crate) fn optional_string(value: GString) -> Option<String> {
 
 pub(crate) fn catalog_result(result: AdapterResult<()>) -> Gd<ReciteOperationResult> {
     match result {
-        Ok(()) => ReciteOperationResult::success(VarArray::new()),
+        Ok(()) => ReciteOperationResult::success(Vec::new()),
         Err(error) => ReciteOperationResult::failure(error),
     }
 }

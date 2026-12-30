@@ -15,15 +15,15 @@ class Player:
 
 	func _ready() -> void:
 		add_child(recite)
-		recite.output.connect(
-			func(output: ReciteOutput) -> void:
-				if output.kind() == "line":
-					heard.append(output.data()["line"]["text"])
-		)
+		recite.output.connect(record_output)
 		recite.effect_failed.connect(
 			func(effect: Dictionary, reason: String) -> void:
 				failed.append("%s: %s" % [effect["function"], reason])
 		)
+
+	func record_output(output: ReciteOutput) -> void:
+		if output.kind() == "line":
+			heard.append(output.data()["line"]["text"])
 
 	func answer_conditions() -> void:
 		recite.add_condition(
@@ -75,6 +75,7 @@ static func run(host: Node) -> Array[String]:
 	var checks := new()
 	checks.parent = host
 	checks._plays_through_generated_types()
+	checks._delivers_effects_without_output_listeners()
 	checks._acknowledges_only_its_own_effect()
 	checks._skips_what_has_no_handler()
 	await checks._continues_when_nothing_can_acknowledge()
@@ -108,6 +109,22 @@ func _plays_through_generated_types() -> void:
 		"typed calls should play the dialogue"
 	)
 	_expect(player.failed, [], "typed calls should not fail")
+	player.free()
+
+
+func _delivers_effects_without_output_listeners() -> void:
+	var player := _player()
+	player.recite.output.disconnect(player.record_output)
+	player.handle_everything()
+	player.start()
+	_expect(player.heard, ["ring true 1.5", "give lamp 2"], "effects should run without listeners")
+	player.held.complete()
+	_expect(
+		player.heard,
+		["ring true 1.5", "give lamp 2", "ring false 0.5"],
+		"a blocking acknowledgement should continue to deferred effects without listeners"
+	)
+	_expect(player.failed, [], "effects should succeed without output listeners")
 	player.free()
 
 

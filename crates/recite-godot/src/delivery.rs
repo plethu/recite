@@ -1,8 +1,9 @@
 //! Handing what the dialogue does to signals and effect handlers, in order.
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 
-use godot::builtin::{GString, VarArray, VarDictionary};
+use godot::builtin::GString;
 use godot::prelude::*;
 
 use recite_runtime::{DialogueEffectRequest, DialogueEvent, EffectMode};
@@ -11,7 +12,7 @@ use crate::acknowledge::{Acknowledgement, Delivery, Pending, ReciteAck};
 use crate::adapter::{AdapterResult, ReciteOutput};
 use crate::binding_types::{ReciteOperationResult, ReciteOutputObject};
 use crate::bindings::ReciteDialogueNode;
-use crate::convert::{effect_dictionary, output_dictionary};
+use crate::convert::{effect_dictionary, outputs_array};
 
 /// Output waiting its turn. A listener that moves the dialogue on adds to the end.
 #[derive(Default)]
@@ -24,8 +25,7 @@ pub(crate) struct Outbox {
 }
 
 struct Outgoing {
-    data: VarDictionary,
-    effects: Vec<DialogueEffectRequest>,
+    output: Arc<ReciteOutput>,
     /// Set for a blocking effect.
     delivery: Option<Delivery>,
 }
@@ -35,24 +35,16 @@ impl Outbox {
         self.awaited = None;
     }
 
-    fn push(&mut self, output: &ReciteOutput, data: VarDictionary) {
-        let (effects, delivery) = match output {
-            DialogueEvent::Effect(effect) if effect.mode != EffectMode::Blocking => {
-                (vec![effect.clone()], None)
-            }
-            DialogueEvent::Effect(effect) => {
+    fn push(&mut self, output: Arc<ReciteOutput>) {
+        let delivery = match output.as_ref() {
+            DialogueEvent::Effect(effect) if effect.mode == EffectMode::Blocking => {
                 self.last_delivery = self.last_delivery.next();
                 self.awaited = Some(self.last_delivery);
-                (vec![effect.clone()], self.awaited)
+                self.awaited
             }
-            DialogueEvent::End { deferred_effects } => (deferred_effects.clone(), None),
-            _ => (Vec::new(), None),
+            _ => None,
         };
-        self.waiting.push_back(Outgoing {
-            data,
-            effects,
-            delivery,
-        });
+        self.waiting.push_back(Outgoing { output, delivery });
     }
 }
 
@@ -67,29 +59,25 @@ impl ReciteDialogueNode {
         }
     }
 
-    pub(crate) fn emit_outputs(&mut self, outputs: Vec<ReciteOutput>) -> VarArray {
+    pub(crate) fn emit_outputs(&mut self, outputs: Vec<ReciteOutput>) -> Vec<Arc<ReciteOutput>> {
         if let Some(live) = &mut self.live {
             live.follow(&outputs);
         }
         self.outbox.forget_delivery();
-        let mut result_outputs = VarArray::new();
-        for output in outputs {
-            let data = output_dictionary(&output);
-            // Signal handlers may mutate nested payloads; the returned batch stays separate.
-            self.outbox.push(&output, data.duplicate_deep());
-            result_outputs.push(&data.to_variant());
+        let outputs: Vec<_> = outputs.into_iter().map(Arc::new).collect();
+        for output in &outputs {
+            self.outbox.push(Arc::clone(output));
         }
         self.drain_outputs();
-        result_outputs
+        outputs
     }
 
     pub(crate) fn emit_reloaded(&mut self, outputs: &[ReciteOutput]) {
-        let mut reloaded = VarArray::new();
-        for output in outputs {
-            reloaded.push(&output_dictionary(output).to_variant());
+        if self.base().has_connections("reloaded") {
+            let reloaded = outputs_array(outputs);
+            self.base_mut()
+                .emit_signal("reloaded", &[reloaded.to_variant()]);
         }
-        self.base_mut()
-            .emit_signal("reloaded", &[reloaded.to_variant()]);
     }
 
     fn drain_outputs(&mut self) {
@@ -98,18 +86,26 @@ impl ReciteDialogueNode {
         }
         self.outbox.emitting = true;
         while let Some(next) = self.outbox.waiting.pop_front() {
-            let output = ReciteOutputObject::new(next.data);
-            self.base_mut()
-                .emit_signal("output", &[output.to_variant()]);
-            for effect in next.effects {
-                self.deliver(effect, next.delivery);
+            if self.base().has_connections("output") {
+                let output = ReciteOutputObject::new(Arc::clone(&next.output));
+                self.base_mut()
+                    .emit_signal("output", &[output.to_variant()]);
+            }
+            match next.output.as_ref() {
+                DialogueEvent::Effect(effect) => self.deliver(effect, next.delivery),
+                DialogueEvent::End { deferred_effects } => {
+                    for effect in deferred_effects {
+                        self.deliver(effect, None);
+                    }
+                }
+                _ => {}
             }
         }
         self.outbox.emitting = false;
     }
 
-    fn deliver(&mut self, effect: DialogueEffectRequest, delivery: Option<Delivery>) {
-        let Some(prepared) = self.handlers.prepare(&effect) else {
+    fn deliver(&mut self, effect: &DialogueEffectRequest, delivery: Option<Delivery>) {
+        let Some(prepared) = self.handlers.prepare(effect) else {
             return;
         };
         let pending = delivery.map(|delivery| Pending {
@@ -125,7 +121,7 @@ impl ReciteDialogueNode {
                 handler.call(&[value, ack.to_variant()]);
             }
             Err(reason) => {
-                self.report_failed_effect(&effect, &reason);
+                self.report_failed_effect(effect, &reason);
                 if let Some(pending) = pending {
                     let reason = GString::from(&reason);
                     self.resolve(&pending, Acknowledgement::Failed(reason));

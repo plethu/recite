@@ -1,4 +1,4 @@
-use godot::builtin::{GString, PackedByteArray, VarArray, VarDictionary};
+use godot::builtin::{GString, PackedByteArray, VarDictionary};
 use godot::classes::{FileAccess, IResource, Resource};
 use godot::prelude::*;
 
@@ -104,7 +104,7 @@ impl ReciteDialogueResource {
         match ReciteDialogueAsset::load_from_bytes(bytes) {
             Ok(asset) => {
                 self.adopt(bytes, asset);
-                ReciteOperationResult::success(VarArray::new())
+                ReciteOperationResult::success(Vec::new())
             }
             Err(error) => {
                 self.last_error = error_dictionary(&error);

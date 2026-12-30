@@ -25,15 +25,31 @@ pub(crate) fn result_dictionary(
     dictionary
 }
 
+pub(crate) fn outputs_array<'a>(outputs: impl IntoIterator<Item = &'a ReciteOutput>) -> VarArray {
+    let mut array = VarArray::new();
+    for output in outputs {
+        push_variant(&mut array, output_dictionary(output).to_variant());
+    }
+    array
+}
+
+pub(crate) const fn output_kind(output: &ReciteOutput) -> &'static str {
+    match output {
+        ReciteOutput::Line(_) => "line",
+        ReciteOutput::Prompt { .. } => "prompt",
+        ReciteOutput::Effect(_) => "effect",
+        ReciteOutput::End { .. } => "end",
+    }
+}
+
 pub(crate) fn output_dictionary(output: &ReciteOutput) -> VarDictionary {
     let mut dictionary = VarDictionary::new();
+    dictionary.set("kind", output_kind(output));
     match output {
         ReciteOutput::Line(line) => {
-            dictionary.set("kind", "line");
             set_variant(&mut dictionary, "line", line_dictionary(line).to_variant());
         }
         ReciteOutput::Prompt { line, choices } => {
-            dictionary.set("kind", "prompt");
             set_variant(
                 &mut dictionary,
                 "line",
@@ -47,7 +63,6 @@ pub(crate) fn output_dictionary(output: &ReciteOutput) -> VarDictionary {
             );
         }
         ReciteOutput::Effect(effect) => {
-            dictionary.set("kind", "effect");
             set_variant(
                 &mut dictionary,
                 "effect",
@@ -55,7 +70,6 @@ pub(crate) fn output_dictionary(output: &ReciteOutput) -> VarDictionary {
             );
         }
         ReciteOutput::End { deferred_effects } => {
-            dictionary.set("kind", "end");
             set_variant(
                 &mut dictionary,
                 "deferred_effects",

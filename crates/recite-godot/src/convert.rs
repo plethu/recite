@@ -7,7 +7,8 @@ mod restore;
 mod values;
 
 pub(crate) use core::{
-    argument_dictionary, bytes_to_packed, error_dictionary, output_dictionary, result_dictionary,
+    argument_dictionary, bytes_to_packed, error_dictionary, output_dictionary, output_kind,
+    outputs_array, result_dictionary,
 };
 pub(crate) use effects::effect_dictionary;
 pub(crate) use restore::{fallback_dictionary, resumed_dictionary};

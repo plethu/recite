@@ -1,19 +1,35 @@
+use std::sync::Arc;
+
 use godot::builtin::{GString, PackedByteArray, VarArray, VarDictionary};
 use godot::classes::{IRefCounted, RefCounted};
 use godot::prelude::*;
+use recite_runtime::resume::{ResumeFallback, ResumeReport};
 
-use crate::adapter::AdapterError;
-use crate::convert::{bytes_to_packed, error_dictionary, result_dictionary};
+use crate::adapter::{AdapterError, ReciteOutput};
+use crate::convert::{
+    bytes_to_packed, error_dictionary, fallback_dictionary, output_dictionary, output_kind,
+    outputs_array, result_dictionary, resumed_dictionary,
+};
+
+#[derive(Default)]
+enum OperationOutcome {
+    #[default]
+    Empty,
+    Outputs(Vec<Arc<ReciteOutput>>),
+    Snapshot(Vec<u8>),
+    Resumed {
+        outputs: Vec<Arc<ReciteOutput>>,
+        report: ResumeReport,
+    },
+    Fallback(Box<ResumeFallback>),
+    Error(Arc<AdapterError>),
+}
 
 #[derive(GodotClass)]
 #[class(init, base=RefCounted)]
 pub struct ReciteOperationResult {
     base: Base<RefCounted>,
-    ok: bool,
-    outputs: VarArray,
-    snapshot_bytes: PackedByteArray,
-    error: VarDictionary,
-    restore_outcome: VarDictionary,
+    outcome: OperationOutcome,
 }
 
 #[godot_api]
@@ -21,64 +37,62 @@ impl IRefCounted for ReciteOperationResult {}
 
 #[godot_api]
 impl ReciteOperationResult {
-    pub(crate) fn success(outputs: VarArray) -> Gd<Self> {
-        Self::new(true, outputs, Vec::new(), None)
+    pub(crate) fn success(outputs: Vec<Arc<ReciteOutput>>) -> Gd<Self> {
+        Self::new(OperationOutcome::Outputs(outputs))
     }
 
     pub(crate) fn success_with_snapshot(snapshot_bytes: Vec<u8>) -> Gd<Self> {
-        Self::new(true, VarArray::new(), snapshot_bytes, None)
+        Self::new(OperationOutcome::Snapshot(snapshot_bytes))
     }
 
-    /// A restore result: `outputs` is the first batch of a resumed save and
-    /// empty for a fallback; `restore_outcome` describes which happened.
-    pub(crate) fn restored(outputs: VarArray, restore_outcome: VarDictionary) -> Gd<Self> {
-        let mut result = Self::new(true, outputs, Vec::new(), None);
-        result.bind_mut().restore_outcome = restore_outcome;
-        result
+    pub(crate) fn resumed(outputs: Vec<Arc<ReciteOutput>>, report: ResumeReport) -> Gd<Self> {
+        Self::new(OperationOutcome::Resumed { outputs, report })
     }
 
-    pub(crate) fn failure(error: AdapterError) -> Gd<Self> {
-        Self::new(false, VarArray::new(), Vec::new(), Some(error))
+    pub(crate) fn fallback(fallback: Box<ResumeFallback>) -> Gd<Self> {
+        Self::new(OperationOutcome::Fallback(fallback))
     }
 
-    fn new(
-        ok: bool,
-        outputs: VarArray,
-        snapshot_bytes: Vec<u8>,
-        error: Option<AdapterError>,
-    ) -> Gd<Self> {
-        let snapshot_bytes = bytes_to_packed(&snapshot_bytes);
-        let error_dictionary = error
-            .as_ref()
-            .map_or_else(VarDictionary::new, error_dictionary);
-        Gd::from_init_fn(|base| Self {
-            base,
-            ok,
-            outputs,
-            snapshot_bytes,
-            error: error_dictionary,
-            restore_outcome: VarDictionary::new(),
-        })
+    pub(crate) fn failure(error: impl Into<Arc<AdapterError>>) -> Gd<Self> {
+        Self::new(OperationOutcome::Error(error.into()))
+    }
+
+    fn new(outcome: OperationOutcome) -> Gd<Self> {
+        Gd::from_init_fn(|base| Self { base, outcome })
     }
 
     #[func]
     pub(crate) fn is_ok(&self) -> bool {
-        self.ok
+        !matches!(
+            self.outcome,
+            OperationOutcome::Empty | OperationOutcome::Error(_)
+        )
     }
 
     #[func]
     fn outputs(&self) -> VarArray {
-        self.outputs.clone()
+        match &self.outcome {
+            OperationOutcome::Outputs(outputs) | OperationOutcome::Resumed { outputs, .. } => {
+                outputs_array(outputs.iter().map(Arc::as_ref))
+            }
+            _ => VarArray::new(),
+        }
     }
 
     #[func]
     fn snapshot_bytes(&self) -> PackedByteArray {
-        self.snapshot_bytes.clone()
+        match &self.outcome {
+            OperationOutcome::Snapshot(bytes) => bytes_to_packed(bytes),
+            _ => PackedByteArray::new(),
+        }
     }
 
     #[func]
     fn error(&self) -> VarDictionary {
-        self.error.clone()
+        match &self.outcome {
+            OperationOutcome::Error(error) => error_dictionary(error),
+            _ => VarDictionary::new(),
+        }
     }
 
     /// Empty except after a restore: `outcome` is `resumed` (with `level`,
@@ -89,14 +103,22 @@ impl ReciteOperationResult {
     /// `locale`; keys that do not apply are nil).
     #[func]
     fn restore_outcome(&self) -> VarDictionary {
-        self.restore_outcome.clone()
+        match &self.outcome {
+            OperationOutcome::Resumed { report, .. } => resumed_dictionary(report),
+            OperationOutcome::Fallback(fallback) => fallback_dictionary(fallback),
+            _ => VarDictionary::new(),
+        }
     }
 
     #[func]
     fn as_dictionary(&self) -> VarDictionary {
-        let mut dictionary =
-            result_dictionary(self.ok, &self.outputs, &self.snapshot_bytes, &self.error);
-        dictionary.set("restore_outcome", &self.restore_outcome);
+        let mut dictionary = result_dictionary(
+            self.is_ok(),
+            &self.outputs(),
+            &self.snapshot_bytes(),
+            &self.error(),
+        );
+        dictionary.set("restore_outcome", &self.restore_outcome());
         dictionary
     }
 }
@@ -105,7 +127,7 @@ impl ReciteOperationResult {
 #[class(init, rename=ReciteOutput, base=RefCounted)]
 pub struct ReciteOutputObject {
     base: Base<RefCounted>,
-    data: VarDictionary,
+    output: Option<Arc<ReciteOutput>>,
 }
 
 #[godot_api]
@@ -113,21 +135,25 @@ impl IRefCounted for ReciteOutputObject {}
 
 #[godot_api]
 impl ReciteOutputObject {
-    pub(crate) fn new(data: VarDictionary) -> Gd<Self> {
-        Gd::from_init_fn(|base| Self { base, data })
+    pub(crate) fn new(output: Arc<ReciteOutput>) -> Gd<Self> {
+        Gd::from_init_fn(|base| Self {
+            base,
+            output: Some(output),
+        })
     }
 
     #[func]
     fn data(&self) -> VarDictionary {
-        self.data.clone()
+        self.output
+            .as_deref()
+            .map_or_else(VarDictionary::new, output_dictionary)
     }
 
     #[func]
     fn kind(&self) -> GString {
-        self.data
-            .get("kind")
-            .and_then(|value| value.try_to::<GString>().ok())
-            .unwrap_or_default()
+        self.output
+            .as_deref()
+            .map_or_else(GString::new, |output| GString::from(output_kind(output)))
     }
 }
 
@@ -135,7 +161,7 @@ impl ReciteOutputObject {
 #[class(init, base=RefCounted)]
 pub struct ReciteAdapterError {
     base: Base<RefCounted>,
-    data: VarDictionary,
+    error: Option<Arc<AdapterError>>,
 }
 
 #[godot_api]
@@ -143,30 +169,32 @@ impl IRefCounted for ReciteAdapterError {}
 
 #[godot_api]
 impl ReciteAdapterError {
-    pub(crate) fn new(error: AdapterError) -> Gd<Self> {
-        let data = error_dictionary(&error);
-        Gd::from_init_fn(|base| Self { base, data })
+    pub(crate) fn new(error: Arc<AdapterError>) -> Gd<Self> {
+        Gd::from_init_fn(|base| Self {
+            base,
+            error: Some(error),
+        })
     }
 
     #[func]
     fn data(&self) -> VarDictionary {
-        self.data.clone()
+        self.error
+            .as_deref()
+            .map_or_else(VarDictionary::new, error_dictionary)
     }
 
     #[func]
     fn code(&self) -> GString {
-        self.data
-            .get("code")
-            .and_then(|value| value.try_to::<GString>().ok())
-            .unwrap_or_default()
+        self.error
+            .as_deref()
+            .map_or_else(GString::new, |error| GString::from(error.code()))
     }
 
     #[func]
     fn message(&self) -> GString {
-        self.data
-            .get("message")
-            .and_then(|value| value.try_to::<GString>().ok())
-            .unwrap_or_default()
+        self.error
+            .as_deref()
+            .map_or_else(GString::new, |error| GString::from(error.message()))
     }
 }
 

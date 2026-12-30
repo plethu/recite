@@ -442,6 +442,20 @@ func _run_schema_change_restore_check() -> void:
 	var snapshot = node.snapshot()
 	_require(snapshot.is_ok(), "schema fixture should snapshot")
 	_require(node.end_session().is_ok(), "schema fixture should end")
+	var original_bytes: PackedByteArray = snapshot.snapshot_bytes()
+	var changed_bytes: PackedByteArray = snapshot.snapshot_bytes()
+	changed_bytes[0] = (changed_bytes[0] + 1) % 256
+	var aggregate_bytes: PackedByteArray = snapshot.as_dictionary()["snapshot_bytes"]
+	aggregate_bytes.clear()
+	_require(
+		(
+			snapshot.snapshot_bytes() == original_bytes
+			and snapshot.as_dictionary()["snapshot_bytes"] == original_bytes
+		),
+		"snapshot bytes should survive mutation of direct and aggregate copies"
+	)
+	var fallback := node.restore_with_options(second, snapshot.snapshot_bytes(), "", "exact")
+	_check_fallback_isolation(fallback)
 	var resumed = node.restore(second, snapshot.snapshot_bytes())
 	var outcome = resumed.restore_outcome()
 	_require(
@@ -454,7 +468,52 @@ func _run_schema_change_restore_check() -> void:
 		),
 		"restore against a schema-only change should resume and report the change"
 	)
+	if outcome.get("outcome") == "resumed":
+		var aggregate: Dictionary = resumed.as_dictionary()
+		aggregate["outputs"][0]["choices"][0]["text"] = "changed restored choice"
+		aggregate["restore_outcome"]["prompt"] = "changed aggregate report"
+		outcome["level"] = "changed direct report"
+		_require(
+			(
+				resumed.outputs()[0]["choices"][0]["text"] == "Continue."
+				and resumed.restore_outcome()["level"] == "unchanged_block"
+				and resumed.restore_outcome()["prompt"] != "changed aggregate report"
+				and resumed.as_dictionary()["restore_outcome"] == resumed.restore_outcome()
+			),
+			"resumed reports and nested outputs should be fresh on every access"
+		)
 	node.queue_free()
+
+
+func _check_fallback_isolation(result: ReciteOperationResult) -> void:
+	var outcome := result.restore_outcome()
+	var landmark: Dictionary = outcome.get("landmark", {})
+	var choices: PackedStringArray = landmark.get("choices", PackedStringArray())
+	if (
+		not result.is_ok()
+		or not result.outputs().is_empty()
+		or outcome.get("outcome") != "fallback"
+		or outcome.get("reason") != "level_refused"
+		or choices != PackedStringArray(["continue"])
+	):
+		failures.append(
+			"exact-only restore should return a fallback with the saved prompt landmark"
+		)
+		return
+	landmark["kind"] = "changed direct landmark"
+	var aggregate := result.as_dictionary()
+	aggregate["restore_outcome"]["landmark"]["choices"] = PackedStringArray(["changed"])
+	aggregate["restore_outcome"]["deferred_effects"].append({"function": "changed"})
+	var reread := result.restore_outcome()
+	_require(
+		(
+			reread["landmark"]["kind"] == "prompt"
+			and reread["landmark"]["choices"] == PackedStringArray(["continue"])
+			and reread["deferred_effects"].is_empty()
+			and result.as_dictionary()["restore_outcome"] == reread
+		),
+		"fallback landmarks and effect arrays should be fresh on every access"
+	)
 
 
 func _run_plural_conformance_checks() -> void:
