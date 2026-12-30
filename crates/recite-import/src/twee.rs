@@ -22,6 +22,7 @@ mod words;
 
 use std::borrow::Cow;
 
+use crate::names::FileIndex;
 use crate::script::Tool;
 use crate::script::syntax::{Header, Node, Problem, Script, SourceLine, Statement};
 use crate::script::text::Tags;
@@ -177,13 +178,13 @@ fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
         scripts.push(script);
     }
     if let Some(start) = start {
-        scripts[start.file].start = Some(start.title);
+        scripts[start.file.get()].start = Some(start.title);
     }
     scripts
 }
 
 struct ResolvedStart<'a> {
-    file: usize,
+    file: FileIndex,
     title: Cow<'a, str>,
 }
 
@@ -193,12 +194,12 @@ fn resolve_start<'a>(
     inputs: &[ImportFile<'_>],
     files: &[(Vec<Read<'a>>, Option<SourceLine<'a>>)],
     start: Option<&format::Start<'a>>,
-) -> Result<Option<ResolvedStart<'a>>, (usize, Problem<'a>)> {
+) -> Result<Option<ResolvedStart<'a>>, (FileIndex, Problem<'a>)> {
     let title = start.map_or(START, |start| start.title.as_str());
     let mut matches = files.iter().enumerate().flat_map(|(file, (read, _))| {
         read.iter()
             .filter(|read| read.is_dialogue() && read.passage.title == title)
-            .map(move |read| (file, &read.passage))
+            .map(move |read| (FileIndex::new(file), &read.passage))
     });
     let Some((file, passage)) = matches.next() else {
         let Some(start) = start else { return Ok(None) };
@@ -210,9 +211,9 @@ fn resolve_start<'a>(
     {
         let detail = format!(
             "The start passage `{title}` appears in both `{}:{}` and `{}:{}`. Keep only one.",
-            inputs[file].source_id,
+            inputs[file.get()].source_id,
             passage.at.line_number,
-            inputs[second].source_id,
+            inputs[second.get()].source_id,
             duplicate.at.line_number,
         );
         return Err((second, Problem::new(duplicate.at, detail)));
@@ -223,10 +224,10 @@ fn resolve_start<'a>(
     }))
 }
 
-fn rejected(file_count: usize, index: usize, problem: Problem<'_>) -> Vec<Script<'_>> {
+fn rejected(file_count: usize, index: FileIndex, problem: Problem<'_>) -> Vec<Script<'_>> {
     let mut scripts = Vec::new();
     scripts.resize_with(file_count, Script::default);
-    scripts[index].broken.push(problem);
+    scripts[index.get()].broken.push(problem);
     scripts
 }
 

@@ -5,6 +5,7 @@ use super::harlowe;
 use super::passage::Passage;
 use crate::ImportFile;
 use crate::export::TWEE_CREATOR as CREATOR;
+use crate::names::FileIndex;
 use crate::script::syntax::{Problem, SourceLine};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -35,18 +36,19 @@ fn explicit_start<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Option<S
 
 pub(super) struct Start<'a> {
     pub(super) title: String,
-    pub(super) file: usize,
+    pub(super) file: FileIndex,
     pub(super) at: SourceLine<'a>,
 }
 
 pub(super) fn read<'a>(
     inputs: &[ImportFile<'_>],
     files: &[(Vec<Passage<'a>>, Option<SourceLine<'a>>)],
-) -> Result<(Format, Option<Start<'a>>), (usize, Problem<'a>)> {
-    let passages = files
-        .iter()
-        .enumerate()
-        .flat_map(|(file, (passages, _))| passages.iter().map(move |passage| (file, passage)));
+) -> Result<(Format, Option<Start<'a>>), (FileIndex, Problem<'a>)> {
+    let passages = files.iter().enumerate().flat_map(|(file, (passages, _))| {
+        passages
+            .iter()
+            .map(move |passage| (FileIndex::new(file), passage))
+    });
     let texts = passages.clone().map(|(_, passage)| passage.body.text);
     let mut stories = passages.filter(|(_, passage)| passage.title == "StoryData");
     let Some((file, passage)) = stories.next() else {
@@ -58,7 +60,8 @@ pub(super) fn read<'a>(
         } else {
             format!(
                 "Both `{}` and `{}` have a StoryData passage. Import each story separately by naming only its files.",
-                inputs[file].source_id, inputs[second].source_id,
+                inputs[file.get()].source_id,
+                inputs[second.get()].source_id,
             )
         };
         return Err((second, Problem::new(duplicate.at, detail)));

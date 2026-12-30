@@ -88,9 +88,9 @@ fn assert_invalid_scene(manifest: &str, code: &str, line: u32, message: &str) {
                     assert_eq!(diagnostics.len(), 1, "{result}");
                     let diagnostic = &diagnostics[0];
                     assert_eq!(diagnostic["code"], code);
+                    let path = diagnostic["span"]["file"].as_str().expect("manifest path");
                     assert!(
-                        Path::new(diagnostic["span"]["file"].as_str().expect("manifest path"))
-                            .ends_with("project/recite.project.toml"),
+                        Path::new(path).ends_with("project/recite.project.toml"),
                         "{diagnostic}"
                     );
                     assert_eq!(diagnostic["span"]["start"]["line"], line);

@@ -48,12 +48,8 @@ fn twee_import_rejects_an_explicit_start_that_is_not_a_dialogue_passage() {
         assert_eq!(item.provenance.file, "story.twee");
         assert_eq!(&item.diagnostic.code, INVALID.code());
         assert_eq!(item.provenance.record_key, "4");
-        assert!(
-            item.diagnostic
-                .compatibility_message()
-                .expect("detail")
-                .contains(title)
-        );
+        let detail = item.diagnostic.compatibility_message().expect("detail");
+        assert!(detail.contains(title), "{detail}");
     }
 }
 
