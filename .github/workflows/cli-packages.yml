@@ -100,10 +100,7 @@ jobs:
             lsp+=.exe
             cp "$cli" "$lsp"
           else
-            # The session probe resolves symlinks before spawning, so the resolved name must be recite-lsp.
-            mkdir "$smoke/lsp"
-            ln "$cli" "$smoke/lsp/recite-lsp"
-            ln -s lsp/recite-lsp "$lsp"
+            ln -s "$PWD/$cli" "$lsp"
           fi
           lsp_version=$("$lsp" --version)
           test "$lsp_version" = "recite-lsp $version"

@@ -203,7 +203,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.samples < 1 or args.runs < 1:
         parser.error("samples and runs must be positive")
-    root, binary = args.project.resolve(), args.binary.resolve()
+    root, binary = args.project.resolve(), args.binary.absolute()
     paths = sorted(p for p in root.rglob("*") if p.is_file())
     report = {
         "format_version": 1,

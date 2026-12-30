@@ -172,8 +172,8 @@ def main(argv=None):
     ):
         parser.error("policy requires >=21 samples, ratio >1 and positive absolute tolerance")
     passed = compare(
-        args.control.resolve(),
-        args.candidate.resolve(),
+        args.control.absolute(),
+        args.candidate.absolute(),
         args.project.resolve(),
         args.output,
         policy,
