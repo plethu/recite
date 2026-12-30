@@ -22,13 +22,14 @@ mod words;
 
 use std::borrow::Cow;
 
+use crate::names::FileIndex;
 use crate::script::Tool;
-use crate::script::syntax::{Header, Node, Problem, Script, Statement};
+use crate::script::syntax::{Header, Node, Problem, Script, SourceLine, Statement};
 use crate::script::text::Tags;
 use crate::{ImportFile, SourceFamily};
 use convert::Converter;
 use exported::restored;
-use format::{About, Format};
+use format::Format;
 use passage::Passage;
 use reader::{Reader, Until};
 use special::Special;
@@ -129,8 +130,10 @@ impl<'a> Read<'a> {
 fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
     let files = inputs.iter().map(|file| passage::passages(file.source));
     let files = files.collect::<Vec<_>>();
-    let passages = files.iter().flat_map(|(passages, _)| passages);
-    let About { format, start } = About::new(&passages.cloned().collect::<Vec<_>>());
+    let (format, start) = match format::read(inputs, &files) {
+        Ok(about) => about,
+        Err((index, problem)) => return rejected(files.len(), index, problem),
+    };
     let files = files.into_iter().map(|(passages, outside)| {
         let read = passages
             .into_iter()
@@ -138,9 +141,14 @@ fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
         (read.collect::<Vec<_>>(), outside)
     });
     let files = files.collect::<Vec<_>>();
+    let start = match resolve_start(inputs, &files, start.as_ref()) {
+        Ok(start) => start,
+        Err((index, problem)) => return rejected(files.len(), index, problem),
+    };
     let read = files.iter().flat_map(|(read, _)| read);
     let story = Story::new(
         format,
+        start.as_ref().map(|start| start.title.as_ref()),
         read.map(|read| {
             (
                 &read.passage.title,
@@ -149,14 +157,9 @@ fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
             )
         }),
     );
-    let start = start.filter(|start| story.has(start));
-    let start = start.or_else(|| story.has(START).then(|| START.to_owned()));
     let mut scripts = Vec::with_capacity(files.len());
     for (read, outside) in files {
-        let mut script = Script {
-            start: start.clone().map(Cow::Owned),
-            ..Script::default()
-        };
+        let mut script = Script::default();
         let detail = "This is before the first passage. Start each passage with `::` and its name.";
         script
             .broken
@@ -174,6 +177,57 @@ fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
         }
         scripts.push(script);
     }
+    if let Some(start) = start {
+        scripts[start.file.get()].start = Some(start.title);
+    }
+    scripts
+}
+
+struct ResolvedStart<'a> {
+    file: FileIndex,
+    title: Cow<'a, str>,
+}
+
+// An explicit start must be unique across the story. Without one, keep the first
+// Start passage so existing multi-file imports retain their default.
+fn resolve_start<'a>(
+    inputs: &[ImportFile<'_>],
+    files: &[(Vec<Read<'a>>, Option<SourceLine<'a>>)],
+    start: Option<&format::Start<'a>>,
+) -> Result<Option<ResolvedStart<'a>>, (FileIndex, Problem<'a>)> {
+    let title = start.map_or(START, |start| start.title.as_str());
+    let mut matches = files.iter().enumerate().flat_map(|(file, (read, _))| {
+        read.iter()
+            .filter(|read| read.is_dialogue() && read.passage.title == title)
+            .map(move |read| (FileIndex::new(file), &read.passage))
+    });
+    let Some((file, passage)) = matches.next() else {
+        let Some(start) = start else { return Ok(None) };
+        let detail = format!("StoryData start `{title}` does not name a dialogue passage.");
+        return Err((start.file, Problem::new(start.at, detail)));
+    };
+    if start.is_some()
+        && let Some((second, duplicate)) = matches.next()
+    {
+        let detail = format!(
+            "The start passage `{title}` appears in both `{}:{}` and `{}:{}`. Keep only one.",
+            inputs[file.get()].source_id,
+            passage.at.line_number,
+            inputs[second.get()].source_id,
+            duplicate.at.line_number,
+        );
+        return Err((second, Problem::new(duplicate.at, detail)));
+    }
+    Ok(Some(ResolvedStart {
+        file,
+        title: passage.title.clone(),
+    }))
+}
+
+fn rejected(file_count: usize, index: FileIndex, problem: Problem<'_>) -> Vec<Script<'_>> {
+    let mut scripts = Vec::new();
+    scripts.resize_with(file_count, Script::default);
+    scripts[index.get()].broken.push(problem);
     scripts
 }
 

@@ -84,7 +84,7 @@ impl ProjectFiles {
         })
     }
 
-    fn from_report_reporting(
+    pub(super) fn from_report_reporting(
         report: &ProjectDiscoveryReport,
         extra_catalogs: &[PathBuf],
         mut report_diagnostics: impl FnMut(&[Diagnostic]) -> Result<(), CliError>,
@@ -106,7 +106,7 @@ impl ProjectFiles {
                 return Err(CliError::Diagnostics);
             }
         };
-        // Errors in the manifest's scenes are for `recite project validate`.
+        // Keep the schema and warnings available to commands that only use part of the manifest.
         diagnostics.retain(|diagnostic| diagnostic.severity == DiagnosticSeverity::Warning);
         report_diagnostics(&diagnostics)?;
         let documents = files

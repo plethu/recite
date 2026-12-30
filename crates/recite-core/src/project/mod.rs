@@ -11,7 +11,9 @@ pub use freshness::{
     ProjectAssetFreshness, validate_project_freshness, validate_project_freshness_source,
 };
 pub use spans::project_scene_key_span;
-pub use validate::{validate_project_manifest, validate_project_manifest_source};
+pub use validate::{
+    validate_project_manifest, validate_project_manifest_source, validate_project_scene_references,
+};
 
 /// Loaded `recite.project.toml` manifest.
 #[derive(Clone, Debug, Eq, PartialEq)]

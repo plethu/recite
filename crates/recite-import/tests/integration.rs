@@ -22,6 +22,8 @@ mod play;
 mod round_trip;
 #[path = "twee_export.rs"]
 mod twee_export;
+#[path = "twee_import.rs"]
+mod twee_import;
 #[path = "twee_unconverted.rs"]
 mod twee_unconverted;
 #[path = "yarn_import.rs"]

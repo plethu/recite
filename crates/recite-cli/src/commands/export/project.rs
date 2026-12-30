@@ -5,7 +5,8 @@ use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 
-use recite_core::Diagnostic;
+use recite_config::discover_project;
+use recite_core::{Diagnostic, project::validate_project_scene_references};
 use recite_import::{
     DEFAULT_LANGUAGE, ExportCatalog, ExportFamily, ExportReport, ExportRequest, ExportSource,
     OriginalNames,
@@ -41,13 +42,11 @@ impl PreparedProject {
     pub(crate) fn prepare(
         args: &ExportArgs,
         family: ExportFamily,
-        mut diagnostics: impl FnMut(&[Diagnostic]) -> Result<(), CliError>,
+        diagnostics: impl FnMut(&[Diagnostic]) -> Result<(), CliError>,
     ) -> Result<Self, CliError> {
         refuse_script_options(args)?;
         let runtime = args.game.map(|game| runtime(game, family)).transpose()?;
-        let files =
-            ProjectFiles::load_reporting(&args.selection.project_root, &[], &mut diagnostics)?;
-        files.compile_reporting("export.recitec", diagnostics)?;
+        let files = load_validated_files(&args.selection.project_root, diagnostics)?;
         let name = project_name(&files);
         let report = convert(&files, family, &name)?;
         let code = match (runtime, &files.schema) {
@@ -210,6 +209,26 @@ fn refuse_script_options(args: &ExportArgs) -> Result<(), CliError> {
         .into()),
         None => Ok(()),
     }
+}
+
+fn load_validated_files(
+    root: &Path,
+    mut diagnostics: impl FnMut(&[Diagnostic]) -> Result<(), CliError>,
+) -> Result<ProjectFiles, CliError> {
+    let (files, manifest) = {
+        let discovery =
+            discover_project(root).map_err(|source| CliError::ProjectDiscovery { source })?;
+        let files = ProjectFiles::from_report_reporting(&discovery, &[], &mut diagnostics)?;
+        (files, discovery.manifest().source().clone())
+    };
+    let dialogue = files.compile_reporting("export.recitec", &mut diagnostics)?;
+    let scene_errors =
+        validate_project_scene_references(&manifest, &dialogue, files.schema.as_ref());
+    if !scene_errors.is_empty() {
+        diagnostics(&scene_errors)?;
+        return Err(CliError::Diagnostics);
+    }
+    Ok(files)
 }
 
 fn convert(

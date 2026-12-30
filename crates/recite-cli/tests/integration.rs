@@ -85,6 +85,8 @@ mod preview_errors;
 mod project;
 #[path = "project_authoring.rs"]
 mod project_authoring;
+#[path = "project_export.rs"]
+mod project_export;
 #[path = "project_inputs.rs"]
 mod project_inputs;
 #[path = "project_io.rs"]

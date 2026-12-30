@@ -2,8 +2,61 @@ use crate::diagnostic_contracts::arguments;
 use crate::diagnostic_contracts::project as project_contracts;
 use std::collections::BTreeMap;
 
-use super::{ProjectManifest, ProjectManifestSource, spans::scene_key_span};
-use crate::{Diagnostic, schema::ProjectSchema, toml_spans::TomlSpanIndex};
+use super::{ProjectManifest, ProjectManifestSource, ProjectScene, spans::scene_key_span};
+use crate::{
+    Diagnostic, SourceSpan, compiled::CompiledDialogue, schema::ProjectSchema,
+    toml_spans::TomlSpanIndex,
+};
+
+/// Check scene identities and references against the whole project's dialogue and schema.
+/// A source export can omit participants when there are no speakers to declare.
+#[must_use]
+pub fn validate_project_scene_references(
+    manifest: &ProjectManifestSource,
+    dialogue: &CompiledDialogue,
+    schema: Option<&ProjectSchema>,
+) -> Vec<Diagnostic> {
+    let mut diagnostics = validate_duplicate_scene_ids(
+        manifest.file(),
+        manifest.source_text_ref(),
+        manifest.manifest(),
+        Some(manifest.spans_ref()),
+    );
+    for (index, scene) in manifest.manifest().scenes.iter().enumerate() {
+        diagnostics.extend(validate_scene_block(dialogue, scene, || {
+            manifest.scene_key_span(index, "block")
+        }));
+        validate_scene_participants(scene, schema, &mut diagnostics, || {
+            manifest.scene_key_span(index, "participants")
+        });
+    }
+    diagnostics
+}
+
+pub(super) fn validate_scene_block(
+    dialogue: &CompiledDialogue,
+    scene: &ProjectScene,
+    span: impl FnOnce() -> SourceSpan,
+) -> Option<Diagnostic> {
+    dialogue
+        .block_lookup
+        .as_slice()
+        .binary_search_by(|entry| entry.id.as_str().cmp(scene.block.as_str()))
+        .is_err()
+        .then(|| {
+            project_contracts::UNKNOWN_START_BLOCK.error(
+                format!(
+                    "scene '{}' references unknown block '{}'",
+                    scene.id, scene.block
+                ),
+                span(),
+                arguments::SceneIdBlock {
+                    scene_id: scene.id.clone(),
+                    block: scene.block.clone(),
+                },
+            )
+        })
+}
 
 /// Validate manifest-only project policy.
 #[must_use]
@@ -55,28 +108,38 @@ fn validate_project_manifest_with_spans(
             ));
         }
 
-        if let Some(schema) = schema
-            && !schema.speakers.is_empty()
-        {
-            for participant in &scene.participants {
-                if !schema.speakers.contains_key(participant) {
-                    diagnostics.push(project_contracts::UNKNOWN_PARTICIPANT.error(
-                        format!(
-                            "scene '{}' references unknown participant '{participant}'",
-                            scene.id
-                        ),
-                        scene_key_span(file, source, spans, scene_index, "participants"),
-                        arguments::SceneIdParticipant {
-                            scene_id: scene.id.clone(),
-                            participant: participant.clone(),
-                        },
-                    ));
-                }
-            }
-        }
+        validate_scene_participants(scene, schema, &mut diagnostics, || {
+            scene_key_span(file, source, spans, scene_index, "participants")
+        });
     }
 
     diagnostics
+}
+
+fn validate_scene_participants(
+    scene: &ProjectScene,
+    schema: Option<&ProjectSchema>,
+    diagnostics: &mut Vec<Diagnostic>,
+    span: impl Fn() -> SourceSpan,
+) {
+    let Some(schema) = schema.filter(|schema| !schema.speakers.is_empty()) else {
+        return;
+    };
+    for participant in &scene.participants {
+        if !schema.speakers.contains_key(participant) {
+            diagnostics.push(project_contracts::UNKNOWN_PARTICIPANT.error(
+                format!(
+                    "scene '{}' references unknown participant '{participant}'",
+                    scene.id
+                ),
+                span(),
+                arguments::SceneIdParticipant {
+                    scene_id: scene.id.clone(),
+                    participant: participant.clone(),
+                },
+            ));
+        }
+    }
 }
 
 fn validate_duplicate_scene_ids(
