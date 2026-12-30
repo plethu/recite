@@ -3,16 +3,16 @@ use super::*;
 use crate::app::keyboard::ModalSurface;
 use crate::presentation::control_style::{ControlStyle, styled};
 use crate::presentation::group::{self, dialog};
+use crate::presentation::placed;
 use crate::presentation::slip::OFFSET;
 use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{self, Icon};
 use crate::presentation::{Type, Typeset};
-use crate::presentation::{fit_content, placed};
 use recite_writer_app::trial::InputsAnchor;
 use recite_writer_session::messages::{MsgId, text};
 use xilem::masonry::theme;
-use xilem::view::portal;
+use xilem::view::{GridExt, GridTrackSize, grid as grid_view, portal};
 use xilem::{masonry::properties, view::checkbox};
 
 mod language;
@@ -55,52 +55,53 @@ pub(super) fn slip(state: &Writer, grid: &Grid) -> Box<xilem::AnyWidgetView<Writ
         },
         presentation::slip::slip(
             &state.palette,
-            fit_content(
-                sized_box(dialog(
-                    "Configure preview",
-                    flex_col((
-                        flex_row((
-                            label(scale, "Configure preview")
-                                .typeset(Type::Section, scale)
-                                .flex(1.),
-                            over_head.then(|| {
-                                super::controls::submission(state, super::controls::Host::Slip)
-                            }),
-                            print::icon_action(
-                                scale,
-                                "Done with preview inputs",
-                                Icon::Close,
-                                &state.palette,
-                                false,
-                                Writer::close_trial_inputs,
-                            ),
-                        ))
-                        .cross_axis_alignment(CrossAxisAlignment::Center)
-                        .gap(space::SIBLINGS.px())
-                        .padding(Padding {
-                            left: RING_ROOM.px(),
-                            right: space::KINDS.px(),
-                            ..Padding::ZERO
+            sized_box(dialog(
+                "Configure preview",
+                grid_view((
+                    flex_row((
+                        label(scale, "Configure preview")
+                            .typeset(Type::Section, scale)
+                            .flex(1.),
+                        over_head.then(|| {
+                            super::controls::submission(state, super::controls::Host::Slip)
                         }),
-                        pane(
-                            "Preview inputs",
-                            portal(editor(state, (disabled, over_head), inner))
-                                .constrain_horizontal(true),
-                        )
-                        .flex(1.),
+                        print::icon_action(
+                            scale,
+                            "Done with preview inputs",
+                            Icon::Close,
+                            &state.palette,
+                            false,
+                            Writer::close_trial_inputs,
+                        ),
                     ))
-                    .cross_axis_alignment(CrossAxisAlignment::Stretch)
-                    .gap(space::TEXT.px()),
+                    .cross_axis_alignment(CrossAxisAlignment::Center)
+                    .gap(space::SIBLINGS.px())
+                    .padding(Padding {
+                        left: RING_ROOM.px(),
+                        right: space::KINDS.px(),
+                        ..Padding::ZERO
+                    })
+                    .grid_pos(0, 0),
+                    pane(
+                        "Preview inputs",
+                        portal(editor(state, (disabled, over_head), inner))
+                            .constrain_horizontal(true)
+                            .content_fits(true),
+                    )
+                    .grid_pos(0, 1),
                 ))
-                .width(width.px())
-                .padding(Padding {
-                    top: space::KINDS.px(),
-                    bottom: space::KINDS.px(),
-                    left: (space::KINDS - RING_ROOM).px(),
-                    right: 0.px(),
-                })
-                .prop(ModalSurface(true)),
-            ),
+                .columns(GridTrackSize::FRACTION)
+                .rows([GridTrackSize::MaxContent, GridTrackSize::FRACTION])
+                .gap(space::TEXT.px()),
+            ))
+            .width(width.px())
+            .padding(Padding {
+                top: space::KINDS.px(),
+                bottom: space::KINDS.px(),
+                left: (space::KINDS - RING_ROOM).px(),
+                right: 0.px(),
+            })
+            .prop(ModalSurface(true)),
         ),
     )
     .boxed()

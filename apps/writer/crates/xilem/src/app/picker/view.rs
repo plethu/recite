@@ -5,9 +5,7 @@ use crate::app::keyboard::ModalSurface;
 use crate::presentation::slip::slip;
 use crate::presentation::tokens::size;
 use crate::presentation::{Icon, Type, print, space};
-use crate::presentation::{
-    fit_content, found_heading, found_quote, group::dialog, quote_search, search_label,
-};
+use crate::presentation::{found_heading, found_quote, group::dialog, quote_search, search_label};
 use xilem::accessibility::Accessibility;
 use xilem::core::{MessageResult, one_of::Either};
 use xilem::{
@@ -137,52 +135,50 @@ pub(in crate::app) fn picker(app: &App) -> impl WidgetView<App> + use<> {
         mode.title(),
         slip(
             &app.theme.palette,
-            fit_content(
-                sized_box(
-                    flex_col((
-                        flex_row((
-                            query(scale, picker, width, app.theme.palette.muted).flex(1.),
-                            print::icon_action(
-                                scale,
-                                "Close search",
-                                Icon::Close,
-                                &app.theme.palette,
-                                false,
-                                |app: &mut App| app.dismiss_picker(),
-                            ),
-                        ))
-                        .cross_axis_alignment(CrossAxisAlignment::Center)
-                        .gap(space::SIBLINGS.px())
-                        .width(width.px()),
-                        scoped.then(|| scopes(app, width)),
-                        (count == 0).then(|| {
-                            print::caption(scale, empty_message(mode, picker))
-                                .color(app.theme.palette.muted)
-                        }),
-                        (count > 0).then(|| {
-                            virtual_scroll(count, move |app: &mut App, position| {
-                                line(app, position, width)
-                            })
-                            // Up and Down in the query choose; the list itself is no Tab stop.
-                            .focusable(false)
-                            .jump_to(Some(anchor))
-                            .on_scroll(|app: &mut App, visible| {
-                                app.picker_scrolled(visible);
-                                MessageResult::Nop
-                            })
-                            .dims((width.px(), lines.px()))
-                            .accessible_label("Results")
-                        }),
-                        more(scale, picker),
-                        print::meta(scale, hint(picker)).color(app.theme.palette.muted),
+            sized_box(
+                flex_col((
+                    flex_row((
+                        query(scale, picker, width, app.theme.palette.muted).flex(1.),
+                        print::icon_action(
+                            scale,
+                            "Close search",
+                            Icon::Close,
+                            &app.theme.palette,
+                            false,
+                            |app: &mut App| app.dismiss_picker(),
+                        ),
                     ))
-                    .cross_axis_alignment(CrossAxisAlignment::Start)
-                    .gap(space::TEXT.px()),
-                )
-                .width((width + 2. * space::KINDS).px())
-                .padding(space::KINDS.px())
-                .prop(ModalSurface(true)),
-            ),
+                    .cross_axis_alignment(CrossAxisAlignment::Center)
+                    .gap(space::SIBLINGS.px())
+                    .width(width.px()),
+                    scoped.then(|| scopes(app, width)),
+                    (count == 0).then(|| {
+                        print::caption(scale, empty_message(mode, picker))
+                            .color(app.theme.palette.muted)
+                    }),
+                    (count > 0).then(|| {
+                        virtual_scroll(count, move |app: &mut App, position| {
+                            line(app, position, width)
+                        })
+                        // Up and Down in the query choose; the list itself is no Tab stop.
+                        .focusable(false)
+                        .jump_to(Some(anchor))
+                        .on_scroll(|app: &mut App, visible| {
+                            app.picker_scrolled(visible);
+                            MessageResult::Nop
+                        })
+                        .dims((width.px(), lines.px()))
+                        .accessible_label("Results")
+                    }),
+                    more(scale, picker),
+                    print::meta(scale, hint(picker)).color(app.theme.palette.muted),
+                ))
+                .cross_axis_alignment(CrossAxisAlignment::Start)
+                .gap(space::TEXT.px()),
+            )
+            .dims(((width + 2. * space::KINDS).px(), Dim::MaxContent))
+            .padding(space::KINDS.px())
+            .prop(ModalSurface(true)),
         ),
     )
     .dims(Dim::FitContent)
