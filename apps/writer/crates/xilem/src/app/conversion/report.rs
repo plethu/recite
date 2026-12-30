@@ -30,9 +30,22 @@ pub(super) fn report(
     };
     let show_repair_help = repair_saved || (repair && review.findings.is_empty());
     let count = review.findings.len();
+    let selected = review.findings.get(flow.finding_index);
+    let position = format!("Finding {} of {count}", flow.finding_index + 1);
+    // Orca announces the live region's name. A second simultaneous announcement
+    // for the selected finding can interrupt the outcome.
+    let announcement = match selected {
+        Some(finding) if count > 1 => {
+            format!(
+                "{summary}. {position}. {}. {}",
+                finding.location, finding.message
+            )
+        }
+        _ => summary.clone(),
+    };
     flex_col((
         status(
-            "Preview result",
+            announcement,
             flex_col((
                 (!repair_saved).then(|| print::section_heading(scale, summary)),
                 show_repair_help
@@ -66,15 +79,12 @@ pub(super) fn report(
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::UNIT.px()),
         ),
-        review.findings.get(flow.finding_index).map(|finding| {
+        selected.map(|finding| {
             named(
                 "Conversion findings",
                 flex_col((
                     flex_row((
-                        print::meta(
-                            scale,
-                            format!("Finding {} of {count}", flow.finding_index + 1),
-                        ),
+                        print::meta(scale, position),
                         FlexSpacer::Flex(1.),
                         print::action(
                             scale,
@@ -91,7 +101,7 @@ pub(super) fn report(
                     ))
                     .gap(space::UNIT.px())
                     .width(width.px()),
-                    status(
+                    named(
                         "Selected finding",
                         flex_col((
                             print::section_heading(scale, finding.title),

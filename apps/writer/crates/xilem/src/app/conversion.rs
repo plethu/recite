@@ -101,33 +101,34 @@ fn content(flow: &Conversion, scale: f32, width: f64) -> impl WidgetView<App> + 
         .filter(|_| !matches!(flow.step, Step::Choose) || flow.direction == Direction::Export);
     let notice = flow
         .status()
-        .map(|text| paragraph(scale, text.to_owned(), width));
+        .map(|text| status(text.to_owned(), paragraph(scale, text.to_owned(), width)));
     let confirm = match flow.step {
         Step::Confirm(format) => Some(confirm_format(flow, format, scale, width)),
         _ => None,
     };
     let completed = match &flow.step {
-        Step::Complete { path, review } => Some(
-            flex_col((
-                print::section_heading(
-                    scale,
-                    match flow.direction {
-                        Direction::Import if review.readiness() == Some(Readiness::NeedsRepair) => {
-                            text(MsgId::WriterImportSavedForRepair)
-                        }
-                        Direction::Import => "Imported project".to_owned(),
-                        Direction::Export => "Exported project".to_owned(),
-                    },
-                ),
-                paragraph(scale, path.display().to_string(), width),
+        Step::Complete { path, review } => {
+            let heading = match flow.direction {
+                Direction::Import if review.readiness() == Some(Readiness::NeedsRepair) => {
+                    text(MsgId::WriterImportSavedForRepair)
+                }
+                Direction::Import => "Imported project".to_owned(),
+                Direction::Export => "Exported project".to_owned(),
+            };
+            Some(status(
+                heading.clone(),
+                flex_col((
+                    print::section_heading(scale, heading),
+                    paragraph(scale, path.display().to_string(), width),
+                ))
+                .cross_axis_alignment(CrossAxisAlignment::Start)
+                .gap(space::UNIT.px()),
             ))
-            .cross_axis_alignment(CrossAxisAlignment::Start)
-            .gap(space::UNIT.px()),
-        ),
+        }
         _ => None,
     };
     flex_col((
-        status("Conversion status", flex_col((notice,))),
+        notice,
         source.map(|path| {
             flex_col((
                 crate::presentation::label(scale, "Source"),
