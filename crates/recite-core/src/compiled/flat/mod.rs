@@ -13,6 +13,7 @@ mod scene_header;
 mod source_files;
 mod source_map;
 mod strings;
+mod text_rows;
 
 #[cfg(test)]
 mod tests;

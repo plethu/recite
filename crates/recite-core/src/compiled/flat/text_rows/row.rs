@@ -1,0 +1,164 @@
+use crate::compiled::{
+    BlockIndex, CompiledDivertTarget, MetadataIndex, MetadataRange, SourceMapIndex, SpeakerIndex,
+};
+
+use super::super::interpolation::{InterpolationRows, InterpolationView, ORDINAL_TABLE, RowCounts};
+use super::super::{Envelope, Table, add_size, word};
+use super::{Result, TextRowError};
+
+pub(in super::super) const LINE_TABLE: usize = ORDINAL_TABLE + 1;
+pub(in super::super) const CHOICE_TABLE: usize = LINE_TABLE + 1;
+pub(in super::super) const TEXT_ROW_WIDTHS: [u32; 2] = [24, 64];
+
+pub(super) const ABSENT_INDEX: u32 = u32::MAX;
+pub(super) const HAS_REQUIREMENT_TEXT: u32 = 1;
+pub(super) const HAS_REASON_OVERRIDE: u32 = 2;
+pub(super) const TARGET_END: u32 = 0;
+pub(super) const TARGET_BLOCK: u32 = 1;
+pub(super) const ECHO_NONE: u32 = 0;
+pub(super) const ECHO_SELECTED: u32 = 1;
+pub(super) const ECHO_EXPLICIT: u32 = 2;
+
+#[derive(Debug)]
+pub(in super::super) struct LineView<'a> {
+    pub(in super::super) id: &'a str,
+    pub(in super::super) interpolation: InterpolationView<'a>,
+    pub(in super::super) speaker: Option<SpeakerIndex>,
+    pub(in super::super) metadata: MetadataRange,
+    pub(in super::super) source_map: SourceMapIndex,
+}
+
+#[derive(Debug)]
+pub(in super::super) struct ChoiceView<'a> {
+    pub(in super::super) id: &'a str,
+    pub(in super::super) interpolation: InterpolationView<'a>,
+    pub(in super::super) metadata: MetadataRange,
+    pub(in super::super) availability_requirement: Option<u32>,
+    pub(in super::super) availability_requirement_source_text: Option<&'a str>,
+    pub(in super::super) availability_reason_override: Option<&'a str>,
+    pub(in super::super) target: CompiledDivertTarget,
+    pub(in super::super) echo: EchoView<'a>,
+    pub(in super::super) source_map: SourceMapIndex,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(in super::super) enum EchoView<'a> {
+    None,
+    SelectedText,
+    ExplicitLine(&'a str),
+}
+
+#[derive(Debug)]
+pub(super) struct Rows<'a, 'envelope> {
+    envelope: &'envelope Envelope<'a>,
+    lines: Table<'a>,
+    choices: Table<'a>,
+    interpolation: InterpolationRows<'a>,
+}
+
+impl<'a, 'envelope> Rows<'a, 'envelope> {
+    pub(super) fn read(envelope: &'envelope Envelope<'a>, remaining: &mut usize) -> Result<Self> {
+        let lines = envelope.table(LINE_TABLE).ok_or(TextRowError::Table)?;
+        let choices = envelope.table(CHOICE_TABLE).ok_or(TextRowError::Table)?;
+        if [lines.row_width, choices.row_width] != TEXT_ROW_WIDTHS {
+            return Err(TextRowError::Table);
+        }
+        let counts = RowCounts {
+            lines: lines.row_count,
+            choices: choices.row_count,
+        };
+        let interpolation = InterpolationRows::read(envelope, counts, remaining)
+            .map_err(TextRowError::Interpolation)?;
+        Ok(Self { envelope, lines, choices, interpolation })
+    }
+
+    pub(super) fn counts(&self) -> RowCounts {
+        RowCounts {
+            lines: self.lines.row_count,
+            choices: self.choices.row_count,
+        }
+    }
+
+    pub(super) fn line_id(&self, ordinal: u32) -> Option<&'a str> {
+        self.string(self.lines.row(ordinal)?, 0).ok()
+    }
+
+    pub(super) fn choice_id(&self, ordinal: u32) -> Option<&'a str> {
+        self.string(self.choices.row(ordinal)?, 0).ok()
+    }
+
+    pub(super) fn line(&self, ordinal: u32) -> Result<LineView<'a>> {
+        let row = self.lines.row(ordinal).ok_or(TextRowError::Table)?;
+        let speaker = optional_index(field(row, 20)?).map(SpeakerIndex::new);
+        Ok(LineView {
+            id: self.string(row, 0)?,
+            interpolation: self.interpolation.get(ordinal).ok_or(TextRowError::Table)?,
+            speaker,
+            metadata: metadata(row)?,
+            source_map: SourceMapIndex::new(field(row, 16)?),
+        })
+    }
+
+    pub(super) fn choice(&self, ordinal: u32) -> Result<ChoiceView<'a>> {
+        let row = self.choices.row(ordinal).ok_or(TextRowError::Table)?;
+        let interpolation = add_size(self.lines.row_count, ordinal)?;
+        let flags = field(row, 24)?;
+        if flags & !(HAS_REQUIREMENT_TEXT | HAS_REASON_OVERRIDE) != 0 {
+            return Err(TextRowError::Flags);
+        }
+        let target = match (field(row, 44)?, field(row, 48)?) {
+            (TARGET_END, 0) => CompiledDivertTarget::End,
+            (TARGET_BLOCK, block) => CompiledDivertTarget::Block(BlockIndex::new(block)),
+            _ => return Err(TextRowError::Target),
+        };
+        let echo = match field(row, 52)? {
+            ECHO_NONE if zero_ref(row, 56)? => EchoView::None,
+            ECHO_SELECTED if zero_ref(row, 56)? => EchoView::SelectedText,
+            ECHO_EXPLICIT => EchoView::ExplicitLine(self.string(row, 56)?),
+            _ => return Err(TextRowError::Echo),
+        };
+        Ok(ChoiceView {
+            id: self.string(row, 0)?,
+            interpolation: self.interpolation.get(interpolation).ok_or(TextRowError::Table)?,
+            metadata: metadata(row)?,
+            availability_requirement: optional_index(field(row, 20)?),
+            availability_requirement_source_text: self.optional_string(row, 28, flags & HAS_REQUIREMENT_TEXT != 0)?,
+            availability_reason_override: self.optional_string(row, 36, flags & HAS_REASON_OVERRIDE != 0)?,
+            target,
+            echo,
+            source_map: SourceMapIndex::new(field(row, 16)?),
+        })
+    }
+
+    fn string(&self, row: &[u8], position: usize) -> Result<&'a str> {
+        self.envelope
+            .body_string(field(row, position)?, field(row, position + 4)?)
+            .ok_or(TextRowError::String)
+    }
+
+    fn optional_string(&self, row: &[u8], position: usize, present: bool) -> Result<Option<&'a str>> {
+        if present {
+            Ok(Some(self.string(row, position)?))
+        } else if zero_ref(row, position)? {
+            Ok(None)
+        } else {
+            Err(TextRowError::Flags)
+        }
+    }
+}
+
+fn optional_index(value: u32) -> Option<u32> {
+    (value != ABSENT_INDEX).then_some(value)
+}
+
+fn zero_ref(row: &[u8], position: usize) -> Result<bool> {
+    Ok(field(row, position)? == 0 && field(row, position + 4)? == 0)
+}
+
+fn field(row: &[u8], position: usize) -> Result<u32> {
+    word(row, position).ok_or(TextRowError::Table)
+}
+
+fn metadata(row: &[u8]) -> Result<MetadataRange> {
+    Ok(MetadataRange::new(MetadataIndex::new(field(row, 8)?), field(row, 12)?))
+}

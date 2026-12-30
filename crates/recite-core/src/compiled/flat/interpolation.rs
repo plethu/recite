@@ -15,6 +15,7 @@ mod tests;
 pub(super) use encode::{encode, table_byte_lengths};
 
 const DESCRIPTOR_TABLE: usize = MAPPING_LOOKUP_TABLE + 1;
+pub(super) const ORDINAL_TABLE: usize = DESCRIPTOR_TABLE + INTERPOLATION_WIDTHS.len() - 1;
 const DESCRIPTOR_WIDTH: u32 = 44;
 const BINDING_WIDTH: u32 = 28;
 const ORDINAL_WIDTH: u32 = 4;
