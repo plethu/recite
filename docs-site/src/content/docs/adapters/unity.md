@@ -50,15 +50,38 @@ public sealed class DialogueDriver : MonoBehaviour
         runner.StartDialogue();
     }
 
-    // Connect this to the runner's Output event.
-    public void OnReciteOutput(ReciteOutput output)
-    {
-        if (output is ReciteLineOutput line) Debug.Log(line.Line.Text);
-    }
+    // Connect this to the runner's Line event.
+    public void OnReciteLine(ReciteLine line) => Debug.Log(line.Text);
 
     public void Choose(string choiceId) => runner.SelectChoice(choiceId);
 }
 ```
+
+### Dialogue events
+
+Existing **Output** and **Error** Inspector bindings still work. To migrate a listener that
+downcasts **Output**, bind it to the event for the payload it needs:
+
+| Runner event        | Payload                                               |
+| ------------------- | ----------------------------------------------------- |
+| **Line**            | `ReciteLine`                                          |
+| **Prompt**          | `RecitePromptOutput` with choices and any prompt line |
+| **Effect**          | `ReciteEffect`                                        |
+| **Ending**          | `ReciteEndOutput` with any deferred effects           |
+| **Error**           | `ReciteAdapterException`                              |
+| **Resume Fallback** | `ReciteResumeFallback`                                |
+
+Use **Output** to receive every gameplay output in order. For a runner call, each item reaches
+**Output**, then its typed Inspector event, then the matching C# event on `runner.Service`, and
+finally any registered effect handlers. Read a prompt's embedded line from **Prompt** and deferred
+effects from **Ending**. Traversal errors and resume fallbacks reach the runner before the service.
+Asset setup and Editor reload errors use the runner's **Error** event. Direct service operations use
+the service events even when called from a runner listener.
+
+Calls made in a listener evaluate conditions inline and queue their notifications behind the current
+delivery. A restart inside **Ending** can therefore evaluate conditions before the previous ending's
+deferred effect handlers update game state. To have those changes available to the new dialogue's
+conditions, wait until the ending delivery finishes before restarting.
 
 ### Effects and conditions
 
@@ -110,9 +133,9 @@ value_code_names = { "金" = "gold", "銀" = "silver" }
 
 If you use schema registrations, fill in **Code Name** instead.
 
-You can still match effects by name in `Output` and register conditions by name on `runner.Service`.
-Once you add a typed effect, call `runner.LeaveEffect("name")` for each effect you still handle in
-`Output`.
+You can handle effects by name in **Effect**, **Ending** or **Output**, and register conditions by
+name on `runner.Service`. Once you add a typed effect handler, call `runner.LeaveEffect("name")` for
+each effect you still handle in an event listener.
 
 For plain C# code without a MonoBehaviour, drive `ReciteDialogueService` directly (all calls and
 `Dispose` must stay on the owner thread):

@@ -31,6 +31,7 @@ internal static class ReciteUnityHeadless
             ManagedTraversalAndRestore();
             ReciteUnityNativeCases.Run();
             ReciteUnityServiceEventCases.Run();
+            ReciteUnityRunnerEventCases.Run();
             Recite.Tests.Multilingual.ReciteUnityMultilingualCases.Run();
             Recite.Tests.ReciteUnityCallCases.Run();
             ReciteUnityImportCases.Run();

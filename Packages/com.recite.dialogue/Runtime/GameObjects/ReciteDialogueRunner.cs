@@ -5,13 +5,11 @@ using UnityEngine.Events;
 
 namespace Recite.Unity.GameObjects
 {
-    public sealed partial class ReciteDialogueRunner : MonoBehaviour
+    public sealed partial class ReciteDialogueRunner : MonoBehaviour, IReciteRunnerSink
     {
         private ReciteDialogueService service;
         private readonly EffectHandlers effects = new EffectHandlers();
         private readonly HashSet<string> checkedAssets = new HashSet<string>(StringComparer.Ordinal);
-        private readonly Queue<(ReciteOutputBatch Batch, int Conversation)> pendingOutput = new Queue<(ReciteOutputBatch, int)>();
-        private bool emitting;
 
         [SerializeField]
         private ReciteCompiledAsset compiledAsset;
@@ -33,6 +31,18 @@ namespace Recite.Unity.GameObjects
         private ReciteOutputEvent output = new ReciteOutputEvent();
 
         [SerializeField]
+        private ReciteLineEvent line = new ReciteLineEvent();
+
+        [SerializeField]
+        private RecitePromptEvent prompt = new RecitePromptEvent();
+
+        [SerializeField]
+        private ReciteEffectEvent effect = new ReciteEffectEvent();
+
+        [SerializeField]
+        private ReciteEndingEvent ending = new ReciteEndingEvent();
+
+        [SerializeField]
         private ReciteResumeFallbackEvent resumeFallback = new ReciteResumeFallbackEvent();
 
         [SerializeField]
@@ -46,6 +56,10 @@ namespace Recite.Unity.GameObjects
 
         public ReciteDialogueService Service => service ?? throw new InvalidOperationException("ReciteDialogueRunner is not awake yet");
         public ReciteOutputEvent Output => output;
+        public ReciteLineEvent Line => line;
+        public RecitePromptEvent Prompt => prompt;
+        public ReciteEffectEvent Effect => effect;
+        public ReciteEndingEvent Ending => ending;
         public ReciteErrorEvent Error => error;
 
         /// <summary>
@@ -76,7 +90,10 @@ namespace Recite.Unity.GameObjects
             effects.Add(handler);
         }
 
-        /// <summary>Leaves an effect for a listener on <see cref="Output"/> to handle by name.</summary>
+        /// <summary>
+        /// Leaves an effect for an event listener to handle by name. Deferred effects are
+        /// available on the <see cref="Ending"/> payload.
+        /// </summary>
         public void LeaveEffect(string name)
         {
             effects.Leave(name);
@@ -98,11 +115,11 @@ namespace Recite.Unity.GameObjects
             return Service.UnhandledCalls(asset, effects);
         }
 
-        private void LogUnhandledCalls(ReciteDialogueAsset asset)
+        private void LogUnhandledCalls(ReciteCompiledAsset compiled, ReciteDialogueAsset asset)
         {
-            if (effects.IsEmpty || !checkedAssets.Add(compiledAsset.AssetId)) return;
+            if (effects.IsEmpty || !checkedAssets.Add(compiled.AssetId)) return;
             foreach (var problem in UnhandledCalls(asset))
-                Debug.LogError(compiledAsset.AssetId + ": " + problem, this);
+                Debug.LogError(compiled.AssetId + ": " + problem, this);
         }
 
         public ReciteResumeLevel MaxResumeLevel { get => maxResumeLevel; set => maxResumeLevel = value; }
@@ -117,73 +134,19 @@ namespace Recite.Unity.GameObjects
 
         public void StartDialogue()
         {
-            if (compiledAsset == null)
-            {
-                EmitError(new ReciteAdapterException(ReciteStatus.AssetLoadOrDecode, "compiled Recite asset is not assigned"));
-                return;
-            }
-
-            try
-            {
-                var asset = compiledAsset.ToDialogueAsset();
-                LogUnhandledCalls(asset);
-                var batch = Service.Start(asset, string.IsNullOrEmpty(startBlock) ? null : startBlock, string.IsNullOrEmpty(locale) ? null : locale, string.IsNullOrEmpty(localeVariant) ? null : localeVariant);
-                ForgetLines();
-                Emit(batch);
-            }
-            catch (ReciteAdapterException ex)
-            {
-                EmitError(ex);
-            }
+            if (!TryPrepareAsset(compiledAsset, out var asset)) return;
+            Service.Start(asset, EmptyToNull(startBlock), EmptyToNull(locale), EmptyToNull(localeVariant), this);
         }
 
-        public void SelectChoice(string choiceId)
-        {
-            try
-            {
-                Emit(Service.SelectChoice(choiceId));
-            }
-            catch (ReciteAdapterException ex)
-            {
-                EmitError(ex);
-            }
-        }
+        public void SelectChoice(string choiceId) => Service.SelectChoice(choiceId, this);
 
-        public void RecheckPrompt()
-        {
-            try
-            {
-                Emit(Service.RecheckPrompt());
-            }
-            catch (ReciteAdapterException ex)
-            {
-                EmitError(ex);
-            }
-        }
+        public void RecheckPrompt() => Service.RecheckPrompt(this);
 
-        public void AcknowledgeEffect(string effectRequestId)
-        {
-            try
-            {
-                Emit(Service.AcknowledgeEffect(effectRequestId));
-            }
-            catch (ReciteAdapterException ex)
-            {
-                EmitError(ex);
-            }
-        }
+        public void AcknowledgeEffect(string effectRequestId) =>
+            Service.AcknowledgeEffect(effectRequestId, true, null, this);
 
-        public void FailEffect(string effectRequestId, string failureReason)
-        {
-            try
-            {
-                Emit(Service.AcknowledgeEffect(effectRequestId, false, failureReason));
-            }
-            catch (ReciteAdapterException ex)
-            {
-                EmitError(ex);
-            }
-        }
+        public void FailEffect(string effectRequestId, string failureReason) =>
+            Service.AcknowledgeEffect(effectRequestId, false, failureReason, this);
 
         public ReciteSessionSnapshot Snapshot()
         {
@@ -196,35 +159,32 @@ namespace Recite.Unity.GameObjects
         /// </summary>
         public void Restore(ReciteSessionSnapshot snapshot)
         {
-            if (compiledAsset == null)
-            {
-                EmitError(new ReciteAdapterException(ReciteStatus.AssetLoadOrDecode, "compiled Recite asset is not assigned"));
-                return;
-            }
+            if (!TryPrepareAsset(compiledAsset, out var asset)) return;
+            Service.Resume(asset, snapshot, maxResumeLevel, EmptyToNull(localeVariant), this);
+        }
 
+        private static string EmptyToNull(string value) => string.IsNullOrEmpty(value) ? null : value;
+
+        private bool TryPrepareAsset(ReciteCompiledAsset compiled, out ReciteDialogueAsset asset)
+        {
+            ReciteAdapterException failure;
             try
             {
-                var asset = compiledAsset.ToDialogueAsset();
-                LogUnhandledCalls(asset);
-                var result = Service.Resume(
-                    asset,
-                    snapshot,
-                    maxResumeLevel,
-                    string.IsNullOrEmpty(localeVariant) ? null : localeVariant);
-                if (result.IsResumed)
-                {
-                    ForgetLines();
-                    Emit(result.Batch);
-                }
-                else
-                {
-                    resumeFallback.Invoke(result.Fallback);
-                }
+                if (compiled == null)
+                    throw new ReciteAdapterException(ReciteStatus.AssetLoadOrDecode, "compiled Recite asset is not assigned");
+                asset = compiled.ToDialogueAsset();
+                LogUnhandledCalls(compiled, asset);
+                return true;
             }
-            catch (ReciteAdapterException ex)
+            catch (ReciteAdapterException exception)
             {
-                EmitError(ex);
+                failure = exception;
             }
+
+            asset = null;
+            if (service == null) error.Invoke(failure);
+            else service.ReportRunnerError(failure, this);
+            return false;
         }
 
 #if UNITY_EDITOR
@@ -238,24 +198,13 @@ namespace Recite.Unity.GameObjects
         private void Reload(ReciteCompiledAsset asset)
         {
             if (service == null || service.ActiveAssetInfo?.AssetId != asset.AssetId) return;
-            try
+            checkedAssets.Remove(asset.AssetId);
+            if (!TryPrepareAsset(asset, out var dialogue)) return;
+            var result = service.Reload(dialogue, shownLineIds, this);
+            if (result?.FallbackReason != null)
             {
-                checkedAssets.Remove(asset.AssetId);
-                LogUnhandledCalls(asset.ToDialogueAsset());
-                var result = service.Reload(asset.ToDialogueAsset(), shownLineIds);
-                if (result.Batch != null)
-                {
-                    reloaded.Invoke(result.Batch);
-                }
-                else if (result.FallbackReason != null)
-                {
-                    Debug.LogWarning("Recite kept the running dialogue on its old version (" +
-                        result.FallbackReason + "). Start it again to play the new one.", this);
-                }
-            }
-            catch (ReciteAdapterException ex)
-            {
-                EmitError(ex);
+                Debug.LogWarning("Recite kept the running dialogue on its old version (" +
+                    result.FallbackReason + "). Start it again to play the new one.", this);
             }
         }
 
@@ -288,64 +237,78 @@ namespace Recite.Unity.GameObjects
 #if UNITY_EDITOR
             ReciteCompiledAsset.Reimported -= Reload;
 #endif
-            ForgetLines();
-            pendingOutput.Clear();
             service?.End();
         }
 
         private void OnDestroy()
         {
-            pendingOutput.Clear();
             service?.Dispose();
         }
 
-        private void Emit(ReciteOutputBatch batch)
+        void IReciteRunnerSink.BatchCommitted(ReciteOutputBatch batch, bool beginsConversation)
         {
+            if (beginsConversation) ForgetLines();
             RememberLines(batch);
-            pendingOutput.Enqueue((batch, Service.Conversation));
-            if (emitting) return;
-            emitting = true;
-            try
+        }
+
+        void IReciteRunnerSink.OnOutput(ReciteOutput item) => output.Invoke(item);
+
+        void IReciteRunnerSink.OnTypedOutput(ReciteOutput item)
+        {
+            switch (item)
             {
-                while (pendingOutput.Count != 0)
-                {
-                    var (next, conversation) = pendingOutput.Dequeue();
-                    foreach (var item in next.Events)
-                    {
-                        output.Invoke(item);
-                        foreach (var effect in EffectHandlers.Requested(item)) Deliver(effect, conversation);
-                    }
-                }
-            }
-            finally
-            {
-                // A throwing UnityEvent listener aborts this delivery. Do not
-                // replay stale output during a later operation.
-                pendingOutput.Clear();
-                emitting = false;
+                case ReciteLineOutput shown:
+                    line.Invoke(shown.Line);
+                    break;
+                case RecitePromptOutput choices:
+                    prompt.Invoke(choices);
+                    break;
+                case ReciteEffectOutput requested:
+                    effect.Invoke(requested.Effect);
+                    break;
+                case ReciteEndOutput ended:
+                    ending.Invoke(ended);
+                    break;
             }
         }
 
-        private void Deliver(ReciteEffect effect, int conversation)
+        void IReciteRunnerSink.OnError(ReciteAdapterException exception) => error.Invoke(exception);
+
+        void IReciteRunnerSink.OnResumeFallback(ReciteResumeFallback fallback) => resumeFallback.Invoke(fallback);
+
+        void IReciteRunnerSink.OnReloaded(ReciteOutputBatch batch) => reloaded.Invoke(batch);
+
+        void IReciteRunnerSink.DeliverEffect(ReciteEffect effect, int? conversation)
         {
             var problem = effects.Deliver(effect, (completed, reason) =>
-            {
-                if (Service.Conversation != conversation) return;
-                if (completed) AcknowledgeEffect(effect.Id);
-                else FailEffect(effect.Id, reason);
-            });
-            if (problem == null) return;
+                Service.AcknowledgeDelivery(effect, conversation, completed, reason, this));
+            if (problem == null || !Service.CanDeliver(conversation)) return;
             Debug.LogError("The effect `" + effect.Function + "` was skipped: " + problem, this);
             effectFailed.Invoke(effect);
         }
 
-        private void EmitError(ReciteAdapterException exception)
+        [Serializable]
+        public sealed class ReciteOutputEvent : UnityEvent<ReciteOutput>
         {
-            error.Invoke(exception);
         }
 
         [Serializable]
-        public sealed class ReciteOutputEvent : UnityEvent<ReciteOutput>
+        public sealed class ReciteLineEvent : UnityEvent<ReciteLine>
+        {
+        }
+
+        [Serializable]
+        public sealed class RecitePromptEvent : UnityEvent<RecitePromptOutput>
+        {
+        }
+
+        [Serializable]
+        public sealed class ReciteEffectEvent : UnityEvent<ReciteEffect>
+        {
+        }
+
+        [Serializable]
+        public sealed class ReciteEndingEvent : UnityEvent<ReciteEndOutput>
         {
         }
 

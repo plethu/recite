@@ -4,8 +4,7 @@ namespace Recite.Unity
 {
     /// <summary>
     /// Lets a conversation continue after a blocking effect. Keep it until an animation ends, if you
-    /// need to. It works once, and does nothing if its conversation has ended since or if the effect
-    /// wasn't blocking.
+    /// need to. It works once while the original blocking request is still pending.
     /// </summary>
     public sealed class ReciteAck
     {

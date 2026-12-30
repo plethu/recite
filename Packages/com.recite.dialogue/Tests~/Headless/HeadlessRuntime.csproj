@@ -4,6 +4,7 @@
     <Nullable>disable</Nullable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <OutputType>Exe</OutputType>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Runtime/**/*.cs" />
@@ -13,6 +14,6 @@
     />
     <Compile Include="$(ImportedGame)/**/*.cs" />
     <Compile Include="ReciteUnityMultilingualCases.cs;$(MultilingualBindings)" />
-    <Compile Include="ReciteUnityServiceEventCases.cs" />
+    <Compile Include="ReciteUnityServiceEventCases.cs;ReciteUnityRunnerEventCases.cs" />
   </ItemGroup>
 </Project>

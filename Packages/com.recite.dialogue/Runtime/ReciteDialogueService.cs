@@ -131,7 +131,11 @@ namespace Recite.Unity
         }
 
         public ReciteOutputBatch Start(ReciteDialogueAsset asset, string startBlock = null, string locale = null, string variant = null) =>
-            RunBatch(() => StartSession(asset, startBlock, locale, variant), beginsConversation: true);
+            Start(asset, startBlock, locale, variant, null);
+
+        internal ReciteOutputBatch Start(
+            ReciteDialogueAsset asset, string startBlock, string locale, string variant, IReciteRunnerSink runner) =>
+            RunBatch(() => StartSession(asset, startBlock, locale, variant), runner, beginsConversation: true);
 
         private ReciteOutputBatch StartSession(ReciteDialogueAsset asset, string startBlock, string locale, string variant)
         {
@@ -164,7 +168,10 @@ namespace Recite.Unity
             }
         }
 
-        public ReciteOutputBatch SelectChoice(string choiceId) => RunBatch(() => Choose(choiceId));
+        public ReciteOutputBatch SelectChoice(string choiceId) => SelectChoice(choiceId, null);
+
+        internal ReciteOutputBatch SelectChoice(string choiceId, IReciteRunnerSink runner) =>
+            RunBatch(() => Choose(choiceId), runner);
 
         private ReciteOutputBatch Choose(string choiceId)
         {
@@ -187,7 +194,9 @@ namespace Recite.Unity
         /// Checks the waiting prompt's conditions again, for after the game changes state the prompt
         /// may depend on, and returns the prompt with the availability they give now.
         /// </summary>
-        public ReciteOutputBatch RecheckPrompt() => RunBatch(Recheck);
+        public ReciteOutputBatch RecheckPrompt() => RecheckPrompt(null);
+
+        internal ReciteOutputBatch RecheckPrompt(IReciteRunnerSink runner) => RunBatch(Recheck, runner);
 
         private ReciteOutputBatch Recheck()
         {
@@ -206,7 +215,11 @@ namespace Recite.Unity
         }
 
         public ReciteOutputBatch AcknowledgeEffect(string effectRequestId, bool completed = true, string failureReason = null) =>
-            RunBatch(() => Acknowledge(effectRequestId, completed, failureReason));
+            AcknowledgeEffect(effectRequestId, completed, failureReason, null);
+
+        internal ReciteOutputBatch AcknowledgeEffect(
+            string effectRequestId, bool completed, string failureReason, IReciteRunnerSink runner) =>
+            RunBatch(() => Acknowledge(effectRequestId, completed, failureReason), runner);
 
         private ReciteOutputBatch Acknowledge(string effectRequestId, bool completed, string failureReason)
         {
@@ -228,7 +241,9 @@ namespace Recite.Unity
             {
                 conditions.ReleaseBorrowedResults();
             }
-            return OutputDecoder.DecodeBatch(ref batch);
+            var result = OutputDecoder.DecodeBatch(ref batch);
+            pendingBlockingEffect = null;
+            return result;
         }
 
         public ReciteSessionSnapshot Snapshot()
@@ -291,18 +306,18 @@ namespace Recite.Unity
             ReciteDialogueAsset asset,
             ReciteSessionSnapshot snapshot,
             ReciteResumeLevel maxLevel = ReciteResumeLevel.Relocated,
-            string variant = null)
+            string variant = null) => Resume(asset, snapshot, maxLevel, variant, null);
+
+        internal ReciteRestoreResult Resume(
+            ReciteDialogueAsset asset, ReciteSessionSnapshot snapshot, ReciteResumeLevel maxLevel, string variant,
+            IReciteRunnerSink runner)
         {
-            var result = RunOperation(() => ResumeSession(asset, snapshot, maxLevel, variant));
+            var result = RunOperation(() => ResumeSession(asset, snapshot, maxLevel, variant), runner);
+            if (result == null) return null;
             if (result.IsResumed)
-            {
-                Conversation++;
-                PublishBatch(result.Batch);
-            }
+                CommitBatch(result.Batch, runner, beginsConversation: true);
             else
-            {
-                PublishNotice(result.Fallback);
-            }
+                PublishNotice(result.Fallback, runner);
             return result;
         }
 
@@ -391,6 +406,18 @@ namespace Recite.Unity
                 hasBatch ? OutputDecoder.DecodeBatchBytes(batchBytes) : null, fallbackReason);
         }
 
+        internal ReciteReloadResult Reload(
+            ReciteDialogueAsset asset, IReadOnlyList<string> shownLineIds, IReciteRunnerSink runner)
+        {
+            var result = RunOperation(() => Reload(asset, shownLineIds), runner, runnerOnly: true);
+            if (result?.Batch != null)
+            {
+                pendingEvents.Enqueue((result.Batch, Conversation, runner, true));
+                DrainEvents();
+            }
+            return result;
+        }
+
         private ReciteOutputBatch ConfigureAndBegin()
         {
             SetNativeInterpolationValues();
@@ -418,6 +445,7 @@ namespace Recite.Unity
         {
             var wasActive = HasActiveSession;
             CloseSession();
+            pendingBlockingEffect = null;
             if (wasActive) Conversation++;
         }
 
