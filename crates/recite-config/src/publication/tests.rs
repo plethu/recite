@@ -1,4 +1,3 @@
-use super::fallback::copy;
 use super::*;
 
 #[test]
@@ -23,33 +22,6 @@ fn publication_requires_a_new_folder_outside_the_source() {
         dir.path().canonicalize().unwrap().join("converted")
     );
     assert!(!output.exists());
-}
-
-#[test]
-fn a_failed_copy_is_retryable_and_an_existing_destination_is_untouched() {
-    let dir = tempfile::tempdir().unwrap();
-    let staged = dir.path().join("stage");
-    let output = dir.path().join("output");
-    assert!(copy(&staged, &output).is_err());
-    assert!(!output.exists());
-    fs::create_dir_all(staged.join("src")).unwrap();
-    fs::write(staged.join("src/story"), "original").unwrap();
-    #[cfg(unix)]
-    {
-        let link = staged.join("src/link");
-        use std::os::unix::fs::symlink;
-        symlink(&output, &link).unwrap();
-        assert!(copy(&staged, &output).is_err());
-        assert!(!output.exists());
-        fs::remove_file(link).unwrap();
-    }
-    copy(&staged, &output).unwrap();
-    fs::write(output.join("src/story"), "edited").unwrap();
-    assert!(copy(&staged, &output).is_err());
-    assert_eq!(
-        fs::read_to_string(output.join("src/story")).unwrap(),
-        "edited"
-    );
 }
 
 #[test]
@@ -85,20 +57,39 @@ fn publication_refuses_a_destination_created_after_review() {
 }
 
 #[test]
-fn rollback_leaves_entries_added_by_another_writer() {
-    use super::fallback::{Created, rollback};
-
+fn failed_publication_preserves_the_staged_project_and_can_be_retried() {
     let dir = tempfile::tempdir().unwrap();
+    let staged = dir.path().join("stage");
     let output = dir.path().join("project");
-    fs::create_dir(&output).unwrap();
-    let own = output.join("converted");
-    fs::write(&own, "converted").unwrap();
-    let created = vec![Created::Folder(output.clone()), Created::File(own.clone())];
+    fs::create_dir_all(staged.join("src")).unwrap();
+    fs::write(staged.join("src/story"), "converted").unwrap();
+    fs::write(&output, "keep").unwrap();
 
-    let other = output.join("unrelated");
-    fs::write(&other, "keep").unwrap();
-    rollback(created);
+    assert!(publish(&staged, &output).is_err());
+    assert_eq!(fs::read_to_string(&output).unwrap(), "keep");
+    assert_eq!(
+        fs::read_to_string(staged.join("src/story")).unwrap(),
+        "converted"
+    );
 
-    assert!(!own.exists());
-    assert_eq!(fs::read_to_string(other).unwrap(), "keep");
+    fs::remove_file(&output).unwrap();
+    publish(&staged, &output).unwrap();
+    assert!(!staged.exists());
+    assert_eq!(
+        fs::read_to_string(output.join("src/story")).unwrap(),
+        "converted"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn publication_never_replaces_a_dangling_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let staged = dir.path().join("stage");
+    let output = dir.path().join("project");
+    fs::create_dir(&staged).unwrap();
+    std::os::unix::fs::symlink("missing", &output).unwrap();
+    assert!(publish(&staged, &output).is_err());
+    assert_eq!(fs::read_link(&output).unwrap(), Path::new("missing"));
+    assert!(staged.is_dir());
 }
