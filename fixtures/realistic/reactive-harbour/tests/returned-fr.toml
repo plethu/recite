@@ -1,0 +1,17 @@
+[dialogue]
+scene = "harbour"
+locale = "fr"
+choices = ["try_knot", "leave_gate"]
+
+[dialogue.catalogs]
+fr = ["../locales/fr.po"]
+
+[conditions]
+"seamanship_at_least(3)" = false
+"companion_present(ives)" = false
+"lantern_stage()" = { enum = "returned" }
+"asked(seal)" = true
+"knot_result()" = { enum = "failed" }
+
+[effects]
+auto_ack_blocking = true

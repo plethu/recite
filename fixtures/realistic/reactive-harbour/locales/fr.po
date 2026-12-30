@@ -1,0 +1,147 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#. file: scenes/harbour.recite
+#. block: harbour_gate
+#. speaker: keeper
+#: scenes/harbour.recite:3:3
+msgctxt "gate_greeting"
+msgid "Mind the step. The sea took the last one."
+msgstr "Attention à la marche. La mer a emporté la dernière."
+
+#. file: scenes/harbour.recite
+#. block: harbour_gate
+#. speaker: narrator
+#: scenes/harbour.recite:6:5
+msgctxt "fresh_rope"
+msgid "The gate rope is dry where it passes through the ring. Someone has replaced it since the tide came in."
+msgstr "La corde de la grille est sèche à l’endroit où elle traverse l’anneau. Quelqu’un l’a changée depuis la marée haute."
+
+#. file: scenes/harbour.recite
+#. block: harbour_gate
+#. speaker: ives
+#: scenes/harbour.recite:9:5
+msgctxt "ives_interjection"
+msgid "You still owe me a boot for that step."
+msgstr "Tu me dois toujours une botte à cause de cette marche."
+
+#. file: scenes/harbour.recite
+#. block: harbour_gate
+#. speaker: keeper
+#: scenes/harbour.recite:13:7
+msgctxt "lantern_missing"
+msgid "If you go down to the mud, keep an eye out for our red lantern. The watch won't have a light tonight."
+msgstr "Si vous descendez sur la vase, cherchez notre lanterne rouge. Les veilleurs n’auront pas de lumière cette nuit."
+
+#. file: scenes/harbour.recite
+#. block: harbour_gate
+#. speaker: keeper
+#: scenes/harbour.recite:16:7
+msgctxt "lantern_search"
+msgid "Try the eel traps. Anything the tide doesn't want ends up there."
+msgstr "Regardez du côté des nasses à anguilles. Tout ce dont la marée ne veut pas finit là-bas."
+
+#. file: scenes/harbour.recite
+#. block: harbour_gate
+#. speaker: keeper
+#: scenes/harbour.recite:19:7
+msgctxt "lantern_returned"
+msgid "The lantern's back on its hook. From the water you can see that little red pane clean across the bay."
+msgstr "La lanterne a retrouvé son crochet. De l’eau, on voit son petit carreau rouge depuis l’autre bout de la baie."
+
+#. file: scenes/harbour.recite
+#. block: harbour_gate
+#. speaker: keeper
+#: scenes/harbour.recite:22:5
+msgctxt "seal_notice"
+msgid "Keep your fingers off the wax on the gate. It's soft in this sun."
+msgstr "Ne touchez pas à la cire sur la grille. Avec ce soleil, elle a ramolli."
+
+#. file: scenes/harbour.recite
+#. block: harbour_hub
+#. speaker: keeper
+#: scenes/harbour.recite:27:3
+msgctxt "gate_questions"
+msgid "You've got until the bell. What do you need?"
+msgstr "Vous avez jusqu’au coup de cloche. Qu’est-ce qu’il vous faut ?"
+
+#. file: scenes/harbour.recite
+#. block: harbour_hub
+#. choice
+#: scenes/harbour.recite:29:5
+msgctxt "try_knot"
+msgid "Show me that knot. I'll see if I can loosen it."
+msgstr "Montrez-moi ce nœud. Je vais essayer de le défaire."
+
+#. file: scenes/harbour.recite
+#. block: harbour_hub
+#. choice
+#: scenes/harbour.recite:32:5
+msgctxt "ask_seal"
+msgid "Whose seal is that on the gate?"
+msgstr "À qui est ce sceau sur la grille ?"
+
+#. file: scenes/harbour.recite
+#. block: harbour_hub
+#. choice
+#: scenes/harbour.recite:35:5
+msgctxt "ask_tide"
+msgid "How long until the water comes back?"
+msgstr "Dans combien de temps l’eau va-t-elle remonter ?"
+
+#. file: scenes/harbour.recite
+#. block: harbour_hub
+#. choice
+#: scenes/harbour.recite:38:5
+msgctxt "leave_gate"
+msgid "I'd better go."
+msgstr "Je ferais mieux d’y aller."
+
+#. file: scenes/harbour.recite
+#. block: harbour_knot
+#. speaker: keeper
+#: scenes/harbour.recite:46:7
+msgctxt "knot_passed"
+msgid "There. You left enough slack to pull it free. Most folk just pull harder."
+msgstr "Voilà. Vous avez laissé assez de mou pour le défaire. La plupart des gens se contentent de tirer plus fort."
+
+#. file: scenes/harbour.recite
+#. block: harbour_knot
+#. speaker: keeper
+#: scenes/harbour.recite:49:7
+msgctxt "knot_failed"
+msgid "Leave it. A wet rope can take the skin off your hands before you feel it."
+msgstr "Laissez. Une corde mouillée peut vous écorcher les mains sans que vous sentiez rien."
+
+#. file: scenes/harbour.recite
+#. block: harbour_seal
+#. speaker: keeper
+#: scenes/harbour.recite:55:3
+msgctxt "seal_answer"
+msgid "My mother's. The council sent a new stamp when she died, but this one still has wax in the letters."
+msgstr "À ma mère. Le conseil a envoyé un nouveau cachet à sa mort, mais il reste de sa cire dans les lettres de celui-ci."
+
+#. file: scenes/harbour.recite
+#. block: harbour_tide
+#. speaker: keeper
+#: scenes/harbour.recite:60:3
+msgctxt "tide_answer"
+msgid "When the gulls leave the flats, you should be on the steps."
+msgstr "Quand les mouettes quitteront la vase, vous devrez être sur les marches."
+
+#. speaker display name
+msgctxt "dialogue_speaker:ives"
+msgid "Ives"
+msgstr "Ives"
+
+#. speaker display name
+msgctxt "dialogue_speaker:keeper"
+msgid "Gatekeeper"
+msgstr "Gardien"
+
+#. speaker display name
+msgctxt "dialogue_speaker:narrator"
+msgid "Narrator"
+msgstr "Narration"

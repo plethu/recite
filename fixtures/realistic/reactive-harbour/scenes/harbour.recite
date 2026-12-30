@@ -1,0 +1,61 @@
+:: harbour_gate default speaker=keeper
+> tone="quiet" @gate_greeting
+  Mind the step. The sea took the last one.
+:if seamanship_at_least(3)
+  > speaker=narrator @fresh_rope
+    The gate rope is dry where it passes through the ring. Someone has replaced it since the tide came in.
+:if companion_present(ives)
+  > speaker=ives @ives_interjection
+    You still owe me a boot for that step.
+:match lantern_stage()
+  :case unassigned
+    > @lantern_missing
+      If you go down to the mud, keep an eye out for our red lantern. The watch won't have a light tonight.
+  :case searching
+    > @lantern_search
+      Try the eel traps. Anything the tide doesn't want ends up there.
+  :case returned
+    > @lantern_returned
+      The lantern's back on its hook. From the water you can see that little red pane clean across the bay.
+:if not asked(seal)
+  > @seal_notice
+    Keep your fingers off the wax on the gate. It's soft in this sun.
+-> harbour_hub
+
+:: harbour_hub speaker=keeper
+> @gate_questions
+  You've got until the bell. What do you need?
+  ? @try_knot
+    Show me that knot. I'll see if I can loosen it.
+    -> harbour_knot
+  ? requires=(not asked(seal)) @ask_seal
+    Whose seal is that on the gate?
+    -> harbour_seal
+  ? @ask_tide
+    How long until the water comes back?
+    -> harbour_tide
+  ? @leave_gate
+    I'd better go.
+    -> END
+
+:: harbour_knot speaker=keeper
+! blocking try_harbour_knot(4)
+:match knot_result()
+  :case passed
+    > @knot_passed
+      There. You left enough slack to pull it free. Most folk just pull harder.
+  :case failed
+    > @knot_failed
+      Leave it. A wet rope can take the skin off your hands before you feel it.
+-> harbour_hub
+
+:: harbour_seal speaker=keeper
+! blocking remember_topic(seal)
+> @seal_answer
+  My mother's. The council sent a new stamp when she died, but this one still has wax in the letters.
+-> harbour_hub
+
+:: harbour_tide speaker=keeper
+> @tide_answer
+  When the gulls leave the flats, you should be on the steps.
+-> harbour_hub

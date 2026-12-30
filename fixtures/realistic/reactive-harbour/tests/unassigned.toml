@@ -1,0 +1,9 @@
+[dialogue]
+scene = "harbour"
+choices = ["leave_gate"]
+
+[conditions]
+"seamanship_at_least(3)" = false
+"companion_present(ives)" = true
+"lantern_stage()" = { enum = "unassigned" }
+"asked(seal)" = false

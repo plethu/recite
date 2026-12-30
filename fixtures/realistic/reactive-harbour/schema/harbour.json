@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "speakers": {
+    "keeper": { "display_name": "Gatekeeper" },
+    "ives": { "display_name": "Ives" },
+    "narrator": { "display_name": "Narrator" }
+  },
+  "types": {
+    "lantern_quest": { "kind": "enum", "values": ["unassigned", "searching", "returned"] },
+    "knot_result": { "kind": "enum", "values": ["passed", "failed"] }
+  },
+  "registries": {
+    "harbour_topic": { "values": ["seal"] }
+  },
+  "conditions": {
+    "lantern_stage": { "params": [], "returns": "enum:lantern_quest" },
+    "seamanship_at_least": {
+      "params": [{ "name": "minimum", "type": "int" }],
+      "returns": "bool"
+    },
+    "companion_present": {
+      "params": [{ "name": "companion", "type": "speaker" }],
+      "returns": "bool"
+    },
+    "knot_result": { "params": [], "returns": "enum:knot_result" },
+    "asked": {
+      "params": [{ "name": "topic", "type": "registry:harbour_topic" }],
+      "returns": "bool"
+    }
+  },
+  "effects": {
+    "try_harbour_knot": {
+      "params": [{ "name": "difficulty", "type": "int" }],
+      "modes": ["blocking"]
+    },
+    "remember_topic": {
+      "params": [{ "name": "topic", "type": "registry:harbour_topic" }],
+      "modes": ["blocking"]
+    }
+  },
+  "metadata": {
+    "tone": { "targets": ["line"], "type": "string", "repeatable": false }
+  }
+}

@@ -1,0 +1,19 @@
+format_version = 1
+
+[project]
+content_set = "reactive-harbour"
+schema = "schema/harbour.json"
+
+[discovery]
+source_roots = ["scenes"]
+catalogs = ["locales/*.po"]
+fixtures = ["tests/*.toml"]
+
+[[scenes]]
+id = "harbour"
+asset = "build/harbour.recitec"
+block = "harbour_gate"
+participants = ["keeper", "ives", "narrator"]
+
+[recording]
+direction = ["tone"]
