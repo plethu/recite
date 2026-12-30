@@ -2,6 +2,7 @@ use std::str;
 
 mod argument;
 mod block_speaker;
+mod condition;
 mod effect;
 mod lookup;
 mod metadata;

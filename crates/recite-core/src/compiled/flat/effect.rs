@@ -15,7 +15,7 @@ mod tests;
 
 const EFFECT_TABLE: usize = METADATA_SCALARS_TABLE + 1;
 const EFFECT_ARGUMENT_TABLE: usize = EFFECT_TABLE + 1;
-const EFFECT_ID_INDEX_TABLE: usize = EFFECT_ARGUMENT_TABLE + 1;
+pub(super) const EFFECT_ID_INDEX_TABLE: usize = EFFECT_ARGUMENT_TABLE + 1;
 const EFFECT_WIDTH: u32 = 32;
 const INDEX_WIDTH: u32 = 4;
 const DEFERRED: u32 = 0;
