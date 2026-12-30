@@ -116,6 +116,27 @@ pub struct ImportRequest<'a> {
 }
 
 impl<'a> ImportRequest<'a> {
+    /// The target that can reproduce this input format, or why it is import-only.
+    pub fn export_target(&self) -> Result<ExportFamily, &'static str> {
+        match self.family {
+            SourceFamily::Ink => Ok(ExportFamily::Ink),
+            SourceFamily::Yarn => Ok(ExportFamily::Yarn),
+            SourceFamily::Twee => Ok(ExportFamily::Twee),
+            SourceFamily::Articy => Err("Recite cannot reconstruct articy packages and templates."),
+            SourceFamily::Json
+                if self
+                    .files
+                    .iter()
+                    .any(|file| is_exported_project(file.source)) =>
+            {
+                Ok(ExportFamily::Json)
+            }
+            SourceFamily::Json | SourceFamily::Csv => {
+                Err("Flat records cannot carry a whole dialogue project.")
+            }
+        }
+    }
+
     /// A request with no mapping or schema, written with the default indentation.
     #[must_use]
     pub fn new(family: SourceFamily, files: &'a [ImportFile<'a>]) -> Self {

@@ -1,0 +1,16 @@
+:: quay default
+! immediate ring("first")
+! immediate ring("second")
+> bind=(name:string=$passenger) @greet
+  Hello, {name}.
+  ? requires=(ready()) @cross
+    Cross the water.
+    -> island
+  ? @stay
+    Stay ashore.
+    -> END
+
+:: island
+> @arrive
+  You made it.
+-> END

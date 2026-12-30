@@ -1,6 +1,7 @@
 //! Blocks as Twee passages.
 use recite_core::ast::{
-    Argument, ChoiceEcho, ConditionCall, ConditionExpression, SourceMetadata, SourceText,
+    Argument, ChoiceEcho, ConditionCall, ConditionExpression, InterpolationBinding, SourceMetadata,
+    SourceText,
 };
 use recite_core::po::PluralRule;
 use recite_core::{ScalarValue, SourcePosition, SourceSpan};
@@ -102,7 +103,33 @@ impl<'s, 'a> Passages<'s, 'a> {
 
     /// The text in this story's language, with where it is. A plural has the text for the
     /// most counts.
-    fn units(&mut self, id: &str, texts: &[&SourceText]) -> (Vec<Unit>, SourceSpan) {
+    fn units(
+        &mut self,
+        id: &str,
+        texts: &[&SourceText],
+        bindings: &[InterpolationBinding],
+    ) -> (Vec<Unit>, SourceSpan) {
+        if self.language.is_none() {
+            for binding in bindings
+                .iter()
+                .filter(|binding| binding.name != binding.value)
+            {
+                // A plural count can select a form without appearing in either text.
+                if !texts.iter().any(|text| {
+                    pieces(&text.text, |name| self.vocabulary.declared_tags.contains(name))
+                        .any(|(_, piece)| matches!(piece, Piece::Placeholder(name) if name == binding.name))
+                }) {
+                    continue;
+                }
+                self.leave_out(
+                    &texts[0].span,
+                    format!(
+                        "Twee can't keep the binding of `{{{}}}` to `${}`.",
+                        binding.name, binding.value
+                    ),
+                );
+            }
+        }
         let source = texts
             .iter()
             .map(|text| text.text.as_str())
@@ -248,7 +275,7 @@ impl Sink for Passages<'_, '_> {
         let texts = std::iter::once(line.text)
             .chain(line.plural)
             .collect::<Vec<_>>();
-        let (units, span) = self.units(line.id, &texts);
+        let (units, span) = self.units(line.id, &texts, &line.bindings);
         if line.plural.is_some() {
             let detail = "Twee can't count, so this always uses the plural text.";
             self.vocabulary.report(ExportIssue::Changed, &span, detail);
@@ -273,7 +300,7 @@ impl Sink for Passages<'_, '_> {
             self.leave_out(choice.span, "Twee can't repeat what the player picks.");
         }
         self.leave_out_metadata(choice.metadata);
-        let (units, span) = self.units(choice.id, &[choice.text]);
+        let (units, span) = self.units(choice.id, &[choice.text], &choice.bindings);
         if units.len() > 1 && units.iter().any(|unit| matches!(unit, Unit::Variable(_))) {
             let detail = "SugarCube doesn't fill in variables inside this link's text.";
             self.vocabulary.report(ExportIssue::Changed, &span, detail);

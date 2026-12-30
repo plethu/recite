@@ -467,20 +467,22 @@ fn translations_come_back_from_yarn_spinner() {
     let report = import(&request).expect("import");
     assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
     let project = report.project.as_ref().expect("project");
-    let translations = |catalog: &str| {
-        let catalog = PoDocument::parse(catalog).expect("catalogue");
-        let translations = PlayableTranslations::of(&catalog);
-        let texts = translations.iter().map(|(context, translation)| {
-            let forms = translation.forms().iter().map(|form| (*form).to_owned());
-            (context.to_owned(), forms.collect::<Vec<_>>())
-        });
-        texts.collect::<BTreeMap<_, _>>()
-    };
     let back = &project.catalogs[0].contents;
-    assert_eq!(translations(back), translations(POLISH), "{back}");
+    assert_eq!(translation_texts(back), translation_texts(POLISH), "{back}");
     let again = yarn_project(&report.files[0].source, &schema, back);
     let table = again.iter().find(|file| file.path.ends_with(".csv"));
     assert_eq!(table.expect("table").contents, contents(".csv"));
+}
+
+fn translation_texts(catalog: &str) -> BTreeMap<String, Vec<String>> {
+    let catalog = PoDocument::parse(catalog).expect("catalogue");
+    PlayableTranslations::of(&catalog)
+        .iter()
+        .map(|(context, translation)| {
+            let forms = translation.forms().iter().map(|form| (*form).to_owned());
+            (context.to_owned(), forms.collect())
+        })
+        .collect()
 }
 
 fn yarn_project(source: &str, schema: &ProjectSchema, catalog: &str) -> Vec<ExportedFile> {
@@ -492,3 +494,6 @@ fn yarn_project(source: &str, schema: &ProjectSchema, catalog: &str) -> Vec<Expo
     request.catalogs = &catalogs;
     export(&request).expect("export").files
 }
+
+#[path = "round_trip/conformance.rs"]
+mod conformance;
