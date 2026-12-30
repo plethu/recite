@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/plethu/recite/main/schemas/recite-dialogue-v1.schema.json",
   "title": "Recite dialogue v1",
-  "description": "A Recite project's dialogue, written by `recite export --format json`. Empty lists and unset properties are left out.",
+  "description": "A Recite project's dialogue, written by `recite export --to json`. Empty lists and unset properties are left out.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -49,9 +49,37 @@
     "schema": {
       "description": "The project's speakers, inputs, conditions and effects.",
       "$ref": "https://raw.githubusercontent.com/plethu/recite/main/schemas/recite-schema-manifest-v1.schema.json"
+    },
+    "original_names": {
+      "$ref": "#/$defs/original_names"
     }
   },
   "$defs": {
+    "original_names": {
+      "description": "Optional import provenance. Recite identities stay in the dialogue, scenes and translations. Only a matching target family uses these spellings.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from"],
+      "properties": {
+        "from": {
+          "description": "The source family that supplied the names.",
+          "enum": ["articy", "csv", "ink", "json", "twee", "yarn"]
+        },
+        "blocks": {
+          "description": "Original spellings keyed by block IDs defined in this document.",
+          "$ref": "#/$defs/original_name_map"
+        },
+        "ids": {
+          "description": "Original spellings keyed by line and choice IDs defined in this document.",
+          "$ref": "#/$defs/original_name_map"
+        }
+      }
+    },
+    "original_name_map": {
+      "type": "object",
+      "propertyNames": { "minLength": 1 },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
     "scene": {
       "type": "object",
       "additionalProperties": false,

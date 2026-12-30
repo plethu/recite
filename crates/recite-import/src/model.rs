@@ -1,6 +1,8 @@
 use recite_core::{DiagnosticRecord, SourceSpan};
 use serde::{Deserialize, Serialize};
 
+use crate::OriginalNames;
+
 /// Explicit input family; migration never guesses a format from content.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -228,6 +230,9 @@ pub struct ImportedProject {
     /// The schema manifest, as JSON.
     pub schema: Option<String>,
     pub catalogs: Vec<ImportedCatalog>,
+    /// Export provenance persists through the project's original-names sidecar.
+    #[serde(skip)]
+    pub(crate) original_names: Option<OriginalNames>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]

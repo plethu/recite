@@ -12,6 +12,8 @@ mod text;
 mod units;
 mod words;
 
+pub(crate) use scan::ends_hashtag;
+
 use crate::export::YARN_FUNCTIONS;
 use crate::script::syntax::{MAX_NESTING, Problem, Script};
 use crate::script::text::Tags;

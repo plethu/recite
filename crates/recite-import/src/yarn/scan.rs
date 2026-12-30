@@ -7,6 +7,10 @@ use crate::export::YARN_COMMANDS;
 use crate::script::syntax::{Hashtag, Said, StatementKind};
 use crate::script::text::Tags;
 
+pub(crate) fn ends_hashtag(character: char) -> bool {
+    character.is_whitespace() || character == '#'
+}
+
 /// Reads the text of a line or option, then its condition, hashtags and comment.
 pub(super) fn said<'a>(
     text: &'a str,
@@ -27,9 +31,7 @@ pub(super) fn said<'a>(
         } else if let Some(comment) = rest.strip_prefix("//") {
             return Ok((said, Some(comment.trim())));
         } else if let Some(hashtag) = rest.strip_prefix('#') {
-            let end = hashtag
-                .find(|character: char| character.is_whitespace() || character == '#')
-                .unwrap_or(hashtag.len());
+            let end = hashtag.find(ends_hashtag).unwrap_or(hashtag.len());
             let written = &hashtag[..end];
             let (key, value) = written.split_once(':').unwrap_or((written, "true"));
             match key {

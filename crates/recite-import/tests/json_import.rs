@@ -2,7 +2,10 @@
 //! What an import does with a JSON project that isn't as Recite would write it.
 
 use recite_core::DiagnosticArgumentValue;
-use recite_import::{ImportFile, ImportReport, ImportRequest, ImportStatus, SourceFamily, import};
+use recite_import::{
+    ExportError, ExportFamily, ExportRequest, ExportSource, ImportFile, ImportReport,
+    ImportRequest, ImportStatus, OriginalNames, OriginalNamesError, SourceFamily, export, import,
+};
 use serde_json::{Value, json};
 
 fn project(statements: &Value) -> Value {
@@ -23,8 +26,11 @@ fn line(text: &str) -> Value {
 }
 
 fn read(project: &Value) -> ImportReport {
-    let source = project.to_string();
-    let files = [ImportFile::new("quay.json", "src/quay.recite", &source)];
+    read_source(&project.to_string())
+}
+
+fn read_source(source: &str) -> ImportReport {
+    let files = [ImportFile::new("quay.json", "src/quay.recite", source)];
     import(&ImportRequest::new(SourceFamily::Json, &files)).expect("import")
 }
 
@@ -214,4 +220,108 @@ fn a_name_that_changes_is_not_only_spacing() {
     let mut project = project(&json!([line("Hello.")]));
     project["files"][0]["blocks"][0]["id"] = json!("quay ");
     assert_eq!(read(&project).status, ImportStatus::Invalid);
+}
+
+#[test]
+fn original_names_only_apply_to_their_family() {
+    let mut project = project(&json!([line("Hello.")]));
+    project["original_names"] = json!({
+        "from": "yarn", "blocks": { "quay": "Quay" }, "ids": { "hello": "Hello" }
+    });
+    let report = read(&project);
+    assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
+    assert_eq!(report.family, SourceFamily::Json);
+    let originals = OriginalNames::from(&report);
+    assert_eq!(originals.family(), SourceFamily::Yarn);
+    let file = &report.files[0];
+    let sources = [ExportSource::new(&file.path, &file.source)];
+    let mut ink = ExportRequest::new(ExportFamily::Ink, "quay", &sources);
+    let native = export(&ink).expect("Ink export");
+    ink.originals = Some(&originals);
+    assert_eq!(export(&ink).expect("Ink with Yarn provenance"), native);
+}
+
+#[test]
+fn a_project_rejects_invalid_original_names() {
+    let mut other = line("Again.");
+    other["id"] = json!("again");
+    let mut project = project(&json!([line("Hello."), other]));
+    for (names, problem) in [
+        (json!(null), "object"),
+        (json!(["yarn", {}, { "hello": "Hello" }]), "object"),
+        (json!({ "from": "other" }), "unknown variant"),
+        (json!({ "from": "yarn", "extra": {} }), "unknown field"),
+        (
+            json!({ "from": "yarn", "ids": { "hello": 1 } }),
+            "invalid type",
+        ),
+        (
+            json!({ "from": "yarn", "blocks": { "gone": "Gone" } }),
+            "no block in the project",
+        ),
+        (
+            json!({ "from": "yarn", "ids": { "quay": "Quay" } }),
+            "no line or choice in the project",
+        ),
+        (
+            json!({ "from": "yarn", "blocks": { "quay": "Quay\n---" } }),
+            "invalid original block",
+        ),
+        (
+            json!({ "from": "yarn", "ids": { "hello": "hello#lastline" } }),
+            "invalid original line or choice",
+        ),
+        (
+            json!({ "from": "ink", "ids": { "hello": "" } }),
+            "invalid original line or choice",
+        ),
+        (
+            json!({ "from": "yarn", "ids": { "hello": "again" } }),
+            "both restore to \"again\"",
+        ),
+        (
+            json!({ "from": "yarn", "ids": { "hello": "Hello", "again": "Hello" } }),
+            "both restore to \"Hello\"",
+        ),
+    ] {
+        project["original_names"] = names;
+        let report = read(&project);
+        assert_eq!(report.status, ImportStatus::Invalid, "{report:#?}");
+        assert!(report.files.is_empty() && report.project.is_none());
+        assert!(details(&report)[0].contains(problem), "{report:#?}");
+    }
+}
+
+#[test]
+fn duplicate_original_name_keys_are_rejected_before_they_can_be_overwritten() {
+    let mut source = project(&json!([line("Hello.")])).to_string();
+    assert_eq!(source.pop(), Some('}'));
+    source
+        .push_str(r#","original_names":{"from":"yarn","ids":{"hello":"Hello","hello":"HELLO"}}}"#);
+    let report = read_source(&source);
+    assert_eq!(report.status, ImportStatus::Invalid, "{report:#?}");
+    assert!(
+        details(&report)[0].contains("duplicate original-name key"),
+        "{report:#?}"
+    );
+}
+
+#[test]
+fn json_export_checks_a_projects_original_names() {
+    let names = OriginalNames::parse(
+        "format_version = 1\nfrom = \"yarn\"\n[ids]\nhello = \"Hi #lastline\"\n",
+    )
+    .expect("sidecar");
+    let sources = [ExportSource::new(
+        "quay.recite",
+        ":: quay default\n> @hello\n  Hello.\n",
+    )];
+    let mut request = ExportRequest::new(ExportFamily::Json, "quay", &sources);
+    request.originals = Some(&names);
+    assert!(matches!(
+        export(&request),
+        Err(ExportError::OriginalNames(
+            OriginalNamesError::Invalid { .. }
+        ))
+    ));
 }

@@ -61,6 +61,7 @@ pub(super) fn read(
         scenes: Vec::new(),
         schema: None,
         catalogs: translated,
+        original_names: None,
     });
     items.sort_by(|left, right| {
         let place = |item: &ImportItem| (item.provenance.file.clone(), item.diagnostic.span.start);
