@@ -7,9 +7,12 @@ mod tests;
 
 use self::publish::{destination, publish};
 pub(crate) use executable::Cli;
+use recite_protocol::{
+    ErrorCode, MachinePathProjection, Response, StructuredCommand, StructuredInvocation,
+    conversion::Conversion,
+};
 use report::incompatible;
 pub use report::{Finding, Outcome, Review};
-use serde_json::Value;
 use std::{
     path::{Path, PathBuf},
     process::Stdio,
@@ -23,10 +26,10 @@ pub enum Direction {
     Export,
 }
 impl Direction {
-    fn command(self) -> &'static str {
+    fn command(self) -> StructuredCommand {
         match self {
-            Self::Import => "import",
-            Self::Export => "export",
+            Self::Import => StructuredCommand::Import,
+            Self::Export => StructuredCommand::Export,
         }
     }
 }
@@ -76,12 +79,6 @@ impl Format {
             Self::Articy => "articy",
         }
     }
-
-    fn from_wire(value: &str) -> Option<Self> {
-        Self::IMPORT
-            .into_iter()
-            .find(|format| format.wire() == value)
-    }
 }
 
 pub struct Source {
@@ -97,7 +94,7 @@ pub enum Operation {
 }
 
 pub struct Approval {
-    data: Arc<Value>,
+    data: Arc<Conversion>,
     format: Format,
     partial: bool,
 }
@@ -212,8 +209,18 @@ fn publication(
     Ok(Finished::Written(destination.to_owned()))
 }
 
-fn same_report(reviewed: &Value, rerun: &Value) -> bool {
-    reviewed["report"] == rerun["report"] && reviewed["diagnostics"] == rerun["diagnostics"]
+// The destination and write instructions change when a preview becomes a staged write.
+fn same_report(reviewed: &Conversion, rerun: &Conversion) -> bool {
+    match (reviewed, rerun) {
+        (Conversion::Import { report: a, .. }, Conversion::Import { report: b, .. }) => a == b,
+        (Conversion::Export(a), Conversion::Export(b)) => {
+            a.target == b.target
+                && a.source_root == b.source_root
+                && a.report == b.report
+                && a.diagnostics == b.diagnostics
+        }
+        _ => false,
+    }
 }
 
 async fn run_cli(
@@ -222,12 +229,16 @@ async fn run_cli(
     output: Option<Stage<'_>>,
     partial: bool,
 ) -> Result<Review, String> {
-    let operation = source.direction.command();
+    let invocation = StructuredInvocation {
+        command: source.direction.command(),
+        invocation_id: None,
+    };
     let mut command = Command::new(source.cli.path()?);
-    command
-        .kill_on_drop(true)
-        .stdin(Stdio::null())
-        .args([operation, "--format", "structured"]);
+    command.kill_on_drop(true).stdin(Stdio::null()).args([
+        invocation.command.wire_name(),
+        "--format",
+        "structured",
+    ]);
     if let Some(format) = format {
         let option = match source.direction {
             Direction::Import => "--from",
@@ -254,47 +265,29 @@ async fn run_cli(
     let result = command.arg(input).output().await.map_err(|error| {
         format!("Could not run Recite. Install a compatible Recite CLI and retry. {error}")
     })?;
-    let mut lines = result
-        .stdout
-        .split(|byte| *byte == b'\n')
-        .filter(|line| !line.is_empty());
-    let mut record = || -> Result<Value, String> {
-        let value: Value = serde_json::from_slice(lines.next().ok_or_else(incompatible)?)
-            .map_err(|_| incompatible())?;
-        if value["version"] == 1 && value["command"] == operation {
-            Ok(value)
-        } else {
-            Err(incompatible())
-        }
-    };
-    let started = record()?;
-    let terminal = record()?;
-    if started["event"] != "command.started"
-        || started["sequence"] != 0
-        || terminal["sequence"] != 1
-        || lines.next().is_some()
-        || terminal["exit_code"].as_i64() != result.status.code().map(i64::from)
+    match invocation
+        .decode(&result.stdout, result.status.code())
+        .map_err(|_| incompatible())?
     {
-        return Err(incompatible());
-    }
-    match terminal["event"].as_str() {
-        Some("command.error") => Err(command_error(&terminal["error"])),
-        Some("command.result") => Review::read(terminal, source.direction, format),
-        _ => Err(incompatible()),
+        Response::Error(error) => Err(command_error(error.code, error.path.as_ref())),
+        Response::Result { status, data } => Review::read(data, status, source.direction, format),
     }
 }
 
-fn command_error(error: &Value) -> String {
-    let code = error["code"].as_str().unwrap_or("unknown");
+fn command_error(code: ErrorCode, path: Option<&MachinePathProjection>) -> String {
     let action = match code {
-        "read" => "Check that the source exists and you can read it.",
-        "write" => "Check the destination folder and its permissions.",
-        "import_inputs_missing" => "Choose a file or a folder that contains a supported project.",
-        "import_formats_mixed" => "Select a format below, or choose one source project.",
-        "import_format_unknown" => "Select the source format below, or choose another source.",
+        ErrorCode::Read => "Check that the source exists and you can read it.",
+        ErrorCode::Write => "Check the destination folder and its permissions.",
+        ErrorCode::ImportInputsMissing => {
+            "Choose a file or a folder that contains a supported project."
+        }
+        ErrorCode::ImportFormatsMixed => "Select a format below, or choose one source project.",
+        ErrorCode::ImportFormatUnknown => {
+            "Select the source format below, or choose another source."
+        }
         _ => "Check the source and format, then retry. Run the Recite CLI for details.",
     };
-    if let Some(path) = error["path"]["value"].as_str() {
+    if let Some(MachinePathProjection::Utf8(path)) = path {
         format!("Recite could not convert {path} ({code}). {action}")
     } else {
         format!("Recite could not complete the conversion ({code}). {action}")

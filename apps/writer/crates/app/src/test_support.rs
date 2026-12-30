@@ -108,6 +108,7 @@ pub fn csv_review(
     outcome: crate::conversion::Outcome,
 ) -> Result<crate::conversion::Review, String> {
     use crate::conversion::{Direction, Format, Outcome, Review};
+    use recite_protocol::ResultStatus;
     use serde_json::json;
     let status = match outcome {
         Outcome::Invalid => "invalid",
@@ -116,8 +117,8 @@ pub fn csv_review(
     };
     let finding = |row: u32, action: &str, detail: &str| {
         json!({
-            "action": action,
-            "provenance": {"file":"dock.csv","location":{"kind":"csv","row":row,"column":2}},
+            "action": action, "construct":"row",
+            "provenance": {"file":"dock.csv","record_key":row.to_string(),"location":{"kind":"csv","row":row,"column":2,"header":"speaker"}},
             "diagnostic": {
                 "version":1,"code":"RECITE_IMPORT003","severity":"warning",
                 "span":{"file":"dock.csv","start":{"line":row,"column":1},"end":{"line":row,"column":2}},
@@ -135,12 +136,24 @@ pub fn csv_review(
         ],
         Outcome::Exact => Vec::new(),
     };
-    let result = json!({
-        "status": if outcome == Outcome::Invalid { "content_diagnostics" } else { "success" },
-        "data":{"report":{
+    let mut result = json!({
+        "report":{
             "family":"csv","format_version":2,"status":status,"items":items,
-            "files":[{"path":"src/dock.recite"}],"project":{"catalogs":[{"language":"fr"}]}
-        }}
+            "files":[{"file":"dock.csv","path":"src/dock.recite","source":"","mappings":[]}],
+            "speakers":[],"native_diagnostics":[],
+            "project":{"language":"en","scenes":[],"catalogs":[{"language":"fr","contents":""}]}
+        }
     });
-    Review::read(result, Direction::Import, Some(Format::Csv))
+    let status = if outcome == Outcome::Invalid {
+        ResultStatus::ContentDiagnostics
+    } else {
+        result["project"] = json!(null);
+        ResultStatus::Success
+    };
+    Review::read(
+        serde_json::from_value(result).map_err(|error| error.to_string())?,
+        status,
+        Direction::Import,
+        Some(Format::Csv),
+    )
 }

@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_support::csv_review;
 use serde_json::json;
 use std::fs;
 
@@ -16,7 +17,7 @@ async fn mapped_preview_only_trusts_errors_from_a_complete_matching_cli_response
         r#"#!/bin/sh
 [ "$1" = import ] && [ "$4" = --from ] && [ "$5" = csv ] && [ "$6" = --mapping ] || exit 1
 cat "$7" "$8"
-exit 2
+exit 1
 "#,
     )
     .unwrap();
@@ -24,8 +25,8 @@ exit 2
     let started = json!({"version":1,"command":"import","sequence":0,"event":"command.started"});
     fs::write(&mapping, format!("{started}\n")).unwrap();
     let error = json!({
-        "version":1,"command":"import","sequence":1,"event":"command.error","exit_code":2,
-        "error":{"code":"read","path":{"value":"dialogue.csv"}}
+        "version":1,"command":"import","sequence":1,"event":"command.error","exit_code":1,"status":"failure",
+        "error":{"code":"read","category":"io","operation":"read","path":{"encoding":"utf8","value":"dialogue.csv"}}
     });
     let preview = async |response: String| {
         fs::write(&input, response).unwrap();
@@ -52,7 +53,8 @@ exit 2
         ("command", json!("export")),
         ("version", json!(2)),
         ("sequence", json!(0)),
-        ("exit_code", json!(0)),
+        ("exit_code", json!(2)),
+        ("status", json!("success")),
         ("event", json!("unknown")),
     ] {
         let mut malformed = error.clone();
@@ -70,9 +72,9 @@ fn detection_errors_offer_a_way_forward_even_without_a_path() {
         ("import_formats_mixed", "Select a format"),
         ("import_format_unknown", "Select the source format"),
         ("write", "destination folder"),
-        ("unknown", "Run the Recite CLI"),
+        ("import", "Run the Recite CLI"),
     ] {
-        let message = command_error(&json!({"code": code}));
+        let message = command_error(serde_json::from_value(json!(code)).unwrap(), None);
         assert!(
             message.contains(code) && message.contains(advice),
             "{message}"
@@ -82,29 +84,15 @@ fn detection_errors_offer_a_way_forward_even_without_a_path() {
 
 #[test]
 fn newly_reported_loss_requires_another_confirmation() {
-    let reviewed = json!({"report": {"items": []}, "diagnostics": []});
-    let rerun = json!({"report": {"items": [{"issue": "left_out"}]}, "diagnostics": []});
-    assert!(!same_report(&reviewed, &rerun));
-    assert!(same_report(&reviewed, &reviewed));
+    let reviewed = csv_review(Outcome::Exact).unwrap();
+    let mut actual = csv_review(Outcome::Partial).unwrap();
+    actual.written = true;
+    let approval = reviewed.approval().unwrap();
     let dir = tempfile::tempdir().unwrap();
     let staged = dir.path().join("staged");
     let requested = dir.path().join("requested");
     fs::create_dir(&staged).unwrap();
     fs::write(staged.join("dialogue"), "conversion with a new loss").unwrap();
-    let approval = Approval {
-        data: Arc::new(reviewed),
-        format: Format::Ink,
-        partial: false,
-    };
-    let actual = Review {
-        format: Format::Ink,
-        outcome: Outcome::Partial,
-        findings: Vec::new(),
-        files: Vec::new(),
-        languages: Vec::new(),
-        data: Arc::new(rerun),
-        written: true,
-    };
     assert!(matches!(
         publication(Ok(actual), &approval, &staged, &requested).unwrap(),
         Finished::Changed(_)
@@ -299,15 +287,15 @@ async fn changed_partial_invalid_and_cancelled_conversions_with_real_cli() {
 
 #[test]
 fn an_articy_manifest_can_be_reviewed_but_is_not_an_export_target() {
-    let result = json!({
-        "status": "success",
-        "data": { "project": null, "report": {
-            "format_version": 2, "family": "articy", "status": "complete",
-            "files": [{"path": "src/manifest.recite"}], "items": [],
-            "native_diagnostics": [], "project": {"catalogs": [{"language": "fr"}]}
-        }}
-    });
-    let review = Review::read(result, Direction::Import, None).unwrap();
+    let mut data = serde_json::to_value(csv_review(Outcome::Exact).unwrap().data.as_ref()).unwrap();
+    data["report"]["family"] = json!("articy");
+    let review = Review::read(
+        serde_json::from_value(data).unwrap(),
+        recite_protocol::ResultStatus::Success,
+        Direction::Import,
+        None,
+    )
+    .unwrap();
     assert_eq!(review.format.label(), "articy:draft X");
     assert_eq!(review.languages, ["fr"]);
     assert!(!Format::PROJECT.contains(&review.format));
@@ -333,7 +321,7 @@ async fn cancel_and_retry(direction: Direction) {
     fs::write(&cli, r#"#!/bin/sh
 root=$(dirname "$0")
 project=null
-outcome=previewed
+disposition='"outcome":"previewed","suggested_output":{"encoding":"utf8","value":"out"},"write_command":"recite export"'
 if [ "$6" = --output ]; then
     mkdir "$7" || exit 1
     echo sample > "$7/story.yarn"
@@ -341,17 +329,19 @@ if [ "$6" = --output ]; then
         touch "$root/started"
         exec sleep 30
     fi
-    project='{}'
-    outcome=written
+    project='{"encoding":"utf8","value":"out"}'
+    disposition='"outcome":"written","project":'$project
 fi
 if [ "$1" = import ]; then
-    report='{"family":"yarn","format_version":2,"status":"complete","items":[]}'
+    report='{"family":"yarn","format_version":2,"status":"complete","items":[],"native_diagnostics":[],"speakers":[],"files":[]}'
+    disposition='"project":'$project
 else
-    report='{"format_version":1,"content_digest":"0000000000000000000000000000000000000000000000000000000000000000","items":[]}'
+    disposition='"target":"yarn","diagnostics":[],"source_root":{"encoding":"utf8","value":"story"},'$disposition
+    report='{"format_version":1,"starts":[],"files":[],"game_files":[],"content_digest":"0000000000000000000000000000000000000000000000000000000000000000","items":[]}'
 fi
 cat <<JSON
 {"version":1,"command":"$1","sequence":0,"event":"command.started"}
-{"version":1,"command":"$1","sequence":1,"event":"command.result","exit_code":0,"status":"success","data":{"target":"yarn","outcome":"$outcome","project":$project,"report":$report}}
+{"version":1,"command":"$1","sequence":1,"event":"command.result","exit_code":0,"status":"success","data":{$disposition,"report":$report}}
 JSON
 "#).unwrap();
     fs::set_permissions(&cli, fs::Permissions::from_mode(0o755)).unwrap();

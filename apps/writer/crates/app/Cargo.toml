@@ -8,17 +8,19 @@ publish.workspace = true
 
 [features]
 # Deterministic project fixtures and worker drivers shared with frontend tests.
-test-support = ["tokio/rt-multi-thread"]
+test-support = ["dep:serde_json", "tokio/rt-multi-thread"]
 
 [dependencies]
 color = "0.3.3"
 kurbo = "0.13.1"
 recite-core.workspace = true
+recite-import = { path = "../../../../crates/recite-import" }
+recite-protocol = { path = "../../../../crates/recite-protocol" }
 recite-compiler.workspace = true
 recite-config = { path = "../../../../crates/recite-config" }
 recite-runtime.workspace = true
 recite-ui = { path = "../../../../crates/recite-ui" }
-serde_json = "1"
+serde_json = { version = "1", optional = true }
 recite-writer-model.workspace = true
 recite-writer-session.workspace = true
 tempfile = "3"
@@ -28,6 +30,7 @@ tokio = { version = "1", features = ["rt", "sync", "time", "macros", "process"] 
 rustix = { version = "1", features = ["fs"] }
 
 [dev-dependencies]
+serde_json = "1"
 approx = "0.7.0"
 tokio = { version = "1", features = ["rt-multi-thread"] }
 
