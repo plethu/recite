@@ -1,9 +1,11 @@
 # Recite on Nix
 
-The flake builds `recite` (the CLI and `recite-lsp`) and `recite-writer` from the repository's two
-locked Cargo workspaces. It pins nixpkgs and rust-overlay in `flake.lock` and selects the Rust
-version from `.config/mise/config.toml`. The [package definition](packages.nix) handles Writer's
-runtime libraries and desktop integration.
+The `recite` package installs one binary. Run `recite lsp` to start the language server. Editors
+configured to run `recite-lsp` can use the symlink included in the package.
+
+The flake builds `recite` and `recite-writer` from the two locked Cargo workspaces. It pins nixpkgs
+and rust-overlay in `flake.lock` and selects the Rust version from `.config/mise/config.toml`. The
+[package definition](packages.nix) handles Writer's runtime libraries and desktop integration.
 
 From a committed checkout:
 
