@@ -1,0 +1,215 @@
+use super::{Envelope, index, wire_size};
+use crate::compiled::{
+    BLAKE3_DIGEST_LEN, BlockIndex, COMPILED_ASSET_FORMAT_VERSION_V0,
+    COMPILER_COMPATIBILITY_VERSION_V0, CompiledAssetEncoding, CompiledAssetHeader,
+    CompiledInspectionEncoding, SchemaFingerprint,
+};
+
+#[cfg(test)]
+mod tests;
+
+const HEADER_TABLE: usize = 0;
+const SCHEMA_DIGEST_TABLE: usize = 1;
+pub(super) const SCENE_HEADER_WIDTHS: [u32; 2] = [32, 1];
+const RECORD_LEN: usize = SCENE_HEADER_WIDTHS[HEADER_TABLE] as usize;
+const HAS_SCHEMA_FINGERPRINT: u32 = 1;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum SceneHeaderError {
+    Table,
+    Versions,
+    Flags,
+    Strings,
+    Fingerprint,
+    Size,
+    Allocation,
+}
+
+#[derive(Debug, Eq, PartialEq)]
+pub(super) enum SchemaFingerprintView<'a> {
+    NoSchema,
+    Fingerprint {
+        algorithm: &'a str,
+        digest: &'a [u8],
+    },
+}
+
+#[derive(Debug, Eq, PartialEq)]
+pub(super) struct SceneHeaderView<'a> {
+    pub(super) format_version: u16,
+    pub(super) compiler_compatibility_version: u16,
+    pub(super) primary_encoding: CompiledAssetEncoding,
+    pub(super) inspection_encoding: CompiledInspectionEncoding,
+    pub(super) compiler_version: &'a str,
+    pub(super) asset_id: &'a str,
+    pub(super) source_map_id: &'a str,
+    pub(super) schema_fingerprint: SchemaFingerprintView<'a>,
+    // The block-table reader owns the bounds check for this index.
+    pub(super) default_block: BlockIndex,
+}
+
+impl<'a> SceneHeaderView<'a> {
+    pub(super) fn read(envelope: &Envelope<'a>) -> Result<Self, SceneHeaderError> {
+        let header = envelope
+            .table(HEADER_TABLE)
+            .ok_or(SceneHeaderError::Table)?;
+        let digest = envelope
+            .table(SCHEMA_DIGEST_TABLE)
+            .ok_or(SceneHeaderError::Table)?;
+        if header.row_count != 1
+            || header.row_width != SCENE_HEADER_WIDTHS[HEADER_TABLE]
+            || digest.row_width != SCENE_HEADER_WIDTHS[SCHEMA_DIGEST_TABLE]
+        {
+            return Err(SceneHeaderError::Table);
+        }
+
+        let [
+            format,
+            compatibility,
+            flags,
+            default_block,
+            compiler_len,
+            asset_len,
+            source_map_len,
+            algorithm_len,
+        ] = header.rows.as_chunks::<4>().0
+        else {
+            return Err(SceneHeaderError::Table);
+        };
+        check_versions(
+            u32::from_le_bytes(*format),
+            u32::from_le_bytes(*compatibility),
+        )?;
+        let flags = u32::from_le_bytes(*flags);
+        if flags & !HAS_SCHEMA_FINGERPRINT != 0 {
+            return Err(SceneHeaderError::Flags);
+        }
+
+        let mut suffix = envelope.header_strings;
+        let mut read_string = |len| take_string(&mut suffix, u32::from_le_bytes(len));
+        let compiler_version = read_string(*compiler_len)?;
+        let asset_id = read_string(*asset_len)?;
+        let source_map_id = read_string(*source_map_len)?;
+        let algorithm = read_string(*algorithm_len)?;
+        if !suffix.is_empty()
+            || [compiler_version, asset_id, source_map_id]
+                .iter()
+                .any(|value| value.trim().is_empty())
+        {
+            return Err(SceneHeaderError::Strings);
+        }
+
+        let schema_fingerprint = if flags == HAS_SCHEMA_FINGERPRINT {
+            if algorithm.trim().is_empty()
+                || digest.rows.is_empty()
+                || (algorithm == "blake3" && digest.rows.len() != BLAKE3_DIGEST_LEN)
+            {
+                return Err(SceneHeaderError::Fingerprint);
+            }
+            SchemaFingerprintView::Fingerprint {
+                algorithm,
+                digest: digest.rows,
+            }
+        } else {
+            if !algorithm.is_empty() || !digest.rows.is_empty() {
+                return Err(SceneHeaderError::Fingerprint);
+            }
+            SchemaFingerprintView::NoSchema
+        };
+
+        // These are logical v0 identities, independent of the byte layout.
+        Ok(Self {
+            format_version: COMPILED_ASSET_FORMAT_VERSION_V0,
+            compiler_compatibility_version: COMPILER_COMPATIBILITY_VERSION_V0,
+            primary_encoding: CompiledAssetEncoding::MessagePack,
+            inspection_encoding: CompiledInspectionEncoding::CompactJson,
+            compiler_version,
+            asset_id,
+            source_map_id,
+            schema_fingerprint,
+            default_block: BlockIndex::new(u32::from_le_bytes(*default_block)),
+        })
+    }
+}
+
+pub(super) struct EncodedSceneHeader<'a> {
+    record: [u8; RECORD_LEN],
+    digest: &'a [u8],
+    pub(super) header_strings: String,
+}
+
+impl<'a> EncodedSceneHeader<'a> {
+    pub(super) fn encode(
+        header: &'a CompiledAssetHeader,
+        default_block: BlockIndex,
+    ) -> Result<Self, SceneHeaderError> {
+        let format = u32::from(header.format_version);
+        let compatibility = u32::from(header.compiler_compatibility_version);
+        check_versions(format, compatibility)?;
+        let (flags, algorithm, digest) = match &header.schema_fingerprint {
+            SchemaFingerprint::NoSchema => (0, "", &[][..]),
+            SchemaFingerprint::Fingerprint(fingerprint) => (
+                HAS_SCHEMA_FINGERPRINT,
+                fingerprint.algorithm().as_str(),
+                fingerprint.digest().as_bytes(),
+            ),
+        };
+
+        let strings = [
+            header.compiler_version.as_str(),
+            header.asset_id.as_str(),
+            header.source_map_id.as_str(),
+            algorithm,
+        ];
+        let mut record = [0; RECORD_LEN];
+        let (words, _) = record.as_chunks_mut::<4>();
+        let (fixed, lengths) = words.split_at_mut(4);
+        for (word, value) in
+            fixed
+                .iter_mut()
+                .zip([format, compatibility, flags, default_block.as_u32()])
+        {
+            *word = value.to_le_bytes();
+        }
+        let mut suffix_len = 0u32;
+        for (word, value) in lengths.iter_mut().zip(strings) {
+            let len = wire_size(value.len()).map_err(|_| SceneHeaderError::Size)?;
+            suffix_len = suffix_len.checked_add(len).ok_or(SceneHeaderError::Size)?;
+            *word = len.to_le_bytes();
+        }
+        let mut header_strings = String::new();
+        header_strings
+            .try_reserve_exact(index(suffix_len).map_err(|_| SceneHeaderError::Size)?)
+            .map_err(|_| SceneHeaderError::Allocation)?;
+        for value in strings {
+            header_strings.push_str(value);
+        }
+        Ok(Self {
+            record,
+            digest,
+            header_strings,
+        })
+    }
+
+    pub(super) fn tables(&self) -> [&[u8]; 2] {
+        [&self.record, self.digest]
+    }
+}
+
+fn check_versions(format: u32, compatibility: u32) -> Result<(), SceneHeaderError> {
+    if format != u32::from(COMPILED_ASSET_FORMAT_VERSION_V0)
+        || compatibility != u32::from(COMPILER_COMPATIBILITY_VERSION_V0)
+    {
+        return Err(SceneHeaderError::Versions);
+    }
+    Ok(())
+}
+
+fn take_string<'a>(suffix: &mut &'a str, len: u32) -> Result<&'a str, SceneHeaderError> {
+    let len = usize::try_from(len).map_err(|_| SceneHeaderError::Strings)?;
+    let (value, remaining) = suffix
+        .split_at_checked(len)
+        .ok_or(SceneHeaderError::Strings)?;
+    *suffix = remaining;
+    Ok(value)
+}

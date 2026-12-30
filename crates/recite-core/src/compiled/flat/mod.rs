@@ -1,5 +1,7 @@
 use std::str;
 
+mod scene_header;
+
 #[cfg(test)]
 mod tests;
 
