@@ -1,8 +1,9 @@
 #![cfg(test)]
 
+use recite_core::diagnostic_contracts::import::INVALID;
 use recite_import::{
-    FieldMapping, ImportFile, ImportReport, ImportRequest, ImportStatus, OriginalNames,
-    SourceFamily, import,
+    FieldMapping, ImportFile, ImportReport, ImportRequest, ImportStatus, ImportedSource,
+    OriginalNames, SourceFamily, import,
 };
 
 fn run(
@@ -316,4 +317,76 @@ fn original_names_lead_back_to_the_source_tool() {
 fn original_names_from_a_newer_format_are_refused() {
     let error = OriginalNames::parse("format_version = 2\nfrom = \"yarn\"\n").expect_err("refused");
     assert!(error.to_string().contains("format_version 2"), "{error}");
+}
+
+#[test]
+fn twee_import_refuses_multiple_story_data_files_even_with_distinct_passages() {
+    let files = [
+        ImportFile::new(
+            "original.twee",
+            "src/original.recite",
+            ":: StoryTitle\nOriginal\n\n:: StoryData\n{\"start\":\"Start\"}\n\n:: Start\nHello.\n",
+        ),
+        ImportFile::new(
+            "second.twee",
+            "src/second.recite",
+            ":: StoryTitle\nSecond\n\n:: StoryData\n{\"start\":\"Opening\"}\n\n:: Opening\nHi.\n",
+        ),
+    ];
+    let report = import(&ImportRequest::new(SourceFamily::Twee, &files)).expect("report");
+    assert_eq!(report.status, ImportStatus::Invalid, "{report:#?}");
+    assert_eq!(report.default_block, None);
+    assert_eq!(report.files, [] as [ImportedSource; 0]);
+    let [item] = &report.items[..] else {
+        panic!("expected one diagnostic: {report:#?}");
+    };
+    assert_eq!(item.provenance.file, "second.twee");
+    assert_eq!(&item.diagnostic.code, INVALID.code());
+}
+
+#[test]
+fn twee_import_rejects_an_explicit_start_that_is_not_a_dialogue_passage() {
+    for title in ["missing", "StoryTitle"] {
+        let metadata =
+            format!(":: StoryTitle\nOriginal\n\n:: StoryData\n{{\"start\":\"{title}\"}}\n",);
+        let files = [
+            ImportFile::new("body.twee", "src/body.recite", ":: Start\nHello.\n"),
+            ImportFile::new("story.twee", "src/story.recite", &metadata),
+        ];
+        let report = import(&ImportRequest::new(SourceFamily::Twee, &files)).expect("report");
+        assert_eq!(report.status, ImportStatus::Invalid, "{report:#?}");
+        assert_eq!(report.default_block, None);
+        let [item] = &report.items[..] else {
+            panic!("expected one diagnostic: {report:#?}");
+        };
+        assert_eq!(item.provenance.file, "story.twee");
+        assert_eq!(&item.diagnostic.code, INVALID.code());
+        assert_eq!(item.provenance.record_key, "4");
+        assert!(format!("{item:?}").contains(title));
+    }
+}
+
+#[test]
+fn twee_import_honors_an_explicit_start_across_files_and_defaults_when_omitted() {
+    for (data, expected) in [
+        (r#"{"start":"Opening Scene"}"#, "Opening_Scene"),
+        (
+            r#"{"creator":"Recite","start":"End of Scene"}"#,
+            "End_of_Scene",
+        ),
+        ("{}", "Start"),
+    ] {
+        let metadata = format!(":: StoryTitle\nOriginal\n\n:: StoryData\n{data}\n");
+        let files = [
+            ImportFile::new("story.twee", "src/story.recite", &metadata),
+            ImportFile::new(
+                "body.twee",
+                "src/body.recite",
+                ":: Start\nHello.\n:: Opening Scene\n[[Go->Start]]\n:: End of Scene\n",
+            ),
+        ];
+        let report = import(&ImportRequest::new(SourceFamily::Twee, &files)).expect("report");
+        assert_eq!(report.status, ImportStatus::Complete, "{report:#?}");
+        assert_eq!(report.default_block.as_deref(), Some(expected));
+    }
 }

@@ -4,7 +4,6 @@ use std::borrow::Cow;
 use super::scan::unescaped;
 use crate::script::syntax::SourceLine;
 
-#[derive(Clone)]
 pub(super) struct Passage<'a> {
     pub(super) at: SourceLine<'a>,
     pub(super) title: Cow<'a, str>,

@@ -34,15 +34,15 @@ pub(super) struct About {
 }
 
 impl About {
-    pub(super) fn new(passages: &[Passage<'_>]) -> Self {
-        let data = passages
-            .iter()
-            .find(|passage| passage.title == "StoryData")
-            .and_then(|passage| serde_json::from_str::<StoryData>(passage.body.text).ok());
-        let texts = || passages.iter().map(|passage| passage.body.text);
+    pub(super) fn new<'a>(
+        data: Option<&Passage<'_>>,
+        texts: impl Iterator<Item = &'a str>,
+    ) -> Self {
+        let data =
+            data.and_then(|passage| serde_json::from_str::<StoryData>(passage.body.text).ok());
         let Some(data) = data else {
             return Self {
-                format: Format::guess(texts()),
+                format: Format::guess(texts),
                 start: None,
             };
         };
@@ -57,7 +57,7 @@ impl About {
                 Some("sugarcube") => Format::SugarCube,
                 Some("harlowe") => Format::Harlowe,
                 Some(_) => Format::Other,
-                None => Format::guess(texts()),
+                None => Format::guess(texts),
             },
             start: data.start,
         }

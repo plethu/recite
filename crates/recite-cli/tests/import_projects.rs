@@ -1,5 +1,5 @@
 #![cfg(test)]
-//! `recite import` with a folder, a Yarn Spinner project, or an Ink file that includes others.
+//! `recite import` with folders, project manifests, and multi-file stories.
 use std::fs;
 use std::path::Path;
 
@@ -312,4 +312,78 @@ fn two_projects_in_a_folder_are_imported_one_at_a_time() {
     assert!(refused.contains(both), "{refused}");
     let (files, _) = import(temp.path(), &["game/b/b.yarnproject"]);
     assert_eq!(files, ["b.recite"]);
+}
+
+#[test]
+fn a_twee_folder_with_one_story_can_span_files() {
+    let temp = folder(&[
+        (
+            "story/metadata.twee",
+            ":: StoryData\n{\"start\":\"Dock\"}\n",
+        ),
+        ("story/start.twee", ":: Start\nHello.\n"),
+        ("story/dock.twee", ":: Dock\n[[Go->Start]]\n"),
+    ]);
+    let (files, start) = import(temp.path(), &["story"]);
+    assert_eq!(files, ["dock.recite", "start.recite"]);
+    assert_eq!(start, "Dock");
+}
+
+#[test]
+fn a_translated_twee_export_folder_requires_selecting_one_story() {
+    let temp = folder(&[
+        (
+            "story/quay.twee",
+            ":: StoryTitle\nQuay\n\n:: StoryData\n{\"creator\":\"Recite\",\"ifid\":\"41CC5421-FDB4-4EBA-B72F-010203040506\",\"start\":\"Start\"}\n\n:: Start\nWelcome.\n",
+        ),
+        (
+            "story/quay.fr.twee",
+            ":: StoryTitle\nQuay (fr)\n\n:: StoryData\n{\"creator\":\"Recite\",\"ifid\":\"41CC5421-FDB4-4EBA-B72F-010203040507\",\"start\":\"Start\"}\n\n:: Start\nBienvenue.\n",
+        ),
+    ]);
+    let refused = refusal(
+        temp.path(),
+        &[
+            "story",
+            "--from",
+            "twee",
+            "--output",
+            "out",
+            "--accept-partial",
+        ],
+    );
+    for expected in ["quay.twee", "quay.fr.twee", "separately"] {
+        assert!(refused.contains(expected), "{refused}");
+    }
+    assert!(!temp.path().join("out").exists());
+
+    for (name, output, line) in [
+        ("quay.twee", "quay.recite", "Welcome."),
+        ("quay.fr.twee", "quay.fr.recite", "Bienvenue."),
+    ] {
+        let path = format!("story/{name}");
+        let (files, start) = import(temp.path(), &[&path]);
+        assert_eq!(files, [output]);
+        assert_eq!(start, "Start");
+        let project = temp.path().join("out");
+        let source = fs::read_to_string(project.join("src").join(output)).expect("source");
+        assert!(source.contains(line), "{source}");
+        fs::remove_dir_all(project).expect("remove");
+    }
+}
+
+#[test]
+fn a_twee_file_with_a_missing_explicit_start_cannot_be_written() {
+    let temp = folder(&[(
+        "original.twee",
+        ":: StoryTitle\nOriginal\n\n:: StoryData\n{\"start\":\"missing\"}\n\n:: Start\nHello.\n",
+    )]);
+    let refused = refusal(
+        temp.path(),
+        &["original.twee", "--output", "out", "--accept-partial"],
+    );
+    for expected in ["RECITE_IMPORT001", "original.twee:4:1", "missing"] {
+        assert!(refused.contains(expected), "{refused}");
+    }
+    assert!(!temp.path().join("out").exists());
 }

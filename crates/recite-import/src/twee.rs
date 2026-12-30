@@ -129,8 +129,29 @@ impl<'a> Read<'a> {
 fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
     let files = inputs.iter().map(|file| passage::passages(file.source));
     let files = files.collect::<Vec<_>>();
-    let passages = files.iter().flat_map(|(passages, _)| passages);
-    let About { format, start } = About::new(&passages.cloned().collect::<Vec<_>>());
+    // StoryData belongs to the whole story, including files containing only passages.
+    let mut stories = files
+        .iter()
+        .enumerate()
+        .filter_map(|(index, (passages, _))| {
+            let data = passages
+                .iter()
+                .find(|passage| passage.title == "StoryData")?;
+            Some((index, data))
+        });
+    let data = stories.next();
+    if let (Some((first, _)), Some((second, data))) = (data, stories.next()) {
+        let detail = format!(
+            "Both `{}` and `{}` have a StoryData passage. Import each story separately by naming only its files.",
+            inputs[first].source_id, inputs[second].source_id,
+        );
+        return rejected(files.len(), second, Problem::new(data.at, detail));
+    }
+    let texts = files
+        .iter()
+        .flat_map(|(passages, _)| passages.iter().map(|p| p.body.text));
+    let About { format, start } = About::new(data.map(|(_, passage)| passage), texts);
+    let data_location = data.map(|(index, passage)| (index, passage.at));
     let files = files.into_iter().map(|(passages, outside)| {
         let read = passages
             .into_iter()
@@ -141,6 +162,7 @@ fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
     let read = files.iter().flat_map(|(read, _)| read);
     let story = Story::new(
         format,
+        start.as_deref(),
         read.map(|read| {
             (
                 &read.passage.title,
@@ -149,7 +171,13 @@ fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
             )
         }),
     );
-    let start = start.filter(|start| story.has(start));
+    if let Some((index, at)) = data_location
+        && let Some(start) = &start
+        && !story.has(start)
+    {
+        let detail = format!("StoryData start `{start}` does not name a dialogue passage.");
+        return rejected(files.len(), index, Problem::new(at, detail));
+    }
     let start = start.or_else(|| story.has(START).then(|| START.to_owned()));
     let mut scripts = Vec::with_capacity(files.len());
     for (read, outside) in files {
@@ -174,6 +202,13 @@ fn parse<'a>(inputs: &[ImportFile<'a>], tags: &Tags<'_>) -> Vec<Script<'a>> {
         }
         scripts.push(script);
     }
+    scripts
+}
+
+fn rejected(file_count: usize, index: usize, problem: Problem<'_>) -> Vec<Script<'_>> {
+    let mut scripts = Vec::new();
+    scripts.resize_with(file_count, Script::default);
+    scripts[index].broken.push(problem);
     scripts
 }
 

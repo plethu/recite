@@ -25,6 +25,7 @@ impl<'a> Story<'a> {
     /// `passages` are the title of each, what's in it, and whether links can go to it.
     pub(super) fn new<'i>(
         format: Format,
+        start: Option<&str>,
         passages: impl Iterator<Item = (&'i Cow<'a, str>, &'i [Item<'a>], bool)> + Clone,
     ) -> Self
     where
@@ -44,7 +45,7 @@ impl<'a> Story<'a> {
         for (title, items, _) in passages {
             // An export has a passage with nothing in it for each block with nothing in it too.
             let is_end = title == END || format == Format::Recite;
-            if is_end && items.iter().all(Item::is_blank) {
+            if is_end && start != Some(title.as_ref()) && items.iter().all(Item::is_blank) {
                 story.ends.insert(title.clone());
             }
             visit(items, &mut |item| story.note(title, item));
