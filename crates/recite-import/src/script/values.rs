@@ -13,6 +13,28 @@ use crate::dialogue::values::{
 };
 use crate::guidance::Advice;
 
+pub(super) fn line_condition(
+    condition: &Result<Expression<'_>, Advice>,
+    tool: &super::Tool,
+) -> Advice {
+    let mut advice = Advice::from(
+        "In Recite, only an option can have a condition after it. Put this line \
+         inside an `<<if>>`.",
+    );
+    match condition {
+        Err(problem) => advice.remedy = problem.remedy,
+        Ok(expression) => expression.visit(&mut |part| {
+            if let Expression::Call(call) | Expression::Equals(call, _) = part
+                && let Some(remedy) = tool.function_remedy
+                && advice.remedy.is_none()
+            {
+                advice.remedy = remedy(call.function);
+            }
+        }),
+    }
+    advice
+}
+
 pub(super) fn condition(
     expression: &Expression<'_>,
     project: &mut Project<'_>,

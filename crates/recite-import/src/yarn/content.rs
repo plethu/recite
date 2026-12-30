@@ -66,16 +66,14 @@ pub(super) fn content<'a>(text: &'a str, tags: &Tags<'_>) -> (Content<'a>, Optio
     } else if let Some(option) = text.strip_prefix("->") {
         return match said(option.trim_start(), tags) {
             Ok((said, comment)) => (Content::Option(Ok(said)), comment),
-            Err(problem) => (Content::Option(Err(problem.into())), None),
+            Err(problem) => (Content::Option(Err(problem)), None),
         };
     } else if text.starts_with("=>") {
         return (Content::GroupedLine, None);
     } else if text.starts_with("<<") {
         command(text).map(|(command, comment)| (Content::Command(command), comment))
     } else {
-        said(text, tags)
-            .map(|(said, comment)| (Content::Line(said), comment))
-            .map_err(Advice::from)
+        said(text, tags).map(|(said, comment)| (Content::Line(said), comment))
     };
     read.unwrap_or_else(|problem| {
         let name = text.strip_prefix("<<").map(str::trim_start);

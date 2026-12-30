@@ -66,7 +66,7 @@ pub(crate) struct Advice {
 }
 
 impl Advice {
-    pub(crate) fn calculation(detail: String) -> Self {
+    pub(crate) fn calculation(detail: impl Into<Cow<'static, str>>) -> Self {
         Self::with(detail, MigrationRemedy::Calculation)
     }
 

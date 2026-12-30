@@ -195,16 +195,20 @@ impl<'a> Expressions<'_, 'a> {
     }
 
     fn one_logic(&self, source: &'a str) -> StatementKind<'a> {
-        let unsupported = |detail: &'static str| StatementKind::Unsupported {
-            detail: detail.into(),
+        let unsupported = |detail| StatementKind::Unsupported {
+            detail,
             ends: false,
         };
         match scan::name(source) {
             Some(("temp", _)) => {
-                return unsupported("Recite has no temporary variables. Use a `VAR`.");
+                return unsupported(Advice::calculation(
+                    "Recite has no temporary variables. Use a `VAR`.",
+                ));
             }
             Some(("return", _)) => {
-                return unsupported("Ink only allows `return` in a function. Use a jump here.");
+                return unsupported(
+                    "Ink only allows `return` in a function. Use a jump here.".into(),
+                );
             }
             _ => {}
         }

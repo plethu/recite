@@ -20,12 +20,8 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         let at = statement.at;
         let converted = match &statement.kind {
             StatementKind::Line(said) => self.attempt(|lowering| {
-                if said.condition.is_some() {
-                    lowering.problem(
-                        at,
-                        "In Recite, only an option can have a condition after it. Put this line \
-                         inside an `<<if>>`.",
-                    );
+                if let Some(condition) = &said.condition {
+                    lowering.problem(at, values::line_condition(condition, lowering.project.tool));
                 }
                 Ok(lowering.line(at, said)?.map(Record::Line))
             })?,

@@ -16,7 +16,7 @@ pub(crate) fn ends_hashtag(character: char) -> bool {
 pub(super) fn said<'a>(
     text: &'a str,
     tags: &Tags<'_>,
-) -> Result<(Said<'a>, Option<&'a str>), String> {
+) -> Result<(Said<'a>, Option<&'a str>), Advice> {
     let end = text_end(text);
     let mut said = Said {
         text: text::read(text[..end].trim_end(), tags),
@@ -58,20 +58,23 @@ pub(super) fn said<'a>(
         } else if rest.starts_with("<<") {
             let (inner, after) = delimited(rest)?;
             let Some(condition) = keyword(inner, "if") else {
-                return Err(format!(
-                    "`<<{inner}>>` can't be on the same line as text in Recite."
-                ));
+                if keyword(inner, "once").is_some() {
+                    return Err(Enclosing::Once.instead());
+                }
+                return Err(
+                    format!("`<<{inner}>>` can't be on the same line as text in Recite.").into(),
+                );
             };
             if said
                 .condition
                 .replace(expression::condition(condition))
                 .is_some()
             {
-                return Err("A line or option can only have one condition.".to_owned());
+                return Err("A line or option can only have one condition.".into());
             }
             rest = after;
         } else {
-            return Err("Text can't follow a command or hashtag.".to_owned());
+            return Err("Text can't follow a command or hashtag.".into());
         }
     }
 }

@@ -29,8 +29,8 @@ use crate::dialogue::{BlockRecord, File, source};
 use crate::ids::ImportedIds;
 use crate::names::{BlockNames, FileIndex};
 use crate::{
-    ExportError, ImportError, ImportItem, ImportReport, ImportRequest, Location, Provenance,
-    validate,
+    ExportError, ImportError, ImportItem, ImportReport, ImportRequest, Location, MigrationFinding,
+    MigrationFindingKind, Provenance, validate,
 };
 use groups::Groups;
 use lower::{Lowered, Place};
@@ -234,8 +234,6 @@ fn targets<'a>(scripts: &[Script<'a>]) -> BTreeSet<Cow<'a, str>> {
     }
     targets
 }
-
-use crate::{MigrationFinding, MigrationFindingKind};
 
 struct Importer<'r, 'a> {
     request: &'r ImportRequest<'a>,

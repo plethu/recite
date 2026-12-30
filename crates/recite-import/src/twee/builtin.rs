@@ -101,9 +101,12 @@ pub(super) fn harlowe(name: &str) -> Option<HarloweMacro> {
         }
         "display" => HarloweMacro::Unsupported(Advice::with(INCLUDE, MigrationRemedy::Included)),
         "for" | "loop" => HarloweMacro::Unsupported(LOOP.into()),
-        "either" | "random" | "shuffled" | "rotated" | "cond" | "nth" | "seq" => {
+        "either" | "random" | "shuffled" => {
             HarloweMacro::Unsupported(Advice::with(RANDOM, MigrationRemedy::Random))
         }
+        "rotated" | "cond" | "nth" | "seq" => HarloweMacro::Unsupported(Advice::calculation(
+            "Work out this value in your game and show it with a placeholder.",
+        )),
         "after" | "event" | "live" | "stop" | "stoptimer" => {
             HarloweMacro::Unsupported(Advice::with(TIMED, MigrationRemedy::Media))
         }
