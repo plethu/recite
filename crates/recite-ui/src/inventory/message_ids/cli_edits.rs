@@ -39,6 +39,7 @@ macro_rules! cli_edits {
                 CliUpgradeHeldPlural => "cli-upgrade-held-plural",
                 CliUpgradeDeclareHint => "cli-upgrade-declare-hint",
                 CliErrorSchemaSourceMismatch => "cli-error-schema-source-mismatch",
+                CliUpgradeHeldMetadata => "cli-upgrade-held-metadata",
                 CliUpgradeHeldCount => "cli-upgrade-held-count",
                 CliUpgradeWouldChange => "cli-upgrade-would-change",
                 CliUpgradeChanged => "cli-upgrade-changed",

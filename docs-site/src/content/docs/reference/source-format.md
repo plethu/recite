@@ -165,9 +165,12 @@ error[RECITE_VALIDATE045]: `plyer_name` is not an input the schema declares
 Without a schema, placeholders aren't checked against declarations. They show whatever value the
 game supplies, and a plural line's input must be a whole number when the line plays.
 
-Write `\{` and `\}` for literal braces. Recite handles `plural` itself, like `speaker`, so it is not
-passed to the game as metadata. Lines written with the older `bind=(name:type=$value)` still
-compile; [`recite project upgrade`](/reference/cli/#upgrading-recite) rewrites them to inputs.
+Write `\{` and `\}` for literal braces.
+
+On choices and single-form lines, `plural` is ordinary metadata. The game also receives it as
+metadata when a two-form line uses `bind=(count:int=$value)` to choose the form.
+[`recite project upgrade`](/reference/cli/#upgrading-recite) keeps the binding on that line so the
+metadata survives.
 
 ## Markup
 

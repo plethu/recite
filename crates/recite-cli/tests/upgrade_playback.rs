@@ -64,3 +64,26 @@ fn upgrade_preserves_plural_metadata_and_literal_brackets_in_playback() {
     }
     assert_eq!(play(), before);
 }
+
+#[test]
+fn upgrade_explains_why_a_plural_line_keeps_its_binding() {
+    let temp = TempDir::new().expect("tempdir");
+    let root = temp.path();
+    write_project_manifest(root, "");
+    let source = concat!(
+        ":: start default\n",
+        "> plural=n bind=(count:int=$letters) @letters\n",
+        "  One letter.\n",
+        "  | {count} letters.\n",
+        "-> END\n",
+    );
+    let scene = write_recite(root, "dialogue/door.recite", source);
+    for _ in 0..2 {
+        let output = run(recite().current_dir(root).args(["project", "upgrade"]));
+        output.assert_success();
+        output.assert_stderr_contains(
+            "dialogue/door.recite:2 keeps `bind=` because the game already uses `plural` as metadata",
+        );
+        assert_eq!(fs::read_to_string(&scene).expect("source"), source);
+    }
+}

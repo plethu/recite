@@ -140,14 +140,14 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
     DiagnosticExplanation::new(
         "RECITE_PARSE021",
         DiagnosticCategory::Parse,
-        "A `plural=` field is somewhere it can't pick a plural form.",
+        "A `plural=` field here is game metadata. It cannot select a plural form.",
         &[
             "The line also has `bind=`, which declares its placeholders itself.",
             "The field is on a choice, which has only one form.",
         ],
         &[
-            "Replace the line's `bind=` fields with inputs declared in the schema, then keep `plural=`.",
-            "Remove `plural=` from the choice.",
+            "For a plural selector, use a two-form line with schema inputs and no `bind=`.",
+            "Keep `plural=` on a choice if the game reads it as metadata.",
         ],
     ),
     DiagnosticExplanation::new(

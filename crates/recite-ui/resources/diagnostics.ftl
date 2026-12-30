@@ -635,11 +635,11 @@ diagnostic-parse-020-remediation-001 = Keep the singular and plural forms to one
 diagnostic-parse-020-remediation-002 = Put the single `|` line directly after the first body line.
 
 # RECITE_PARSE021
-diagnostic-parse-021-meaning = A `plural=` field is somewhere it can't pick a plural form.
+diagnostic-parse-021-meaning = A `plural=` field here is game metadata. It cannot select a plural form.
 diagnostic-parse-021-cause-001 = The line also has `bind=`, which declares its placeholders itself.
 diagnostic-parse-021-cause-002 = The field is on a choice, which has only one form.
-diagnostic-parse-021-remediation-001 = Replace the line's `bind=` fields with inputs declared in the schema, then keep `plural=`.
-diagnostic-parse-021-remediation-002 = Remove `plural=` from the choice.
+diagnostic-parse-021-remediation-001 = For a plural selector, use a two-form line with schema inputs and no `bind=`.
+diagnostic-parse-021-remediation-002 = Keep `plural=` on a choice if the game reads it as metadata.
 
 # RECITE_PARSE022
 diagnostic-parse-022-meaning = A name has a character it can't have, or is stored in a form that may not match.
