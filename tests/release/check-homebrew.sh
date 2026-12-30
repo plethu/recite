@@ -16,12 +16,20 @@ touch ../tap/Formula/other.rb
 
 rm recite-lsp.rb
 echo unified >recite.rb
-if "$stage" . ../tap; then
-  echo 'accepted a damaged formula' >&2
-  exit 1
-fi
-test -f ../tap/Formula/recite-lsp.rb
-grep -Fxq cli ../tap/Formula/recite.rb
+reject_update() {
+  if "$stage" . ../tap >"$work/result" 2>&1; then
+    echo "accepted $1" >&2
+    exit 1
+  fi
+  test -f ../tap/Formula/recite-lsp.rb
+  grep -Fxq cli ../tap/Formula/recite.rb
+}
+
+reject_update 'a damaged formula'
+sha256sum recite.rb recite.rb >SHA256SUMS
+reject_update 'a duplicate checksum'
+: >SHA256SUMS
+reject_update 'a missing checksum'
 
 sha256sum recite.rb >SHA256SUMS
 "$stage" . ../tap
