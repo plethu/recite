@@ -1,0 +1,10 @@
+format_version = 1
+
+[discovery]
+source_roots = ["dialogue"]
+
+[[scenes]]
+id = "station"
+asset = "compiled/station.recitec"
+block = "start"
+participants = ["guide"]
