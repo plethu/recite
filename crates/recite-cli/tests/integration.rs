@@ -139,6 +139,8 @@ mod twee_export;
 mod unreadable_files;
 #[path = "upgrade_host_rust.rs"]
 mod upgrade_host_rust;
+#[path = "upgrade_playback.rs"]
+mod upgrade_playback;
 #[path = "user_config.rs"]
 mod user_config;
 #[path = "validate_checks.rs"]

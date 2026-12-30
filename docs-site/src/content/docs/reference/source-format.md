@@ -165,9 +165,12 @@ error[RECITE_VALIDATE045]: `plyer_name` is not an input the schema declares
 Without a schema, placeholders aren't checked against declarations. They show whatever value the
 game supplies, and a plural line's input must be a whole number when the line plays.
 
-Write `\{` and `\}` for literal braces. Recite handles `plural` itself, like `speaker`, so it is not
-passed to the game as metadata. Lines written with the older `bind=(name:type=$value)` still
-compile; [`recite project upgrade`](/reference/cli/#upgrading-recite) rewrites them to inputs.
+Write `\{` and `\}` for literal braces.
+
+On choices and single-form lines, `plural` is ordinary metadata. The game also receives it as
+metadata when a two-form line uses `bind=(count:int=$value)` to choose the form.
+[`recite project upgrade`](/reference/cli/#upgrading-recite) keeps the binding on that line so the
+metadata survives.
 
 ## Markup
 
@@ -198,8 +201,8 @@ your tags when you type `[`.
 Tag names can use any script, such as `[強調]`. An accented or non-Latin name is a tag only when the
 schema declares it. Otherwise it's plain text, so a note such as `[注]` needs no change.
 
-Write `\[` and `\]` for brackets that are part of the text, as in `\[sic\]`. Your game receives them
-without the backslash.
+Prefix a bracket with a backslash to keep it out of markup, as in `\[sic\]`. Your game receives both
+the brackets and their backslashes.
 
 ## Choices and targets
 

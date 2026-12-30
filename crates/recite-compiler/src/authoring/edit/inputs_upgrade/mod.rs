@@ -12,8 +12,9 @@ use recite_core::ast::{
     ChoiceInterpolation, InterpolationBinding, LineInterpolation, PLURAL_COUNT_BINDING, SourceText,
     Statement,
 };
+use recite_core::lexical::PLURAL_FIELD;
 use recite_core::po::PoDocument;
-use recite_core::{DocumentKey, SourceExtent, StableId};
+use recite_core::{DocumentKey, SourceExtent, SourceSpan, StableId};
 
 use super::helpers::make_plan;
 use super::plan_stable_id_rename::catalog_range;
@@ -46,7 +47,9 @@ pub struct InputsUpgrade {
     pub upgraded: usize,
     /// Inputs the schema must declare for the respelled lines, in name order.
     pub declarations: Vec<InputDeclaration>,
-    /// Lines and choices that keep `bind=`, in source order.
+    /// Plural lines where replacing `bind=` would overwrite the game's `plural` metadata.
+    pub retained_plural_metadata: Vec<SourceSpan>,
+    /// Other lines and choices that keep `bind=`, in source order.
     pub held: Vec<HeldStatement>,
 }
 
@@ -96,11 +99,12 @@ pub(super) fn plan_inputs_upgrade(
             ))
         })
         .collect::<Result<Vec<_>, AuthoringEditError>>()?;
+    let mut retained_plural_metadata = Vec::new();
     let mut statements = Vec::new();
     for (key, file) in &lowered {
         snapshot.checkpoint()?;
         file.visit_statements_depth_first(&mut |statement| {
-            if let Some(bound) = bound(key, statement) {
+            if let Some(bound) = bound(key, statement, &mut retained_plural_metadata) {
                 statements.push(bound);
             }
         });
@@ -155,17 +159,28 @@ pub(super) fn plan_inputs_upgrade(
     Ok(InputsUpgrade {
         plan,
         upgraded: moving.len(),
+        retained_plural_metadata,
         declarations,
         held,
     })
 }
 
-fn bound<'a>(document: &DocumentKey, statement: &'a Statement) -> Option<Bound<'a>> {
+fn bound<'a>(
+    document: &DocumentKey,
+    statement: &'a Statement,
+    retained_plural_metadata: &mut Vec<SourceSpan>,
+) -> Option<Bound<'a>> {
     match statement {
         Statement::Line(line) => {
             let LineInterpolation::Bound { bindings, fields } = &line.interpolation else {
                 return None;
             };
+            let plural = line.plural_source_text.is_some();
+            // Removing bind would reinterpret the existing metadata as a form selector.
+            if plural && line.metadata.iter().any(|entry| entry.key == PLURAL_FIELD) {
+                retained_plural_metadata.push(line.span.clone());
+                return None;
+            }
             Some(Bound {
                 document: document.clone(),
                 id: line.source_id.stable_id().cloned(),
@@ -174,7 +189,7 @@ fn bound<'a>(document: &DocumentKey, statement: &'a Statement) -> Option<Bound<'
                 texts: std::iter::once(&line.source_text)
                     .chain(line.plural_source_text.as_ref())
                     .collect(),
-                plural: line.plural_source_text.is_some(),
+                plural,
                 line: line.span.start.line(),
             })
         }

@@ -9,7 +9,8 @@ use recite_core::{
     },
 };
 use recite_runtime::{
-    DialogueError, DialogueEvent, DialogueSessionOptions, EmptyDialogueContext, LocaleResolution,
+    DialogueError, DialogueEvent, DialogueLine, DialogueSessionOptions, EmptyDialogueContext,
+    LocaleResolution,
     localisation::{
         InterpolationValueProvider, LocaleError, LocaleProvider, PluralResolution, TextDomain,
     },
@@ -87,7 +88,7 @@ impl LocaleProvider for Translation {
         _variant: Option<&str>,
     ) -> Result<Option<String>, LocaleError> {
         Ok(Some(
-            "後\\字 \\{brace\\}\r\n{flag}|{word}|{decimal}|{number}|{word}\\".to_owned(),
+            "後\\字 \\[注\\] \\{brace\\}\r\n{flag}|{word}|{decimal}|{number}|{word}\\".to_owned(),
         ))
     }
 
@@ -152,7 +153,7 @@ fn translated_placeholder_order_preserves_binding_lookup_order_and_crlf() {
     };
     assert_eq!(
         line.text,
-        "後\\字 {brace}\r\ntrue|🦊 {number} \\{literal\\}|1.25|-42|🦊 {number} \\{literal\\}\\"
+        "後\\字 \\[注\\] {brace}\r\ntrue|🦊 {number} \\{literal\\}|1.25|-42|🦊 {number} \\{literal\\}\\"
     );
     assert_eq!(
         values.calls.borrow().as_slice(),
@@ -185,7 +186,7 @@ fn provider_failure_stops_in_binding_order_before_rendering() {
     );
 }
 
-fn first_line(asset: &CompiledDialogue) -> (String, String) {
+fn first_line(asset: &CompiledDialogue) -> DialogueLine {
     let mut session = start_scene(asset, None).unwrap();
     let next = next_with(
         asset,
@@ -196,27 +197,38 @@ fn first_line(asset: &CompiledDialogue) -> (String, String) {
     let DialogueEvent::Line(line) = next.unwrap() else {
         panic!("expected a line");
     };
-    (line.source_text, line.text)
+    line
 }
 
 #[test]
-fn escaped_brackets_reach_the_game_as_brackets() {
-    let asset = compiled(":: start default\n> @a1\n  [slow]Il a écrit \\[sic\\].[/slow]\n-> END\n");
-    let shown = "[slow]Il a écrit [sic].[/slow]".to_owned();
-    assert_eq!(first_line(&asset), (shown.clone(), shown));
+fn literal_brackets_keep_their_backslashes_in_current_and_released_assets() {
+    let source = ":: start default\n> @note\n  Read \\[sic\\] now.\n-> END\n";
+    let asset = compiled(source);
+    assert_eq!(asset.lines[0].source_text, r"Read \[sic\] now.");
+    assert_eq!(asset.lines[0].authored_source_text, r"Read \[sic\] now.");
+    let current = encode_compiled_dialogue_messagepack(&asset).expect("encode");
+    // The same source compiled by Recite 0.3.1 as literal-brackets.recite.
+    let released = include_bytes!("support/literal_brackets_0_3_1.recitec");
+    for bytes in [current.as_slice(), released.as_slice()] {
+        let loaded = decode_compiled_dialogue_messagepack(bytes).expect("asset loads");
+        let line = first_line(&loaded);
+        assert_eq!(line.id.as_str(), "note");
+        assert_eq!(line.source_text, r"Read \[sic\] now.");
+        assert_eq!(line.text, r"Read \[sic\] now.");
+    }
 }
 
 #[test]
-fn an_asset_compiled_before_brackets_could_be_escaped_still_loads() {
-    let mut payload =
-        compiled(":: start default\n> @a1\n  \\{a\\} \\\\{ \\[sic]\n-> END\n").into_payload();
-    let as_compiled_then = r"{a} \\{ \[sic]";
-    payload.lines[0].source_text = as_compiled_then.to_owned();
-    let bytes =
-        encode_compiled_dialogue_messagepack(&CompiledDialogue::new(payload)).expect("encode");
-    let loaded = decode_compiled_dialogue_messagepack(&bytes).expect("an older asset loads");
-    assert_eq!(
-        first_line(&loaded),
-        (as_compiled_then.to_owned(), r"{a} \{ [sic]".to_owned())
-    );
+fn earlier_compiled_source_forms_still_load() {
+    let asset = compiled(":: start default\n> @a1\n  \\{a\\} \\\\{ \\[sic\\]\n-> END\n");
+    for earlier_source_text in [r"{a} \\{ \[sic\]", r"{a} \{ [sic]"] {
+        let mut payload = asset.clone().into_payload();
+        payload.lines[0].source_text = earlier_source_text.to_owned();
+        let bytes =
+            encode_compiled_dialogue_messagepack(&CompiledDialogue::new(payload)).expect("encode");
+        let loaded = decode_compiled_dialogue_messagepack(&bytes).expect("an older asset loads");
+        let line = first_line(&loaded);
+        assert_eq!(line.source_text, earlier_source_text);
+        assert_eq!(line.text, r"{a} \{ \[sic\]");
+    }
 }

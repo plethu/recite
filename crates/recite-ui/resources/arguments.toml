@@ -1019,6 +1019,9 @@ type = "string"
 [arguments."cli-error-schema-source-mismatch"]
 source = "string"
 
+[arguments."cli-upgrade-held-metadata"]
+location = "string"
+
 [arguments."cli-upgrade-held-count"]
 location = "string"
 placeholder = "string"

@@ -10,7 +10,7 @@ use super::scan::{braced, depth, find, unescaped};
 use crate::script::Tool;
 use crate::script::expression::{Expression, Kind, Literal, Token, literal};
 use crate::script::syntax::MAX_NESTING;
-use crate::script::text::{Tags, Text, shown};
+use crate::script::text::{Tags, Text};
 use crate::script::wording::{self, TOO_MANY, Wording, Words as _};
 
 /// A part of a line's text.
@@ -170,7 +170,7 @@ impl<'a> Words<'_, '_, 'a> {
                             text.push_str(&unescaped(tag));
                             len += tag.len();
                         } else {
-                            shown(text, escaped);
+                            self.tags.write_literal(text, escaped);
                             len += escaped.len_utf8();
                         }
                     }
@@ -186,7 +186,7 @@ impl<'a> Words<'_, '_, 'a> {
                         text.push_str(&unescaped(tag));
                         len = tag.len();
                     }
-                    None => shown(text, character),
+                    None => self.tags.write_literal(text, character),
                 },
             }
             rest = &rest[len..];

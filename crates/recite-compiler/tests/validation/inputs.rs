@@ -1,4 +1,6 @@
 use recite_compiler::validation::{ProjectCompleteness, ValidationInput};
+use recite_core::SourceExtent;
+use recite_core::ast::{LineInterpolation, PluralInput};
 use recite_core::schema::{ProjectSchema, load_schema_manifest_str};
 
 use super::*;
@@ -115,11 +117,34 @@ fn a_plural_line_without_plural_is_reported_on_its_plural_form() {
 }
 
 #[test]
-fn plural_on_a_line_with_one_form_is_reported_on_its_value() {
-    let report = validate(None, "> plural=remaining @rthh7ab\n  Letters left.\n");
+fn plural_metadata_on_a_single_form_line_or_choice_does_not_require_an_input() {
+    let report = validate(
+        None,
+        "> plural=remaining @rthh7ab\n  Letters left.\n? plural=2 @ycxgk0k\n  Go.\n  -> END\n",
+    );
+    assert_codes(&report, []);
+}
+
+#[test]
+fn an_explicit_plural_selector_in_a_single_form_ast_is_rejected() {
+    let mut file = lower(
+        "dialogue/start.recite",
+        ":: start default\n> @rthh7ab\n  One.\n-> END\n",
+    );
+    let Statement::Line(line) = &mut file.blocks[0].statements[0] else {
+        panic!("expected line");
+    };
+    line.interpolation = LineInterpolation::Inputs {
+        plural: Some(PluralInput::new("remaining", SourceExtent::of(&line.span))),
+    };
+    let report = validate_inputs(
+        [ValidationInput::all_complete(&file)],
+        None,
+        ProjectCompleteness::Complete,
+    );
     assert_eq!(
         presentations(&report),
-        [("diagnostic-validate-046-single-form", 2, 10, Some(18))]
+        [("diagnostic-validate-046-single-form", 2, 1, None)]
     );
 }
 
@@ -180,12 +205,6 @@ fn a_rejected_plural_field_is_not_reported_missing() {
         validate_recovered("> plural=Bad-Name @rthh7ab\n  One.\n  | {n} of them.\n");
     assert_eq!(parse, ["diagnostic-parse-008"]);
     assert_eq!(validation, Vec::<String>::new());
-
-    let (parse, validation) = validate_recovered(
-        "> plural=gold bind=(name:string=$name) @rthh7ab\n  {name} has one.\n  | {name} has many.\n",
-    );
-    assert_eq!(parse, ["diagnostic-parse-021-with-bind"]);
-    assert_eq!(validation, Vec::<String>::new());
 }
 
 #[test]
@@ -216,7 +235,7 @@ fn count_reading_another_plural_input_is_not_also_undeclared() {
 fn a_bound_plural_line_without_count_is_reported_on_its_plural_form() {
     let report = validate(
         None,
-        "> bind=(n:int=$n) @rthh7ab\n  One {n}.\n  | Many {n}.\n",
+        "> plural=gold bind=(n:int=$n) @rthh7ab\n  One {n}.\n  | Many {n}.\n",
     );
     assert_eq!(
         presentations(&report),

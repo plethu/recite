@@ -15,8 +15,14 @@ impl Lowerer<'_, '_> {
         let fields = header_fields(trimmed, StatementMarker::Line, header, base_column);
         let (id, fields) = split_source_id(self.path, header, StatementMarker::Line, &fields);
 
-        let (speaker, metadata, interpolation) = self.lower_speaker_metadata(&fields);
+        let diagnostics_before_body = self.diagnostics.len();
         let body = self.lower_prose_body(line_index, false, true);
+        let diagnostics_after_body = self.diagnostics.len();
+        let (speaker, metadata, interpolation) =
+            self.lower_speaker_metadata(&fields, body.plural_text.is_some());
+        // Keep header diagnostics ahead of any diagnostics from the body.
+        let header_diagnostics = self.diagnostics.len() - diagnostics_after_body;
+        self.diagnostics[diagnostics_before_body..].rotate_right(header_diagnostics);
         let mut line = Line::new(None, SourceText::new(body.text, body.text_span), line_span)
             .with_source_id(id.source_id)
             .with_source_id_spans(id.span, id.fields_end)

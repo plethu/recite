@@ -1,5 +1,5 @@
 use recite_core::lexical::SPEAKER_FIELD;
-use recite_core::{DocumentKey, SourceLineIndex, SourcePosition};
+use recite_core::{DocumentKey, SourcePosition};
 
 use super::super::snapshot::{AuthoringSnapshot, DocumentSnapshot};
 use super::super::summary::{MetadataScalar, MetadataSummary, MetadataValue};
@@ -16,7 +16,7 @@ impl AuthoringSnapshot {
         position: SourcePosition,
         metadata: &MetadataSummary,
     ) -> Option<(String, MetadataValueDetail)> {
-        let (metadata_key, target) = match context::at(key, document.source_index(), position)? {
+        let (metadata_key, target) = match context::at(document, position)? {
             context::Site::MetadataValue {
                 key: metadata_key,
                 target,
@@ -78,8 +78,7 @@ impl AuthoringSnapshot {
 
     pub(super) fn metadata_candidate_fact(
         &self,
-        key: &DocumentKey,
-        source: &SourceLineIndex,
+        document: &DocumentSnapshot,
         position: SourcePosition,
         candidate: &CompletionCandidate,
     ) -> Option<SemanticFact> {
@@ -88,7 +87,7 @@ impl AuthoringSnapshot {
             value: raw_value,
             target,
             ..
-        } = context::at(key, source, position)?
+        } = context::at(document, position)?
         else {
             return None;
         };
@@ -113,7 +112,7 @@ impl AuthoringSnapshot {
                 context: self.schema.as_deref().and_then(|schema| {
                     super::schema::contextual_metadata_context(
                         schema,
-                        source,
+                        document.source_index(),
                         &metadata_key,
                         position.line(),
                         target,

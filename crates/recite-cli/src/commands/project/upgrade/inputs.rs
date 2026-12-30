@@ -18,7 +18,10 @@ pub(super) fn report(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<bool, CliError> {
-    if upgrade.upgraded == 0 && upgrade.held.is_empty() {
+    if upgrade.upgraded == 0
+        && upgrade.held.is_empty()
+        && upgrade.retained_plural_metadata.is_empty()
+    {
         return Ok(false);
     }
     if let Some(schema) = report.schema_source {
@@ -78,6 +81,14 @@ fn held(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
+    for span in &upgrade.retained_plural_metadata {
+        let location = format!("{}:{}", span.file, span.start.line());
+        writeln!(
+            stderr,
+            "{}",
+            messages.format(MsgId::CliUpgradeHeldMetadata, [("location", location)])
+        )?;
+    }
     let mut undeclared = false;
     for held in &upgrade.held {
         let location = format!("{}:{}", held.document, held.line);

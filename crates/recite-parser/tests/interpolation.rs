@@ -1,4 +1,7 @@
-use recite_core::ast::{InterpolationBinding, InterpolationType, LineInterpolation, Statement};
+use recite_core::ast::{
+    ChoiceInterpolation, InterpolationBinding, InterpolationType, LineInterpolation,
+    SourceMetadataScalar, SourceMetadataValue, Statement,
+};
 use recite_parser::parse;
 
 #[test]
@@ -251,36 +254,74 @@ fn a_line_without_bind_reads_inputs_and_plural_names_one() {
 }
 
 #[test]
-fn plural_cannot_share_a_line_with_bind() {
-    let (statement, diagnostics) = lower_first_statement(
-        ":: start default\n> plural=n bind=(count:int=$n) @rthh7ab\n  One.\n  | {count}.\n",
-    );
-    assert_eq!(
-        diagnostics,
-        [(
-            "diagnostic-parse-021-with-bind".to_owned(),
-            "2:3".to_owned()
-        )]
-    );
+fn a_bound_plural_line_keeps_plural_metadata_in_header_order() {
+    for header in [
+        "tone=plain plural=n beat=last bind=(count:int=$n)",
+        "tone=plain bind=(count:int=$n) plural=n beat=last",
+    ] {
+        let source = format!(":: start default\n> {header} @rthh7ab\n  One.\n  | {{count}}.\n");
+        let (statement, diagnostics) = lower_first_statement(&source);
+        assert_eq!(diagnostics, []);
+        let Statement::Line(line) = statement else {
+            panic!("expected line");
+        };
+        assert!(matches!(
+            line.interpolation,
+            LineInterpolation::Bound { .. }
+        ));
+        assert_eq!(line.source_id.stable_id().unwrap().as_str(), "rthh7ab");
+        assert_eq!(
+            line.metadata
+                .iter()
+                .map(|entry| entry.key.as_str())
+                .collect::<Vec<_>>(),
+            ["tone", "plural", "beat"]
+        );
+        assert_eq!(
+            line.metadata.as_slice()[1].value,
+            SourceMetadataScalar::Symbol("n".to_owned()).into()
+        );
+    }
+}
+
+#[test]
+fn a_single_form_line_keeps_typed_plural_metadata() {
+    let (statement, diagnostics) =
+        lower_first_statement(":: start default\n> plural=[n, 2, true] @rthh7ab\n  One.\n");
+    assert_eq!(diagnostics, []);
     let Statement::Line(line) = statement else {
         panic!("expected line");
     };
     assert!(matches!(
         line.interpolation,
-        LineInterpolation::Bound { .. }
+        LineInterpolation::Inputs { plural: None }
     ));
+    assert_eq!(line.source_id.stable_id().unwrap().as_str(), "rthh7ab");
+    assert_eq!(line.metadata.as_slice()[0].key, "plural");
+    assert_eq!(
+        line.metadata.as_slice()[0].value,
+        SourceMetadataValue::Array(vec![
+            SourceMetadataScalar::Symbol("n".to_owned()),
+            SourceMetadataScalar::Integer(2),
+            SourceMetadataScalar::Bool(true),
+        ])
+    );
 }
 
 #[test]
-fn plural_on_a_choice_is_a_parse_diagnostic() {
-    let (_, diagnostics) =
-        lower_first_statement(":: start default\n? plural=n @rthh7ab\n  Take {n}.\n  -> END\n");
+fn a_choice_keeps_typed_plural_metadata() {
+    let (statement, diagnostics) =
+        lower_first_statement(":: start default\n? plural=1.5 @rthh7ab\n  Take {n}.\n  -> END\n");
+    assert_eq!(diagnostics, []);
+    let Statement::Choice(choice) = statement else {
+        panic!("expected choice");
+    };
+    assert!(matches!(choice.interpolation, ChoiceInterpolation::Inputs));
+    assert_eq!(choice.source_id.stable_id().unwrap().as_str(), "rthh7ab");
+    assert_eq!(choice.metadata.as_slice()[0].key, "plural");
     assert_eq!(
-        diagnostics,
-        [(
-            "diagnostic-parse-021-on-choice".to_owned(),
-            "2:3".to_owned()
-        )]
+        choice.metadata.as_slice()[0].value,
+        SourceMetadataScalar::Float(1.5).into()
     );
 }
 

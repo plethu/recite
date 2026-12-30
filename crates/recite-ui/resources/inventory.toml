@@ -1015,6 +1015,7 @@ resource_ids = [
     "cli-upgrade-held-plural",
     "cli-upgrade-declare-hint",
     "cli-error-schema-source-mismatch",
+    "cli-upgrade-held-metadata",
     "cli-upgrade-held-count",
     "cli-upgrade-would-change",
     "cli-upgrade-changed",

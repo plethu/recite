@@ -13,11 +13,11 @@ fn placeholder_validation_preserves_repetition() {
 }
 
 #[test]
-fn escaped_braces_and_brackets_decode_only_at_runtime_boundary() {
+fn interpolation_decodes_braces_and_preserves_bracket_backslashes() {
     for (source, decoded) in [
         (r"literal \{brace\}", "literal {brace}"),
-        (r"\[sic\] [slow]é\[[/slow]", "[sic] [slow]é[[/slow]"),
-        (r"one slash \\[ stays", r"one slash \[ stays"),
+        (r"\[sic\] [強調]é\[[/強調]", r"\[sic\] [強調]é\[[/強調]"),
+        (r"two slashes \\[ stay", r"two slashes \\[ stay"),
     ] {
         assert_eq!(decode_interpolation_text(source), decoded);
     }

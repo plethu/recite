@@ -136,6 +136,38 @@ fn without_a_schema_every_bind_line_is_respelled_with_its_catalogues() {
 }
 
 #[test]
+fn upgrade_keeps_plural_metadata_and_only_moves_bindings_that_can_coexist_with_it() {
+    let scene = concat!(
+        ":: start default\n",
+        "> plural=[n, 2, true] bind=(count:int=$n) @letters\n",
+        "  One letter.\n",
+        "  | {count} letters.\n",
+        "> bind=(count:int=$n) plural=true @purse\n",
+        "  {count} gold.\n",
+        "  ? plural=2 bind=(gold:int=$n) @spend\n",
+        "    Spend {gold}.\n",
+        "    -> END\n",
+    );
+    assert_eq!(validation_errors(scene, None), Vec::<String>::new());
+    let before = kernel(None, scene);
+    let migration = upgrade(&before, UpgradeSchemaAccess::Editable);
+    assert_eq!(migration.upgraded, 2);
+    let expected = scene
+        .replace("bind=(count:int=$n) plural=true", "plural=true")
+        .replace("plural=2 bind=(gold:int=$n)", "plural=2")
+        .replace("{count} gold.", "{n} gold.")
+        .replace("Spend {gold}.", "Spend {n}.");
+    let edits = applied(&before, &migration);
+    assert_eq!(edits, [("scene.recite".to_owned(), expected.clone())]);
+    assert_eq!(validation_errors(&expected, None), Vec::<String>::new());
+
+    let after = kernel(None, &expected);
+    let second = upgrade(&after, UpgradeSchemaAccess::Editable);
+    assert_eq!(second.upgraded, 0);
+    assert!(second.plan.is_none());
+}
+
+#[test]
 fn an_editable_schema_is_told_which_inputs_to_declare() {
     let kernel = kernel(
         Some(schema(&[("player_name", InterpolationType::String)])),
