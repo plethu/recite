@@ -222,12 +222,7 @@ impl<'a> Builder<'a> {
     }
 
     fn accept_text(&mut self, text: &str, provenance: &Provenance) -> Result<bool, ImportError> {
-        if text.is_empty()
-            || text.contains(['\n', '\r', '\t', '\\', '{', '}', '[', ']'])
-            || text.trim_start().starts_with(['>', '?', '!', ':', '#'])
-            || text.trim_start().starts_with("->")
-            || text.trim_start().starts_with("//")
-        {
+        if !plain_text(text) {
             self.issue(ImportIssue::Unsupported, provenance.clone(), "text", "Only nonempty single-line plain text is supported; migrate markup, interpolation and escapes manually.")?;
             return Ok(false);
         }
@@ -292,4 +287,12 @@ pub(super) fn speaker_value(value: &str) -> bool {
                 || character.is_control()
                 || matches!(character, '"' | '\\' | '[' | ']' | '(' | ')')
         })
+}
+
+pub(super) fn plain_text(text: &str) -> bool {
+    !(text.is_empty()
+        || text.contains(['\n', '\r', '\t', '\\', '{', '}', '[', ']'])
+        || text.trim_start().starts_with(['>', '?', '!', ':', '#'])
+        || text.trim_start().starts_with("->")
+        || text.trim_start().starts_with("//"))
 }

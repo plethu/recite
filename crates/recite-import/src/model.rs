@@ -13,6 +13,7 @@ pub enum SourceFamily {
     Twee,
     Ink,
     Yarn,
+    Articy,
 }
 
 /// Location in the original document, not in generated Recite source.

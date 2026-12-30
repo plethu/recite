@@ -1,0 +1,11 @@
+{
+  "ObjectDefinitions": [
+    { "Type": "DialogueFragment", "Class": "DialogueFragment" },
+    {
+      "Type": "Dispatch",
+      "Class": "DialogueFragment",
+      "InheritsFrom": "DialogueFragment",
+      "Template": {}
+    }
+  ]
+}

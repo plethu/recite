@@ -4,8 +4,10 @@ description: Preview what carries over from another tool, then write it as a Rec
 ---
 
 `recite import` turns files from Yarn Spinner, Ink, Twine, JSON or CSV into a new Recite project. It
-also imports Recite projects [exported as JSON](/migration/exporting-json/#importing-it-again). The
-input files are never edited, and nothing that already exists is overwritten.
+also imports Recite projects [exported as JSON](/migration/exporting-json/#importing-it-again). For
+[articy:draft X](/migration/articy/), use `recite import --from articy path/to/manifest.json` to
+distinguish its packages from other JSON files. The input files are never edited, and nothing that
+already exists is overwritten.
 
 Run it with no files in the folder that holds your story, and it walks you through the import. It
 lists the stories it finds, asks which to bring in, which file the story starts in and, for JSON or

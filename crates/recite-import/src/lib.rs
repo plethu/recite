@@ -3,6 +3,7 @@
 //! This crate performs no filesystem writes and executes no source-language
 //! scripts. Callers own inspection, author review and publication of results.
 
+mod articy;
 mod builder;
 mod catalogs;
 mod diagnostics;
@@ -22,6 +23,7 @@ mod twee;
 mod validate;
 mod yarn;
 
+pub use articy::articy_dependencies;
 pub use dialogue::read::is_exported_project;
 pub use export::{
     CallKind, DEFAULT_LANGUAGE, ExportCatalog, ExportError, ExportFamily, ExportIssue, ExportItem,
@@ -97,7 +99,8 @@ impl<'a> TranslationTable<'a> {
 pub struct ImportRequest<'a> {
     pub family: SourceFamily,
     /// Imported and validated together as one project. The first block of the first file is the
-    /// default block.
+    /// default block. For articy, pass the manifest first and the documents returned by
+    /// [`articy_dependencies`] after it, with each dependency's filename as its source ID.
     pub files: &'a [ImportFile<'a>],
     pub mapping: Option<&'a FieldMapping>,
     pub schema: Option<&'a ProjectSchema>,
@@ -163,6 +166,7 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
         return dialogue::read::read(request, file);
     }
     match request.family {
+        SourceFamily::Articy => return articy::read(request),
         SourceFamily::Yarn => return yarn::read(request),
         SourceFamily::Ink => return script::read(request, &INK),
         SourceFamily::Twee => return script::read(request, &TWEE),
@@ -211,7 +215,7 @@ pub fn import(request: &ImportRequest<'_>) -> Result<ImportReport, ImportError> 
 pub fn record_fields(family: SourceFamily, source: &str) -> Option<Vec<String>> {
     match family {
         SourceFamily::Json | SourceFamily::Csv => records::field_names_in(family, source),
-        SourceFamily::Twee | SourceFamily::Ink | SourceFamily::Yarn => None,
+        SourceFamily::Twee | SourceFamily::Ink | SourceFamily::Yarn | SourceFamily::Articy => None,
     }
 }
 
@@ -230,6 +234,6 @@ pub fn unconverted_text(
         SourceFamily::Yarn => unconverted_text_of(&YARN, report, files, schema),
         SourceFamily::Ink => unconverted_text_of(&INK, report, files, schema),
         SourceFamily::Twee => unconverted_text_of(&TWEE, report, files, schema),
-        SourceFamily::Json | SourceFamily::Csv => Ok(Vec::new()),
+        SourceFamily::Json | SourceFamily::Csv | SourceFamily::Articy => Ok(Vec::new()),
     }
 }

@@ -4,8 +4,9 @@
 //! stay the same wherever the checkout is, and the project's `src/` mirrors the inputs' layout.
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
+use std::{fs, io};
 
-use recite_import::{ImportFile, TranslationTable, ink_includes};
+use recite_import::{ImportFile, TranslationTable, articy_dependencies, ink_includes};
 
 use super::story::Translations;
 use super::{Family, Story};
@@ -148,6 +149,14 @@ fn read_all(cwd: &Path, story: &Story) -> Result<Vec<ReadFile>, CliError> {
     };
     let files = story.files.iter().cloned().map(read);
     let mut files = files.collect::<Result<Vec<_>, _>>()?;
+    if story.family == Family::Articy {
+        let Some(manifest) = files.first() else {
+            return Ok(files);
+        };
+        let dependencies = articy_files(manifest, read)?;
+        files.extend(dependencies);
+        return Ok(files);
+    }
     if story.family != Family::Ink {
         return Ok(files);
     }
@@ -173,6 +182,45 @@ fn read_all(cwd: &Path, story: &Story) -> Result<Vec<ReadFile>, CliError> {
         index += 1;
     }
     Ok(files)
+}
+
+fn articy_files(
+    manifest: &ReadFile,
+    read: impl Fn(PathBuf) -> Result<ReadFile, CliError>,
+) -> Result<Vec<ReadFile>, CliError> {
+    // Let the importer report malformed manifests and missing dependencies with their provenance.
+    let Ok(names) = articy_dependencies(&manifest.source) else {
+        return Ok(Vec::new());
+    };
+    let folder = manifest.path.parent().unwrap_or_else(|| Path::new(""));
+    let mut dependencies = Vec::with_capacity(names.len());
+    for name in names {
+        if manifest
+            .path
+            .file_name()
+            .and_then(|file| file.to_str())
+            .is_some_and(|file| file.eq_ignore_ascii_case(&name))
+        {
+            continue;
+        }
+        let path = folder.join(name);
+        let metadata = match fs::symlink_metadata(&path) {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(source) => return Err(CliError::Read { path, source }),
+        };
+        if !metadata.is_file() {
+            return Err(CliError::Read {
+                path,
+                source: io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "articy manifest dependencies must be regular files, without symlinks",
+                ),
+            });
+        }
+        dependencies.push(read(path)?);
+    }
+    Ok(dependencies)
 }
 
 /// What to call a project made from `paths`: one file's name without its extension, or the name

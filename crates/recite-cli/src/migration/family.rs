@@ -13,6 +13,7 @@ pub(crate) enum Family {
     Twee,
     Ink,
     Yarn,
+    Articy,
 }
 
 impl Family {
@@ -62,6 +63,7 @@ impl Family {
             Self::Twee => "Twine",
             Self::Ink => "Ink",
             Self::Yarn => "Yarn Spinner",
+            Self::Articy => "articy:draft X",
         }
     }
 
@@ -78,6 +80,7 @@ impl From<Family> for SourceFamily {
             Family::Twee => Self::Twee,
             Family::Ink => Self::Ink,
             Family::Yarn => Self::Yarn,
+            Family::Articy => Self::Articy,
         }
     }
 }

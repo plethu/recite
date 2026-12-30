@@ -1,0 +1,12 @@
+{
+  "FirstCall.Text": {
+    "Context": "",
+    "en": { "Text": "Ring the fog bell." },
+    "fr": { "Text": "Sonne la cloche de brume." }
+  },
+  "FinalCall.Text": {
+    "Context": "",
+    "en": { "Text": "The harbour can hear us." },
+    "fr": { "Text": "On nous a bien entendus au port." }
+  }
+}
