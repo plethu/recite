@@ -35,9 +35,9 @@ to the questions, so the next query sees the update.
 The chart has its own prompt inside `:if not asked(chart)`. After the player sees the chart, Recite
 skips the entire branch, including the prompt and both its options. The beacon shares a prompt with
 repeatable options. Its `requires=(not asked(beacon))` keeps the row visible and locks it. If you
-import a story from Ink, check the preview for [hidden choices](/migration/ink/#hidden-choices)
-that would reveal their text when locked. Keep each choice ID unique when moving a question to its
-own prompt.
+import a story from Ink, check the preview for [hidden choices](/migration/ink/#hidden-choices) that
+would reveal their text when locked. Keep each choice ID unique when moving a question to its own
+prompt.
 
 ## Save the history
 
