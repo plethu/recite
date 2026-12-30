@@ -1,0 +1,18 @@
+id: rust-writer-protocol
+language: Rust
+severity: error
+files:
+  - "apps/writer/crates/app/src/conversion.rs"
+  - "apps/writer/crates/app/src/conversion/**/*.rs"
+ignores:
+  - "**/tests.rs"
+  - "**/tests/**"
+message: Use recite_protocol to name commands and decode CLI responses in Writer.
+rule:
+  any:
+    - kind: identifier
+      regex: "^(r#)?serde_json$"
+    - any:
+        - kind: string_literal
+        - kind: raw_string_literal
+      regex: '^(r#*)?"(import|export|command\.[a-z_]+)"#*$'
