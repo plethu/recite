@@ -20,9 +20,6 @@ ignore = [
     { id = "RUSTSEC-2026-0546", reason = "zip via harper-core: extraction is never used (#318)" },
     { id = "RUSTSEC-2026-0547", reason = "zip via harper-core: Recite reads no archives through it (#318)" },
     { id = "RUSTSEC-2026-0548", reason = "zip via harper-core: the stream reader is never used (#318)" },
-    # AccessKit's Linux support needs zbus 5, and only 6.9 and later is fixed. Until then, a program
-    # on the same accessibility bus can cut Writer off from screen readers until it restarts.
-    { id = "RUSTSEC-2026-0724", reason = "zbus via AccessKit, which needs zbus 5 (AccessKit/accesskit#881)" },
 ]
 
 [bans]
