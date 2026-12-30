@@ -140,6 +140,15 @@ raise SystemExit(json.loads(os.environ.get('SEMVER_STATUSES', '{}')).get(str(len
                 self.check_api(baseline, expected=2)
         self.assertFalse(self.calls_log.exists())
 
+    def test_previous_series_report_can_compare_a_sibling_maintenance_tag(self):
+        self.git("checkout", "-qb", "maintenance", self.baseline)
+        self.git("commit", "--allow-empty", "-qm", "maintenance fix")
+        self.git("tag", "v0.3.2")
+        self.git("checkout", "-q", "main")
+        self.check_api("v0.3.2", expected=2)
+        result = self.check_api("--previous-series", "refs/tags/v0.3.2", expected=0)
+        self.assert_all_checks_ran(result)
+
     def test_usage_and_archive_setup_errors(self):
         for args in ((), ("",), (self.baseline, "extra")):
             with self.subTest(args=args):
@@ -150,7 +159,7 @@ raise SystemExit(json.loads(os.environ.get('SEMVER_STATUSES', '{}')).get(str(len
 
     def test_collects_all_failures_and_prioritizes_tool_errors(self):
         for statuses, expected in (
-            ({1: 100, 9: 100}, 1),
+            ({1: 100, 9: 100}, 100),
             ({2: 101}, 2),
             ({1: 100, 2: 101, 9: 100}, 2),
             ({2: 127, 10: 100}, 2),

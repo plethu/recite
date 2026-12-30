@@ -190,6 +190,8 @@ if [[ "$head_repo" != "$base_repo" ]]; then
   fork_pr=1
 fi
 
+python3 "$repo_root/scripts/release/api_review.py" "$repository" "$pr_number" "$base_sha" "$head_sha" "$fork_pr"
+
 labels_integration=0
 if jq -e 'any(.labels[]?; .name == "workflow/integration")' <<<"$live_pr" >/dev/null; then
   labels_integration=1

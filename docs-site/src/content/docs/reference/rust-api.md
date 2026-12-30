@@ -79,6 +79,9 @@ they implement rather than a stable Rust API:
 - `recite` and `recite-lsp`: the [CLI](/reference/cli/) and language server.
 - `recite-ffi`: the C ABI (versioned independently).
 - `recite-godot`: the [Godot GDExtension](/adapters/godot/).
+- `recite-bevy-macros` implements the derives that games import from `recite-bevy`.
+  `recite-protocol` implements the CLI's structured output. Both ship with their consumers at the
+  exact release version.
 - `recite-ui`, `recite-import`, `recite-fixture`, `recite-prose`, `recite-benchmarks`, and
   `recite-fixturegen`: internal support crates for Recite's interface text, migration, runtime
   fixtures, prose checking and `recite bench`. They're published so the tools install from

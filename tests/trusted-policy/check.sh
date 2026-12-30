@@ -93,7 +93,7 @@ before_parse_probe="$(sha256sum "$parse_probe")"
 }
 git init --bare --quiet "$origin"
 git clone --quiet "$origin" "$repo"
-mkdir -p "$repo/scripts/git-policy" "$repo/scripts/quality" "$repo/crates/demo/src"
+mkdir -p "$repo/scripts/release" "$repo/scripts/git-policy" "$repo/scripts/quality" "$repo/crates/demo/src"
 cp -- "$fixture" "$repo/scripts/check-git-policy.sh"
 cp -- "$metadata" "$repo/scripts/git-policy/metadata.sh"
 cp -- "$lint_fixture" "$repo/scripts/quality/check-lint-suppressions.sh"
@@ -102,6 +102,7 @@ cp -- "$lint_ast" "$repo/scripts/quality/lint_suppression_ast.py"
 cp -- "$lint_scan" "$repo/scripts/quality/lint_suppression_scan.py"
 cp -- "$lint_meta" "$repo/scripts/quality/lint_suppression_meta.py"
 cp -- "$lint_allowlist" "$repo/scripts/quality/generated-rust-allowlist.txt"
+cp -- "$repo_root/scripts/release/api_review.py" "$repo/scripts/release/api_review.py"
 cp -- "$wrapper" "$repo/scripts/check-trusted-pr-policy.sh"
 chmod +x "$repo/scripts/check-git-policy.sh"
 chmod +x "$repo/scripts/quality/check-lint-suppressions.sh"
@@ -110,7 +111,7 @@ git -C "$repo" switch --quiet -c main
 git -C "$repo" config user.name 'Trusted policy fixture'
 git -C "$repo" config user.email 'trusted-policy-fixture@example.invalid'
 git -C "$repo" config commit.gpgsign false
-git -C "$repo" add scripts/check-git-policy.sh scripts/quality/check-lint-suppressions.sh \
+git -C "$repo" add scripts/check-git-policy.sh scripts/release/api_review.py scripts/quality/check-lint-suppressions.sh \
   scripts/git-policy/metadata.sh \
   scripts/quality/check-lint-suppressions.py scripts/quality/lint_suppression_ast.py \
   scripts/quality/lint_suppression_meta.py scripts/quality/lint_suppression_scan.py \

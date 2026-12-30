@@ -2,6 +2,11 @@
 set -Eeuo pipefail
 trap 'exit 2' ERR
 
+previous_series=false
+if [[ ${1:-} == --previous-series ]]; then
+  previous_series=true
+  shift
+fi
 if [[ $# != 1 || -z "$1" ]]; then
   echo 'Usage: bash scripts/release/check-rust-api.sh BASELINE' >&2
   exit 2
@@ -20,7 +25,8 @@ if [[ "$1" == initial ]]; then
 fi
 
 baseline=$(git rev-parse --verify --end-of-options "$1^{commit}")
-if [[ "$baseline" == "$candidate" ]] || ! git merge-base --is-ancestor "$baseline" "$candidate"; then
+# A signed maintenance release can be on a sibling branch of the next minor.
+if [[ "$baseline" == "$candidate" ]] || { ! "$previous_series" && ! git merge-base --is-ancestor "$baseline" "$candidate"; }; then
   echo 'API baseline must precede the candidate.' >&2
   exit 2
 fi
@@ -47,7 +53,7 @@ check_api() {
   if ((result == 100)); then
     echo "API incompatibility in $crate ($*)" >&2
     if ((status == 0)); then
-      status=1
+      status=100
     fi
   else
     echo "API check error for $crate ($*), exit $result" >&2
