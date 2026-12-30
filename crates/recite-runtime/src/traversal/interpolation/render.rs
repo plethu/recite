@@ -13,7 +13,7 @@ pub(super) struct ResolvedCount<'a> {
 }
 
 /// Render a template with one scanner shared by ordinary text and reason text.
-/// Escaped braces and brackets are consumed here, and resolver values are never rescanned.
+/// Escaped braces are consumed here, and resolver values are never rescanned.
 pub(in crate::traversal) fn render_template<T: AsRef<str>>(
     template: &str,
     mut resolve: impl FnMut(&str) -> Result<Option<T>, DialogueError>,
@@ -30,9 +30,9 @@ pub(in crate::traversal) fn render_template<T: AsRef<str>>(
         if remaining.is_empty() {
             break;
         }
-        if let Some(literal) = recite_core::escaped_literal(remaining) {
-            output.push(literal);
-            cursor += 1 + literal.len_utf8();
+        if let Some(brace @ ('{' | '}')) = recite_core::escaped_literal(remaining) {
+            output.push(brace);
+            cursor += 2;
             continue;
         }
         if remaining.starts_with('{') {

@@ -170,26 +170,30 @@ fn scan_placeholders(
     Ok(())
 }
 
-/// The brace or bracket that an escape such as `\{` at the start of `text` stands for.
+/// The brace or bracket immediately after a backslash at the start of `text`.
 #[must_use]
 pub fn escaped_literal(text: &str) -> Option<char> {
     let literal = text.strip_prefix('\\')?.chars().next()?;
     matches!(literal, '{' | '}' | '[' | ']').then_some(literal)
 }
 
-/// Decode escaped literal braces and brackets for runtime use while preserving other text.
+/// Decode escaped literal braces for runtime use while preserving other text.
 pub fn decode_interpolation_text(source: &str) -> String {
     decode_interpolation_text_borrowed(source).into_owned()
 }
 
-pub(crate) fn decode_interpolation_text_borrowed(source: &str) -> Cow<'_, str> {
+fn decode_interpolation_text_borrowed(source: &str) -> Cow<'_, str> {
+    decode_text_escapes(source, |literal| matches!(literal, '{' | '}'))
+}
+
+fn decode_text_escapes(source: &str, should_decode: impl Fn(char) -> bool) -> Cow<'_, str> {
     let mut output = String::new();
     let mut copied = 0;
     let mut from = 0;
     while let Some(found) = memchr(b'\\', &source.as_bytes()[from..]) {
         let backslash = from + found;
         from = backslash + 1;
-        if escaped_literal(&source[backslash..]).is_some() {
+        if escaped_literal(&source[backslash..]).is_some_and(&should_decode) {
             output.push_str(&source[copied..backslash]);
             copied = from;
             from += 1;
@@ -202,14 +206,15 @@ pub(crate) fn decode_interpolation_text_borrowed(source: &str) -> Cow<'_, str> {
     Cow::Owned(output)
 }
 
-/// Whether `decoded` is `source` with its escapes decoded, by this release or by one from before
-/// brackets could be escaped.
+/// Accept the rendered source forms written by earlier compilers as well as the current form.
 pub(crate) fn is_decoded_from(decoded: &str, source: &str) -> bool {
-    decode_interpolation_text_borrowed(source) == decoded || decode_braces_only(source) == decoded
+    decode_interpolation_text_borrowed(source) == decoded
+        || decode_text_escapes(source, |_| true) == decoded
+        || decode_legacy_braces(source) == decoded
 }
 
-/// How releases before escaped brackets decoded text, which assets they compiled still hold.
-fn decode_braces_only(source: &str) -> String {
+/// Older compilers read consecutive backslashes as a pair before looking for a brace escape.
+fn decode_legacy_braces(source: &str) -> String {
     let mut output = String::with_capacity(source.len());
     let mut chars = source.chars();
     while let Some(character) = chars.next() {

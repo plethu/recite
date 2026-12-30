@@ -260,7 +260,7 @@ fn import_refuses_every_bad_row_and_applies_valid_rows_once() {
 }
 
 #[test]
-fn a_translated_line_with_escapes_is_ready_and_reads_without_them() {
+fn translated_recording_text_decodes_braces_and_keeps_bracket_backslashes() {
     let source = ":: dock default\n> @note\n  He wrote \\[sic\\] and \\{x\\}.\n-> END\n";
     let catalog = PoDocument::parse(concat!(
         "msgid \"\"\n",
@@ -273,5 +273,5 @@ fn a_translated_line_with_escapes_is_ready_and_reads_without_them() {
     ))
     .expect("catalogue");
     let forms = items(source, Some(&catalog))[0].forms.clone();
-    assert_eq!(forms, Some(vec!["Il a écrit [sic] et {x}.".to_owned()]));
+    assert_eq!(forms, Some(vec![r"Il a écrit \[sic\] et {x}.".to_owned()]));
 }

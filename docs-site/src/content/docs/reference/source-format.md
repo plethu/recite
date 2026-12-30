@@ -201,8 +201,8 @@ your tags when you type `[`.
 Tag names can use any script, such as `[強調]`. An accented or non-Latin name is a tag only when the
 schema declares it. Otherwise it's plain text, so a note such as `[注]` needs no change.
 
-Write `\[` and `\]` for brackets that are part of the text, as in `\[sic\]`. Your game receives them
-without the backslash.
+Prefix a bracket with a backslash to keep it out of markup, as in `\[sic\]`. Your game receives both
+the brackets and their backslashes.
 
 ## Choices and targets
 

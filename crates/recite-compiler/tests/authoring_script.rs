@@ -373,7 +373,7 @@ fn a_loop_of_jumps_counts_alike_whichever_block_comes_first() {
 }
 
 #[test]
-fn a_translated_line_with_escapes_shows_its_translation_without_them() {
+fn translated_script_text_decodes_braces_and_keeps_bracket_backslashes() {
     let source = ":: dock default\n> @note\n  He wrote \\[sic\\] and \\{x\\}.\n-> END\n";
     let catalog = PoDocument::parse(concat!(
         "msgid \"\"\n",
@@ -392,5 +392,5 @@ fn a_translated_line_with_escapes_shows_its_translation_without_them() {
         panic!("expected a line");
     };
     assert_eq!(line.wording.language, WordingLanguage::Translated);
-    assert_eq!(line.wording.forms, ["Il a écrit [sic] et {x}."]);
+    assert_eq!(line.wording.forms, [r"Il a écrit \[sic\] et {x}."]);
 }
