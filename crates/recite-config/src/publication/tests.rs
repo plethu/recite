@@ -84,11 +84,13 @@ fn failed_publication_preserves_the_staged_project_and_can_be_retried() {
 #[cfg(unix)]
 #[test]
 fn publication_never_replaces_a_dangling_link() {
+    use std::os::unix::fs::symlink;
+
     let dir = tempfile::tempdir().unwrap();
     let staged = dir.path().join("stage");
     let output = dir.path().join("project");
     fs::create_dir(&staged).unwrap();
-    std::os::unix::fs::symlink("missing", &output).unwrap();
+    symlink("missing", &output).unwrap();
     assert!(publish(&staged, &output).is_err());
     assert_eq!(fs::read_link(&output).unwrap(), Path::new("missing"));
     assert!(staged.is_dir());
