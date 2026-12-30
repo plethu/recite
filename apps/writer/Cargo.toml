@@ -113,10 +113,3 @@ opt-level = 3
 
 [profile.dev.package.image]
 opt-level = 3
-
-[patch.crates-io]
-# Forked fixes; see PLETHU.md on each fork's main.
-accesskit = { git = "https://github.com/plethu/accesskit", rev = "9f3f38d2a0168a60b13b478a4a44d81bc37fabb4" }
-accesskit_atspi_common = { git = "https://github.com/plethu/accesskit", rev = "9f3f38d2a0168a60b13b478a4a44d81bc37fabb4" }
-accesskit_consumer = { git = "https://github.com/plethu/accesskit", rev = "9f3f38d2a0168a60b13b478a4a44d81bc37fabb4" }
-accesskit_unix = { git = "https://github.com/plethu/accesskit", rev = "9f3f38d2a0168a60b13b478a4a44d81bc37fabb4" }
