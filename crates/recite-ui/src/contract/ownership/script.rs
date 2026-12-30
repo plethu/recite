@@ -3,6 +3,9 @@
 macro_rules! script_message_ids {
     () => {
         MsgId::CliHelpCommandExport
+        | MsgId::CliHelpArgExportTo
+        | MsgId::CliExportGuideTarget
+        | MsgId::CliErrorExportTarget
         | MsgId::CliHelpArgExportFormat
         | MsgId::CliHelpArgExportOutput
         | MsgId::CliHelpArgScriptLocale

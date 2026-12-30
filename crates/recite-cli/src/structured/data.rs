@@ -11,6 +11,7 @@ use serde::Serialize;
 
 use super::command::StructuredCommand;
 use super::errors::StructuredError;
+use super::operations::export::{ExportResult, ScriptResult};
 use crate::commands::prose::DiagnosticIndex;
 use crate::error::CliError;
 use crate::runtime_fixture::TraceDocument;
@@ -104,6 +105,8 @@ pub(super) enum SuccessData {
         /// Every file the rename rewrote.
         edited: Vec<MachinePathProjection>,
     },
+    Export(ExportResult),
+    ScriptExport(ScriptResult),
     Import {
         report: Box<ImportReport>,
         /// The project folder, when `--output` wrote one.
@@ -139,6 +142,10 @@ pub(super) enum ContentDiagnosticData {
     },
     /// The schema given with `--schema` is invalid, so nothing was imported.
     ImportSchema {
+        diagnostics: Vec<DiagnosticRecord>,
+    },
+    Export(Box<ExportResult>),
+    ExportInvalid {
         diagnostics: Vec<DiagnosticRecord>,
     },
     /// The import is invalid, or partial without `--accept-partial`; nothing was written.

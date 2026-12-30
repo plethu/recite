@@ -25,6 +25,7 @@ pub(super) fn content_diagnostics(
         ErrorOperation::Compile => Some(ContentDiagnosticData::Compile { diagnostics }),
         ErrorOperation::Extract => Some(ContentDiagnosticData::Extract { diagnostics }),
         ErrorOperation::RenameBlock => Some(ContentDiagnosticData::BlockRename { diagnostics }),
+        ErrorOperation::Export => Some(ContentDiagnosticData::ExportInvalid { diagnostics }),
         _ => None,
     })
 }

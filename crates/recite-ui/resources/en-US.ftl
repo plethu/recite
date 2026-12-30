@@ -236,7 +236,8 @@ cli-report-catalog = {$catalog}: {$count ->
    *[other] {$count} entries
 } to translate or review
 cli-help-command-export = Write the dialogue as a script to read, or as a project for another tool
-cli-help-arg-export-format = What to write: a script (for table reads and recording sessions), or a project for ink, twee (Twine) or yarn, or as json for any other tool
+cli-help-arg-export-format = Print readable text, or one JSON record per line for editors and CI
+cli-help-arg-export-to = Export target. Omit it in a terminal to choose from a list
 cli-help-arg-export-output = Where to write: a .md or .html file for a script, or a new folder for a project. Without it, a script prints as Markdown and a project shows what would change
 cli-help-arg-export-accept-partial = Write the project even though some things change or are left out, once you've reviewed them
 cli-help-arg-export-game = Also write game code: unity for Ink or Yarn Spinner, typescript for Ink
@@ -297,7 +298,9 @@ cli-stats-no-stretches = {"  "}none: every conversation starts with a choice
 cli-stats-minutes = {$minutes} min {$seconds} s
 cli-stats-seconds = {$seconds} s
 cli-error-block-unknown = the project has no block {$block}
-cli-error-export-option = {$option} only works with --format {$format}
+cli-error-export-option = {$option} only works with --to {$target}
+cli-error-export-target = Choose an export target with --to (ink, json, script, twee or yarn); for example, recite export --to yarn
+cli-export-guide-target = What do you want to export to?
 cli-error-export-output = can't tell what to write from {$output}; name it .md or .html
 cli-help-command-recording = Report, export and import recording handoffs
 cli-help-command-recording-status = Report which lines need recording, are recorded, or changed since they were recorded
@@ -1676,6 +1679,7 @@ cli-help-arg-import-from = Format of the files: json, csv, twee, ink, yarn or ar
 cli-help-arg-import-mapping = JSON field mapping file, required for JSON and CSV inputs
 cli-help-arg-import-game = Also write the game code for variables, conditions and effects: unity, godot or typescript
 cli-help-arg-import-output-dir = New folder to write the project into
+cli-help-arg-import-guide-root = Make paths in MIGRATION.md relative to the final project folder when writing to a temporary folder
 cli-help-arg-import-check = List each line or choice of .ink, .twee or .yarn files that's missing or changed in the project you imported them into
 cli-help-arg-import-accept-partial = Write the project even though some items were skipped or changed, once you've reviewed them
 

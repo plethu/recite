@@ -9,6 +9,7 @@ use std::process::ExitCode;
 
 use crate::args::Command;
 use crate::error::CliError;
+use crate::i18n::Messages;
 
 mod command;
 #[path = "structured/data.rs"]
@@ -30,7 +31,11 @@ use error_mapping::structured_error;
 
 const PROTOCOL_VERSION: u16 = 1;
 
-pub(crate) fn run(command: Command, stdout: &mut dyn Write) -> Result<ExitCode, CliError> {
+pub(crate) fn run(
+    command: Command,
+    stdout: &mut dyn Write,
+    messages: &Messages,
+) -> Result<ExitCode, CliError> {
     let command = match command {
         Command::Watch(args) => return crate::watch::run_structured_watch_command(args, stdout),
         command => command,
@@ -45,7 +50,7 @@ pub(crate) fn run(command: Command, stdout: &mut dyn Write) -> Result<ExitCode, 
     let mut protocol = ProtocolWriter::new(stdout);
     protocol.started(&invocation)?;
 
-    match operations::execute(command) {
+    match operations::execute(command, messages) {
         Ok(outcome) => {
             let exit_code = outcome.exit_code();
             protocol.result(&invocation, outcome)?;

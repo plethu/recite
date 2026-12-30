@@ -3,14 +3,19 @@ use std::path::Path;
 
 use crate::fs::display_path;
 
-/// `text` as one shell word, double-quoted when it holds anything a shell would read specially.
+/// `text` as one shell word, quoted when it holds anything a shell would read specially.
 pub(crate) fn word(text: &str) -> String {
     let plain = !text.is_empty()
+        && !text.starts_with('=')
         && text
             .chars()
             .all(|character| character.is_alphanumeric() || "-_./:=@+,%".contains(character));
     if plain {
         return text.to_owned();
+    }
+    // Double quotes still allow history expansion in interactive Bash.
+    if text.contains('!') {
+        return format!("'{}'", text.replace('\'', "'\\''"));
     }
     let mut quoted = String::with_capacity(text.len() + 2);
     quoted.push('"');

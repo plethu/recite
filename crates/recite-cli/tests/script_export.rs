@@ -1,5 +1,5 @@
 #![cfg(test)]
-//! `recite export --format script` and `recite stats`: a project's dialogue as a script to read,
+//! `recite export --to script` and `recite stats`: a project's dialogue as a script to read,
 //! and its word counts.
 
 use std::path::Path;
@@ -107,7 +107,11 @@ fn project() -> TempDir {
 }
 
 fn export(root: &Path, args: &[&str]) -> String {
-    let output = recite().arg("export").args(args).arg(root).assert_success();
+    let output = recite()
+        .args(["export", "--to", "script"])
+        .args(args)
+        .arg(root)
+        .assert_success();
     stdout(&output)
 }
 
@@ -193,7 +197,7 @@ fn html_is_written_where_the_output_says_and_links_each_choice_to_its_block() {
     let temp = project();
     let output = temp.path().join("out/script.html");
     let result = recite()
-        .args(["export", "--scene", "bounty", "-o"])
+        .args(["export", "--to", "script", "--scene", "bounty", "-o"])
         .arg(&output)
         .arg(temp.path())
         .assert_success();
@@ -224,7 +228,9 @@ fn html_declares_each_language_where_it_changes() {
     );
     let output = temp.path().join("fr.html");
     recite()
-        .args(["export", "--locale", "fr", "--block", "desk", "-o"])
+        .args([
+            "export", "--to", "script", "--locale", "fr", "--block", "desk", "-o",
+        ])
         .arg(&output)
         .arg(temp.path())
         .assert_success();
@@ -257,7 +263,7 @@ fn a_gettext_locale_is_declared_as_a_language_tag() {
     );
     let output = temp.path().join("pt.html");
     recite()
-        .args(["export", "--locale", "pt_BR", "-o"])
+        .args(["export", "--to", "script", "--locale", "pt_BR", "-o"])
         .arg(&output)
         .arg(temp.path())
         .assert_success();
@@ -300,14 +306,14 @@ fn refuses_an_unknown_block_scene_or_output_kind() {
         stderr(&output)
     };
 
-    let block = refused(&["export", "--block", "cellar"]);
+    let block = refused(&["export", "--to", "script", "--block", "cellar"]);
     assert!(block.contains("the project has no block cellar"), "{block}");
     let scene = refused(&["stats", "--scene", "cellar"]);
     assert!(
         scene.contains("has no scene cellar; its scenes are bounty, market"),
         "{scene}"
     );
-    let kind = refused(&["export", "-o", "script.pdf"]);
+    let kind = refused(&["export", "--to", "script", "-o", "script.pdf"]);
     assert!(
         kind.contains("can't tell what to write from script.pdf"),
         "{kind}"
@@ -367,4 +373,27 @@ fn stats_as_json_give_counts_and_seconds() {
     assert_eq!(json["total"]["seconds"], 2);
     assert_eq!(json["speakers"][0]["id"], serde_json::Value::Null);
     assert_eq!(json["stretches"][0]["first"], "stalls");
+}
+
+#[test]
+fn structured_script_returns_the_markdown_inside_the_report() {
+    let temp = project();
+    let output = run(recite()
+        .args([
+            "export",
+            "--to",
+            "script",
+            "--format",
+            "structured",
+            "--block",
+            "desk",
+        ])
+        .arg(temp.path()));
+    output.assert_success().assert_stderr("");
+    let records = records(&output);
+    assert_eq!(records.len(), 2);
+    let data = &records[1]["data"];
+    assert_eq!(data["target"], "script");
+    assert_eq!(data["outcome"], "rendered");
+    assert_eq!(data["markdown"], export(temp.path(), &["--block", "desk"]));
 }

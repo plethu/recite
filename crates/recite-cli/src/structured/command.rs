@@ -29,6 +29,7 @@ pub(crate) enum StructuredCommand {
     Trace,
     BlockRename,
     Import,
+    Export,
 }
 
 impl StructuredCommand {
@@ -46,6 +47,7 @@ impl StructuredCommand {
             Self::Trace => "trace",
             Self::BlockRename => "block rename",
             Self::Import => "import",
+            Self::Export => "export",
         }
     }
 
@@ -64,6 +66,7 @@ impl StructuredCommand {
             Self::Trace => ErrorOperation::Trace,
             Self::BlockRename => ErrorOperation::RenameBlock,
             Self::Import => ErrorOperation::Import,
+            Self::Export => ErrorOperation::Export,
         }
     }
 }
@@ -120,6 +123,7 @@ impl Command {
                 &args.invocation_id,
             ),
             Self::Import(args) => (StructuredCommand::Import, args.format, &args.invocation_id),
+            Self::Export(args) => (StructuredCommand::Export, args.format, &args.invocation_id),
             Self::Id(
                 IdCommand::Check(_)
                 | IdCommand::Assign(_)
@@ -129,7 +133,6 @@ impl Command {
             | Self::Catalog(_)
             | Self::Coverage(_)
             | Self::Report(_)
-            | Self::Export(_)
             | Self::Stats(_)
             | Self::Recording(_)
             | Self::Schema(

@@ -33,6 +33,7 @@ prose = ["recite-prose/harper"]
 bench = ["dep:recite-benchmarks"]
 
 [dependencies]
+blake3.workspace = true
 clap.workspace = true
 clap_complete.workspace = true
 crossterm.workspace = true

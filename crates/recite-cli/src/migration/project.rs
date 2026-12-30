@@ -29,13 +29,14 @@ const GITIGNORE: &str = "/build/\n";
 /// against, copied into the project. `game` is the one to write code for.
 pub(super) fn write(
     root: &Path,
+    guide_root: &Path,
     report: &ImportReport,
     inputs: &Inputs,
     default_block: &str,
     schema: Option<(&Path, &ProjectSchema)>,
     game: Option<Game>,
 ) -> Result<Written, CliError> {
-    let instructions = Instructions::new(root, report, inputs, schema.is_some())?;
+    let instructions = Instructions::new(guide_root, report, inputs, schema.is_some())?;
     // create_dir is exclusive, so an existing folder, file or symlink is never written into.
     fs::create_dir(root).map_err(|source| CliError::Write {
         path: root.to_owned(),

@@ -6,12 +6,12 @@ use std::path::{Path, PathBuf};
 
 use recite_compiler::compile::{CompileInput, CompileRequest};
 use recite_config::{DeclaredSchema, ProjectDiscoveryReport, discover_project};
-use recite_core::DiagnosticSeverity;
 use recite_core::compiled::CompiledDialogue;
 use recite_core::markup::DeclaredTags;
 use recite_core::po::PoDocument;
 use recite_core::project::ProjectScene;
 use recite_core::schema::ProjectSchema;
+use recite_core::{Diagnostic, DiagnosticSeverity};
 
 use crate::diagnostics::report_diagnostics;
 use crate::error::{CliError, LocalisationError};
@@ -57,9 +57,19 @@ impl ProjectFiles {
         stderr: &mut dyn Write,
         messages: &Messages,
     ) -> Result<Self, CliError> {
+        Self::load_reporting(project_root, extra_catalogs, |diagnostics| {
+            report_diagnostics(stderr, messages, diagnostics.iter()).map(|_| ())
+        })
+    }
+
+    pub(super) fn load_reporting(
+        project_root: &Path,
+        extra_catalogs: &[PathBuf],
+        report_diagnostics: impl FnMut(&[Diagnostic]) -> Result<(), CliError>,
+    ) -> Result<Self, CliError> {
         let report = discover_project(project_root)
             .map_err(|source| CliError::ProjectDiscovery { source })?;
-        Self::from_report(&report, extra_catalogs, stderr, messages)
+        Self::from_report_reporting(&report, extra_catalogs, report_diagnostics)
     }
 
     /// The files of a project already discovered, with the same refusals as [`Self::load`].
@@ -69,6 +79,16 @@ impl ProjectFiles {
         stderr: &mut dyn Write,
         messages: &Messages,
     ) -> Result<Self, CliError> {
+        Self::from_report_reporting(report, extra_catalogs, |diagnostics| {
+            report_diagnostics(stderr, messages, diagnostics.iter()).map(|_| ())
+        })
+    }
+
+    fn from_report_reporting(
+        report: &ProjectDiscoveryReport,
+        extra_catalogs: &[PathBuf],
+        mut report_diagnostics: impl FnMut(&[Diagnostic]) -> Result<(), CliError>,
+    ) -> Result<Self, CliError> {
         // A partial source walk would report present entries as removed.
         let files = report.files()?;
         let manifest = report.manifest();
@@ -77,20 +97,18 @@ impl ProjectFiles {
             .check()
             .map_err(|source| CliError::ProjectSchema { source })?;
         let schema_path = check.schema_path().map(Path::to_owned);
-        let (schema, diagnostics) = check.into_parts();
+        let (schema, mut diagnostics) = check.into_parts();
         let schema = match schema {
             DeclaredSchema::Absent => None,
             DeclaredSchema::Loaded(schema) => Some(*schema),
             DeclaredSchema::Invalid => {
-                report_diagnostics(stderr, messages, diagnostics.iter())?;
+                report_diagnostics(&diagnostics)?;
                 return Err(CliError::Diagnostics);
             }
         };
         // Errors in the manifest's scenes are for `recite project validate`.
-        let warnings = diagnostics
-            .iter()
-            .filter(|diagnostic| diagnostic.severity == DiagnosticSeverity::Warning);
-        report_diagnostics(stderr, messages, warnings)?;
+        diagnostics.retain(|diagnostic| diagnostic.severity == DiagnosticSeverity::Warning);
+        report_diagnostics(&diagnostics)?;
         let documents = files
             .documents()
             .iter()
@@ -180,9 +198,19 @@ impl ProjectFiles {
         stderr: &mut dyn Write,
         messages: &Messages,
     ) -> Result<CompiledDialogue, CliError> {
+        self.compile_reporting(asset, |diagnostics| {
+            report_diagnostics(stderr, messages, diagnostics.iter()).map(|_| ())
+        })
+    }
+
+    pub(super) fn compile_reporting(
+        &self,
+        asset: &str,
+        report_diagnostics: impl FnOnce(&[Diagnostic]) -> Result<(), CliError>,
+    ) -> Result<CompiledDialogue, CliError> {
         let options = compile_options(asset, self.schema.as_ref())?;
         let report = CompileRequest::new(self.inputs(), options, self.schema.as_ref()).asset()?;
-        report_diagnostics(stderr, messages, report.diagnostics.iter())?;
+        report_diagnostics(&report.diagnostics)?;
         Ok(report.asset.ok_or(CliError::Diagnostics)?.dialogue)
     }
 

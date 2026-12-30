@@ -144,7 +144,8 @@ Clyde line `$id` markers map cleanly to Recite `@id` fields, while Clyde `{ set 
 writes and `trigger` events map to typed Recite effects and schema conditions. Once-only `*` options
 and shuffle/cycle variations need explicit host condition queries, since Recite keeps visit state in
 your game. To test every visit in one run, give the fixture one value for each time the query is
-checked.
+checked. [Remember visits and topics](/guides/visit-history/) shows a hub with persistent history
+and a fixture that returns to the same desk.
 
 ### Before
 

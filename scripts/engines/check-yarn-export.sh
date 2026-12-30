@@ -13,7 +13,7 @@ dotnet build "$repo_root/tests/yarn-export/YarnExport.csproj" -p:RestoreLockedMo
 for project in crates/recite-import/tests/fixtures/export fixtures/realistic/v1-pack \
   fixtures/realistic/team-pack fixtures/synthetic/tiny examples/godot/basic-dialogue; do
   output="$check_dir/${project//\//-}"
-  "$cli" export "$repo_root/$project" --format yarn --accept-partial --output "$output" \
+  "$cli" export "$repo_root/$project" --to yarn --accept-partial --output "$output" \
     2>"$check_dir/export.log" || {
     cat "$check_dir/export.log" >&2
     exit 1
@@ -29,7 +29,7 @@ diff -u "$repo_root/tests/yarn-export/transcript.txt" \
 
 # The code that --game writes, compiled as Unity would and used by a small game.
 exported="$check_dir/exported-game"
-"$cli" export "$repo_root/crates/recite-import/tests/fixtures/export" --format yarn --game unity \
+"$cli" export "$repo_root/crates/recite-import/tests/fixtures/export" --to yarn --game unity \
   --accept-partial --output "$exported" 2>"$check_dir/export.log" || {
   cat "$check_dir/export.log" >&2
   exit 1

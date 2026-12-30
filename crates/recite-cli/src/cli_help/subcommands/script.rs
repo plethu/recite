@@ -8,6 +8,7 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, path: &
         (
             MsgId::CliHelpCommandExport,
             &[
+                ("to", MsgId::CliHelpArgExportTo),
                 ("format", MsgId::CliHelpArgExportFormat),
                 ("output", MsgId::CliHelpArgExportOutput),
                 ("accept_partial", MsgId::CliHelpArgExportAcceptPartial),
@@ -40,5 +41,8 @@ pub(super) fn localise(command: &mut clap::Command, messages: &Messages, path: &
     .chain(options)
     {
         set_arg_help(command, id, messages.text(*message), messages);
+        if path == "export" && matches!(*id, "locale" | "scenes" | "blocks") {
+            *command = std::mem::take(command).mut_arg(id, |arg| arg.help_heading("--to script"));
+        }
     }
 }

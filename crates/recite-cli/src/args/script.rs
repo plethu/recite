@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use clap::Args;
 use recite_compiler::authoring::READ_ALOUD_WORDS_PER_MINUTE;
 
-use super::ReportFormat;
+use super::{OutputFormat, ReportFormat};
 use crate::commands::ExportGame;
 
 /// Which of a project's blocks a script holds, and in which language.
@@ -25,8 +25,13 @@ pub(crate) struct ScriptSelectionArgs {
 pub(crate) struct ExportArgs {
     #[command(flatten)]
     pub(crate) selection: ScriptSelectionArgs,
-    #[arg(long, value_enum, default_value_t = ExportFormat::Script)]
-    pub(crate) format: ExportFormat,
+    #[arg(long, value_enum, value_name = "TARGET")]
+    pub(crate) to: Option<ExportTarget>,
+    #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
+    pub(crate) format: OutputFormat,
+    /// Identifier to copy into each structured record.
+    #[arg(long)]
+    pub(crate) invocation_id: Option<String>,
     #[arg(short, long, value_name = "PATH")]
     pub(crate) output: Option<PathBuf>,
     #[arg(long, requires = "output")]
@@ -35,8 +40,9 @@ pub(crate) struct ExportArgs {
     pub(crate) game: Option<ExportGame>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum)]
-pub(crate) enum ExportFormat {
+#[derive(Clone, Copy, Debug, Eq, PartialEq, clap::ValueEnum, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ExportTarget {
     Script,
     Ink,
     Json,

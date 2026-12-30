@@ -39,6 +39,9 @@ pub(crate) enum ErrorCode {
     ImportPathNotUtf8,
     ImportInputRepeated,
     ImportDestinationShared,
+    Export,
+    ExportTargetMissing,
+    ExportOption,
     CoreValue,
     Compile,
     CompiledValue,
@@ -158,6 +161,7 @@ pub(crate) enum ErrorOperation {
     RenameBlock,
     Format,
     Import,
+    Export,
     Dispatch,
 }
 

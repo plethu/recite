@@ -14,10 +14,12 @@ recite trace --format structured [--invocation-id ID] ASSET --block BLOCK --fixt
 recite watch --format structured [--invocation-id ID] PROJECT-ROOT
 recite block rename --format structured [--invocation-id ID] BLOCK NEW_NAME [PATHS...]
 recite import --format structured [--invocation-id ID] INPUTS... --from FAMILY [--output DIR]
+recite export --format structured [--invocation-id ID] [PROJECT-ROOT] --to TARGET [--output PATH]
 ```
 
 The `command` field in every record is the command path as typed: `validate`, `prose check`, `fmt`,
-`compile`, `extract`, `schema export`, `run`, `trace`, `watch`, `block rename` or `import`.
+`compile`, `extract`, `schema export`, `run`, `trace`, `watch`, `block rename`, `import` or
+`export`.
 
 The default output format remains the existing human CLI surface. `watch` is a streaming lifecycle
 and does not use the finite two-record result contract.
@@ -73,12 +75,46 @@ one written without `--accept-partial`, returns its `report` as content diagnost
 `compiled`, or `extracted` booleans: `status` and the command-specific data shape identify the
 outcome.
 
+When staging an import in a temporary folder, pass `--guide-root FINAL_PROJECT` alongside `--output
+STAGING_FOLDER`. Commands in `MIGRATION.md` will refer to the sources from the project's final
+location. Only the staging folder is written.
+
 Artifact metadata contains an exact machine path projection and `size_bytes`. It never contains
 artifact bytes. Paths use `utf8` when representable and an exact platform byte or wide-unit encoding
 when they are not.
 
 Diagnostics use the locale-neutral `DiagnosticRecord` representation, including stable codes and
 source spans. Human compatibility messages are not used to drive machine decisions.
+
+### Structured export
+
+Use `--to ink|json|twee|yarn` for a project conversion. Each project result includes the `target`,
+the resolved `source_root` machine path, source and schema `diagnostics`, and a `report` with
+`format_version: 1`. The report includes the following fields.
+
+- `files` with output-relative `path` and `origins`. Each origin gives a project-relative source
+  `path` and `blocks`, `lines`, and `choices` counts.
+- `content_digest` identifies the reviewed output, including dialogue, translations and game code.
+  It is the lowercase hexadecimal BLAKE3 digest of each relative UTF-8 path and its file bytes in
+  report order (`files` then `game_files`), each prefixed by its little-endian 64-bit byte length.
+- `game_files` with the output-relative paths of generated game code.
+- `starts` with the exported conversation entry points.
+- `items` containing a typed `diagnostic` and an `issue` of `changed` or `left_out`. Item spans are
+  relative to `source_root` for project source files.
+
+The `outcome` is `previewed` when no output was requested, `awaiting_acceptance` when a write needs
+`--accept-partial`, or `written` after creating the new folder. The first two outcomes supply a
+`suggested_output` machine path and a shell `write_command` for the person reviewing the report. A
+completed write supplies the `project` machine path. `awaiting_acceptance` returns
+`content_diagnostics` and exit 1. A source or schema failure returns `content_diagnostics` with just
+`diagnostics`.
+
+Use `--to script` for a readable script. The result includes `target: "script"` and `diagnostics`.
+With no output path, the `rendered` outcome includes `markdown`; with a Markdown or HTML output
+path, the `written` outcome includes `artifact` metadata.
+
+Structured export never prompts. A missing `--to` produces `command.error` with code
+`export_target_missing`. An option that conflicts with the chosen target produces `export_option`.
 
 ## Operational errors
 

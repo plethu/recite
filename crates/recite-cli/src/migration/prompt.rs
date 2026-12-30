@@ -1,10 +1,12 @@
-//! Questions `recite import` asks in a terminal. Enter accepts the default shown in brackets, an
+//! Terminal questions for project conversion. Enter accepts the default shown in brackets, an
 //! answer that can't be used is asked again, and the end of input comes back as `None` so the
 //! caller can stop before writing anything.
 use std::fmt::Display;
 use std::io::{BufRead, Write};
+use std::path::{Path, PathBuf};
 
 use crate::error::CliError;
+use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
 use crate::ink::Ink;
 use crate::item_number::ItemNumber;
@@ -42,7 +44,7 @@ impl<'a> Prompt<'a> {
     }
 
     /// Numbers the items from 1, aligned, for a later question to refer to.
-    pub(super) fn list(&mut self, items: &[String]) -> Result<(), CliError> {
+    pub(crate) fn list(&mut self, items: &[String]) -> Result<(), CliError> {
         let width = items.len().to_string().len();
         for (index, item) in items.iter().enumerate() {
             self.item(&ItemNumber::of_index(index), width, item)?;
@@ -88,7 +90,7 @@ impl<'a> Prompt<'a> {
 
     /// One of the listed `items`, as an index from 0. The hint names the default as well as its
     /// number, so nobody has to look back up the list.
-    pub(super) fn choose(
+    pub(crate) fn choose(
         &mut self,
         question: &str,
         items: &[String],
@@ -179,6 +181,23 @@ impl<'a> Prompt<'a> {
                 )?,
             }
         }
+    }
+
+    pub(crate) fn new_folder(&mut self, suggested: &Path) -> Result<Option<PathBuf>, CliError> {
+        let question = self.messages.text(MsgId::CliImportGuideFolder);
+        let suggested = display_path(suggested);
+        while let Some(answer) = self.text(&question, Some(&suggested))? {
+            let root = PathBuf::from(answer);
+            if !root.exists() && !root.is_symlink() {
+                return Ok(Some(root));
+            }
+            let exists = self.messages.format(
+                MsgId::CliImportGuideFolderExists,
+                [("path", display_path(&root))],
+            );
+            self.retry(&exists)?;
+        }
+        Ok(None)
     }
 
     /// Free text, or `default` for an empty answer. Without a default an answer is required.

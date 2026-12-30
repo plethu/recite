@@ -3,6 +3,9 @@
 pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
     match id {
         super::MsgId::CliHelpCommandExport => Some("cli-help-command-export"),
+        super::MsgId::CliHelpArgExportTo => Some("cli-help-arg-export-to"),
+        super::MsgId::CliExportGuideTarget => Some("cli-export-guide-target"),
+        super::MsgId::CliErrorExportTarget => Some("cli-error-export-target"),
         super::MsgId::CliHelpArgExportFormat => Some("cli-help-arg-export-format"),
         super::MsgId::CliHelpArgExportOutput => Some("cli-help-arg-export-output"),
         super::MsgId::CliHelpArgScriptLocale => Some("cli-help-arg-script-locale"),

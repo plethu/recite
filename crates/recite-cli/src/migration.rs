@@ -45,6 +45,8 @@ pub(crate) struct ImportArgs {
     pub(crate) game: Option<Game>,
     #[arg(long)]
     pub(crate) output: Option<PathBuf>,
+    #[arg(long, requires = "output", value_name = "PROJECT")]
+    pub(crate) guide_root: Option<PathBuf>,
     #[arg(long, value_name = "PROJECT", requires = "inputs",
         conflicts_with_all = ["output", "mapping", "game", "accept_partial", "format"])]
     pub(crate) check: Option<PathBuf>,
@@ -133,6 +135,7 @@ pub(crate) fn run(
         let schema = args.schema.as_deref().zip(schema.as_ref());
         let written = project::write(
             root,
+            args.guide_root.as_deref().unwrap_or(root),
             &imported.report,
             &imported.inputs,
             block,
@@ -167,7 +170,13 @@ pub(crate) fn import(
         (Some(block), _, Some(root)) => {
             let schema = args.schema.as_deref().zip(schema);
             Outcome::Written(project::write(
-                root, &report, &inputs, block, schema, args.game,
+                root,
+                args.guide_root.as_deref().unwrap_or(root),
+                &report,
+                &inputs,
+                block,
+                schema,
+                args.game,
             )?)
         }
     };

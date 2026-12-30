@@ -24,26 +24,10 @@ fn names<T: Serialize>(variants: impl Iterator<Item = T>) -> Vec<String> {
 
 #[test]
 fn error_vocabulary_projections_are_current() {
-    // The editors expose finite dialogue commands and watch, not import, prose or
-    // schema export. Dispatch is an unreachable CLI routing fallback.
+    // Dispatch is an unreachable CLI routing fallback.
     let vocabularies = [
         ("errorCategories", names(ErrorCategory::iter())),
-        (
-            "errorCodes",
-            names(ErrorCode::iter().filter(|code| {
-                !matches!(
-                    code,
-                    ErrorCode::Import
-                        | ErrorCode::ImportJson
-                        | ErrorCode::ImportInputsMissing
-                        | ErrorCode::ImportFormatUnknown
-                        | ErrorCode::ImportFormatsMixed
-                        | ErrorCode::ImportPathNotUtf8
-                        | ErrorCode::ImportInputRepeated
-                        | ErrorCode::ImportDestinationShared
-                )
-            })),
-        ),
+        ("errorCodes", names(ErrorCode::iter())),
         (
             "operations",
             names(ErrorOperation::iter().filter(|operation| {
@@ -51,7 +35,6 @@ fn error_vocabulary_projections_are_current() {
                     operation,
                     ErrorOperation::ExportSchema
                         | ErrorOperation::CheckProse
-                        | ErrorOperation::Import
                         | ErrorOperation::Dispatch
                 )
             })),

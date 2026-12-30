@@ -1478,7 +1478,7 @@ starts = "string"
 
 [arguments."cli-error-export-option"]
 option = "string"
-format = "string"
+target = "string"
 
 [arguments."cli-error-export-output"]
 output = "string"
