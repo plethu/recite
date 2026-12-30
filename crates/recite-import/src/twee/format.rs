@@ -63,6 +63,11 @@ pub(super) fn read<'a>(
         };
         return Err((second, Problem::new(duplicate.at, detail)));
     }
+    // Serde also accepts a positional array for a struct, which could select a different start.
+    if !passage.body.text.trim_start().starts_with('{') {
+        let problem = Problem::new(passage.at, "StoryData must be a JSON object.");
+        return Err((file, problem));
+    }
     let data: StoryData = serde_json::from_str(passage.body.text).map_err(|error| {
         (
             file,

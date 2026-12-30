@@ -58,6 +58,36 @@ fn twee_import_rejects_an_explicit_start_that_is_not_a_dialogue_passage() {
 }
 
 #[test]
+fn ambiguous_twee_start_never_depends_on_file_order() {
+    for title in ["Dock", "Start"] {
+        let metadata = format!(r#"{{"start":"{title}"}}"#);
+        let story = format!(":: StoryData\n{metadata}\n:: Lobby\nWelcome.\n");
+        let first = format!(":: {title}\nHello.\n");
+        let second = format!(":: {title}\nGoodbye.\n");
+        let mut files = [
+            ImportFile::new("story.twee", "src/story.recite", &story),
+            ImportFile::new("east.twee", "src/east.recite", &first),
+            ImportFile::new("west.twee", "src/west.recite", &second),
+        ];
+        for _ in 0..files.len() {
+            let report = import(&ImportRequest::new(SourceFamily::Twee, &files)).expect("report");
+            assert_eq!(report.status, ImportStatus::Invalid, "{report:#?}");
+            assert!(report.default_block.is_none());
+            assert_eq!(report.files, [] as [ImportedSource; 0]);
+            let [item] = &report.items[..] else {
+                panic!("expected one diagnostic: {report:#?}");
+            };
+            assert_eq!(&item.diagnostic.code, INVALID.code());
+            let detail = item.diagnostic.compatibility_message().expect("detail");
+            for name in [title, "east.twee", "west.twee"] {
+                assert!(detail.contains(name), "{detail}");
+            }
+            files.rotate_left(1);
+        }
+    }
+}
+
+#[test]
 fn twee_import_honors_an_explicit_start_across_files_and_defaults_when_omitted() {
     for (data, expected) in [
         (r#"{"start":"Opening Scene"}"#, "Opening_Scene"),
@@ -85,12 +115,14 @@ fn twee_import_honors_an_explicit_start_across_files_and_defaults_when_omitted()
 #[test]
 fn malformed_or_repeated_story_data_never_defaults_to_start() {
     for (metadata, location) in [
+        ("[null,null]", "1"),
+        (r#"[null,null,"Wrong"]"#, "1"),
         (r#"{"start":42}"#, "1"),
         (r#"{"start":null}"#, "1"),
         (r#"{"start":"Missing",}"#, "1"),
         ("{}\n:: StoryData\n{}", "3"),
     ] {
-        let source = format!(":: StoryData\n{metadata}\n:: Start\nHello.\n");
+        let source = format!(":: StoryData\n{metadata}\n:: Start\nHello.\n:: Wrong\nGoodbye.\n");
         let files = [ImportFile::new("story.twee", "src/story.recite", &source)];
         let report = import(&ImportRequest::new(SourceFamily::Twee, &files)).expect("report");
         assert_eq!(report.status, ImportStatus::Invalid, "{metadata}");
