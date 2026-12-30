@@ -151,13 +151,7 @@ pub(crate) fn asset_header(
     asset_id: &str,
     schema_fingerprint: &SchemaFingerprint,
 ) -> Result<CompiledAssetHeader, BuildFailure> {
-    let options = compile_options(asset_id, schema_fingerprint)?;
-    Ok(CompiledAssetHeader::messagepack_v0(
-        options.compiler_version,
-        options.asset_id,
-        options.source_map_id,
-        options.schema_fingerprint,
-    ))
+    compile_options(asset_id, schema_fingerprint).map(Into::into)
 }
 
 fn compile_options(

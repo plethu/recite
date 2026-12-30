@@ -5,12 +5,12 @@ use recite_core::{
     ScalarValue, SourceLineIndex,
     ast::{Choice, DivertTarget, Effect, IfBranch, Line},
     compiled::{
-        BlockIndex, CompiledAssetHeader, CompiledAvailabilityReason,
-        CompiledAvailabilityReasonArgBinding, CompiledAvailabilityReasonArgValue, CompiledBlock,
-        CompiledChoice, CompiledConditionAvailabilityReason, CompiledDialogue,
-        CompiledDialoguePayload, CompiledEffect, CompiledLine, CompiledMatchArm,
-        CompiledMetadataEntry, CompiledSourceFile, CompiledSourceMapEntry, CompiledSpeaker,
-        CompiledStatement, SourceFileIndex, SpeakerIndex, canonical_source_fingerprint,
+        BlockIndex, CompiledAvailabilityReason, CompiledAvailabilityReasonArgBinding,
+        CompiledAvailabilityReasonArgValue, CompiledBlock, CompiledChoice,
+        CompiledConditionAvailabilityReason, CompiledDialogue, CompiledDialoguePayload,
+        CompiledEffect, CompiledLine, CompiledMatchArm, CompiledMetadataEntry, CompiledSourceFile,
+        CompiledSourceMapEntry, CompiledSpeaker, CompiledStatement, SourceFileIndex, SpeakerIndex,
+        canonical_source_fingerprint,
     },
     schema::{AvailabilityReasonArgBinding, ProjectSchema, SchemaLiteralValue},
 };
@@ -121,12 +121,7 @@ impl<'a> AssetBuilder<'a> {
         let condition_availability_reasons = self.compile_condition_availability_reasons()?;
 
         Ok(CompiledDialogue::new(CompiledDialoguePayload {
-            header: CompiledAssetHeader::messagepack_v0(
-                self.options.compiler_version,
-                self.options.asset_id,
-                self.options.source_map_id,
-                self.options.schema_fingerprint,
-            ),
+            header: self.options.into(),
             default_block,
             sources,
             blocks: self.blocks,

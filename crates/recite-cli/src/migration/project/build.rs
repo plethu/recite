@@ -2,8 +2,8 @@
 use recite_compiler::compile::{CompileError, CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     compiled::{
-        CompiledAssetEncodeError, CompiledAssetHeader, CompiledDialogue,
-        encode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack_under,
+        CompiledAssetEncodeError, CompiledDialogue, encode_compiled_dialogue_messagepack,
+        encode_compiled_dialogue_messagepack_under,
     },
     project::{
         ProjectManifest, validate_project_manifest_source, validate_project_scene_references,
@@ -68,12 +68,7 @@ fn encode_assets(dialogue: &CompiledDialogue, scenes: &[Scene<'_>]) -> Result<As
     for scene in &scenes[1..] {
         let options =
             CompileOptions::for_asset(&scene.asset, dialogue.header.schema_fingerprint.clone())?;
-        headers.push(CompiledAssetHeader::messagepack_v0(
-            options.compiler_version,
-            options.asset_id,
-            options.source_map_id,
-            options.schema_fingerprint,
-        ));
+        headers.push(options.into());
     }
     let bytes =
         encode_compiled_dialogue_messagepack_under(dialogue, &headers).map_err(serialization)?;
