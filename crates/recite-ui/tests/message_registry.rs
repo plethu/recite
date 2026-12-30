@@ -1,7 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use fluent_syntax::{ast::Entry, parser};
-use recite_ui::{Client, LEGACY_DIAGNOSTIC_RESOURCE, MsgId, UiContract};
+use recite_ui::{
+    CatalogError, Client, ContractIssue, DEFAULT_RESOURCE, LEGACY_DIAGNOSTIC_RESOURCE, MsgId,
+    ResourceId, ResourceSpec, UiArgType, UiCatalog, UiContract,
+};
+use unic_langid::langid;
 
 #[test]
 fn static_fluent_messages_and_registry_are_bijective() {
@@ -71,4 +75,49 @@ fn static_resource_specs_preserve_client_ownership() {
             "{id:?}"
         );
     }
+}
+
+#[test]
+fn duplicate_declarations_are_errors_even_when_the_fluent_message_is_unique() {
+    let id = ResourceId::new("total").expect("resource ID");
+    let spec = ResourceSpec::new(id)
+        .argument("count", UiArgType::Integer)
+        .argument("count", UiArgType::Integer);
+    let contract = UiContract::new(vec![spec.clone(), spec], vec![]);
+    let error = contract
+        .validate("total = { $count } items\n")
+        .expect_err("duplicate resource and argument declarations");
+    assert_eq!(
+        error.issues,
+        [
+            ContractIssue::DuplicateId("total".into()),
+            ContractIssue::DuplicateArgument {
+                id: "total".into(),
+                name: "count".into(),
+            },
+        ]
+    );
+}
+
+#[test]
+fn a_complete_requested_locale_cannot_replace_the_default_catalogue() {
+    let requested = langid!("en-GB");
+    let complete = (requested.clone(), DEFAULT_RESOURCE.to_owned());
+    assert!(matches!(
+        UiCatalog::from_resources(requested.clone(), [complete.clone()]),
+        Err(CatalogError::MissingDefault)
+    ));
+
+    let key = MsgId::WriterCommandOpenSource.key();
+    let incomplete = DEFAULT_RESOURCE.replace(key, "unknown-writer-command");
+    let error = UiCatalog::from_resources(requested, [complete, (langid!("en-US"), incomplete)])
+        .expect_err("a missing default label must fail at load time");
+    let CatalogError::InvalidResource { locale, details } = error else {
+        panic!("unexpected catalogue error: {error}");
+    };
+    assert_eq!(locale, "en-US");
+    assert!(
+        details.contains(&format!("missing resource ID `{key}`")),
+        "{details}"
+    );
 }
