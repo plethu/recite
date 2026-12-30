@@ -319,7 +319,13 @@ pub(super) const fn clients(id: MsgId) -> &'static [Client] {
         | MsgId::WriterRulesAddEffect
         | MsgId::WriterRulesAddCondition
         | MsgId::WriterRulesChooseDeclaration
-        | MsgId::WriterRulesNoDeclarations => &[Client::NativeGui],
+        | MsgId::WriterRulesNoDeclarations
+        | MsgId::WriterImportPlayable
+        | MsgId::WriterImportPlayablePartial
+        | MsgId::WriterImportNeedsRepair
+        | MsgId::WriterImportRepairHelp
+        | MsgId::WriterImportSaveForRepair
+        | MsgId::WriterImportSavedForRepair => &[Client::NativeGui],
         writer_prose_message_ids!() => &[Client::NativeGui],
         writer_plural_message_ids!() => &[Client::NativeGui],
         writer_declaration_message_ids!() => &[Client::NativeGui],

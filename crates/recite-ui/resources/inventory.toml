@@ -368,6 +368,7 @@ resource_ids = [
     "writer-release-change",
     "writer-release-apply",
     "writer-import-playable",
+    "writer-import-playable-partial",
     "writer-import-needs-repair",
     "writer-import-repair-help",
     "writer-import-save-for-repair",

@@ -17,30 +17,26 @@ pub(super) fn report(
     scale: f32,
     width: f64,
 ) -> impl WidgetView<App> + use<> {
-    let repair = review.readiness() == Some(Readiness::NeedsRepair);
+    let readiness = review.readiness();
+    let repair = readiness == Some(Readiness::NeedsRepair);
     let repair_saved = repair && matches!(flow.step, Step::Complete { .. });
-    let summary = if repair {
-        text(MsgId::WriterImportNeedsRepair)
-    } else {
-        match review.outcome {
-            Outcome::Exact => "No conversion losses found",
-            Outcome::Partial => "Conversion needs attention",
-            Outcome::Invalid => "Conversion could not continue",
-        }
-        .to_owned()
+    let summary = match (review.outcome, readiness) {
+        (_, Some(Readiness::NeedsRepair)) => text(MsgId::WriterImportNeedsRepair),
+        (Outcome::Exact, Some(Readiness::Playable)) => text(MsgId::WriterImportPlayable),
+        (Outcome::Partial, Some(Readiness::Playable)) => text(MsgId::WriterImportPlayablePartial),
+        (Outcome::Exact, _) => "No conversion losses found".to_owned(),
+        (Outcome::Partial, _) => "Conversion needs attention".to_owned(),
+        (Outcome::Invalid, _) => "Conversion could not continue".to_owned(),
     };
-    let note = if repair_saved || (repair && review.findings.is_empty()) {
-        Some(MsgId::WriterImportRepairHelp)
-    } else {
-        (review.readiness() == Some(Readiness::Playable)).then_some(MsgId::WriterImportPlayable)
-    };
+    let show_repair_help = repair_saved || (repair && review.findings.is_empty());
     let count = review.findings.len();
     flex_col((
         status(
             "Preview result",
             flex_col((
                 (!repair_saved).then(|| print::section_heading(scale, summary)),
-                note.map(|id| paragraph(scale, text(id), width)),
+                show_repair_help
+                    .then(|| paragraph(scale, text(MsgId::WriterImportRepairHelp), width)),
                 paragraph(
                     scale,
                     if review.outcome == Outcome::Invalid {
