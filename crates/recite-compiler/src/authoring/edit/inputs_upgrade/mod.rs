@@ -12,6 +12,7 @@ use recite_core::ast::{
     ChoiceInterpolation, InterpolationBinding, LineInterpolation, PLURAL_COUNT_BINDING, SourceText,
     Statement,
 };
+use recite_core::lexical::PLURAL_FIELD;
 use recite_core::po::PoDocument;
 use recite_core::{DocumentKey, SourceExtent, StableId};
 
@@ -166,6 +167,11 @@ fn bound<'a>(document: &DocumentKey, statement: &'a Statement) -> Option<Bound<'
             let LineInterpolation::Bound { bindings, fields } = &line.interpolation else {
                 return None;
             };
+            let plural = line.plural_source_text.is_some();
+            // Removing bind would reinterpret the existing metadata as a form selector.
+            if plural && line.metadata.iter().any(|entry| entry.key == PLURAL_FIELD) {
+                return None;
+            }
             Some(Bound {
                 document: document.clone(),
                 id: line.source_id.stable_id().cloned(),
@@ -174,7 +180,7 @@ fn bound<'a>(document: &DocumentKey, statement: &'a Statement) -> Option<Bound<'
                 texts: std::iter::once(&line.source_text)
                     .chain(line.plural_source_text.as_ref())
                     .collect(),
-                plural: line.plural_source_text.is_some(),
+                plural,
                 line: line.span.start.line(),
             })
         }

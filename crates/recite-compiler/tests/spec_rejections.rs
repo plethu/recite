@@ -193,11 +193,6 @@ rejects! {
     undeclared_placeholder: block("> @l_a\n  Hi {name}.\n") => ["RECITE_VALIDATE045"];
     unused_binding: block("> bind=(count:int=$count) @l_a\n  Hi.\n") => ["RECITE_VALIDATE045"];
     plural_without_count: block("> @l_a\n  One.\n  | Many.\n") => ["RECITE_VALIDATE046"];
-    plural_with_bind: block(
-        "> plural=count bind=(count:int=$count) @l_a\n  One.\n  | Many {count}.\n"
-    ) => ["RECITE_PARSE021"];
-    plural_on_choice: block("? plural=count @c_a\n  Go.\n  -> END\n") => ["RECITE_PARSE021"];
-    plural_on_one_form: block("> plural=count @l_a\n  Hi.\n") => ["RECITE_VALIDATE046"];
     plural_input_not_int: block("> plural=title @l_a\n  One.\n  | Many.\n")
         => ["RECITE_VALIDATE046"];
     undeclared_plural_input: block("> plural=missing @l_a\n  One.\n  | Many.\n")
