@@ -1,8 +1,7 @@
 # Recite for Zed
 
 The Recite Zed extension registers `.recite` files, reuses the pinned Recite Tree-sitter grammar,
-projects the shared highlights query, and starts a separately installed `recite-lsp` through Zed's
-native LSP host.
+projects the shared highlights query, and starts `recite-lsp` through Zed's native LSP host.
 
 `extension.toml` owns the grammar revision; its highlight query is checked against the canonical
 Tree-sitter query. Highlighting remains syntax-only.
@@ -28,9 +27,9 @@ the host-side development-extension workflow.
 
 ## Language server
 
-Install `recite-lsp` separately and make it available on PATH. The extension does not download,
-bundle, or start a network service. Zed supplies the LSP root URI and workspace folders. Configure
-the binary only when the default PATH lookup is not suitable:
+The Recite installers provide `recite-lsp` on PATH. If you have only the CLI, set the path to
+`recite` and the arguments to `["lsp"]`. Zed supplies the LSP root URI and workspace folders. To
+point Zed at a specific installation, use these settings.
 
 ```json
 {

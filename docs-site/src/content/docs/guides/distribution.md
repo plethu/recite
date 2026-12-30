@@ -3,14 +3,14 @@ title: Packages and distribution
 description: Where each Recite package is published, how to install it, and what to include in bug reports.
 ---
 
-Prebuilt installers for `recite`, `recite-lsp`, and Writer are published on
-[GitHub Releases](https://github.com/plethu/recite/releases/latest), alongside Homebrew, winget, and
-Nix. From 0.3.0, each release also attaches the VS Code extension, the Godot addon and the Unity
-package, until their marketplaces are wired up; the other editor integrations load from a checkout.
+Download the CLI and Writer from
+[GitHub Releases](https://github.com/plethu/recite/releases/latest). The CLI includes the language
+server. Each release also includes the VS Code extension, Godot addon and Unity package. Install the
+other editor integrations from a checkout.
 
 | Surface                | Distribution                                                                                 | Guide                                              |
 | ---------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| **CLI &amp; LSP**      | Shell/PowerShell installers, Homebrew, winget, Cargo, Nix                                    | [Install](/getting-started/install/)               |
+| **CLI &amp; LSP**      | Shell/PowerShell installers, Homebrew, Cargo, Nix                                            | [Install](/getting-started/install/)               |
 | **Writer (preview)**   | macOS `.dmg`, Windows `.exe`, Linux `.deb` &amp; Flatpak, Nix                                | [Install Writer](/getting-started/install/#writer) |
 | **VS Code / VSCodium** | `.vsix` on GitHub Releases (Open VSX and VS Code Marketplace pending)                        | [Editors](/getting-started/editors/)               |
 | **Neovim, Zed, Helix** | Loaded from checkout (Zed gallery pending)                                                   | [Editors](/getting-started/editors/)               |

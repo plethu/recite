@@ -13,7 +13,9 @@ In a [fixture](/guides/testing-dialogue/) selected by `[discovery].fixtures`, th
 choices by ID or wording, shows what each one says, and reports any that don't exist or that the
 scene can't reach. Find references and rename cover dialogue and fixtures together.
 
-Install `recite` and `recite-lsp` first from the [install guide](/getting-started/install/).
+[Install Recite](/getting-started/install/) first. The editor integrations below start `recite-lsp`
+by default. If you have only `recite`, set the server command to `recite` and pass `lsp` as the
+first argument.
 
 Writer, the standalone desktop app, needs no editor setup; its downloads are on the
 [install page](/getting-started/install/#writer).
@@ -158,8 +160,7 @@ intended project root directly if you keep nested projects in one repository.
 
 ## Any other LSP editor
 
-Register `recite-lsp` as the language server for `.recite` files over standard input and output,
-using the directory containing `recite.project.toml` as the workspace root. Register it for TOML
-files too if you want help in fixtures. Editors that highlight with Tree-sitter can use the grammar
-in
+Run `recite lsp` or `recite-lsp` for `.recite` files over standard input and output, using the
+directory containing `recite.project.toml` as the workspace root. Register it for TOML files too if
+you want help in fixtures. Editors that highlight with Tree-sitter can use the grammar in
 [`editors/recite-tree-sitter`](https://github.com/plethu/recite/tree/main/editors/recite-tree-sitter).
