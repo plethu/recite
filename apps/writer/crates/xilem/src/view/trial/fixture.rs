@@ -32,7 +32,7 @@ pub(super) fn save(state: &Writer, measure: f64) -> Option<impl WidgetView<Write
     Some(
         flex_col((content,))
             .cross_axis_alignment(CrossAxisAlignment::Start)
-            .prop(PaneEntry(true))
+            .prop(PaneEntry(state.unfinished_trial_edit().is_none()))
             .prop(EntryContext(true)),
     )
 }
