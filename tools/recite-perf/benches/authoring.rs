@@ -261,7 +261,13 @@ fn session_reload(input: session_moves::Input) -> session_moves::Moved {
     black_box(session_moves::run(input))
 }
 
-#[library_benchmark(teardown=import_project::validate)]
+// Without a terminal, CLI help probes the screen size with tput. Tracing those
+// probes splits the import's whole-process DHAT log into PID-specific files.
+#[library_benchmark(
+    config = gungraun::LibraryBenchmarkConfig::default()
+        .valgrind_args(["--child-silent-after-fork=yes", "--trace-children-skip=*/tput"]),
+    teardown = import_project::validate
+)]
 #[bench::single_scene(args=(1),setup=import_project::prepare)]
 #[bench::multi_scene(args=(12),setup=import_project::prepare,config=budget::limits(AUTHORING_INSTRUCTIONS_PERCENT,Some(MULTI_SCENE_IMPORT_CEILING)))]
 fn project_import(mut input: import_project::Input) -> (import_project::Input, ExitCode) {
