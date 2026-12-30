@@ -20,6 +20,10 @@ fn stdio_dynamic_registration_waits_for_initialized_and_is_not_duplicated() {
     harness.send_initialized();
     let registration = harness.receive_message();
     assert_eq!(registration["method"], "client/registerCapability");
+    assert!(
+        registration["id"].is_string() || registration["id"].is_u64(),
+        "Helix disconnects on a negative request ID: {registration}"
+    );
     let params = registration
         .get("params")
         .unwrap_or_else(|| panic!("registration params are missing: {registration}"));
