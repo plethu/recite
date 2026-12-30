@@ -1,0 +1,139 @@
+use crate::SourcePosition;
+use crate::compiled::{
+    CompiledSourceFile, CompiledSourceMapEntry, SourceFileIndex, SourceMapIndex,
+};
+
+use super::source_files::{SOURCE_MAP_TABLE, SourceFiles, SourceFilesError};
+use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size};
+
+#[cfg(test)]
+mod tests;
+
+pub(super) const SOURCE_MAP_WIDTH: u32 = 20;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum SourceMapError {
+    Table,
+    Source,
+    Position,
+    Files(SourceFilesError),
+    Envelope(EnvelopeError),
+}
+
+impl From<EnvelopeError> for SourceMapError {
+    fn from(error: EnvelopeError) -> Self {
+        Self::Envelope(error)
+    }
+}
+
+#[derive(Debug, Eq, PartialEq)]
+pub(super) struct SourceMapEntryView<'a> {
+    pub(super) source_file: SourceFileIndex,
+    pub(super) file: &'a str,
+    pub(super) start: SourcePosition,
+    pub(super) end: Option<SourcePosition>,
+}
+
+#[derive(Debug)]
+pub(super) struct SourceMap<'a, 'envelope> {
+    table: Table<'a>,
+    sources: SourceFiles<'a, 'envelope>,
+}
+
+impl<'a, 'envelope> SourceMap<'a, 'envelope> {
+    pub(super) fn read(envelope: &'envelope Envelope<'a>) -> Result<Self, SourceMapError> {
+        let table = envelope
+            .table(SOURCE_MAP_TABLE)
+            .ok_or(SourceMapError::Table)?;
+        if table.row_width != SOURCE_MAP_WIDTH {
+            return Err(SourceMapError::Table);
+        }
+        let sources = SourceFiles::read(envelope).map_err(SourceMapError::Files)?;
+        let map = Self { table, sources };
+        for ordinal in 0..map.len() {
+            map.get(SourceMapIndex::new(ordinal))?;
+        }
+        Ok(map)
+    }
+
+    pub(super) fn sources(&self) -> &SourceFiles<'a, 'envelope> {
+        &self.sources
+    }
+
+    pub(super) fn len(&self) -> u32 {
+        self.table.row_count
+    }
+
+    pub(super) fn get(
+        &self,
+        entry: SourceMapIndex,
+    ) -> Result<SourceMapEntryView<'a>, SourceMapError> {
+        let row = self
+            .table
+            .row(entry.as_u32())
+            .ok_or(SourceMapError::Table)?;
+        let words: &[[u8; 4]; 5] = row
+            .as_chunks::<4>()
+            .0
+            .try_into()
+            .map_err(|_| SourceMapError::Table)?;
+        let [source, start_line, start_column, end_line, end_column] =
+            words.map(u32::from_le_bytes);
+        let source_file = SourceFileIndex::new(source);
+        let file = self
+            .sources
+            .path(source_file)
+            .ok_or(SourceMapError::Source)?;
+        let start = position(start_line, start_column)?;
+        let end = match (end_line, end_column) {
+            (0, 0) => None,
+            (line, column) => Some(position(line, column)?),
+        };
+        check_order(start, end)?;
+        Ok(SourceMapEntryView {
+            source_file,
+            file,
+            start,
+            end,
+        })
+    }
+}
+
+fn position(line: u32, column: u32) -> Result<SourcePosition, SourceMapError> {
+    SourcePosition::new(line, column).map_err(|_| SourceMapError::Position)
+}
+
+fn check_order(start: SourcePosition, end: Option<SourcePosition>) -> Result<(), SourceMapError> {
+    if end.is_some_and(|end| end < start) {
+        return Err(SourceMapError::Position);
+    }
+    Ok(())
+}
+
+pub(super) fn table_byte_len(count: usize) -> Result<usize, EnvelopeError> {
+    index(row_bytes(wire_size(count)?, SOURCE_MAP_WIDTH)?)
+}
+
+pub(super) fn encode(
+    entries: &[CompiledSourceMapEntry],
+    sources: &[CompiledSourceFile],
+) -> Result<Vec<u8>, SourceMapError> {
+    let mut rows = Vec::new();
+    rows.try_reserve_exact(table_byte_len(entries.len())?)
+        .map_err(|_| EnvelopeError::Allocation)?;
+    for entry in entries {
+        let source = entry.source_file.as_u32();
+        let file = sources.get(index(source)?).ok_or(SourceMapError::Source)?;
+        if entry.span.file != file.path {
+            return Err(SourceMapError::Source);
+        }
+        let start = entry.span.start;
+        let end = entry.span.end;
+        check_order(start, end)?;
+        let (end_line, end_column) = end.map_or((0, 0), |pos| (pos.line(), pos.column()));
+        for value in [source, start.line(), start.column(), end_line, end_column] {
+            rows.extend_from_slice(&value.to_le_bytes());
+        }
+    }
+    Ok(rows)
+}

@@ -2,6 +2,8 @@ use std::str;
 
 mod lookup;
 mod scene_header;
+mod source_files;
+mod source_map;
 mod strings;
 
 #[cfg(test)]
