@@ -148,6 +148,27 @@ $ReciteDialogueNode.set_locale_catalog(catalog)
 $ReciteDialogueNode.start_with_variant(asset, "start", "fr-CA", "formal")
 ```
 
+To load a gettext catalogue, pass the locale and the path to its UTF-8 PO source. A PO
+`Plural-Forms` header can supply the rule for subsequent calls to `add_plural_translation`.
+
+```gdscript
+var catalog := ReciteDialogueCatalogResource.new()
+var result := catalog.load_po_from_path("fr", "res://localisation/fr.po.txt")
+if not result.is_ok():
+	push_error(str(result.error()))
+	return
+$ReciteDialogueNode.set_locale_catalog(catalog)
+```
+
+If you already have a `PackedByteArray`, call `catalog.load_po_from_bytes("fr", "fr.po", po_bytes)`.
+The source name is used in PO parse diagnostics.
+
+For an exported game, the path loader needs the original PO bytes at the path you pass in. You can
+keep the source as a raw file such as `fr.po.txt` and include it in your export preset's
+[non-resource file filter](https://docs.godotengine.org/en/4.6/tutorials/export/exporting_projects.html#resource-options).
+You can also load a file placed under `user://` at runtime, or import the PO into the catalogue
+before export and save the catalogue as a `.tres` resource to include with your game.
+
 On save restore, keep the catalogue assigned, supply any interpolation values again, and use
 `restore_with_variant` when a grammatical variant is active.
 

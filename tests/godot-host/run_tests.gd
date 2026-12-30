@@ -17,8 +17,7 @@ func _ready() -> void:
 	_run_node_error_conformance_checks()
 	_run_schema_change_restore_check()
 	_run_plural_conformance_checks()
-	_run_localisation_error_conformance_check()
-	_run_po_persistence_check()
+	failures.append_array(preload("res://po_catalog.gd").run(self))
 	_run_reentrant_signal_check()
 	failures.append_array(preload("res://output_isolation.gd").run(self))
 	_run_schema_export_checks()
@@ -568,51 +567,6 @@ func _run_plural_conformance_checks() -> void:
 			"source fallback provenance should be explicit"
 		)
 	fallback.queue_free()
-
-
-func _run_localisation_error_conformance_check() -> void:
-	var catalog := ReciteDialogueCatalogResource.new()
-	var result = catalog.load_po_from_bytes(
-		"fr-FR", "malformed.po", 'msgid "unfinished'.to_utf8_buffer()
-	)
-	_require(not result.is_ok(), "malformed PO should fail through Godot Resource")
-	_require(
-		result.error().get("code") == "localisation_error",
-		"malformed PO should return structured localisation_error"
-	)
-
-
-func _run_po_persistence_check() -> void:
-	var catalog := ReciteDialogueCatalogResource.new()
-	var po := (
-		'msgctxt "s96sqwp"\n' + 'msgid "The signal clears."\n' + 'msgstr "Le signal se libère."\n'
-	)
-	var imported = catalog.load_po_from_bytes("fr-FR", "demo.po", po.to_utf8_buffer())
-	_require(imported.is_ok(), "valid PO should load through catalogue Resource")
-	if not imported.is_ok():
-		return
-	_require(
-		ResourceSaver.save(catalog, "user://po-catalog.tres") == OK, "PO catalogue should save"
-	)
-	var restored = ResourceLoader.load(
-		"user://po-catalog.tres", "", ResourceLoader.CACHE_MODE_IGNORE
-	)
-	_require(restored is ReciteDialogueCatalogResource, "PO catalogue should deserialize")
-	if not restored is ReciteDialogueCatalogResource:
-		return
-	var asset := ReciteDialogueResource.new()
-	_require(asset.load_from_path("res://dialogue/basic.recitec").is_ok(), "PO fixture should load")
-	var node := ReciteDialogueNode.new()
-	add_child(node)
-	_require(node.set_locale_catalog(restored).is_ok(), "deserialized PO should install")
-	var started = node.start(asset, "start", "fr-FR")
-	_require(started.is_ok(), "PO session should start")
-	if started.is_ok():
-		_require(
-			started.outputs()[0]["line"]["text"] == "Le signal se libère.",
-			"PO translation should survive Resource persistence"
-		)
-	node.queue_free()
 
 
 func _run_reentrant_signal_check() -> void:

@@ -9,17 +9,26 @@ use crate::catalog_resource::ReciteDialogueCatalogResource;
 
 pub(crate) fn decode_catalog(
     resource: &ReciteDialogueCatalogResource,
+    plural_forms: &VarDictionary,
 ) -> Result<ReciteDialogueCatalog, AdapterError> {
     let mut catalog = ReciteDialogueCatalog::new();
-    for (locale, header) in resource.serialized_plural_forms.iter_shared() {
+    for (locale, header) in plural_forms.iter_shared() {
         let locale = LocaleId::new(persisted_string(&locale, "plural form locale")?)?;
         let header = persisted_string(&header, "plural form header")?;
         catalog.set_plural_forms(&locale, header)?;
     }
+    for value in resource.serialized_po_sources.iter_shared() {
+        let record = persisted_dictionary(&value, "PO source")?;
+        validate_record_keys(&record, "PO source", &["locale", "source_name", "text"])?;
+        let locale = LocaleId::new(persisted_field_string(&record, "locale")?)?;
+        let source_name = persisted_field_string(&record, "source_name")?;
+        let text = persisted_field_string(&record, "text")?;
+        catalog.import_po(&locale, &source_name, &text)?;
+    }
     for value in resource.serialized_entries.iter_shared() {
         let record = persisted_dictionary(&value, "catalogue entry")?;
         let kind = persisted_field_string(&record, "kind")?;
-        validate_record_keys(&record, &kind)?;
+        validate_entry_keys(&record, &kind)?;
         let locale = LocaleId::new(persisted_field_string(&record, "locale")?)?;
         let id = persisted_field_string(&record, "id")?;
         let variant = optional_persisted_variant(&record, "variant")?;
@@ -71,13 +80,6 @@ pub(crate) fn decode_catalog(
                 ));
             }
         }
-    }
-    for value in resource.serialized_po_sources.iter_shared() {
-        let record = persisted_dictionary(&value, "PO source")?;
-        let locale = LocaleId::new(persisted_field_string(&record, "locale")?)?;
-        let source_name = persisted_field_string(&record, "source_name")?;
-        let text = persisted_field_string(&record, "text")?;
-        catalog.import_po(&locale, &source_name, &text)?;
     }
     Ok(catalog)
 }
@@ -154,7 +156,7 @@ fn persisted_dictionary(value: &Variant, field: &str) -> Result<VarDictionary, A
     })
 }
 
-fn validate_record_keys(record: &VarDictionary, kind: &str) -> Result<(), AdapterError> {
+fn validate_entry_keys(record: &VarDictionary, kind: &str) -> Result<(), AdapterError> {
     let allowed = match kind {
         "plural" => [
             "kind",
@@ -178,11 +180,19 @@ fn validate_record_keys(record: &VarDictionary, kind: &str) -> Result<(), Adapte
         .as_slice(),
         _ => return Ok(()),
     };
+    validate_record_keys(record, "entry", allowed)
+}
+
+fn validate_record_keys(
+    record: &VarDictionary,
+    kind: &str,
+    allowed: &[&str],
+) -> Result<(), AdapterError> {
     for (key, _) in record.iter_shared() {
-        let key = persisted_string(&key, "catalogue entry key")?;
+        let key = persisted_string(&key, &format!("{kind} key"))?;
         if !allowed.iter().any(|candidate| *candidate == key) {
             return Err(serialized_catalog_error(format!(
-                "serialized catalogue contains unknown entry key `{key}`"
+                "serialized catalogue contains unknown {kind} key `{key}`"
             )));
         }
     }

@@ -1,5 +1,7 @@
 use godot::builtin::{GString, PackedByteArray, VarArray, VarDictionary};
+use godot::classes::file_access::ModeFlags;
 use godot::classes::{FileAccess, IResource, Resource};
+use godot::global::Error;
 use godot::prelude::*;
 
 use recite_core::LocaleId;
@@ -33,14 +35,10 @@ impl IResource for ReciteDialogueCatalogResource {}
 impl ReciteDialogueCatalogResource {
     #[func]
     fn load_po_from_path(&mut self, locale: GString, path: GString) -> Gd<ReciteOperationResult> {
-        let bytes = FileAccess::get_file_as_bytes(&path);
-        if bytes.is_empty() {
-            return crate::bindings::catalog_result(Err(AdapterError::with_detail(
-                AdapterErrorKind::Localisation,
-                format!("failed to read PO catalogue `{path}` through Godot FileAccess"),
-            )));
+        match read_po_bytes(&path) {
+            Ok(bytes) => self.load_po_from_bytes(locale, path, bytes),
+            Err(error) => crate::bindings::catalog_result(Err(error)),
         }
-        self.load_po_from_bytes(locale, path, bytes)
     }
 
     #[func]
@@ -183,17 +181,13 @@ impl ReciteDialogueCatalogResource {
 
     #[func]
     fn set_plural_forms(&mut self, locale: GString, header: GString) -> Gd<ReciteOperationResult> {
-        if let Err(error) = self.refresh_catalog() {
-            return crate::bindings::catalog_result(Err(error));
-        }
-        let result = catalog_locale(&locale).and_then(|locale_id| {
-            self.catalog
-                .set_plural_forms(&locale_id, header.to_string())
-        });
-        if result.is_ok() {
-            self.serialized_plural_forms
-                .set(locale.to_string(), header.to_string());
-        }
+        let mut plural_forms = self.serialized_plural_forms.duplicate_shallow();
+        plural_forms.set(locale.to_string(), header.to_string());
+        let result =
+            crate::catalog_persistence::decode_catalog(self, &plural_forms).map(|catalog| {
+                self.catalog = catalog;
+                self.serialized_plural_forms = plural_forms;
+            });
         crate::bindings::catalog_result(result)
     }
 
@@ -234,13 +228,30 @@ impl ReciteDialogueCatalogResource {
     }
 
     pub(crate) fn cloned_catalog(&self) -> Result<ReciteDialogueCatalog, AdapterError> {
-        crate::catalog_persistence::decode_catalog(self)
+        crate::catalog_persistence::decode_catalog(self, &self.serialized_plural_forms)
     }
 
     pub(crate) fn refresh_catalog(&mut self) -> Result<(), AdapterError> {
-        self.catalog = crate::catalog_persistence::decode_catalog(self)?;
+        self.catalog = self.cloned_catalog()?;
         Ok(())
     }
+}
+
+fn read_po_bytes(path: &GString) -> Result<PackedByteArray, AdapterError> {
+    let read_error = || {
+        AdapterError::with_detail(
+            AdapterErrorKind::Localisation,
+            format!("failed to read PO catalogue `{path}` through Godot FileAccess"),
+        )
+    };
+    let mut file = FileAccess::open(path, ModeFlags::READ).ok_or_else(read_error)?;
+    let length = file.get_length();
+    let requested = i64::try_from(length).map_err(|_| read_error())?;
+    let bytes = file.get_buffer(requested);
+    if usize::try_from(length) != Ok(bytes.len()) || file.get_error() != Error::OK {
+        return Err(read_error());
+    }
+    Ok(bytes)
 }
 
 fn catalog_locale(locale: &GString) -> Result<LocaleId, AdapterError> {
