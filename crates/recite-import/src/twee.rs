@@ -17,6 +17,7 @@ mod spoken;
 mod story;
 mod sugarcube;
 mod syntax;
+mod tokens;
 mod visits;
 mod words;
 
@@ -44,7 +45,9 @@ pub(crate) const TWEE: Tool = Tool {
     sigil: "$",
     reads_and_first: false,
     id_tag: "",
+    choice_remedy: crate::MigrationRemedy::Link,
     functions: &[],
+    function_remedy: None,
     parse,
     spoken: spoken::spoken,
 };

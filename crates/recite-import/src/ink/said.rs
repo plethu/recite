@@ -130,7 +130,7 @@ pub(super) fn glued<'a>(items: &[Item<'a>]) -> usize {
 
 fn said_on<'a>(
     at: SourceLine<'a>,
-    text: Result<Text, String>,
+    text: Result<Text, crate::guidance::Advice>,
     tags: Vec<Hashtag<'a>>,
 ) -> Statement<'a> {
     Statement::on(at, StatementKind::Line(said(text, None, tags).into()))
@@ -138,8 +138,8 @@ fn said_on<'a>(
 
 /// What a line or choice says, with its ID and speaker taken from its tags.
 pub(super) fn said<'a>(
-    mut text: Result<Text, String>,
-    condition: Option<Result<Expression<'a>, String>>,
+    mut text: Result<Text, crate::guidance::Advice>,
+    condition: Option<Result<Expression<'a>, crate::guidance::Advice>>,
     tags: Vec<Hashtag<'a>>,
 ) -> Said<'a> {
     let mut id = None;

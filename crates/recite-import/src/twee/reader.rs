@@ -117,7 +117,7 @@ impl<'a> Reader<'a> {
     }
 
     pub(super) fn lose(&mut self, at: SourceLine<'a>, detail: impl Into<Cow<'static, str>>) {
-        self.losses.push(Problem::new(at, detail));
+        self.losses.push(Problem::new(at, detail.into()));
     }
 
     /// Reads up to what ends this part, or the end of the passage.

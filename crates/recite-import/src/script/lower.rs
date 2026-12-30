@@ -2,7 +2,6 @@
 //!
 //! A Recite choice only jumps, so what an option says before the dialogue carries on becomes a
 //! block of its own, and so does whatever comes after a group of options like that.
-use std::borrow::Cow;
 use std::collections::VecDeque;
 
 use super::syntax::{Node, Problem, SourceLine, Statement, StatementKind};
@@ -161,11 +160,15 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         }
     }
 
-    pub(super) fn problem(&mut self, at: SourceLine<'s>, detail: impl Into<Cow<'static, str>>) {
+    pub(super) fn problem(
+        &mut self,
+        at: SourceLine<'s>,
+        detail: impl Into<crate::guidance::Advice>,
+    ) {
         self.lowered.problems.push(Problem::new(at, detail));
     }
 
-    pub(super) fn loss(&mut self, at: SourceLine<'s>, detail: impl Into<Cow<'static, str>>) {
+    pub(super) fn loss(&mut self, at: SourceLine<'s>, detail: impl Into<crate::guidance::Advice>) {
         self.lowered.losses.push(Problem::new(at, detail));
     }
 

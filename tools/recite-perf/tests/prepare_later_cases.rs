@@ -6,7 +6,7 @@ const AUTHORING: &str = "tools/recite-perf/benches/authoring.rs";
 const PROSE: &str = "tools/recite-perf/benches/prose.rs";
 /// Each later case's benchmark function, support module and owner, in the order `prepare` reports
 /// them.
-const CASES: [(&str, &str, &str); 10] = [
+const CASES: [(&str, &str, &str); 11] = [
     (
         "format_document",
         "format",
@@ -56,6 +56,11 @@ const CASES: [(&str, &str, &str); 10] = [
         "lsp_watched_files",
         "lsp_watch",
         "crates/recite-lsp/src/workspace/affected_files.rs",
+    ),
+    (
+        "project_import",
+        "import_project",
+        "crates/recite-import/src/dialogue/read.rs",
     ),
 ];
 

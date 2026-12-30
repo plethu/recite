@@ -1,7 +1,7 @@
 use recite_core::{
     compiled::{
-        CompiledAssetId, CompiledDialogue, CompiledValueError, CompilerVersion, SchemaFingerprint,
-        SourceMapId,
+        CompiledAssetHeader, CompiledAssetId, CompiledDialogue, CompiledValueError,
+        CompilerVersion, SchemaFingerprint, SourceMapId,
     },
     schema::ProjectSchema,
 };
@@ -80,6 +80,17 @@ impl CompileOptions {
             source_map_id,
             schema_fingerprint,
         ))
+    }
+}
+
+impl From<CompileOptions> for CompiledAssetHeader {
+    fn from(options: CompileOptions) -> Self {
+        Self::messagepack_v0(
+            options.compiler_version,
+            options.asset_id,
+            options.source_map_id,
+            options.schema_fingerprint,
+        )
     }
 }
 

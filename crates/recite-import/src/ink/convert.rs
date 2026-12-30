@@ -1,4 +1,5 @@
 //! Ink's knots and stitches as the nodes of a script.
+use crate::{MigrationRemedy, guidance::Advice};
 use std::collections::BTreeSet;
 
 use super::expression::Expressions;
@@ -207,26 +208,36 @@ impl<'s, 'a> Converter<'_, 's, 'a> {
         });
     }
 
-    pub(super) fn asked(&self, asks: Asks<'a>) -> Option<Result<Expression<'a>, String>> {
-        match asks {
-            Asks::Condition(source) => Some(self.expressions().condition(source)),
-            Asks::Case { subject, value } => Some(self.expressions().case(subject, value)),
-            Asks::Nothing => None,
-        }
+    pub(super) fn asked(&self, asks: Asks<'a>) -> Option<Result<Expression<'a>, Advice>> {
+        let condition = match asks {
+            Asks::Condition(source) => self.expressions().condition(source),
+            Asks::Case { subject, value } => self.expressions().case(subject, value),
+            Asks::Nothing => return None,
+        };
+        Some(condition)
     }
 
     pub(super) fn divert(&self, at: SourceLine<'a>, divert: Divert<'a>) -> Statement<'a> {
         let kind = match divert {
             Divert::End => StatementKind::Stop,
-            Divert::Unsupported { detail, ends } => StatementKind::Unsupported {
-                detail: detail.into(),
+            Divert::Unsupported {
+                detail,
+                ends,
+                remedy,
+            } => StatementKind::Unsupported {
+                detail: Advice {
+                    detail: detail.into(),
+                    remedy,
+                },
                 ends,
             },
             Divert::To(target) if self.shared.story.is_variable(target) => {
                 StatementKind::Unsupported {
-                    detail: "Recite can't jump to a variable. Write a jump to each knot it can go \
-                             to, with a condition for each."
-                        .into(),
+                    detail: Advice::with(
+                        "Recite can't jump to a variable. Write a jump to each knot it can go \
+                             to, with a condition for each.",
+                        MigrationRemedy::ComputedJump,
+                    ),
                     ends: true,
                 }
             }

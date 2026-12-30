@@ -2,6 +2,7 @@
 //! What's left of a Yarn Spinner script when Recite can't convert all of it.
 
 use recite_import::{ImportFile, ImportReport, ImportRequest, ImportStatus, SourceFamily};
+use recite_import::{MigrationFindingKind, MigrationRemedy};
 use recite_import::{import, unconverted_text};
 
 #[test]
@@ -246,4 +247,26 @@ fn node(body: &str) -> ImportReport {
 fn read(source: &str) -> ImportReport {
     let files = [ImportFile::new("left.yarn", "src/left.recite", source)];
     import(&ImportRequest::new(SourceFamily::Yarn, &files)).expect("import")
+}
+
+#[test]
+fn migration_guidance_is_available_without_changing_the_report_wire_format() {
+    let report = node("-> Gossip <<if visited(\"Start\")>>\n    Yes.");
+    let item = report
+        .items
+        .iter()
+        .find(|item| item.construct == "held_back")
+        .expect("held-back option");
+    let finding = item.migration_finding().expect("typed finding");
+    assert_eq!(finding.kind, MigrationFindingKind::HeldBack);
+    assert_eq!(
+        finding.remedies().collect::<Vec<_>>(),
+        [MigrationRemedy::Visited, MigrationRemedy::Option]
+    );
+
+    let wire = serde_json::to_value(&report).unwrap();
+    assert_eq!(wire["items"][0]["construct"], "held_back");
+    assert_eq!(wire["items"][0].as_object().unwrap().len(), 5);
+    let restored: ImportReport = serde_json::from_value(wire).unwrap();
+    assert_eq!(restored, report);
 }

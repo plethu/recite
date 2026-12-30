@@ -81,6 +81,7 @@ fn item(diagnostic: &Diagnostic, sources: &[ImportedSource]) -> Result<ImportIte
         provenance,
         construct: "speaker".to_owned(),
         action: Action::Unresolved,
+        migration_finding: None,
         follow_up: "Declare this speaker in the schema, or correct the name in the input, then \
                     import again."
             .to_owned(),

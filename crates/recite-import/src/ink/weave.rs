@@ -1,4 +1,5 @@
 //! The lines of a knot or stitch as items, with each choice's lines inside it.
+use crate::{MigrationRemedy, guidance::Advice};
 use std::collections::VecDeque;
 
 use super::content::{
@@ -292,7 +293,10 @@ pub(super) fn silent(text: &str) -> Option<ItemKind<'_>> {
         ItemKind::Comment(text)
     } else if text.starts_with("<-") {
         ItemKind::Unsupported {
-            detail: "Recite has no threads. Copy the thread's lines and choices here.".into(),
+            detail: Advice::with(
+                "Recite has no threads. Copy the thread's lines and choices here.",
+                MigrationRemedy::Thread,
+            ),
             ends: false,
         }
     } else {

@@ -15,6 +15,8 @@ mod fixture_check;
 mod format;
 #[path = "support/hub_fixture.rs"]
 mod hub_fixture;
+#[path = "support/import_project.rs"]
+mod import_project;
 #[path = "support/lsp.rs"]
 mod lsp;
 #[path = "support/lsp_change.rs"]
@@ -43,11 +45,13 @@ use recite_core::schema::{
     SchemaLoadReport, SchemaSource, SchemaSourceLoadReport, load_schema_manifest_str,
 };
 use std::hint::black_box;
+use std::process::ExitCode;
 
 const AUTHORING_INSTRUCTIONS_PERCENT: f64 = 20.0;
 /// An edit's cost in the 400-file project, with room for longer paths. Working out each file's
 /// project again costs several times this.
 const EDIT_CEILING: u64 = 12_000_000;
+const MULTI_SCENE_IMPORT_CEILING: u64 = 205_000_000;
 
 #[library_benchmark(teardown=schema::validate_json)]
 #[bench::declarations_100(args=(100),setup=schema::json)]
@@ -257,5 +261,19 @@ fn session_reload(input: session_moves::Input) -> session_moves::Moved {
     black_box(session_moves::run(input))
 }
 
-library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,format_document,editor_presentation,fixture_run,dialogue_change_report,dialogue_script,untranslated_text,fixture_choices,scene_reach,session_reload,lsp_watched_files);
+// Without a terminal, CLI help probes the screen size with tput. Tracing those
+// probes splits the import's whole-process DHAT log into PID-specific files.
+#[library_benchmark(
+    config = gungraun::LibraryBenchmarkConfig::default()
+        .valgrind_args(["--child-silent-after-fork=yes", "--trace-children-skip=*/tput"]),
+    teardown = import_project::validate
+)]
+#[bench::single_scene(args=(1),setup=import_project::prepare)]
+#[bench::multi_scene(args=(12),setup=import_project::prepare,config=budget::limits(AUTHORING_INSTRUCTIONS_PERCENT,Some(MULTI_SCENE_IMPORT_CEILING)))]
+fn project_import(mut input: import_project::Input) -> (import_project::Input, ExitCode) {
+    let status = recite_cli::run(std::mem::take(&mut input.args));
+    black_box((input, status))
+}
+
+library_benchmark_group!(name=authoring_workflows;config=budget::budget(AUTHORING_INSTRUCTIONS_PERCENT);benchmarks=json_schema,toml_schema,catalog_import,catalog_coverage,lsp_completion,lsp_definition,lsp_references,lsp_document_symbols,lsp_workspace_symbols,lsp_publication,schema_workspace_fork,ui_labels,lsp_schema_actions,lsp_change_saved_schema,lsp_change_open_schema,lsp_change,project_build,format_document,editor_presentation,fixture_run,dialogue_change_report,dialogue_script,untranslated_text,fixture_choices,scene_reach,session_reload,lsp_watched_files,project_import);
 main!(library_benchmark_groups = authoring_workflows);

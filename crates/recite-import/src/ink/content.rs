@@ -1,6 +1,7 @@
 //! One line's text, tags, bullets and divert.
 use super::scan::{alternatives, braced, condition, find, name};
 use super::syntax::{Content, Divert};
+use crate::MigrationRemedy;
 
 /// What a line starts with that gives it a place in the weave.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -53,11 +54,18 @@ pub(super) fn content(text: &str) -> Content<'_> {
 }
 
 fn divert(text: &str) -> Option<Divert<'_>> {
-    let ends = |detail| Some(Divert::Unsupported { detail, ends: true });
+    let ends = |detail, remedy| {
+        Some(Divert::Unsupported {
+            detail,
+            ends: true,
+            remedy,
+        })
+    };
     let rest = text.trim_prefix("->").trim();
     if rest.starts_with("->") {
         return ends(
             "Recite has no tunnels. Replace `->->` with a jump to where the story continues.",
+            Some(MigrationRemedy::Tunnel),
         );
     }
     if let Some((_, after)) = rest.split_once("->") {
@@ -65,6 +73,7 @@ fn divert(text: &str) -> Option<Divert<'_>> {
             detail: "Recite has no tunnels. Put what comes next in a new knot, and jump to it \
                      at the end of the tunnel.",
             ends: !after.trim().is_empty(),
+            remedy: Some(MigrationRemedy::Tunnel),
         });
     }
     let is_path = |target: &str| {
@@ -76,7 +85,11 @@ fn divert(text: &str) -> Option<Divert<'_>> {
         "" => None,
         "END" | "DONE" => Some(Divert::End),
         target if is_path(target) => Some(Divert::To(target)),
-        _ => ends("Recite's blocks have no parameters. Set a `VAR` before the jump instead."),
+        _ => ends(
+            "Recite's blocks have no parameters. Set a `VAR` before the jump instead.",
+            rest.contains('(')
+                .then_some(MigrationRemedy::KnotWithParameters),
+        ),
     }
 }
 

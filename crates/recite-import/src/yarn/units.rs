@@ -1,7 +1,8 @@
 //! A line's text once Yarn's own escapes and expressions are read.
-use super::expression::literal;
+use super::expression::{remedy, tokens};
 use super::scan::expression_len;
-use crate::script::expression::Literal;
+use crate::guidance::Advice;
+use crate::script::expression::{Literal, literal};
 
 /// Yarn puts values into a line before it looks for tags, so this is what tags are read from.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -44,7 +45,7 @@ fn pieces(source: &str) -> impl Iterator<Item = Piece<'_>> {
 }
 
 /// `source` once Yarn's own escapes and expressions are read.
-pub(super) fn units(source: &str) -> Result<Vec<Unit>, String> {
+pub(super) fn units(source: &str) -> Result<Vec<Unit>, Advice> {
     let mut units = Vec::with_capacity(source.len());
     for piece in pieces(source) {
         match piece {
@@ -56,19 +57,21 @@ pub(super) fn units(source: &str) -> Result<Vec<Unit>, String> {
 }
 
 /// What an `{expression}` shows.
-fn value(expression: &str) -> Result<Vec<Unit>, String> {
+fn value(expression: &str) -> Result<Vec<Unit>, Advice> {
     let expression = braced(expression)?;
     let variable = expression.strip_prefix('$').filter(|name| {
         name.chars()
             .all(|character| character == '_' || character.is_alphanumeric())
     });
     let characters = |text: &str| text.chars().map(Unit::Character).collect();
-    match (variable, literal(expression)) {
+    let tokens = tokens(expression).unwrap_or_default();
+    match (variable, literal(&tokens)) {
         (Some(name), _) => Ok(vec![Unit::Variable(name.to_owned())]),
         (None, Some(Literal::Text(text))) => Ok(characters(&text)),
         (None, Some(Literal::Number(number))) => Ok(characters(&shown_number(&number))),
-        _ => Err(format!(
-            "Recite can only show a variable here. Work out `{expression}` in your game."
+        _ => Err(Advice::with(
+            format!("Recite can only show a variable here. Work out `{expression}` in your game."),
+            remedy(&tokens),
         )),
     }
 }
@@ -93,7 +96,9 @@ pub(super) fn in_table(source: &str) -> String {
 pub(super) fn from_table(row: &str, source: &str) -> Result<Vec<Unit>, String> {
     let values = pieces(source)
         .filter_map(|piece| match piece {
-            Piece::Expression(expression) => Some(value(expression)),
+            Piece::Expression(expression) => {
+                Some(value(expression).map_err(|advice| advice.detail.into_owned()))
+            }
             Piece::Character(_) => None,
         })
         .collect::<Result<Vec<_>, _>>()?;

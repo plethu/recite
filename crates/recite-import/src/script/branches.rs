@@ -9,9 +9,9 @@ use super::expression::{self, Expression};
 use super::lower::{Lowering, Next};
 use super::syntax::Branch;
 use super::values;
-use crate::ImportError;
 use crate::dialogue::statements::{Case, Statement as Record};
 use crate::dialogue::values::{Call, Condition};
+use crate::{ImportError, guidance::Advice};
 
 pub(super) struct Conditional<'b, 's> {
     asked: Asked<'s>,
@@ -68,19 +68,25 @@ impl<'n, 's> Lowering<'n, '_, 's> {
 
     fn asked(
         &mut self,
-        condition: Option<&Result<Expression<'s>, String>>,
-    ) -> Result<Asked<'s>, String> {
+        condition: Option<&Result<Expression<'s>, Advice>>,
+    ) -> Result<Asked<'s>, Advice> {
         let Some(condition) = condition else {
             return Ok(Asked::Nothing);
         };
-        let (function, value) = match condition.as_ref().map_err(String::clone)? {
+        let (function, value) = match condition.as_ref().map_err(Advice::clone)? {
             Expression::Equals(function, value) => (function, &**value),
-            condition => return values::condition(condition, self.project).map(Asked::Condition),
+            condition => {
+                return Ok(Asked::Condition(values::condition(
+                    condition,
+                    self.project,
+                )?));
+            }
         };
         if !(is_symbol(value) || is_name(value)) || value == "_" {
             return Err(format!(
                 "A case in Recite has to be one word. Change `{value}` here and in your game."
-            ));
+            )
+            .into());
         }
         Ok(Asked::Answer {
             call: values::call(function, self.project)?,

@@ -1,10 +1,11 @@
 //! A command as a call to the game.
 use std::borrow::Cow;
 
-use super::expression::literal;
+use super::expression::{remedy, tokens};
 use super::scan::expression_len;
 use super::units::braced;
-use crate::script::expression::Literal;
+use crate::guidance::Advice;
+use crate::script::expression::{Literal, literal};
 use crate::script::syntax::{Args, Effect, Word};
 
 /// `source` is a command's name and its arguments.
@@ -27,7 +28,7 @@ pub(super) fn effect(source: &str) -> Effect<'_> {
 }
 
 /// Splits a command at its spaces, outside quotes.
-fn words(source: &str) -> Result<Vec<Word>, String> {
+fn words(source: &str) -> Result<Vec<Word>, Advice> {
     let mut words = Vec::new();
     let mut word: Option<Word> = None;
     let mut in_quotes = false;
@@ -53,22 +54,27 @@ fn words(source: &str) -> Result<Vec<Word>, String> {
                 '{' => {
                     len = expression_len(rest);
                     let expression = braced(&rest[..len])?;
-                    match literal(expression) {
+                    let tokens = tokens(expression).unwrap_or_default();
+                    match literal(&tokens) {
                         Some(Literal::Text(text))
                             if !in_quotes && text.contains(char::is_whitespace) =>
                         {
                             return Err(format!(
                                 "Put quotes around `{{{expression}}}`. Without them, it can be \
                                  split into several arguments."
-                            ));
+                            )
+                            .into());
                         }
                         Some(Literal::Text(text)) => word.text.push_str(&text),
                         Some(Literal::Number(number)) => word.text.push_str(&number),
                         Some(Literal::Boolean(value)) => word.text.push_str(&value.to_string()),
                         None => {
-                            return Err(format!(
-                                "An effect in Recite can't use `{expression}`. Your game can look \
-                                 it up."
+                            return Err(Advice::with(
+                                format!(
+                                    "An effect in Recite can't use `{expression}`. Your game can look \
+                                     it up."
+                                ),
+                                remedy(&tokens),
                             ));
                         }
                     }

@@ -5,6 +5,7 @@ use super::scan::{Argument, arguments, parts, variable_len};
 use super::syntax::{Asks, Branch, Item, ItemKind, Link};
 use crate::script::expression::Literal;
 use crate::script::syntax::{Args, Effect, Problem, SourceLine};
+use crate::{MigrationRemedy, guidance::Advice};
 
 pub(super) const STYLES: &[(&str, &str)] = &[
     ("''", "b"),
@@ -302,7 +303,7 @@ impl<'a> Reader<'a> {
     fn other_macro(&mut self, at: SourceLine<'a>, found: &Macro<'a>, items: &mut Items<'a>) {
         let is_container = self.skip_to_close(found.whole_name);
         let detail = match builtin(found.whole_name) {
-            Some(Builtin::Unsupported(detail)) => detail.into(),
+            Some(Builtin::Unsupported(detail)) => detail,
             Some(Builtin::Silent) => return,
             None if is_container => format!(
                 "Recite can't convert `<<{}>>`. Write the text inside it in Recite, and use an \
@@ -317,7 +318,7 @@ impl<'a> Reader<'a> {
                     .collect::<Result<Vec<Literal<'_>>, _>>();
                 let effect = Effect {
                     function: found.whole_name.into(),
-                    args: args.map(Args::Values),
+                    args: args.map(Args::Values).map_err(Advice::calculation),
                 };
                 items.push(at, ItemKind::Effect(effect));
                 return;
@@ -370,7 +371,7 @@ pub(super) fn picked<'a>(mut link: Link<'a>, actions: Vec<Item<'a>>) -> ItemKind
         }
     }
     if link.target.is_empty() {
-        return ItemKind::Unsupported(STAYS.into());
+        return ItemKind::Unsupported(Advice::with(STAYS, MigrationRemedy::Link));
     }
     ItemKind::Link(link)
 }
@@ -391,5 +392,5 @@ fn silent(items: Vec<Item<'_>>) -> Vec<Item<'_>> {
     silent
 }
 
-pub(super) const STAYS: &str = "In Recite, a choice always goes to a block. Put what this link \
+const STAYS: &str = "In Recite, a choice always goes to a block. Put what this link \
                                 shows in a passage of its own, and link to that.";

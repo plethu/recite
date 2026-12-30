@@ -27,7 +27,9 @@ pub(crate) const YARN: Tool = Tool {
     sigil: "$",
     reads_and_first: false,
     id_tag: "line",
+    choice_remedy: crate::MigrationRemedy::Option,
     functions: YARN_FUNCTIONS,
+    function_remedy: Some(expression::visit_remedy),
     parse,
     spoken: spoken::spoken,
 };

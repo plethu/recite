@@ -11,6 +11,9 @@ use tempfile::TempDir;
 use crate::support;
 use support::*;
 
+#[path = "import_unconverted/guidance.rs"]
+mod guidance;
+
 const UNSUPPORTED: &str = include_str!("../../../fixtures/import/unsupported.yarn");
 const UNSUPPORTED_TWEE: &str = include_str!("../../../fixtures/import/unsupported.twee");
 const UNSUPPORTED_INK: &str = include_str!("../../../fixtures/import/unsupported.ink");

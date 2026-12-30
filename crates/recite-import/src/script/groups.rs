@@ -8,10 +8,10 @@ use super::Importer;
 use super::lower::{self, Place, comment};
 use super::syntax::{Node, Problem, Script};
 use super::todo::todo;
-use crate::ImportError;
-use crate::diagnostics::ImportIssue;
 use crate::dialogue::statements::Statement as Record;
 use crate::dialogue::{BlockRecord, Origin};
+use crate::guidance::Advice;
+use crate::{ImportError, MigrationFindingKind, MigrationRemedy};
 
 /// What a `when:` says for a node that can always be chosen.
 const ALWAYS: &str = "always";
@@ -68,8 +68,8 @@ impl<'n, 's> Groups<'n, 's> {
         };
         for condition in &node.conditions {
             let detail = "Recite has no `when:`. Add a jump to this node, with a condition.";
-            let problem = Problem::new(condition.at, detail);
-            importer.report(ImportIssue::Unsupported, place.file, "held_back", &problem)?;
+            let problem = Problem::new(condition.at, Advice::with(detail, MigrationRemedy::When));
+            importer.migration_finding(place.file, MigrationFindingKind::HeldBack, &problem)?;
             let todo = todo(place, &[condition.at])?;
             blocks[chooser].statements.push(todo);
         }

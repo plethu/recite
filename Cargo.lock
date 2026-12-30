@@ -6143,6 +6143,7 @@ dependencies = [
  "gungraun",
  "gungraun-summary",
  "lsp-types",
+ "recite",
  "recite-adapter",
  "recite-benchmarks",
  "recite-build",

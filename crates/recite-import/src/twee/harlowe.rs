@@ -2,7 +2,7 @@
 use super::builtin::{HarloweMacro, harlowe as builtin};
 use super::reader::{Items, Reader, Until};
 use super::scan::{outside, parts, quoted, variable_len};
-use super::sugarcube::{STAYS, picked};
+use super::sugarcube::picked;
 use super::syntax::{Asks, Branch, Item, ItemKind, Link};
 use crate::script::syntax::{Problem, SourceLine};
 
@@ -224,7 +224,7 @@ impl<'a> Reader<'a> {
             }
             HarloweMacro::Unsupported(detail) => {
                 self.attached(at);
-                ItemKind::Unsupported((*detail).into())
+                ItemKind::Unsupported(detail.clone())
             }
         };
         self.push_from(at, kind, items);
@@ -282,10 +282,7 @@ impl<'a> Reader<'a> {
         };
         let has_hook = !matches!(found.kind, HarloweMacro::LinkGoTo);
         let actions = has_hook.then(|| self.attached(at)).flatten();
-        match actions {
-            None if target.is_empty() => ItemKind::Unsupported(STAYS.into()),
-            actions => picked(link, actions.unwrap_or_default()),
-        }
+        picked(link, actions.unwrap_or_default())
     }
 
     /// Reads a macro that changes how a hook looks, any more that are added to it, and the hook.

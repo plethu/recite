@@ -1,4 +1,5 @@
 //! The schema for a script that came without one.
+use crate::guidance::Advice;
 use recite_core::schema::ProjectSchema;
 
 use super::expression::Expression;
@@ -128,7 +129,7 @@ impl<'a> Uses<'a> {
         &mut self,
         place: Place<'a>,
         at: SourceLine<'a>,
-        condition: Option<&Result<Expression<'_>, String>>,
+        condition: Option<&Result<Expression<'_>, Advice>>,
     ) {
         let Some(Ok(condition)) = condition else {
             return;

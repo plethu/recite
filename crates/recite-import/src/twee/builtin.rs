@@ -1,10 +1,12 @@
 //! The macros that come with SugarCube and Harlowe, and what to do about the ones that Recite has
 //! nothing for.
 
+use crate::{MigrationRemedy, guidance::Advice};
+
 pub(super) enum Builtin {
     /// It changes nothing that Recite shows.
     Silent,
-    Unsupported(&'static str),
+    Unsupported(Advice),
 }
 
 const AUDIO: &str = "Recite doesn't play sound. Play it in your game, with an effect such as \
@@ -27,17 +29,25 @@ const TIMED: &str = "Recite doesn't time its text. To wait, use an effect such a
 pub(super) fn sugarcube(name: &str) -> Option<Builtin> {
     Some(Builtin::Unsupported(match name {
         "audio" | "cacheaudio" | "createaudiogroup" | "createplaylist" | "masteraudio"
-        | "playlist" | "removeaudiogroup" | "removeplaylist" | "waitforaudio" => AUDIO,
-        "actions" | "back" | "choice" | "return" => BACK,
-        "checkbox" | "cycle" | "listbox" | "numberbox" | "radiobutton" | "textarea" | "textbox" => {
-            FORM
+        | "playlist" | "removeaudiogroup" | "removeplaylist" | "waitforaudio" => {
+            Advice::with(AUDIO, MigrationRemedy::Media)
         }
-        "display" | "include" => INCLUDE,
-        "break" | "continue" | "for" => LOOP,
-        "append" | "click" | "copy" | "linkappend" | "linkprepend" | "linkreplace" | "prepend"
-        | "replace" => REPLACES,
-        "capture" | "script" | "unset" | "widget" => SCRIPT,
-        "next" | "repeat" | "stop" | "timed" | "type" => TIMED,
+        "actions" | "back" | "choice" | "return" => {
+            Advice::with(BACK, MigrationRemedy::ComputedLink)
+        }
+        "checkbox" | "cycle" | "listbox" | "numberbox" | "radiobutton" | "textarea" | "textbox" => {
+            Advice::with(FORM, MigrationRemedy::Question)
+        }
+        "display" | "include" => Advice::with(INCLUDE, MigrationRemedy::Included),
+        "break" | "continue" | "for" => LOOP.into(),
+        "linkappend" | "linkprepend" | "linkreplace" => {
+            Advice::with(REPLACES, MigrationRemedy::Link)
+        }
+        "append" | "click" | "copy" | "prepend" | "replace" => REPLACES.into(),
+        "capture" | "script" | "unset" | "widget" => SCRIPT.into(),
+        "next" | "repeat" | "stop" | "timed" | "type" => {
+            Advice::with(TIMED, MigrationRemedy::Media)
+        }
         "addclass" | "cacheimages" | "css" | "do" | "done" | "redo" | "remove" | "removeclass"
         | "toggleclass" => {
             return Some(Builtin::Silent);
@@ -62,7 +72,7 @@ pub(super) enum HarloweMacro {
     TextStyle,
     /// Changes how the hook after it looks.
     Looks,
-    Unsupported(&'static str),
+    Unsupported(Advice),
 }
 
 pub(super) fn harlowe(name: &str) -> Option<HarloweMacro> {
@@ -87,28 +97,38 @@ pub(super) fn harlowe(name: &str) -> Option<HarloweMacro> {
         | "textrotatey" | "textrotatez" | "textsize" | "transition" | "transitiondelay"
         | "transitiontime" => HarloweMacro::Looks,
         "goback" | "linkback" | "linkundo" | "undo" | "icon-undo" | "restart" => {
-            HarloweMacro::Unsupported(BACK)
+            HarloweMacro::Unsupported(Advice::with(BACK, MigrationRemedy::ComputedLink))
         }
-        "display" => HarloweMacro::Unsupported(INCLUDE),
-        "for" | "loop" => HarloweMacro::Unsupported(LOOP),
-        "either" | "random" | "shuffled" | "rotated" | "cond" | "nth" | "seq" => {
-            HarloweMacro::Unsupported(RANDOM)
+        "display" => HarloweMacro::Unsupported(Advice::with(INCLUDE, MigrationRemedy::Included)),
+        "for" | "loop" => HarloweMacro::Unsupported(LOOP.into()),
+        "either" | "random" | "shuffled" => {
+            HarloweMacro::Unsupported(Advice::with(RANDOM, MigrationRemedy::Random))
         }
-        "after" | "event" | "live" | "stop" | "stoptimer" => HarloweMacro::Unsupported(TIMED),
+        "rotated" | "cond" | "nth" | "seq" => HarloweMacro::Unsupported(Advice::calculation(
+            "Work out this value in your game and show it with a placeholder.",
+        )),
+        "after" | "event" | "live" | "stop" | "stoptimer" => {
+            HarloweMacro::Unsupported(Advice::with(TIMED, MigrationRemedy::Media))
+        }
         "checkbox" | "confirm" | "cyclinglink" | "dialog" | "dropdown" | "forceinput"
-        | "inputbox" | "prompt" | "seqlink" | "alert" => HarloweMacro::Unsupported(FORM),
+        | "inputbox" | "prompt" | "seqlink" | "alert" => {
+            HarloweMacro::Unsupported(Advice::with(FORM, MigrationRemedy::Question))
+        }
         "append" | "change" | "click" | "clickappend" | "clickgoto" | "clickprepend"
-        | "clickreplace" | "enchant" | "hidden" | "hide" | "linkfullscreen" | "linkreveal"
-        | "linkrepeat" | "linkrerun" | "linkshow" | "more" | "mouseout" | "mouseover"
-        | "prepend" | "replace" | "rerun" | "show" | "showlink" => {
-            HarloweMacro::Unsupported(REPLACES)
+        | "clickreplace" | "enchant" | "hidden" | "hide" | "linkfullscreen" | "more"
+        | "mouseout" | "mouseover" | "prepend" | "replace" | "rerun" | "show" => {
+            HarloweMacro::Unsupported(REPLACES.into())
+        }
+        "linkreveal" | "linkrepeat" | "linkrerun" | "linkshow" | "showlink" => {
+            HarloweMacro::Unsupported(Advice::with(REPLACES, MigrationRemedy::Link))
         }
         "forget" | "loadgame" | "macro" | "openurl" | "gotourl" | "pagetitle" | "savegame"
-        | "script" | "unpack" => HarloweMacro::Unsupported(STORES),
+        | "script" | "unpack" => HarloweMacro::Unsupported(STORES.into()),
         "a" | "array" | "count" | "datamap" | "dataset" | "dm" | "ds" | "history" | "num"
         | "number" | "round" | "source" | "str" | "string" | "text" => HarloweMacro::Unsupported(
             "Recite can only show a variable here. Work this out in \
-                                       your game.",
+                                       your game."
+                .into(),
         ),
         _ => return None,
     })

@@ -4,6 +4,7 @@ use super::scan::{after_word, name};
 use super::syntax::{File, Flow, Function, Knot, Parameter, Stitch};
 use super::weave::flow;
 use crate::script::syntax::{Problem, SourceLine};
+use crate::{MigrationRemedy, guidance::Advice};
 
 enum Header<'a> {
     Knot(&'a str, &'a str),
@@ -141,7 +142,13 @@ impl<'a> Named<'a> {
                 "Recite's blocks have no parameters. Use a `VAR` for each parameter in `{}{}`.",
                 self.name, self.rest
             );
-            flow.problems.insert(0, Problem::new(start, detail));
+            flow.problems.insert(
+                0,
+                Problem::new(
+                    start,
+                    Advice::with(detail, MigrationRemedy::KnotWithParameters),
+                ),
+            );
         }
         flow
     }

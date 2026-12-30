@@ -1,4 +1,5 @@
 //! Where the parts of a line start and end.
+use crate::{MigrationRemedy, guidance::Advice};
 use std::borrow::Cow;
 
 use super::content::{Command, Enclosing};
@@ -15,7 +16,7 @@ pub(crate) fn ends_hashtag(character: char) -> bool {
 pub(super) fn said<'a>(
     text: &'a str,
     tags: &Tags<'_>,
-) -> Result<(Said<'a>, Option<&'a str>), String> {
+) -> Result<(Said<'a>, Option<&'a str>), Advice> {
     let end = text_end(text);
     let mut said = Said {
         text: text::read(text[..end].trim_end(), tags),
@@ -44,7 +45,7 @@ pub(super) fn said<'a>(
                     said.text = Err(
                         "Recite can't reuse a line with `#shadow:`. Take out the tag \
                          to give this line its own ID."
-                            .to_owned(),
+                            .into(),
                     );
                 }
                 _ => said.hashtags.push(Hashtag {
@@ -57,26 +58,29 @@ pub(super) fn said<'a>(
         } else if rest.starts_with("<<") {
             let (inner, after) = delimited(rest)?;
             let Some(condition) = keyword(inner, "if") else {
-                return Err(format!(
-                    "`<<{inner}>>` can't be on the same line as text in Recite."
-                ));
+                if keyword(inner, "once").is_some() {
+                    return Err(Enclosing::Once.instead());
+                }
+                return Err(
+                    format!("`<<{inner}>>` can't be on the same line as text in Recite.").into(),
+                );
             };
             if said
                 .condition
                 .replace(expression::condition(condition))
                 .is_some()
             {
-                return Err("A line or option can only have one condition.".to_owned());
+                return Err("A line or option can only have one condition.".into());
             }
             rest = after;
         } else {
-            return Err("Text can't follow a command or hashtag.".to_owned());
+            return Err("Text can't follow a command or hashtag.".into());
         }
     }
 }
 
 /// Reads a command, and the comment after it.
-pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String> {
+pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), Advice> {
     let (inner, after) = delimited(text)?;
     let comment = match after.trim_start() {
         "" => None,
@@ -95,7 +99,8 @@ pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String>
         return Err(format!(
             "Nothing can follow `{name}` in `<<{inner}>>`. A second condition starts with \
              `<<elseif`."
-        ));
+        )
+        .into());
     }
     let command = match name {
         "if" => Command::If(rest),
@@ -103,15 +108,19 @@ pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String>
         "else" => Command::Else,
         "endif" => Command::EndIf,
         "jump" if rest.starts_with('{') => Command::statement(StatementKind::Unsupported {
-            detail: "Recite can't jump to a variable. Write a jump to each node it can go to, \
-                     with a condition for each."
-                .into(),
+            detail: Advice::with(
+                "Recite can't jump to a variable. Write a jump to each node it can go to, \
+                     with a condition for each.",
+                MigrationRemedy::ComputedJump,
+            ),
             ends: true,
         }),
         "return" => Command::statement(StatementKind::Unsupported {
-            detail: "Recite has no detours. Replace `<<return>>` with a jump to where the story \
-                     continues."
-                .into(),
+            detail: Advice::with(
+                "Recite has no detours. Replace `<<return>>` with a jump to where the story \
+                     continues.",
+                MigrationRemedy::Detour,
+            ),
             ends: true,
         }),
         "once" => Command::Open(Enclosing::Once),
@@ -122,17 +131,17 @@ pub(super) fn command(text: &str) -> Result<(Command<'_>, Option<&str>), String>
         "stop" => Command::statement(StatementKind::Stop),
         "declare" => Command::statement(StatementKind::Declare(expression::declaration(rest))),
         "set" => Command::statement(StatementKind::Set(expression::assignment(rest))),
-        "local" => return Err("Recite has no local variables. Use `<<set>>` instead.".to_owned()),
-        "" => return Err("This command is empty.".to_owned()),
+        "local" => return Err("Recite has no local variables. Use `<<set>>` instead.".into()),
+        "" => return Err("This command is empty.".into()),
         "detour" => {
-            return Err(
+            return Err(Advice::with(
                 "Recite has no detours. Put what comes next in a new node, and jump to it \
-                 at the end of the detour."
-                    .to_owned(),
-            );
+                 at the end of the detour.",
+                MigrationRemedy::Detour,
+            ));
         }
         _ if YARN_COMMANDS.contains(&name) => {
-            return Err(format!("`<<{name}>>` can't be on its own."));
+            return Err(format!("`<<{name}>>` can't be on its own.").into());
         }
         _ => Command::statement(StatementKind::Effect(words::effect(inner))),
     };

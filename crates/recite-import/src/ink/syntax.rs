@@ -1,5 +1,4 @@
 //! What an Ink file is made of.
-use std::borrow::Cow;
 
 use super::scan::arrows;
 use crate::script::syntax::{Problem, SourceLine};
@@ -120,7 +119,7 @@ pub(super) enum ItemKind<'a> {
     /// Waits for the player when choices have been offered.
     Wait,
     Unsupported {
-        detail: Cow<'static, str>,
+        detail: crate::guidance::Advice,
         /// Whether the story never carries on after it.
         ends: bool,
     },
@@ -146,7 +145,11 @@ impl Content<'_> {
 pub(super) enum Divert<'a> {
     To(&'a str),
     End,
-    Unsupported { detail: &'static str, ends: bool },
+    Unsupported {
+        detail: &'static str,
+        ends: bool,
+        remedy: Option<crate::MigrationRemedy>,
+    },
 }
 
 pub(super) struct Choice<'a> {

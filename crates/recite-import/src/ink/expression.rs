@@ -4,6 +4,7 @@ use std::borrow::Cow;
 use super::INK;
 use super::scan::{self, find, unescaped};
 use super::story::{Scope, Story};
+use crate::guidance::Advice;
 use crate::script::expression::{self, Assignment, Expression, Kind, Literal, Token};
 use crate::script::syntax::{Args, Effect, StatementKind};
 
@@ -83,20 +84,23 @@ impl<'a> Expressions<'_, 'a> {
         Ok(tokens)
     }
 
-    pub(super) fn condition(&self, source: &'a str) -> Result<Expression<'a>, String> {
-        self.asked(&self.tokens(source)?)
-    }
-
-    /// Whether `subject` is `value`.
-    pub(super) fn case(&self, subject: &'a str, value: &'a str) -> Result<Expression<'a>, String> {
-        let mut tokens = grouped(self.tokens(subject)?);
-        tokens.push(Token::Symbol("=="));
-        tokens.append(&mut grouped(self.tokens(value)?));
+    pub(super) fn condition(&self, source: &'a str) -> Result<Expression<'a>, Advice> {
+        let tokens = self.tokens(source).map_err(Advice::calculation)?;
         self.asked(&tokens)
     }
 
-    fn asked(&self, tokens: &[Token<'a>]) -> Result<Expression<'a>, String> {
-        self.truth(expression::condition(&INK, &self.comparable(tokens))?)
+    /// Whether `subject` is `value`.
+    pub(super) fn case(&self, subject: &'a str, value: &'a str) -> Result<Expression<'a>, Advice> {
+        let mut tokens = grouped(self.tokens(subject).map_err(Advice::calculation)?);
+        tokens.push(Token::Symbol("=="));
+        tokens.extend(grouped(self.tokens(value).map_err(Advice::calculation)?));
+        self.asked(&tokens)
+    }
+
+    fn asked(&self, tokens: &[Token<'a>]) -> Result<Expression<'a>, Advice> {
+        expression::condition(&INK, &self.comparable(tokens))
+            .and_then(|expression| self.truth(expression))
+            .map_err(Advice::calculation)
     }
 
     /// `tokens` where each variable is compared with a value of its own kind. In Ink, true is 1
@@ -191,34 +195,38 @@ impl<'a> Expressions<'_, 'a> {
     }
 
     fn one_logic(&self, source: &'a str) -> StatementKind<'a> {
-        let unsupported = |detail: &'static str| StatementKind::Unsupported {
-            detail: detail.into(),
+        let unsupported = |detail| StatementKind::Unsupported {
+            detail,
             ends: false,
         };
         match scan::name(source) {
             Some(("temp", _)) => {
-                return unsupported("Recite has no temporary variables. Use a `VAR`.");
+                return unsupported(Advice::calculation(
+                    "Recite has no temporary variables. Work out this value in your game.",
+                ));
             }
             Some(("return", _)) => {
-                return unsupported("Ink only allows `return` in a function. Use a jump here.");
+                return unsupported(
+                    "Ink only allows `return` in a function. Use a jump here.".into(),
+                );
             }
             _ => {}
         }
         let tokens = match self.tokens(source) {
             Ok(tokens) => tokens,
-            Err(detail) => return StatementKind::Set(Err(detail)),
+            Err(detail) => return StatementKind::Set(Err(Advice::calculation(detail))),
         };
         if let [Token::Name(function), Token::Symbol("("), ..] = tokens.as_slice() {
             return StatementKind::Effect(Effect {
                 function: Cow::Borrowed(function),
-                args: effect_args(function, &tokens),
+                args: effect_args(function, &tokens).map_err(Advice::calculation),
             });
         }
         StatementKind::Set(expression::assignment(&tokens).ok_or_else(|| {
-            format!(
+            Advice::calculation(format!(
                 "Recite can only set a variable, add to it or subtract from it. Do `{source}` in \
                  your game."
-            )
+            ))
         }))
     }
 

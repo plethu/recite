@@ -6,12 +6,13 @@ use crate::script::expression::Expression;
 use crate::script::syntax::{Choice, Options, Said, SourceLine, Statement, StatementKind};
 use crate::script::text::Text;
 use crate::script::wording::{Wording, Words as _};
+use crate::{MigrationRemedy, guidance::Advice};
 
 /// A link, and what has to be true for it to show.
 pub(super) struct Offer<'a> {
     pub(super) at: SourceLine<'a>,
     last: SourceLine<'a>,
-    said: Result<Text, String>,
+    said: Result<Text, Advice>,
     conditions: Vec<Expression<'a>>,
     body: Vec<Statement<'a>>,
     /// How many times the passage had changed a variable by the time it got here.
@@ -54,10 +55,10 @@ impl<'a> Converter<'_, '_, 'a> {
         let wording = pieces(&link.label).and_then(|pieces| words.wording(pieces));
         let said = wording.and_then(|wording| match wording {
             Wording::Always(text) => Ok(text),
-            Wording::Nothing => Err("This link has no text.".to_owned()),
+            Wording::Nothing => Err("This link has no text.".into()),
             Wording::Either { .. } => Err(
                 "A choice only has one text. Write a choice for each case, with a condition."
-                    .to_owned(),
+                    .into(),
             ),
         });
         let changes = self.changed.len();
@@ -83,17 +84,17 @@ impl<'a> Converter<'_, '_, 'a> {
         } else if story.has(target) {
             return StatementKind::Jump(target.to_owned().into());
         } else if target.contains("://") {
-            "Recite can't open a web page. Do this in your game, with an effect."
+            Advice::from("Recite can't open a web page. Do this in your game, with an effect.")
         } else if target.contains(['$', '(']) || target.starts_with('_') {
-            "Recite can't work out where to jump. Write a choice for each passage this can go to, \
-             with a condition for each."
+            Advice::with(
+                "Recite can't work out where to jump. Write a choice for each passage this can go to, \
+             with a condition for each.",
+                MigrationRemedy::ComputedLink,
+            )
         } else {
             return StatementKind::Jump(target.to_owned().into());
         };
-        StatementKind::Unsupported {
-            detail: detail.into(),
-            ends: true,
-        }
+        StatementKind::Unsupported { detail, ends: true }
     }
 
     /// The choices for `offers`, if there are any.
@@ -130,7 +131,7 @@ impl<'a> Converter<'_, '_, 'a> {
                 "Recite offers choices at the end of a block, and by then this condition's \
                  variable has changed. Jump to another block before it changes, and offer the \
                  choice there."
-                    .to_owned(),
+                    .into(),
             )
         } else {
             offer.said.map(|text| Said {

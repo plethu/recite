@@ -5,6 +5,7 @@ use super::scan::{Braces, braces, condition};
 use super::syntax::{Asks, Branch, ItemKind};
 use super::weave::Reader;
 use crate::script::syntax::{MAX_NESTING, Problem, SourceLine};
+use crate::{MigrationRemedy, guidance::Advice};
 
 /// The lines after a `-` in a conditional, up to the next.
 struct Part<'a> {
@@ -48,12 +49,12 @@ impl<'a> Reader<'_, 'a> {
     /// Reads the rest of a block whose first line has `first` after its `{`.
     pub(super) fn block(&mut self, at: SourceLine<'a>, first: &'a str) -> ItemKind<'a> {
         let (lines, after) = self.enclosed(first);
-        let unsupported = |detail: &'static str| ItemKind::Unsupported {
-            detail: detail.into(),
+        let unsupported = |detail: Advice| ItemKind::Unsupported {
+            detail,
             ends: false,
         };
         if !after.is_empty() {
-            return unsupported("Put what follows this `}` on a line of its own.");
+            return unsupported("Put what follows this `}` on a line of its own.".into());
         }
         let first = first.trim();
         let (asks, text) = match condition(first) {
@@ -61,11 +62,11 @@ impl<'a> Reader<'_, 'a> {
             None => (None, first),
         };
         if is_sequence(asks.unwrap_or(text)) {
-            return unsupported(SEQUENCE);
+            return unsupported(Advice::with(SEQUENCE, MigrationRemedy::Sequence));
         }
         if self.open_levels == MAX_NESTING {
             self.give_up(at);
-            return unsupported(UNREADABLE);
+            return unsupported(UNREADABLE.into());
         }
         let mut lines = lines;
         if !text.is_empty() {
@@ -81,12 +82,12 @@ impl<'a> Reader<'_, 'a> {
             Some(asks) if !is_switch => {
                 branches.push(self.branch(at, Asks::Condition(asks), opening));
             }
-            None if !is_silent => return unsupported(UNREADABLE),
+            None if !is_silent => return unsupported(UNREADABLE.into()),
             _ => {}
         }
         for part in parts {
             let asks = match (part.asks, asks) {
-                (None, _) => return unsupported(UNREADABLE),
+                (None, _) => return unsupported(UNREADABLE.into()),
                 (Some("else"), _) => Asks::Nothing,
                 (Some(value), Some(subject)) if is_switch => Asks::Case { subject, value },
                 (Some(condition), _) => Asks::Condition(condition),

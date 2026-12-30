@@ -1,6 +1,7 @@
 //! HTML in a passage.
 use super::reader::{Items, Reader};
 use super::syntax::{Item, ItemKind, Link};
+use crate::{MigrationRemedy, guidance::Advice};
 
 /// The tags that show text the way a style does.
 const STYLES: &[(&str, &str)] = &[
@@ -16,11 +17,24 @@ const STYLES: &[(&str, &str)] = &[
     ("sup", "sup"),
 ];
 
-/// The tags that show something other than text.
-const SHOWN: &[&str] = &[
-    "audio", "button", "canvas", "embed", "form", "iframe", "img", "input", "object", "script",
-    "select", "style", "svg", "table", "textarea", "video",
-];
+fn unsupported_tag(name: &str) -> Option<Advice> {
+    Some(match name {
+        "audio" | "canvas" | "img" | "svg" | "video" => Advice::with(
+            format!("Recite only shows text. Show this `<{name}>` with an effect in your game."),
+            MigrationRemedy::Media,
+        ),
+        "form" | "input" | "select" | "textarea" => Advice::with(
+            format!(
+                "Recite has no `<{name}>`. Ask for this in your game and show the answer with a placeholder."
+            ),
+            MigrationRemedy::Question,
+        ),
+        "button" | "embed" | "iframe" | "object" | "script" | "style" | "table" => {
+            format!("Recite doesn't support `<{name}>`. Handle it in your game.").into()
+        }
+        _ => return None,
+    })
+}
 
 /// The tags that text starts a new line around.
 const BLOCKS: &[&str] = &[
@@ -178,20 +192,16 @@ pub(super) fn read<'a>(reader: &mut Reader<'a>, items: &mut Items<'a>) -> bool {
         };
         items.push(at, ItemKind::Link(link));
         reader.offset += len;
-    } else if SHOWN.contains(&name) {
+    } else if let Some(advice) = unsupported_tag(name) {
         if tag.closes {
             reader.offset += tag.len;
             return true;
         }
         reader.offset += tag.len + inner().map_or(0, |(_, len)| len);
-        let detail = format!(
-            "Recite only shows text. Show this `<{name}>` with an effect, such as \
-             `! immediate show_picture(\"door\")`."
-        );
         items.add(Item {
             at,
             last: reader.last(),
-            kind: ItemKind::Unsupported(detail.into()),
+            kind: ItemKind::Unsupported(advice),
         });
         return true;
     } else {

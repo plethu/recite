@@ -39,7 +39,9 @@ pub(crate) const INK: Tool = Tool {
     sigil: "",
     reads_and_first: false,
     id_tag: "id",
+    choice_remedy: crate::MigrationRemedy::Choice,
     functions: INK_NAMES,
+    function_remedy: None,
     parse,
     spoken: spoken::spoken,
 };
@@ -149,10 +151,7 @@ fn jumped_to(files: &[File<'_>], story: &Story<'_>) -> BTreeSet<String> {
 
 fn script<'a>(file: &File<'a>, shared: &mut Shared<'_, 'a>) -> Script<'a> {
     let mut script = Script::default();
-    for problem in &file.broken {
-        let problem = Problem::new(problem.at, problem.detail.clone());
-        script.broken.push(problem);
-    }
+    script.broken.clone_from(&file.broken);
     opening(file, shared, &mut script);
     for knot in &file.knots {
         let scope = Scope {
@@ -193,15 +192,8 @@ fn node<'a>(
         conditions: Vec::new(),
         lines: flow.lines.clone(),
         body,
-        problems: problems(flow),
+        problems: flow.problems.clone(),
     }
-}
-
-fn problems<'a>(flow: &Flow<'a>) -> Vec<Problem<'a>> {
-    let problems = flow.problems.iter();
-    problems
-        .map(|problem| Problem::new(problem.at, problem.detail.clone()))
-        .collect()
 }
 
 /// Whether nothing plays because of `item`.

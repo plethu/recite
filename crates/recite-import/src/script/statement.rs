@@ -5,9 +5,9 @@ use recite_core::schema::ProjectSchema;
 use super::lower::{Lowering, Next, comment};
 use super::syntax::{Options, SourceLine, Statement, StatementKind};
 use super::{values, variables};
-use crate::ImportError;
 use crate::dialogue::statements::Statement as Record;
 use crate::dialogue::values::Call;
+use crate::{ImportError, guidance::Advice};
 
 impl<'n, 's> Lowering<'n, '_, 's> {
     /// Whether `statement` could be converted. Otherwise, it's left as a `TODO`.
@@ -20,12 +20,8 @@ impl<'n, 's> Lowering<'n, '_, 's> {
         let at = statement.at;
         let converted = match &statement.kind {
             StatementKind::Line(said) => self.attempt(|lowering| {
-                if said.condition.is_some() {
-                    lowering.problem(
-                        at,
-                        "In Recite, only an option can have a condition after it. Put this line \
-                         inside an `<<if>>`.",
-                    );
+                if let Some(condition) = &said.condition {
+                    lowering.problem(at, values::line_condition(condition, lowering.project.tool));
                 }
                 Ok(lowering.line(at, said)?.map(Record::Line))
             })?,
@@ -64,13 +60,16 @@ impl<'n, 's> Lowering<'n, '_, 's> {
                 }
                 return Ok(true);
             }
-            StatementKind::Set(change) => {
-                let change = change.as_ref().map_err(String::clone);
-                let call = change.and_then(|(variable, assignment)| {
-                    values::assignment(variable, assignment, self.project)
-                });
-                self.effect(at, call)
-            }
+            StatementKind::Set(change) => match change {
+                Ok((variable, assignment)) => {
+                    let call = values::assignment(variable, assignment, self.project);
+                    self.effect(at, call.map_err(Advice::from))
+                }
+                Err(detail) => {
+                    self.problem(at, detail.clone());
+                    None
+                }
+            },
             StatementKind::Effect(effect) => {
                 let call = values::effect(effect, self.project.types);
                 self.effect(at, call)
@@ -128,7 +127,7 @@ impl<'n, 's> Lowering<'n, '_, 's> {
     fn effect(
         &mut self,
         at: SourceLine<'s>,
-        call: Result<Call<'static>, String>,
+        call: Result<Call<'static>, Advice>,
     ) -> Option<Record<'static>> {
         match call {
             Ok(call) => Some(Record::Effect {

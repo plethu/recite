@@ -11,24 +11,54 @@ use super::syntax::{Args, Effect, Word};
 use crate::dialogue::values::{
     Arg, Call, Condition, Metadata, MetadataEntry, MetadataValue, Scalar,
 };
+use crate::guidance::Advice;
+
+pub(super) fn line_condition(
+    condition: &Result<Expression<'_>, Advice>,
+    tool: &super::Tool,
+) -> Advice {
+    let mut advice = Advice::from(
+        "In Recite, put the condition before the line with `:if` and indent the line under it.",
+    );
+    match condition {
+        Err(problem) => advice.remedy = problem.remedy,
+        Ok(expression) => expression.visit(&mut |part| {
+            if let Expression::Call(call) | Expression::Equals(call, _) = part
+                && let Some(remedy) = tool.function_remedy
+                && advice.remedy.is_none()
+            {
+                advice.remedy = remedy(call.function);
+            }
+        }),
+    }
+    advice
+}
 
 pub(super) fn condition(
     expression: &Expression<'_>,
     project: &mut Project<'_>,
-) -> Result<Condition<'static>, String> {
+) -> Result<Condition<'static>, Advice> {
     match expression {
         Expression::Call(call) => Ok(Condition::Call(self::call(call, project)?)),
         Expression::Not(expression) => Ok(Condition::Not(condition(expression, project)?.into())),
         Expression::All(expressions) => conditions(expressions, project).map(Condition::All),
         Expression::Any(expressions) => conditions(expressions, project).map(Condition::Any),
-        Expression::Equals(call, _) => Err(format!(
-            "Recite can't compare what `{}` returns here. Use a function that returns `true` or \
+        Expression::Equals(call, _) => Err(function_advice(
+            project,
+            call.function,
+            format!(
+                "Recite can't compare what `{}` returns here. Use a function that returns `true` or \
              `false`.",
-            call.function
+                call.function
+            ),
         )),
         Expression::Variable(question) => {
             let Stated { function, value } = project.state.question(question)?;
-            asked(&function, value.as_slice(), project.types).map(Condition::Call)
+            Ok(Condition::Call(asked(
+                &function,
+                value.as_slice(),
+                project.types,
+            )?))
         }
     }
 }
@@ -36,7 +66,7 @@ pub(super) fn condition(
 fn conditions(
     expressions: &[Expression<'_>],
     project: &mut Project<'_>,
-) -> Result<Vec<Condition<'static>>, String> {
+) -> Result<Vec<Condition<'static>>, Advice> {
     expressions
         .iter()
         .map(|expression| condition(expression, project))
@@ -46,14 +76,28 @@ fn conditions(
 pub(super) fn call(
     call: &expression::Call<'_>,
     project: &Project<'_>,
-) -> Result<Call<'static>, String> {
+) -> Result<Call<'static>, Advice> {
     if project.tool.functions.contains(&call.function) {
-        return Err(format!(
-            "Recite has no `{}`. Use a function in your game instead.",
-            call.function
+        return Err(function_advice(
+            project,
+            call.function,
+            format!(
+                "Recite has no `{}`. Use a function in your game instead.",
+                call.function
+            ),
         ));
     }
-    asked(call.function, &call.args, project.types)
+    Ok(asked(call.function, &call.args, project.types)?)
+}
+
+fn function_advice(project: &Project<'_>, function: &str, detail: String) -> Advice {
+    Advice {
+        detail: detail.into(),
+        remedy: project
+            .tool
+            .function_remedy
+            .and_then(|remedy| remedy(function)),
+    }
 }
 
 fn asked(
@@ -111,13 +155,13 @@ fn literals(args: &[Literal<'_>], params: Option<&[ParameterDefinition]>) -> Vec
 pub(super) fn effect(
     effect: &Effect<'_>,
     schema: Option<&ProjectSchema>,
-) -> Result<Call<'static>, String> {
+) -> Result<Call<'static>, Advice> {
     let params = effect_params(schema, &effect.function);
-    let args = match effect.args.as_ref().map_err(String::clone)? {
+    let args = match effect.args.as_ref().map_err(Advice::clone)? {
         Args::Values(values) => literals(values, params),
         Args::Words(words) => arguments(words, params),
     };
-    named(&effect.function, args)
+    named(&effect.function, args).map_err(Advice::from)
 }
 
 fn arguments(words: &[Word], params: Option<&[ParameterDefinition]>) -> Vec<Arg<'static>> {

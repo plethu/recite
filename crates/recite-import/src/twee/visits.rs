@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-use super::expression::tokens;
+use super::tokens::tokens;
 use crate::names::{TakenNames, source_name};
 use crate::script::expression::{Assignment, Kind, Literal, Token};
 use crate::script::syntax::{SourceLine, Statement, StatementKind};

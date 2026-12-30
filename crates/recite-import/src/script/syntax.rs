@@ -3,6 +3,7 @@ use std::borrow::Cow;
 
 use super::expression::{Assignment, Expression, Literal};
 use super::text::Text;
+use crate::{MigrationRemedy, guidance::Advice};
 
 /// How deep options, branches and conditions can go. Recite's own parser follows them with the
 /// stack.
@@ -16,17 +17,19 @@ pub(crate) struct SourceLine<'a> {
 }
 
 /// Something to report about a line.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Problem<'a> {
     pub(crate) at: SourceLine<'a>,
-    pub(crate) detail: Cow<'static, str>,
+    pub(crate) advice: Advice,
+    pub(crate) choice_remedy: Option<MigrationRemedy>,
 }
 
 impl<'a> Problem<'a> {
-    pub(crate) fn new(at: SourceLine<'a>, detail: impl Into<Cow<'static, str>>) -> Self {
+    pub(crate) fn new(at: SourceLine<'a>, detail: impl Into<Advice>) -> Self {
         Self {
             at,
-            detail: detail.into(),
+            advice: detail.into(),
+            choice_remedy: None,
         }
     }
 }
@@ -83,12 +86,12 @@ pub(crate) enum StatementKind<'a> {
     Stop,
     /// A variable and its first value.
     Declare(Result<(Cow<'a, str>, Literal<'a>), String>),
-    Set(Result<(Cow<'a, str>, Assignment<'a>), String>),
+    Set(Result<(Cow<'a, str>, Assignment<'a>), Advice>),
     Effect(Effect<'a>),
     Comment(&'a str),
     /// Something Recite doesn't have.
     Unsupported {
-        detail: Cow<'static, str>,
+        detail: Advice,
         /// Whether the dialogue never carries on after it.
         ends: bool,
     },
@@ -105,7 +108,7 @@ pub(crate) struct Options<'a> {
 #[derive(Clone)]
 pub(crate) struct Effect<'a> {
     pub(crate) function: Cow<'a, str>,
-    pub(crate) args: Result<Args<'a>, String>,
+    pub(crate) args: Result<Args<'a>, Advice>,
 }
 
 #[derive(Clone)]
@@ -135,7 +138,7 @@ pub(crate) struct Choice<'a> {
     pub(crate) at: SourceLine<'a>,
     /// The last line of its body.
     pub(crate) last: SourceLine<'a>,
-    pub(crate) said: Result<Said<'a>, String>,
+    pub(crate) said: Result<Said<'a>, Advice>,
     /// Whether its text is said once it's chosen.
     pub(crate) echoes: bool,
     pub(crate) body: Vec<Statement<'a>>,
@@ -144,14 +147,14 @@ pub(crate) struct Choice<'a> {
 pub(crate) struct Branch<'a> {
     pub(crate) at: SourceLine<'a>,
     /// `None` for the one that plays when no other does.
-    pub(crate) condition: Option<Result<Expression<'a>, String>>,
+    pub(crate) condition: Option<Result<Expression<'a>, Advice>>,
     pub(crate) body: Vec<Statement<'a>>,
 }
 
 /// What a line or option says, and what goes with it.
 pub(crate) struct Said<'a> {
-    pub(crate) text: Result<Text, String>,
-    pub(crate) condition: Option<Result<Expression<'a>, String>>,
+    pub(crate) text: Result<Text, Advice>,
+    pub(crate) condition: Option<Result<Expression<'a>, Advice>>,
     pub(crate) id: Option<Cow<'a, str>>,
     pub(crate) hashtags: Vec<Hashtag<'a>>,
 }

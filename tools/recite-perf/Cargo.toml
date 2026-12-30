@@ -26,6 +26,7 @@ toml_edit.workspace = true
 
 [dev-dependencies]
 gungraun = "=0.20.0"
+recite = { path = "../../crates/recite-cli", default-features = false }
 recite-benchmarks = { path = "../../crates/recite-benchmarks" }
 recite-adapter.workspace = true
 recite-compiler.workspace = true
