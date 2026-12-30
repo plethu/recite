@@ -17,6 +17,7 @@ mod spoken;
 mod story;
 mod sugarcube;
 mod syntax;
+mod tokens;
 mod visits;
 mod words;
 

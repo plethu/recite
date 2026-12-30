@@ -1,7 +1,7 @@
 //! Where the parts of a macro start and end.
 use std::borrow::Cow;
 
-use super::expression::tokens;
+use super::tokens::tokens;
 use crate::script::expression::{Literal, Token};
 
 /// How long the variable at the start of `text` is, with its sigil and any properties.
