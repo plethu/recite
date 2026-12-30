@@ -1,21 +1,32 @@
 #!/usr/bin/env bash
-# Report the CLI and LSP binary sizes for one target, and fail if one exceeds its recorded ceiling.
-# Usage: check-binary-sizes.sh TARGET CLI_BINARY LSP_BINARY
+# Report the shipped binary's size and enforce the target's recorded ceiling.
 set -euo pipefail
 
+if [[ $# != 2 || ! "$1" =~ ^[[:alnum:]_]+(-[[:alnum:]_]+)*$ || -z "$2" ]]; then
+  echo 'Usage: check-binary-sizes.sh TARGET RECITE_BINARY' >&2
+  exit 2
+fi
+
 target="$1"
+binary="$2"
+case "${binary##*/}" in
+recite | recite.exe) ;;
+*)
+  echo "Expected a recite or recite.exe binary: $binary" >&2
+  exit 2
+  ;;
+esac
+if [[ ! -f "$binary" ]]; then
+  echo "Binary file not found: $binary" >&2
+  exit 2
+fi
+
 ceilings="$(dirname "$0")/binary-size-ceilings.txt"
-status=0
-report="| Binary | Bytes | Ceiling |\n| --- | ---: | ---: |\n"
-for binary in "$2" "$3"; do
-  name="$(basename "$binary" .exe)"
-  size="$(wc -c <"$binary" | tr -d ' ')"
-  ceiling="$(awk -v target="$target" -v name="$name" '$1 == target && $2 == name { print $3 }' "$ceilings")"
-  report+="| $name | $size | ${ceiling:-none} |\n"
-  if [[ -n "$ceiling" ]] && ((size > ceiling)); then
-    echo "$name for $target is $size bytes, over its $ceiling-byte ceiling in $ceilings" >&2
-    status=1
-  fi
-done
-printf "### Binary sizes for %s\n\n$report" "$target" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
-exit "$status"
+size="$(wc -c <"$binary" | tr -d '[:space:]')"
+ceiling="$(awk -v target="$target" '$1 == target && $2 == "recite" { print $3 }' "$ceilings")"
+printf '### Binary sizes for %s\n\n| Binary | Bytes | Ceiling |\n| --- | ---: | ---: |\n| recite | %s | %s |\n' \
+  "$target" "$size" "${ceiling:-none}" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+if [[ -n "$ceiling" ]] && ((size > ceiling)); then
+  echo "recite for $target is $size bytes, over its $ceiling-byte ceiling in $ceilings" >&2
+  exit 1
+fi

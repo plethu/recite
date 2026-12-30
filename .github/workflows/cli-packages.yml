@@ -48,20 +48,65 @@ jobs:
           install_args: rust just python uv aqua:jqlang/jq aqua:axodotdev/cargo-dist cargo:cargo-about ${{ runner.os == 'Windows' && 'powershell' || '' }}
       - run: just release build '${{ matrix.target }}'
       - name: Run CLI and LSP from the distribution archives
+        env:
+          TARGET: ${{ matrix.target }}
         run: |
-          mkdir -p target/candidate-smoke
           shopt -s nullglob
-          for archive in target/distrib/*.tar.xz; do tar -xf "$archive" -C target/candidate-smoke; done
-          for archive in target/distrib/*.zip; do
-            ARCHIVE="$archive" pwsh -NoProfile -Command 'Expand-Archive -LiteralPath $env:ARCHIVE -DestinationPath target/candidate-smoke -Force'
-          done
-          cli=$(find target/candidate-smoke -type f \( -name recite -o -name recite.exe \))
-          lsp=$(find target/candidate-smoke -type f \( -name recite-lsp -o -name recite-lsp.exe \))
-          test -s "$(dirname "$cli")/THIRD-PARTY-NOTICES.md"
-          test -s "$(dirname "$lsp")/THIRD-PARTY-NOTICES.md"
+          archives=(target/distrib/*.tar.xz target/distrib/*.zip)
+          if (( ${#archives[@]} != 1 )); then
+            echo "Expected one distribution archive for $TARGET, found ${#archives[@]}" >&2
+            exit 1
+          fi
+          smoke=$(mktemp -d target/candidate-smoke.XXXXXX)
+          trap 'rm -rf -- "$smoke"' EXIT
+          extracted="$smoke/archive"
+          mkdir "$extracted"
+          archive=${archives[0]}
+          case "$archive" in
+            *.tar.xz) tar -xf "$archive" -C "$extracted" ;;
+            *.zip)
+              ARCHIVE="$archive" ARCHIVE_ROOT="$extracted" pwsh -NoProfile -Command "Expand-Archive -LiteralPath \$env:ARCHIVE -DestinationPath \$env:ARCHIVE_ROOT -ErrorAction Stop"
+              ;;
+          esac
+
+          cli_name=recite
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cli_name=recite.exe
+          fi
+          cli=$(find "$extracted" \( -iname recite -o -iname recite.exe \))
+          if [[ "${cli##*/}" != "$cli_name" || "$cli" == *$'\n'* || ! -f "$cli" || -L "$cli" ]]; then
+            echo "Expected exactly one $cli_name file in $archive" >&2
+            exit 1
+          fi
+          stale_lsp=$(find "$extracted" \( -iname recite-lsp -o -iname recite-lsp.exe \))
+          if [[ -n "$stale_lsp" ]]; then
+            echo "Unexpected recite-lsp entry in $archive: $stale_lsp" >&2
+            exit 1
+          fi
+          notices=$(find "$extracted" -iname THIRD-PARTY-NOTICES.md)
+          if [[ "$notices" != "${cli%/*}/THIRD-PARTY-NOTICES.md" || ! -f "$notices" || ! -s "$notices" || -L "$notices" ]]; then
+            echo "Expected one nonempty THIRD-PARTY-NOTICES.md beside $cli_name in $archive" >&2
+            exit 1
+          fi
+
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "recite") | .version')
-          test "$("$cli" --version)" = "recite $version"
-          scripts/release/check-binary-sizes.sh '${{ matrix.target }}' "$cli" "$lsp"
+          cli_version=$("$cli" --version)
+          test "$cli_version" = "recite $version"
+          "$cli" lsp --help
+          scripts/release/check-binary-sizes.sh "$TARGET" "$cli"
+
+          lsp="$smoke/recite-lsp"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            lsp+=.exe
+            cp "$cli" "$lsp"
+          else
+            # The session probe resolves symlinks before spawning, so the resolved name must be recite-lsp.
+            mkdir "$smoke/lsp"
+            ln "$cli" "$smoke/lsp/recite-lsp"
+            ln -s lsp/recite-lsp "$lsp"
+          fi
+          lsp_version=$("$lsp" --version)
+          test "$lsp_version" = "recite-lsp $version"
           cargo run --locked -p recite-fixturegen -- --profile tiny --output target/candidate-fixture
           just perf setup
           just perf lsp session target/candidate-fixture --binary "$lsp" --edits 40 --interval-ms 20 --output target/candidate-smoke.json
