@@ -16,6 +16,7 @@ cli_sum="$(printf '%064x  %s' 10 "$cli_zip")"
 lsp_sum="$(printf '%064x *%s' 11 "$lsp_zip")"
 printf '%s\n%064x  recite-x86_64-unknown-linux-gnu.tar.xz\n' "$cli_sum" 12 >"$work/single"
 printf '%s\n%s\n' "$lsp_sum" "$cli_sum" >"$work/dual"
+printf '%064x  recite-writer-macos-arm64-preview-Recite Writer_aarch64.dmg\n' 13 | tee -a "$work/single" >>"$work/dual"
 
 check_package() {
   local out="$1" dir="$2" identifier="$3" command="$4" zip="$5" hash="$6"

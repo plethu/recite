@@ -45,7 +45,7 @@ manifest_dir() {
 manifests() {
   local version="$1" sums="$2" out="$3"
   local identifier archive exe command name summary zip sha dir header line asset
-  local checksum_pattern='^([[:xdigit:]]{64}) [ *]([^[:space:]/]+)$' package_set=single
+  local checksum_pattern='^([[:xdigit:]]{64}) [ *]([^[:space:]/]+( [^[:space:]/]+)*)$' package_set=single
   local -A checksums=()
   while IFS= read -r line || [[ -n "$line" ]]; do
     if [[ ! "$line" =~ $checksum_pattern ]]; then
@@ -53,6 +53,14 @@ manifests() {
       return 1
     fi
     asset="${BASH_REMATCH[2]}"
+    case "$asset" in
+      "recite$zip_suffix" | "recite-lsp$zip_suffix") ;;
+      "recite$zip_suffix "* | "recite-lsp$zip_suffix "*)
+        echo "malformed checksum in $sums: $line" >&2
+        return 1
+        ;;
+      *) continue ;;
+    esac
     if [[ -n "${checksums[$asset]:-}" ]]; then
       echo "duplicate checksum for $asset in $sums" >&2
       return 1

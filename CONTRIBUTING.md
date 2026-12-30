@@ -321,15 +321,16 @@ task state into Markdown. The issue body becomes the release notes.
    write deploy key for `plethu/homebrew-tap`) and `WINGET_TOKEN` (a `public_repo` token for the
    `plethu/winget-pkgs` fork). Publication checks workflow origin, tag identity and all hashes,
    stages a draft with the verified artifacts, and publishes it without rebuilding anything. Beta
-   and RC versions are GitHub prereleases. For a stable version, the released Homebrew formulae go
-   to `plethu/homebrew-tap` and the documentation site deploys from the tag (both only when this is
-   the newest stable release), and `scripts/release/winget.sh` opens one winget-pkgs pull request
-   per package. The first winget submission needs the maintainer to accept Microsoft's CLA on the
-   pull request. Ticking **crates** publishes every publishable workspace crate last, in dependency
-   order, waiting out crates.io's new-crate rate limit; the workflow refuses to publish crates for a
-   prerelease. A failed run can be dispatched again with the same inputs: it reuses its unpublished
-   draft, never touches a release that is already public, and skips both package-manager updates
-   that already happened and crate versions crates.io already has.
+   and RC versions are GitHub prereleases. For the newest stable release, publication updates the
+   Homebrew formula in `plethu/homebrew-tap` and deploys the documentation site from the tag. Leave
+   **winget** unchecked to skip submission. If selected for a stable release,
+   `scripts/release/winget.sh` opens one winget-pkgs pull request per package. The first winget
+   submission needs the maintainer to accept Microsoft's CLA on the pull request. Ticking **crates**
+   publishes every publishable workspace crate last, in dependency order, waiting out crates.io's
+   new-crate rate limit; the workflow refuses to publish crates for a prerelease. A failed run can
+   be dispatched again with the same inputs: it reuses its unpublished draft, never touches a
+   release that is already public, and skips both package-manager updates that already happened and
+   crate versions crates.io already has.
 5. Verify the published assets and notes, close the release issue and reconcile its milestone. If
    publication fails, read the failed step before dispatching again. Never delete or edit a public
    release, and never re-upload different bytes under an existing crate version. Promoting an RC to

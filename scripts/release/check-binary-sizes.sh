@@ -10,11 +10,11 @@ fi
 target="$1"
 binary="$2"
 case "${binary##*/}" in
-recite | recite.exe) ;;
-*)
-  echo "Expected a recite or recite.exe binary: $binary" >&2
-  exit 2
-  ;;
+  recite | recite.exe) ;;
+  *)
+    echo "Expected a recite or recite.exe binary: $binary" >&2
+    exit 2
+    ;;
 esac
 if [[ ! -f "$binary" ]]; then
   echo "Binary file not found: $binary" >&2
