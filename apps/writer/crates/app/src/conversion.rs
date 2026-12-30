@@ -1,12 +1,12 @@
 //! Preview and publish new projects using the CLI's structured conversion contract.
 mod executable;
-mod publish;
 mod report;
 #[cfg(test)]
 mod tests;
 
-use self::publish::{destination, publish};
 pub(crate) use executable::Cli;
+use recite_config::publication::{destination, publish};
+pub use recite_protocol::conversion::Readiness;
 use recite_protocol::{
     ErrorCode, MachinePathProjection, Response, StructuredCommand, StructuredInvocation,
     conversion::Conversion,
@@ -161,9 +161,7 @@ async fn write(
     }
     let destination = destination(&source.path, output)?;
     let parent = destination.parent().ok_or("Choose a parent folder.")?;
-    let workspace = tempfile::Builder::new()
-        .prefix(".recite-conversion-")
-        .tempdir_in(parent)
+    let workspace = recite_config::publication::workspace(parent)
         .map_err(|error| format!("Cannot prepare the destination. {error}"))?;
     let staged = workspace.path().join("project");
     let stage = Stage {
@@ -211,8 +209,14 @@ fn publication(
 
 // The destination and write instructions change when a preview becomes a staged write.
 fn same_report(reviewed: &Conversion, rerun: &Conversion) -> bool {
+    if reviewed.readiness() != rerun.readiness() {
+        return false;
+    }
     match (reviewed, rerun) {
-        (Conversion::Import { report: a, .. }, Conversion::Import { report: b, .. }) => a == b,
+        (
+            Conversion::Import { report: a, .. } | Conversion::RefusedImport { report: a, .. },
+            Conversion::Import { report: b, .. } | Conversion::RefusedImport { report: b, .. },
+        ) => a == b,
         (Conversion::Export(a), Conversion::Export(b)) => {
             a.target == b.target
                 && a.source_root == b.source_root

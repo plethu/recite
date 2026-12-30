@@ -170,7 +170,7 @@ export function validDiagnosticRecord(value: unknown): value is DiagnosticRecord
   return is(diagnosticRecordSchema, value);
 }
 
-function diagnosticMessage(presentation: Presentation, fallback: string) {
+export function diagnosticMessage(presentation: Presentation, fallback: string) {
   const definition = messageDefinitions.get(presentation.id);
   if (!definition) return fallback;
   const template = definition.template;

@@ -23,6 +23,10 @@ macro_rules! import_message_ids {
         | MsgId::CliImportCheckSame
         | MsgId::CliImportPreview
         | MsgId::CliImportPreviewPartial
+        | MsgId::CliImportPlayable
+        | MsgId::CliImportNeedsRepair
+        | MsgId::CliImportRepairWritten
+        | MsgId::CliImportGuideWriteRepair
         | MsgId::CliImportInvalid
         | MsgId::CliErrorImportNonUtf8Path
         | MsgId::CliErrorImportRepeated

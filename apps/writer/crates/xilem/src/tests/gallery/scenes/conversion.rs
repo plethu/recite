@@ -71,22 +71,27 @@ pub(in crate::tests::gallery) fn conversions(record: &mut Recorder, variant: Var
             id: "conversion.partial",
             group: "Conversion",
             title: "Import, changes to review",
-            intent: "Read locations and follow-up, navigate findings, and cancel before publishing.",
+            intent: "Navigate findings, cancel, then review again and open the playable project.",
         },
         |record| {
             let dir = tempfile::tempdir().expect("source folder");
-            let chapter = dir.path().join("Harbour Lights/Dialogue and localisation/At the ferry");
+            let chapter = dir
+                .path()
+                .join("Harbour Lights/Dialogue and localisation/At the ferry");
             fs::create_dir_all(&chapter).expect("chapter folder");
             let source = chapter.join("conditions.ink");
             fs::write(
                 &source,
-                include_str!("../../../../../../../../crates/recite-import/tests/fixtures/ink/conditions.ink"),
+                include_str!(
+                    "../../../../../../../../crates/recite-import/tests/fixtures/ink/conditions.ink"
+                ),
             )
             .expect("partial Ink fixture");
             let mut stage = stage_with(App::empty(), variant, page);
+            let source_text = source.display().to_string();
             stage.focus("Import from another tool…");
             stage.activate("Import from another tool…");
-            stage.paste("Source file or folder", &source.display().to_string());
+            stage.paste("Source file or folder", &source_text);
             stage.activate("Detect format");
             stage.activate("Preview conversion");
             stage.shot(record, "Partial preview");
@@ -95,19 +100,73 @@ pub(in crate::tests::gallery) fn conversions(record: &mut Recorder, variant: Var
             stage.activate("Next finding");
             stage.shot(record, "Next finding");
             stage.tab(false);
-            if stage.harness_mut().focused_widget().is_some_and(|widget| widget.accessibility_role() == Role::ScrollBar) {
+            if stage
+                .harness_mut()
+                .focused_widget()
+                .is_some_and(|widget| widget.accessibility_role() == Role::ScrollBar)
+            {
                 let bar = stage.harness_mut().focused_widget().unwrap();
                 assert!(bar.ctx().border_box().width() >= super::super::record::MINIMUM_TARGET);
                 stage.shot(record, "Tab focuses the report scrollbar");
-                stage.harness_mut().process_text_event(TextEvent::key_down(Key::Named(NamedKey::End)));
+                stage
+                    .harness_mut()
+                    .process_text_event(TextEvent::key_down(Key::Named(NamedKey::End)));
                 stage.settle();
                 stage.shot(record, "End reveals the follow-up");
                 stage.tab(false);
             }
-            assert_eq!(stage.harness_mut().focused_widget().unwrap().accessibility_role(), Role::TextInput);
+            assert_eq!(
+                stage
+                    .harness_mut()
+                    .focused_widget()
+                    .unwrap()
+                    .accessibility_role(),
+                Role::TextInput
+            );
             stage.shot(record, "Tab continues to destination controls");
             stage.activate("Cancel");
             stage.shot(record, "Cancel returns to Welcome");
+
+            stage.activate("Import from another tool…");
+            stage.paste("Source file or folder", &source_text);
+            stage.activate("Detect format");
+            stage.activate("Preview conversion");
+            let destination = dir.path().join("new-project");
+            stage.paste("New destination folder", &destination.display().to_string());
+            stage.activate("Import with reported changes");
+            stage.shot(record, "Playable project imported with changes");
+            stage.activate("Open imported project");
+            assert!(stage.state().writer.is_some());
+        },
+    );
+    record.scene(
+        &Meta {
+            id: "conversion.repair",
+            group: "Conversion",
+            title: "Import, sources need repair",
+            intent: "Review the undeclared speaker, then save recoverable sources.",
+        },
+        |record| {
+            let dir = tempfile::tempdir().expect("source folder");
+            let source = dir.path().join("harbour.json");
+            fs::write(
+                &source,
+                include_str!("../../../../../../../../fixtures/import/undeclared-speaker.json"),
+            )
+            .expect("Recite JSON fixture");
+            let mut stage = stage_with(App::empty(), variant, page);
+            stage.activate("Import from another tool…");
+            stage.paste("Source file or folder", &source.display().to_string());
+            stage.activate("Detect format");
+            stage.activate("Preview conversion");
+            stage.shot(record, "Repair preview");
+            let destination = dir.path().join("recovered-harbour");
+            stage.paste("New destination folder", &destination.display().to_string());
+            stage.shot(record, "Confirm sources for repair");
+            stage.activate("Save sources for repair");
+            stage.shot(record, "Sources saved for repair");
+            assert!(destination.join("src/dock.recite").is_file());
+            assert!(!destination.join("build").exists());
         },
     );
     record.scene(

@@ -12,9 +12,10 @@ use crate::presentation::{
     space,
 };
 use recite_writer_app::{
-    conversion::{Direction, Format, Outcome},
+    conversion::{Direction, Format, Outcome, Readiness},
     shell::conversion::{Choice, Conversion, Step},
 };
+use recite_writer_session::messages::{MsgId, text};
 use xilem::{
     AnyWidgetView, WidgetView,
     masonry::{
@@ -100,30 +101,34 @@ fn content(flow: &Conversion, scale: f32, width: f64) -> impl WidgetView<App> + 
         .filter(|_| !matches!(flow.step, Step::Choose) || flow.direction == Direction::Export);
     let notice = flow
         .status()
-        .map(|text| paragraph(scale, text.to_owned(), width));
+        .map(|text| status(text.to_owned(), paragraph(scale, text.to_owned(), width)));
     let confirm = match flow.step {
         Step::Confirm(format) => Some(confirm_format(flow, format, scale, width)),
         _ => None,
     };
     let completed = match &flow.step {
-        Step::Complete { path, .. } => Some(
-            flex_col((
-                print::section_heading(
-                    scale,
-                    match flow.direction {
-                        Direction::Import => "Imported project",
-                        Direction::Export => "Exported project",
-                    },
-                ),
-                paragraph(scale, path.display().to_string(), width),
+        Step::Complete { path, review } => {
+            let heading = match flow.direction {
+                Direction::Import if review.readiness() == Some(Readiness::NeedsRepair) => {
+                    text(MsgId::WriterImportSavedForRepair)
+                }
+                Direction::Import => "Imported project".to_owned(),
+                Direction::Export => "Exported project".to_owned(),
+            };
+            Some(status(
+                heading.clone(),
+                flex_col((
+                    print::section_heading(scale, heading),
+                    paragraph(scale, path.display().to_string(), width),
+                ))
+                .cross_axis_alignment(CrossAxisAlignment::Start)
+                .gap(space::UNIT.px()),
             ))
-            .cross_axis_alignment(CrossAxisAlignment::Start)
-            .gap(space::UNIT.px()),
-        ),
+        }
         _ => None,
     };
     flex_col((
-        status("Conversion status", flex_col((notice,))),
+        notice,
         source.map(|path| {
             flex_col((
                 crate::presentation::label(scale, "Source"),
@@ -242,14 +247,19 @@ fn formats(flow: &Conversion, scale: f32, width: f64) -> impl WidgetView<App> + 
 fn footer(app: &App, flow: &Conversion, scale: f32) -> impl WidgetView<App> + use<> {
     let palette = &app.theme.palette;
     let confirm = match (&flow.step, flow.direction) {
+        (Step::Review(review), Direction::Import)
+            if review.readiness() == Some(Readiness::NeedsRepair) =>
+        {
+            text(MsgId::WriterImportSaveForRepair)
+        }
         (Step::Review(review), Direction::Import) if review.outcome == Outcome::Partial => {
-            "Import with reported changes"
+            "Import with reported changes".to_owned()
         }
         (Step::Review(review), Direction::Export) if review.outcome == Outcome::Partial => {
-            "Export with reported changes"
+            "Export with reported changes".to_owned()
         }
-        (_, Direction::Import) => "Import to new folder",
-        (_, Direction::Export) => "Export to new folder",
+        (_, Direction::Import) => "Import to new folder".to_owned(),
+        (_, Direction::Export) => "Export to new folder".to_owned(),
     };
     flex_col((
         matches!(&flow.step, Step::Review(review) if review.outcome != Outcome::Invalid).then(

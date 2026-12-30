@@ -27,7 +27,6 @@ folder that doesn't exist yet.
 ```sh
 recite import story.twee
 recite import story.twee --output story
-cd story && recite play
 ```
 
 The extension names the format: `.yarn`, `.ink`, `.twee` or `.tw`, `.json` and `.csv`. Pass `--from`
@@ -48,7 +47,14 @@ recite import intro.yarn market.yarn docks.yarn --output harbour
 A Yarn Spinner story starts at its `Start` node. An Ink or Twine story starts where it did before.
 Otherwise, the dialogue starts at the first file's first block.
 
-The written project plays and validates straight away:
+The preview says whether the converted dialogue can play or the sources need repair. A playable
+partial import still has changes to review. A repair import saves recoverable sources. Fix the
+reported issues in the sources or schema, follow `MIGRATION.md` if present, and run `recite compile`
+and `recite project validate` in the new folder before playing. If you correct an undeclared
+speaker’s name, check its uses in both the dialogue and the scene participants in
+`recite.project.toml`.
+
+The new folder can contain the following files.
 
 | Path                  | What it holds                                                       |
 | --------------------- | ------------------------------------------------------------------- |
@@ -99,7 +105,9 @@ Items to review print like any other diagnostic, pointing at the line in your in
 line per file saying what it became, the speakers found, and either the exact command that writes
 the project or the folder it was written to. `--format structured` returns the whole report as JSON
 records instead, including where each generated line came from: a text span, a JSON Pointer, or a
-CSV record's row, column and header.
+CSV record's row, column and header. Import results may also include a `data.readiness` value of
+`playable` or `needs_repair` alongside the report. The report status still describes whether the
+conversion is complete, partial or invalid. Earlier producers may omit readiness.
 
 | Code                 | Kind       | Meaning                                                                                                |
 | -------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |

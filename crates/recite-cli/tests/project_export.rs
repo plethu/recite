@@ -135,3 +135,68 @@ fn valid_scene_exports_without_a_build_folder() {
     }
     assert!(!root.join("project/build").exists());
 }
+
+#[test]
+fn yarn_file_ancestor_collision_is_refused_before_publication() {
+    let temp = TempDir::new().expect("tempdir");
+    let root = temp.path();
+    project(root, MANIFEST);
+    write_file(
+        &root.join("project"),
+        "src/room.recite",
+        ":: room\n> @hello\n  Hello.\n-> END\n",
+    );
+    write_file(
+        &root.join("project"),
+        "src/room.yarn/door.recite",
+        ":: floor\n> @door\n  Door.\n-> END\n",
+    );
+
+    for format in ["human", "structured"] {
+        for write in [false, true, true] {
+            let mut command = recite();
+            command
+                .current_dir(root)
+                .args(["export", "project", "--to", "yarn", "--format", format]);
+            if write {
+                command.args(["--output", "out", "--accept-partial"]);
+            }
+            let output = run(&mut command);
+            output.assert_failure();
+            let text = if format == "human" {
+                stderr(&output)
+            } else {
+                stdout(&output)
+            };
+            assert!(text.contains("room.yarn"), "{text}");
+            assert!(!root.join("out").exists());
+            assert!(!root.join("project-yarn").exists());
+        }
+    }
+    std::fs::rename(
+        root.join("project/src/room.yarn"),
+        root.join("project/src/annex"),
+    )
+    .unwrap();
+    let write = || {
+        let mut command = recite();
+        command.current_dir(root).args([
+            "export",
+            "project",
+            "--to",
+            "yarn",
+            "--output",
+            "out",
+            "--accept-partial",
+        ]);
+        command
+    };
+    std::fs::create_dir(root.join("out")).unwrap();
+    run(&mut write()).assert_failure();
+    assert_eq!(root.join("out").read_dir().unwrap().count(), 0);
+    std::fs::remove_dir(root.join("out")).unwrap();
+    run(&mut write()).assert_success();
+    assert!(root.join("out/room.yarn").is_file());
+    assert!(root.join("out/annex/door.yarn").is_file());
+    assert_eq!(root.read_dir().unwrap().count(), 2);
+}

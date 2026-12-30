@@ -6,11 +6,14 @@ use std::path::{Path, PathBuf};
 use clap::ValueEnum;
 use recite_core::{DiagnosticRecord, SourceSpan};
 use recite_import::{ImportReport, ImportStatus};
+use recite_protocol::conversion::Readiness;
 use recite_ui::UiArg;
 
 use super::game::GameOutcome;
 use super::instructions::Instructions;
-use super::{Family, Game, ImportArgs, Imported, Inputs, Outcome, Written, suggested_output};
+use super::{
+    Family, Game, ImportArgs, Imported, Inputs, Outcome, Prompt, Written, suggested_output,
+};
 use crate::diagnostics::{Subject, report_records, report_success};
 use crate::error::CliError;
 use crate::fs::display_path;
@@ -26,7 +29,7 @@ pub(super) fn write(
 ) -> Result<(), CliError> {
     let written = match &imported.outcome {
         Outcome::Written(written) => Some(written.root.as_path()),
-        Outcome::Invalid | Outcome::Previewed | Outcome::AwaitingAcceptance => None,
+        Outcome::Invalid | Outcome::Previewed(_) | Outcome::AwaitingAcceptance(_) => None,
     };
     review(
         stderr,
@@ -38,11 +41,13 @@ pub(super) fn write(
     let partial = imported.report.status == ImportStatus::Partial;
     match &imported.outcome {
         Outcome::Invalid => invalid(stderr, messages),
-        Outcome::Previewed => {
+        Outcome::Previewed(readiness) => {
+            preview_readiness(stderr, messages, *readiness)?;
             let output = suggested_output(&args.inputs);
             not_written(stderr, messages, &Rerun::of(args), &output, partial)
         }
-        Outcome::AwaitingAcceptance => {
+        Outcome::AwaitingAcceptance(readiness) => {
+            preview_readiness(stderr, messages, *readiness)?;
             let output = args
                 .output
                 .clone()
@@ -136,10 +141,13 @@ pub(super) fn created(
         );
         writeln!(stderr, "{line}")?;
     }
-    let next = messages.format(
-        MsgId::CliProjectNext,
-        [("command", shell::play_command(root).as_str())],
-    );
+    let next = match written.readiness {
+        Readiness::Playable => messages.format(
+            MsgId::CliProjectNext,
+            [("command", shell::play_command(root).as_str())],
+        ),
+        Readiness::NeedsRepair => messages.text(MsgId::CliImportRepairWritten),
+    };
     writeln!(stderr, "{next}")?;
     Ok(())
 }
@@ -246,7 +254,35 @@ pub(super) fn not_written(
     Ok(())
 }
 
-/// How many warnings and errors the review above lists.
-pub(super) fn review_count(report: &ImportReport) -> usize {
-    report.items.len() + report.native_diagnostics.len()
+pub(super) fn preview_readiness(
+    output: &mut dyn Write,
+    messages: &Messages,
+    readiness: Readiness,
+) -> Result<(), CliError> {
+    let id = match readiness {
+        Readiness::Playable => MsgId::CliImportPlayable,
+        Readiness::NeedsRepair => MsgId::CliImportNeedsRepair,
+    };
+    writeln!(output, "{}", messages.text(id))?;
+    Ok(())
+}
+
+pub(super) fn confirm_partial(
+    prompt: &mut Prompt<'_>,
+    report: &ImportReport,
+    readiness: Readiness,
+) -> Result<Option<bool>, CliError> {
+    match readiness {
+        Readiness::Playable => {
+            let count = report.items.len() + report.native_diagnostics.len();
+            let question = prompt
+                .messages
+                .format(MsgId::CliImportGuideWritePartial, [("count", count)]);
+            prompt.confirm(&question, true)
+        }
+        Readiness::NeedsRepair => {
+            let question = prompt.messages.text(MsgId::CliImportGuideWriteRepair);
+            prompt.confirm(&question, false)
+        }
+    }
 }

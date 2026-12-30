@@ -4,6 +4,14 @@ use recite_core::DiagnosticRecord;
 use recite_import::{ExportFamily, ExportItem, ExportOrigin, ImportReport, ImportStatus};
 use serde::{Deserialize, Serialize};
 
+/// Whether the prepared Recite sources can run before any remaining migration work.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Readiness {
+    Playable,
+    NeedsRepair,
+}
+
 #[derive(Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 pub enum Conversion {
@@ -12,9 +20,13 @@ pub enum Conversion {
         // A preview has an explicit null project. A refused import omits the field.
         #[serde(deserialize_with = "Deserialize::deserialize")]
         project: Option<MachinePathProjection>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        readiness: Option<Readiness>,
     },
     RefusedImport {
         report: Box<ImportReport>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        readiness: Option<Readiness>,
     },
     Export(Box<ExportResult>),
     Invalid(InvalidProject),
@@ -75,6 +87,13 @@ impl ProjectReport {
 }
 
 impl Conversion {
+    pub const fn readiness(&self) -> Option<Readiness> {
+        match self {
+            Self::Import { readiness, .. } | Self::RefusedImport { readiness, .. } => *readiness,
+            Self::Export(_) | Self::Invalid(_) => None,
+        }
+    }
+
     pub fn status(&self) -> ResultStatus {
         match self {
             Self::Import { .. } => ResultStatus::Success,
@@ -95,9 +114,10 @@ impl Conversion {
         status: ResultStatus,
     ) -> Result<(), InvalidResponse> {
         let valid = match self {
-            Self::Import { report, .. } | Self::RefusedImport { report } => {
+            Self::Import { report, .. } | Self::RefusedImport { report, .. } => {
                 command == StructuredCommand::Import
                     && report.format_version == ImportReport::FORMAT_VERSION
+                    && (report.status != ImportStatus::Invalid || self.readiness().is_none())
                     && matches!(
                         (report.status, status),
                         (ImportStatus::Complete, ResultStatus::Success)

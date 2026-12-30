@@ -161,6 +161,7 @@ fn dispatch(command: Command, messages: &Messages) -> Result<StructuredOutcome, 
         | Command::Explain(_)
         | Command::Play(_)
         | Command::Bench(_)
+        | Command::PublishConversion(_)
         | Command::Completions(_) => Err(CommandFailure::new(
             CliError::MalformedCompiledAsset {
                 reason: "structured protocol was requested for an unsupported command".to_owned(),

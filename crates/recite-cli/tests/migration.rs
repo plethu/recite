@@ -229,7 +229,9 @@ fn hidden_ink_choices_make_a_preview_partial_and_require_acceptance() {
 
     let structured = import(&["--format", "structured"]);
     structured.assert_success();
-    let report = &result(&structured)["data"]["report"];
+    let preview = result(&structured);
+    assert_eq!(preview["data"]["readiness"], "playable");
+    let report = &preview["data"]["report"];
     assert_eq!(report["status"], "partial");
     let items = report["items"].as_array().expect("items");
     assert_eq!(items.len(), 1, "{report}");
@@ -355,7 +357,10 @@ fn unknown_speakers_are_written_only_with_partial_acceptance_and_listed_once() {
     };
     let inspected = run(import().args(["--format", "structured"]));
     inspected.assert_success();
-    let report = result(&inspected)["data"]["report"].clone();
+    let preview = result(&inspected);
+    assert_eq!(preview["data"]["readiness"], "needs_repair");
+    assert_eq!(preview["data"]["project"], serde_json::Value::Null);
+    let report = &preview["data"]["report"];
     assert_eq!(report["status"], "partial");
     let speakers = report["items"]
         .as_array()
@@ -367,12 +372,37 @@ fn unknown_speakers_are_written_only_with_partial_acceptance_and_listed_once() {
     assert_eq!(speakers[0]["action"], "unresolved");
 
     let destination = temp.path().join("converted");
-    run(import().arg("--output").arg(&destination)).assert_failure();
+    run(import().arg("--output").arg(&destination))
+        .assert_failure()
+        .assert_stderr_contains("sources need repair");
+    let refused = run(import()
+        .args(["--format", "structured", "--output"])
+        .arg(&destination));
+    refused.assert_failure();
+    let refusal = result(&refused);
+    assert_eq!(refusal["data"]["readiness"], "needs_repair");
+    assert_eq!(&refusal["data"]["report"], report);
+    assert!(refusal["data"].get("project").is_none());
     assert!(!destination.exists());
-    run(import()
+
+    let written = run(import()
+        .args(["--format", "structured", "--accept-partial", "--output"])
+        .arg(&destination));
+    written.assert_success();
+    let write = result(&written);
+    assert_eq!(write["data"]["readiness"], "needs_repair");
+    assert_eq!(&write["data"]["report"], report);
+    assert_eq!(
+        write["data"]["project"]["value"],
+        destination.to_str().unwrap()
+    );
+
+    let human = run(import()
         .args(["--accept-partial", "--output"])
-        .arg(&destination))
-    .assert_success();
+        .arg(temp.path().join("human")));
+    human.assert_success();
+    human.assert_stderr_contains("recite project validate");
+    human.assert_stderr_not_contains("recite play");
     assert!(
         fs::read_to_string(destination.join("src/input.recite"))
             .expect("source")

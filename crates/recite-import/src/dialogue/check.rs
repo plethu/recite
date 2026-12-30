@@ -30,8 +30,6 @@ pub(super) fn paths(
 }
 
 fn path_problem(path: &str) -> Option<String> {
-    /// What common file systems allow a name.
-    const LONGEST_NAME: usize = 255;
     if let Some(character) = path
         .chars()
         .find(|character| matches!(character, '\\' | ':') || character.is_control())
@@ -51,7 +49,7 @@ fn path_problem(path: &str) -> Option<String> {
         if matches!(part, "" | "." | "..") {
             return Some("A path needs to stay inside the project.".to_owned());
         }
-        if part.len() > LONGEST_NAME {
+        if part.len() > recite_config::MAX_PROJECT_NAME_BYTES {
             return Some("A name in this path is too long.".to_owned());
         }
         if is_excluded_source_name(part) {

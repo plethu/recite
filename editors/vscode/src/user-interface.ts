@@ -242,6 +242,12 @@ export function createUserInterface(api: HostApi) {
         { title: clientMessage(api, "vscode-conversion-write-partial") },
       );
     },
+    conversionPlayable() {
+      return clientMessage(api, "vscode-conversion-playable");
+    },
+    conversionNeedsRepair() {
+      return clientMessage(api, "vscode-conversion-needs-repair");
+    },
     conversionWritten(detail: string) {
       output.appendLine(clientMessage(api, "vscode-conversion-written", detail));
       api.window.showInformationMessage(clientMessage(api, "vscode-conversion-written", detail));

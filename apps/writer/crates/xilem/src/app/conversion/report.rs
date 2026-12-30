@@ -1,9 +1,10 @@
-use super::{App, Conversion, Outcome, WidgetView};
+use super::{App, Conversion, Outcome, Step, WidgetView};
 use crate::presentation::{
     group::{named, status},
     paragraph, print, space,
 };
-use recite_writer_app::conversion::Review;
+use recite_writer_app::conversion::{Readiness, Review};
+use recite_writer_session::messages::{MsgId, text};
 use xilem::{
     masonry::layout::AsUnit,
     style::Style,
@@ -16,17 +17,39 @@ pub(super) fn report(
     scale: f32,
     width: f64,
 ) -> impl WidgetView<App> + use<> {
-    let summary = match review.outcome {
-        Outcome::Exact => "No conversion losses found",
-        Outcome::Partial => "Conversion needs attention",
-        Outcome::Invalid => "Conversion could not continue",
+    let readiness = review.readiness();
+    let repair = readiness == Some(Readiness::NeedsRepair);
+    let repair_saved = repair && matches!(flow.step, Step::Complete { .. });
+    let summary = match (review.outcome, readiness) {
+        (_, Some(Readiness::NeedsRepair)) => text(MsgId::WriterImportNeedsRepair),
+        (Outcome::Exact, Some(Readiness::Playable)) => text(MsgId::WriterImportPlayable),
+        (Outcome::Partial, Some(Readiness::Playable)) => text(MsgId::WriterImportPlayablePartial),
+        (Outcome::Exact, _) => "No conversion losses found".to_owned(),
+        (Outcome::Partial, _) => "Conversion needs attention".to_owned(),
+        (Outcome::Invalid, _) => "Conversion could not continue".to_owned(),
     };
+    let show_repair_help = repair_saved || (repair && review.findings.is_empty());
     let count = review.findings.len();
+    let selected = review.findings.get(flow.finding_index);
+    let position = format!("Finding {} of {count}", flow.finding_index + 1);
+    // Orca announces the live region's name. A second simultaneous announcement
+    // for the selected finding can interrupt the outcome.
+    let announcement = match selected {
+        Some(finding) if count > 1 => {
+            format!(
+                "{summary}. {position}. {}. {}",
+                finding.location, finding.message
+            )
+        }
+        _ => summary.clone(),
+    };
     flex_col((
         status(
-            "Preview result",
+            announcement,
             flex_col((
-                print::section_heading(scale, summary),
+                (!repair_saved).then(|| print::section_heading(scale, summary)),
+                show_repair_help
+                    .then(|| paragraph(scale, text(MsgId::WriterImportRepairHelp), width)),
                 paragraph(
                     scale,
                     if review.outcome == Outcome::Invalid {
@@ -56,15 +79,12 @@ pub(super) fn report(
             .cross_axis_alignment(CrossAxisAlignment::Start)
             .gap(space::UNIT.px()),
         ),
-        review.findings.get(flow.finding_index).map(|finding| {
+        selected.map(|finding| {
             named(
                 "Conversion findings",
                 flex_col((
                     flex_row((
-                        print::meta(
-                            scale,
-                            format!("Finding {} of {count}", flow.finding_index + 1),
-                        ),
+                        print::meta(scale, position),
                         FlexSpacer::Flex(1.),
                         print::action(
                             scale,
@@ -81,7 +101,7 @@ pub(super) fn report(
                     ))
                     .gap(space::UNIT.px())
                     .width(width.px()),
-                    status(
+                    named(
                         "Selected finding",
                         flex_col((
                             print::section_heading(scale, finding.title),

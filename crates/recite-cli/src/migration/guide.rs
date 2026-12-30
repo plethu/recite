@@ -8,9 +8,9 @@ use recite_import::{FieldMapping, ImportStatus};
 use super::discover::{Found, Group, Kind, MAX_DEPTH, classify, discover};
 use super::prompt::Prompt;
 use super::story::{Story, likely_start};
-use super::{Family, Game, convert, project, suggested_output, summary};
+use super::{Family, Game, convert, load_schema, project, suggested_output, summary};
 use crate::error::CliError;
-use crate::fs::{display_path, load_optional_schema, write_new};
+use crate::fs::{display_path, write_new};
 use crate::i18n::MsgId;
 
 mod columns;
@@ -64,17 +64,18 @@ pub(super) fn run(prompt: &mut Prompt<'_>, folder: &Path) -> Result<(), CliError
     let Some(mut plan) = plan(prompt, folder)? else {
         return nothing_written(prompt);
     };
-    let schema = load_optional_schema(plan.schema.as_deref(), prompt.output, prompt.messages)?;
+    let schema = load_schema(plan.schema.as_deref(), prompt.output, prompt.messages)?;
+    let schema_model = schema.as_ref().map(|schema| &schema.model);
     let import = |plan: &Plan| {
         convert(
             &Story::find(Some(plan.family), &plan.inputs)?,
             plan.mapping.as_ref(),
-            schema.as_ref(),
+            schema_model,
             plan.game,
         )
     };
     let mut converted = import(&plan)?;
-    if project::needs_game_code(&converted.report, schema.as_ref())? {
+    if project::needs_game_code(&converted.report, schema_model)? {
         let Some(game) = choose_game(prompt)? else {
             return nothing_written(prompt);
         };
@@ -82,6 +83,16 @@ pub(super) fn run(prompt: &mut Prompt<'_>, folder: &Path) -> Result<(), CliError
         converted = import(&plan)?;
     }
     let report = &converted.report;
+    let project = match (&report.default_block, report.status) {
+        (None, _) | (_, ImportStatus::Invalid) => None,
+        (Some(block), _) => Some(project::PreparedProject::prepare(
+            report,
+            &converted.inputs,
+            block,
+            schema.as_ref(),
+            plan.game,
+        )?),
+    };
     prompt.say("")?;
     summary::review(
         prompt.output,
@@ -90,20 +101,14 @@ pub(super) fn run(prompt: &mut Prompt<'_>, folder: &Path) -> Result<(), CliError
         &converted.inputs,
         None,
     )?;
-    let block = match (&report.default_block, report.status) {
-        (None, _) | (_, ImportStatus::Invalid) => {
-            summary::invalid(prompt.output, prompt.messages)?;
-            return Err(CliError::Diagnostics);
-        }
-        (Some(block), _) => block,
+    let Some(project) = project else {
+        summary::invalid(prompt.output, prompt.messages)?;
+        return Err(CliError::Diagnostics);
     };
     let partial = report.status == ImportStatus::Partial;
+    summary::preview_readiness(prompt.output, prompt.messages, project.readiness())?;
     if partial {
-        let question = prompt.messages.format(
-            MsgId::CliImportGuideWritePartial,
-            [("count", summary::review_count(report))],
-        );
-        match prompt.confirm(&question, true)? {
+        match summary::confirm_partial(prompt, report, project.readiness())? {
             Some(true) => {}
             Some(false) => return plan.not_written(prompt, partial),
             None => return nothing_written(prompt),
@@ -112,16 +117,7 @@ pub(super) fn run(prompt: &mut Prompt<'_>, folder: &Path) -> Result<(), CliError
     let Some(root) = prompt.new_folder(&suggested_output(&plan.inputs))? else {
         return plan.not_written(prompt, partial);
     };
-    let schema = plan.schema.as_deref().zip(schema.as_ref());
-    let written = project::write(
-        &root,
-        &root,
-        report,
-        &converted.inputs,
-        block,
-        schema,
-        plan.game,
-    )?;
+    let written = project.write(&root, &root)?;
     summary::created(prompt.output, prompt.messages, &written)
 }
 

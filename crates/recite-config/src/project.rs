@@ -15,6 +15,9 @@ mod schema;
 mod selection;
 mod starter;
 
+/// Portable UTF-8 byte limit per file or directory name in a generated project.
+pub const MAX_PROJECT_NAME_BYTES: usize = 255;
+
 pub use starter::{StarterProjectError, create_starter_project, starter_files, starter_slug};
 
 pub use check::{DeclaredSchema, ProjectCheck};

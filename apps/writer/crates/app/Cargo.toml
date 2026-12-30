@@ -26,9 +26,6 @@ recite-writer-session.workspace = true
 tempfile = "3"
 tokio = { version = "1", features = ["rt", "sync", "time", "macros", "process"] }
 
-[target.'cfg(any(target_os = "linux", target_vendor = "apple"))'.dependencies]
-rustix = { version = "1", features = ["fs"] }
-
 [dev-dependencies]
 serde_json = "1"
 approx = "0.7.0"

@@ -38,7 +38,7 @@ fn an_export_needs_a_matching_target_and_a_valid_content_digest_before_approval(
 #[test]
 fn validation_without_an_export_report_can_explain_but_never_approve_a_write() {
     let review = test_support::csv_review(Outcome::Invalid).unwrap();
-    let Conversion::RefusedImport { report } = review.data.as_ref() else {
+    let Conversion::RefusedImport { report, .. } = review.data.as_ref() else {
         panic!("invalid import")
     };
     let result = json!({"diagnostics":[report.items[0].diagnostic]});
@@ -99,4 +99,35 @@ fn changing_only_a_restored_name_requires_fresh_approval() {
     let first = review("Harbour");
     let changed = review("Pier");
     assert!(!super::super::same_report(&first.data, &changed.data));
+}
+
+#[test]
+fn readiness_alone_invalidates_approval_and_legacy_previews_still_decode() {
+    let legacy = test_support::csv_review(Outcome::Partial).unwrap();
+    assert!(legacy.data.readiness().is_none());
+    assert!(legacy.approval().is_some());
+    let review = |readiness: Readiness, project: Value| {
+        let mut data = serde_json::to_value(legacy.data.as_ref()).unwrap();
+        data["readiness"] = json!(readiness);
+        data["project"] = project;
+        Review::read(
+            serde_json::from_value(data).unwrap(),
+            ResultStatus::Success,
+            Direction::Import,
+            Some(Format::Csv),
+        )
+        .unwrap()
+    };
+    let playable = review(Readiness::Playable, Value::Null);
+    let repair = review(Readiness::NeedsRepair, Value::Null);
+    let staged = review(
+        Readiness::NeedsRepair,
+        json!({"encoding":"utf8","value":"stage"}),
+    );
+    assert_eq!(playable.readiness(), Some(Readiness::Playable));
+    assert_eq!(repair.readiness(), Some(Readiness::NeedsRepair));
+    assert!(repair.approval().unwrap().partial);
+    assert!(!super::super::same_report(&playable.data, &repair.data));
+    assert!(!super::super::same_report(&playable.data, &staged.data));
+    assert!(super::super::same_report(&repair.data, &staged.data));
 }

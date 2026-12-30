@@ -13,6 +13,8 @@ mod path;
 mod producer;
 mod project;
 #[cfg(feature = "host")]
+pub mod publication;
+#[cfg(feature = "host")]
 pub use producer::{
     DeclarationSource, GeneratedSchema, PRODUCER_DEADLINE, PRODUCER_REGISTRATION_FILE,
     ProducerCommand, ProducerRegistration, ProducerRegistrationError, ProducerRunError,
@@ -33,11 +35,12 @@ pub use path::{
 pub use project::{
     Coverage, DeclaredSchema, DiscoveredDocument, DiscoveredFile, DiscoveredRoot,
     DiscoveryDiagnostic, DocumentKey, DocumentKeyError, GlobPattern, Incomplete,
-    LoadedProjectSchema, PROJECT_MANIFEST_FILE, PROJECT_MANIFEST_FORMAT_VERSION, ProjectCheck,
-    ProjectDiscoveryError, ProjectDiscoveryReport, ProjectFiles, ProjectManifest,
-    ProjectSchemaError, StarterProjectError, allows_unscoped_source_path, create_starter_project,
-    discover_project, discover_unscoped_sources, find_project_root, is_excluded_source_name,
-    project_format, starter_files, starter_slug,
+    LoadedProjectSchema, MAX_PROJECT_NAME_BYTES, PROJECT_MANIFEST_FILE,
+    PROJECT_MANIFEST_FORMAT_VERSION, ProjectCheck, ProjectDiscoveryError, ProjectDiscoveryReport,
+    ProjectFiles, ProjectManifest, ProjectSchemaError, StarterProjectError,
+    allows_unscoped_source_path, create_starter_project, discover_project,
+    discover_unscoped_sources, find_project_root, is_excluded_source_name, project_format,
+    starter_files, starter_slug,
 };
 #[cfg(feature = "host")]
 pub use project::{ProjectSettings, ProjectSettingsError};

@@ -2,7 +2,7 @@ import type { CommandRegistry } from "./commands.ts";
 import type { CliConfiguration, SourceSnapshot, FiniteSession, Timer } from "./types.ts";
 import { replaceDiagnostics } from "./command-diagnostics.ts";
 import { assertSavedSource } from "./command-inputs.ts";
-import { runFiniteCommand } from "./command-process.ts";
+import { runConversionPublication, runFiniteCommand } from "./command-process.ts";
 
 export async function finiteCommand(
   registry: CommandRegistry,
@@ -52,10 +52,7 @@ export async function executeFiniteCommand(
       return undefined;
     }
   }
-  const generation = ++registry.finiteGeneration;
-  const session: FiniteSession = { generation, invocationId, child: undefined, promise: undefined };
-  registry.finiteSessions.set(invocationId, session);
-  try {
+  return withFiniteSession(registry, invocationId, ++registry.finiteGeneration, async (session) => {
     const promise = runFiniteCommand({
       command: configuration.command,
       commandName: command,
@@ -101,8 +98,59 @@ export async function executeFiniteCommand(
       registry.userInterface.commandResult(detail);
     }
     return result;
+  });
+}
+
+export async function publishConversion(
+  registry: CommandRegistry,
+  configuration: CliConfiguration,
+  workspace: string,
+  destination: string,
+) {
+  if (!registry.trusted(false) || !registry.configurationMatches(configuration)) return undefined;
+  return withFiniteSession(registry, registry.makeInvocationId(), undefined, async (session) => {
+    const promise = runConversionPublication(
+      {
+        command: configuration.command,
+        cwd: configuration.cwd,
+        spawnProcess: registry.spawnProcess,
+        maxStdoutBytes: 128,
+        onSpawn: (child) => {
+          session.child = child;
+        },
+      },
+      workspace,
+      destination,
+    );
+    session.promise = promise;
+    return promise;
+  });
+}
+
+async function withFiniteSession<Result>(
+  registry: CommandRegistry,
+  invocationId: string,
+  generation: number | undefined,
+  run: (session: FiniteSession) => Promise<Result>,
+) {
+  const session: FiniteSession = {
+    generation,
+    invocationId,
+    retired: false,
+    child: undefined,
+    promise: undefined,
+  };
+  // A later preview may supersede diagnostics. It cannot supersede an exclusive rename.
+  const active = () =>
+    !registry.disposing &&
+    !session.retired &&
+    (generation === undefined || generation === registry.finiteGeneration);
+  registry.finiteSessions.set(invocationId, session);
+  try {
+    const result = await run(session);
+    return active() ? result : undefined;
   } catch (error) {
-    if (!registry.disposing && session.generation === registry.finiteGeneration) {
+    if (active()) {
       registry.failure(error);
     }
     return undefined;
@@ -137,6 +185,7 @@ export async function stopFiniteSessions(registry: CommandRegistry) {
   if (sessions.length === 0) return;
   registry.finiteGeneration += 1;
   for (const session of sessions) {
+    session.retired = true;
     try {
       session.child?.kill?.("SIGTERM");
     } catch {

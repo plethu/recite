@@ -169,6 +169,13 @@ function validateMethod(property, contract, file) {
       method.params.every((param) => param.type === "Identifier"),
     `UI adapter method parameters must be simple identifiers (${file})`,
   );
+  if (contract.kind === "text-projection") {
+    assert(method.params.length === 0, `Text projection takes no arguments (${file})`);
+    const statement = oneStatement(method, file, propertyName(property));
+    assert(statement.type === "ReturnStatement", `Text projection must return a message (${file})`);
+    assertMessageCall(statement.argument, file, contract.id);
+    return;
+  }
   if (contract.kind === "projection") {
     assert(
       method.params.length === (contract.argument ? 1 : 0),

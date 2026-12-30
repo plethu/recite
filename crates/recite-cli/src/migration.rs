@@ -6,11 +6,12 @@ use std::path::{Path, PathBuf};
 use clap::Args;
 use recite_core::schema::ProjectSchema;
 use recite_import::{FieldMapping, ImportReport, ImportRequest, ImportStatus};
+use recite_protocol::conversion::Readiness;
 
 use crate::args::OutputFormat;
+use crate::diagnostics::report_diagnostics;
 use crate::error::{CliError, ImportInputError};
-use crate::fs::load_optional_schema;
-use crate::i18n::{Messages, MsgId};
+use crate::i18n::Messages;
 
 mod check;
 mod discover;
@@ -21,6 +22,7 @@ mod inputs;
 mod instructions;
 mod project;
 mod prompt;
+pub(crate) mod schema;
 mod story;
 mod summary;
 mod yarn_project;
@@ -29,7 +31,9 @@ pub(crate) use family::Family;
 pub(crate) use game::Game;
 use game::GameOutcome;
 pub(crate) use inputs::Inputs;
+use project::PreparedProject;
 pub(crate) use prompt::Prompt;
+use schema::CapturedSchema;
 use story::Story;
 
 #[derive(Debug, Args)]
@@ -70,9 +74,9 @@ pub(crate) enum Outcome {
     /// The import has errors, so it can't be written.
     Invalid,
     /// No `--output`, so nothing was written.
-    Previewed,
+    Previewed(Readiness),
     /// Some items were skipped or changed, and `--accept-partial` wasn't given.
-    AwaitingAcceptance,
+    AwaitingAcceptance(Readiness),
     Written(Written),
 }
 
@@ -80,12 +84,21 @@ pub(crate) struct Written {
     /// The project's folder.
     pub(crate) root: PathBuf,
     pub(crate) game: GameOutcome,
+    readiness: Readiness,
     pub(crate) unconverted_passages: usize,
 }
 
 impl Outcome {
+    pub(crate) const fn readiness(&self) -> Option<Readiness> {
+        match self {
+            Self::Invalid => None,
+            Self::Previewed(readiness) | Self::AwaitingAcceptance(readiness) => Some(*readiness),
+            Self::Written(written) => Some(written.readiness),
+        }
+    }
+
     pub(crate) const fn succeeded(&self) -> bool {
-        matches!(self, Self::Previewed | Self::Written(_))
+        matches!(self, Self::Previewed(_) | Self::Written(_))
     }
 }
 
@@ -107,42 +120,39 @@ pub(crate) fn run(
             Path::new("."),
         );
     }
-    let schema = load_optional_schema(args.schema.as_deref(), stderr, messages)?;
+    let schema = load_schema(args.schema.as_deref(), stderr, messages)?;
     if let Some(project) = &args.check {
-        return check::run(args, project, schema.as_ref(), stderr, messages);
+        return check::run(
+            args,
+            project,
+            schema.as_ref().map(|schema| &schema.model),
+            stderr,
+            messages,
+        );
     }
-    let imported = import(args, schema.as_ref())?;
-    if interactive
-        && matches!(imported.outcome, Outcome::AwaitingAcceptance)
-        && let Some(root) = &args.output
-        && let Some(block) = &imported.report.default_block
-    {
-        summary::review(stderr, messages, &imported.report, &imported.inputs, None)?;
+    let mut reviewed = false;
+    let imported = import_with_consent(args, schema.as_ref(), |report, inputs, readiness| {
+        if !interactive {
+            return Ok(false);
+        }
+        summary::review(stderr, messages, report, inputs, None)?;
+        summary::preview_readiness(stderr, messages, readiness)?;
+        reviewed = true;
         let mut stdin = io::stdin().lock();
-        let mut prompt = Prompt::new(&mut stdin, stderr, messages);
-        let count = summary::review_count(&imported.report);
-        let question = messages.format(MsgId::CliImportGuideWritePartial, [("count", count)]);
-        if prompt.confirm(&question, true)? != Some(true) {
-            summary::not_written(
-                prompt.output,
-                messages,
-                &summary::Rerun::of(args),
-                root,
-                true,
-            )?;
+        Ok(summary::confirm_partial(
+            &mut Prompt::new(&mut stdin, stderr, messages),
+            report,
+            readiness,
+        )? == Some(true))
+    })?;
+    if reviewed {
+        if let Outcome::Written(written) = &imported.outcome {
+            return summary::created(stderr, messages, written);
+        }
+        if let Some(root) = &args.output {
+            summary::not_written(stderr, messages, &summary::Rerun::of(args), root, true)?;
             return Err(CliError::Diagnostics);
         }
-        let schema = args.schema.as_deref().zip(schema.as_ref());
-        let written = project::write(
-            root,
-            args.guide_root.as_deref().unwrap_or(root),
-            &imported.report,
-            &imported.inputs,
-            block,
-            schema,
-            args.game,
-        )?;
-        return summary::created(stderr, messages, &written);
     }
     summary::write(stderr, messages, args, &imported)?;
     if imported.outcome.succeeded() {
@@ -156,28 +166,41 @@ pub(crate) fn run(
 /// from `--schema`, which the caller reports on if it is invalid.
 pub(crate) fn import(
     args: &ImportArgs,
-    schema: Option<&ProjectSchema>,
+    schema: Option<&CapturedSchema>,
+) -> Result<Imported, CliError> {
+    import_with_consent(args, schema, |_, _, _| Ok(false))
+}
+
+fn import_with_consent(
+    args: &ImportArgs,
+    schema: Option<&CapturedSchema>,
+    consent: impl FnOnce(&ImportReport, &Inputs, Readiness) -> Result<bool, CliError>,
 ) -> Result<Imported, CliError> {
     let story = Story::find(args.from, &args.inputs)?;
     let mapping = args.mapping.as_deref().map(read_mapping).transpose()?;
-    let Converted { report, inputs } = convert(&story, mapping.as_ref(), schema, args.game)?;
-    let outcome = match (&report.default_block, report.status, &args.output) {
-        (None, _, _) | (_, ImportStatus::Invalid, _) => Outcome::Invalid,
-        (Some(_), _, None) => Outcome::Previewed,
-        (Some(_), ImportStatus::Partial, Some(_)) if !args.accept_partial => {
-            Outcome::AwaitingAcceptance
-        }
-        (Some(block), _, Some(root)) => {
-            let schema = args.schema.as_deref().zip(schema);
-            Outcome::Written(project::write(
-                root,
-                args.guide_root.as_deref().unwrap_or(root),
-                &report,
-                &inputs,
-                block,
-                schema,
-                args.game,
-            )?)
+    let Converted { report, inputs } = convert(
+        &story,
+        mapping.as_ref(),
+        schema.map(|schema| &schema.model),
+        args.game,
+    )?;
+    let outcome = match (&report.default_block, report.status) {
+        (None, _) | (_, ImportStatus::Invalid) => Outcome::Invalid,
+        (Some(block), status) => {
+            let project = PreparedProject::prepare(&report, &inputs, block, schema, args.game)?;
+            match &args.output {
+                None => Outcome::Previewed(project.readiness()),
+                Some(_)
+                    if status == ImportStatus::Partial
+                        && !args.accept_partial
+                        && !consent(&report, &inputs, project.readiness())? =>
+                {
+                    Outcome::AwaitingAcceptance(project.readiness())
+                }
+                Some(root) => Outcome::Written(
+                    project.write(root, args.guide_root.as_deref().unwrap_or(root))?,
+                ),
+            }
         }
     };
     Ok(Imported {
@@ -185,6 +208,20 @@ pub(crate) fn import(
         inputs,
         outcome,
     })
+}
+
+fn load_schema(
+    path: Option<&Path>,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<Option<CapturedSchema>, CliError> {
+    let Some(path) = path else {
+        return Ok(None);
+    };
+    let (bytes, report) = schema::capture(path)?;
+    report_diagnostics(stderr, messages, report.diagnostics.iter())?;
+    let (model, _) = report.into_result().map_err(|_| CliError::Diagnostics)?;
+    Ok(Some(CapturedSchema { model, bytes }))
 }
 
 struct Converted {

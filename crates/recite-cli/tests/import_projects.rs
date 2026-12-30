@@ -93,6 +93,25 @@ fn a_folder_with_no_story_is_refused() {
 }
 
 #[test]
+fn explicitly_named_hidden_sources_are_discoverable_after_import() {
+    let temp = folder(&[(".story.yarn", DOCK)]);
+    let (files, _) = import(temp.path(), &[".story.yarn"]);
+    assert_eq!(files, ["_.story.recite"]);
+    recite()
+        .current_dir(temp.path())
+        .args(["project", "validate", "out"])
+        .assert_success();
+
+    let clash = folder(&[(".story.yarn", DOCK), ("_.story.yarn", YARN)]);
+    let error = refusal(
+        clash.path(),
+        &[".story.yarn", "_.story.yarn", "--output", "out"],
+    );
+    assert!(error.contains("src/_.story.recite"), "{error}");
+    assert!(!clash.path().join("out").exists());
+}
+
+#[test]
 fn a_yarn_spinner_project_says_which_scripts_it_has() {
     let project = r#"{
         "projectFileVersion": 3,
@@ -112,9 +131,13 @@ fn a_yarn_spinner_project_says_which_scripts_it_has() {
         let (files, start) = import(temp.path(), &[named]);
         assert_eq!(
             files,
-            ["game/Story/build/start.recite", "shared/dock.recite"]
+            ["game/Story/_build/start.recite", "shared/dock.recite"]
         );
         assert_eq!(start, "Start");
+        recite()
+            .current_dir(temp.path())
+            .args(["project", "validate", "out"])
+            .assert_success();
         let fixture = write_file(temp.path(), "run.toml", "[dialogue]\n");
         let output = run(recite()
             .arg("run")
@@ -386,4 +409,66 @@ fn a_twee_file_with_a_missing_explicit_start_cannot_be_written() {
         assert!(refused.contains(expected), "{refused}");
     }
     assert!(!temp.path().join("out").exists());
+}
+
+#[test]
+fn partial_json_with_an_unknown_speaker_needs_repair() {
+    let temp = folder(&[
+        (
+            "data.json",
+            r#"[{"node":"start","text":"Hi.","speaker":"operatr"}]"#,
+        ),
+        (
+            "mapping.json",
+            r#"{"block":"node","text":"text","speaker":"speaker"}"#,
+        ),
+        (
+            "schema.json",
+            "{\n  \"schema_version\": 1, \"speakers\": {\"operator\":{\"display_name\":\"Operator\"}}\n}\n",
+        ),
+    ]);
+    let root = temp.path();
+    let import = || {
+        let mut command = recite();
+        command.current_dir(root).args([
+            "import",
+            "data.json",
+            "--mapping",
+            "mapping.json",
+            "--schema",
+            "schema.json",
+        ]);
+        command
+    };
+    run(import().args(["--format", "structured"])).assert_success();
+    assert_eq!(root.read_dir().unwrap().count(), 3);
+    run(import().args(["--format", "structured", "--output", "partial"])).assert_failure();
+    assert!(!root.join("partial").exists());
+
+    for format in ["human", "structured"] {
+        let mut command = import();
+        command.args([
+            "--format",
+            format,
+            "--output",
+            "partial",
+            "--accept-partial",
+        ]);
+        fs::write(root.join("partial"), "keep").unwrap();
+        run(&mut command).assert_failure();
+        assert_eq!(fs::read(root.join("partial")).unwrap(), b"keep");
+        fs::remove_file(root.join("partial")).unwrap();
+
+        let output = run(&mut command);
+        output.assert_success();
+        assert!(root.join("partial/recite.project.toml").is_file());
+        assert!(!root.join("partial/build/main.recitec").exists());
+        assert_eq!(
+            fs::read(root.join("partial/schema.json")).unwrap(),
+            fs::read(root.join("schema.json")).unwrap(),
+        );
+        output.assert_stderr_not_contains("recite play");
+        fs::remove_dir_all(root.join("partial")).unwrap();
+        assert_eq!(root.read_dir().unwrap().count(), 3);
+    }
 }

@@ -10,6 +10,10 @@ fn each_shell_gets_a_script_naming_every_command() {
         let output = run(recite().args(["completions", shell]));
         output.assert_success().assert_stderr("");
         let script = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            !script.contains("publish-conversion"),
+            "{shell} suggests an internal command"
+        );
         // Top-level commands are hidden from clap's flat help list, but not from completion.
         for command in ["validate", "play", "completions", "rename"] {
             assert!(script.contains(command), "{shell} lacks {command}");

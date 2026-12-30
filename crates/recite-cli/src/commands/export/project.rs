@@ -1,7 +1,6 @@
 //! `recite export` to another tool: previews what carries over until `--output` names a new folder
 //! to write the project into.
 
-use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 
@@ -17,7 +16,7 @@ use crate::args::{ExportArgs, ExportTarget};
 use crate::commands::project_files::ProjectFiles;
 use crate::diagnostics::{Subject, report_diagnostics, report_success};
 use crate::error::{CliError, ProjectExportError};
-use crate::fs::{display_path, write_new};
+use crate::fs::{display_path, output_tree};
 use crate::game_code::WrittenGameCode;
 use crate::i18n::{Messages, MsgId};
 use crate::migration::Prompt;
@@ -53,13 +52,18 @@ impl PreparedProject {
             (Some(runtime), Some(schema)) => game::code(runtime, schema, &report)?,
             _ => None,
         };
-        Ok(Self {
+        let project = Self {
             root: files.root,
             has_schema: files.schema.is_some(),
             name,
             report,
             code,
-        })
+        };
+        output_tree::validate(
+            args.output.as_deref().unwrap_or(Path::new("")),
+            project.outputs().map(|(path, _)| path),
+        )?;
+        Ok(project)
     }
 
     pub(crate) fn partial(&self) -> bool {
@@ -90,15 +94,7 @@ impl PreparedProject {
     }
 
     pub(crate) fn write(&self, output: &Path) -> Result<(), CliError> {
-        // Reserve the destination before writing any files, including if it is a symlink.
-        fs::create_dir(output).map_err(|source| CliError::Write {
-            path: output.to_owned(),
-            source,
-        })?;
-        for (path, contents) in self.outputs() {
-            write_new(&output.join(path), contents)?;
-        }
-        Ok(())
+        output_tree::publish(output, self.outputs())
     }
 }
 

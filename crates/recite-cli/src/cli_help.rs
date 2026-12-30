@@ -34,11 +34,19 @@ fn help_messages() -> Messages {
     Messages::load(&TuiSettings::help_locale()).unwrap_or_else(|_| default_messages())
 }
 
-/// The command tree that shell completions describe: localised like `--help`, but with every
-/// command visible, since completion scripts leave out hidden ones.
+/// Shell generators can include hidden subcommands. Give them only public commands
+/// before the grouped help template hides the flat list.
 pub(crate) fn completion_command() -> clap::Command {
     let messages = default_messages();
-    let mut command = Cli::command().about(messages.text(MsgId::CliHelpAbout));
+    let cli = Cli::command();
+    let mut command = clap::Command::new(cli.get_name().to_owned())
+        .about(messages.text(MsgId::CliHelpAbout))
+        .version(env!("CARGO_PKG_VERSION"))
+        .subcommands(
+            cli.get_subcommands()
+                .filter(|sub| !sub.is_hide_set())
+                .cloned(),
+        );
     for subcommand in command.get_subcommands_mut() {
         subcommands::localise(subcommand, &messages, "");
     }

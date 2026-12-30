@@ -20,7 +20,7 @@ fn grouped_help_wraps_descriptions_with_continuation_indentation() {
 #[test]
 fn every_command_is_one_word() {
     fn walk(command: &clap::Command, path: &str) {
-        for sub in command.get_subcommands() {
+        for sub in command.get_subcommands().filter(|sub| !sub.is_hide_set()) {
             let name = sub.get_name();
             assert!(
                 name.chars().all(|c| c.is_ascii_lowercase()),
@@ -42,7 +42,7 @@ fn every_top_level_command_is_in_a_help_group() {
         .iter()
         .flat_map(|(_, names)| names.iter().copied())
         .collect();
-    for sub in command.get_subcommands() {
+    for sub in command.get_subcommands().filter(|sub| !sub.is_hide_set()) {
         assert!(
             grouped.contains(&sub.get_name()),
             "`recite {}` is missing from COMMAND_GROUPS, so top-level help lists it apart",

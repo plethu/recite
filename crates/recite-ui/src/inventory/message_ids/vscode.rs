@@ -36,6 +36,8 @@ pub(super) const fn key(id: super::MsgId) -> Option<&'static str> {
         super::MsgId::VscodeConversionPreview => Some("vscode-conversion-preview"),
         super::MsgId::VscodeConversionNoPreview => Some("vscode-conversion-no-preview"),
         super::MsgId::VscodeConversionWritten => Some("vscode-conversion-written"),
+        super::MsgId::VscodeConversionPlayable => Some("vscode-conversion-playable"),
+        super::MsgId::VscodeConversionNeedsRepair => Some("vscode-conversion-needs-repair"),
         super::MsgId::VscodeCommandWatchRunning => Some("vscode-command-watch-running"),
         super::MsgId::VscodeCommandWatchNotRunning => Some("vscode-command-watch-not-running"),
         super::MsgId::VscodeCommandWatchStopTimeout => Some("vscode-command-watch-stop-timeout"),

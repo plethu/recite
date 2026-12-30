@@ -1,17 +1,27 @@
 use super::*;
 use crate::app::tests::gallery_page;
-use crate::tests::support::mounted::{Drive, Logic, ViewHarness, mount};
+use crate::tests::support::mounted::{Drive, Logic, Query, ViewHarness, mount};
 use recite_writer_app::{
     conversion::{Finished, Operation},
     shell::{Job, opening::Output},
     test_support::csv_review,
 };
 use tokio::sync::mpsc;
+use xilem::masonry::accesskit::{Live, Role};
 
 fn reply(view: &mut ViewHarness<App, impl Logic<App>>, result: Finished) {
     view.state_mut()
         .accept_project_output(Output::ConversionFinished(Ok(result)));
     view.settle();
+}
+
+fn announces(view: &mut ViewHarness<App, impl Logic<App>>, message: &str) {
+    view.get(
+        Query::new()
+            .role(Role::Status)
+            .name(message)
+            .matching(|node| node.data().live() == Some(Live::Polite)),
+    );
 }
 
 #[test]
@@ -37,6 +47,7 @@ fn mapped_import_keeps_findings_until_the_writer_confirms_the_latest_review() {
         Finished::Review(csv_review(Outcome::Invalid).unwrap()),
     );
     assert!(view.shows_text("Conversion could not continue"));
+    announces(&mut view, "Conversion could not continue");
     assert!(!view.shows_text("New destination folder"));
     view.activate("Preview again");
     assert!(matches!(jobs.try_recv(), Ok(Job::Convert(_))));
@@ -48,6 +59,9 @@ fn mapped_import_keeps_findings_until_the_writer_confirms_the_latest_review() {
     assert!(view.shows_text("dock.csv · row 2, column 2"));
     view.activate("Next finding");
     assert!(view.shows_text("Finding 2 of 2"));
+    view.get(Query::new().role(Role::Status).name_matching(|name| {
+        name.contains("Finding 2 of 2") && name.contains("The row has no dialogue.")
+    }));
     assert!(view.shows_text("dock.csv · row 4, column 2"));
     assert!(view.shows_text("Check the speaker column."));
     view.activate("Previous finding");
@@ -69,6 +83,7 @@ fn mapped_import_keeps_findings_until_the_writer_confirms_the_latest_review() {
     assert!(matches!(jobs.try_recv(), Ok(Job::Convert(_))));
     reply(&mut view, Finished::Written("new-project".into()));
     assert!(view.shows_text("Imported project"));
+    announces(&mut view, "Imported project");
     view.activate("Open imported project");
     assert!(matches!(jobs.try_recv(), Ok(Job::Open(_))));
     assert!(view.state().conversion.is_none());
@@ -118,6 +133,7 @@ fn import_source_selection_can_be_cancelled_or_overridden_before_preview() {
     job.cancel.try_recv().unwrap();
     reply(&mut view, Finished::Cancelled);
     assert!(view.shows_text("Conversion cancelled"));
+    announces(&mut view, "Conversion cancelled.");
     view.activate("Ink");
     assert!(view.shows_text("Source format · Ink"));
     assert!(!view.shows_text("Field mapping JSON"));
