@@ -4,7 +4,7 @@ import type { EventEmitter } from "node:events";
 import type { createUserInterface } from "./user-interface.ts";
 import type { readConfiguration, readCliConfiguration } from "./configuration.ts";
 import type { savedSourceSnapshot } from "./command-inputs.ts";
-import type { runFiniteCommand, startStreamingCommand } from "./command-process.ts";
+import type { startStreamingCommand } from "./command-process.ts";
 import type { WatchProtocolValidator } from "./watch-protocol.ts";
 
 export type HostApi = typeof vscode & {
@@ -71,7 +71,7 @@ export interface FiniteSession {
   generation: number;
   invocationId: string;
   child: CommandChild | undefined;
-  promise: ReturnType<typeof runFiniteCommand> | undefined;
+  promise: Promise<unknown> | undefined;
 }
 export interface WatchStopResult {
   stopped: true;

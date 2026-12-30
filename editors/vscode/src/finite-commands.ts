@@ -2,7 +2,7 @@ import type { CommandRegistry } from "./commands.ts";
 import type { CliConfiguration, SourceSnapshot, FiniteSession, Timer } from "./types.ts";
 import { replaceDiagnostics } from "./command-diagnostics.ts";
 import { assertSavedSource } from "./command-inputs.ts";
-import { runFiniteCommand } from "./command-process.ts";
+import { runConversionPublication, runFiniteCommand } from "./command-process.ts";
 
 export async function finiteCommand(
   registry: CommandRegistry,
@@ -52,10 +52,7 @@ export async function executeFiniteCommand(
       return undefined;
     }
   }
-  const generation = ++registry.finiteGeneration;
-  const session: FiniteSession = { generation, invocationId, child: undefined, promise: undefined };
-  registry.finiteSessions.set(invocationId, session);
-  try {
+  return withFiniteSession(registry, invocationId, async (session) => {
     const promise = runFiniteCommand({
       command: configuration.command,
       commandName: command,
@@ -101,6 +98,47 @@ export async function executeFiniteCommand(
       registry.userInterface.commandResult(detail);
     }
     return result;
+  });
+}
+
+export async function publishConversion(
+  registry: CommandRegistry,
+  configuration: CliConfiguration,
+  workspace: string,
+  destination: string,
+) {
+  if (!registry.trusted(false) || !registry.configurationMatches(configuration)) return undefined;
+  return withFiniteSession(registry, registry.makeInvocationId(), async (session) => {
+    const promise = runConversionPublication(
+      {
+        command: configuration.command,
+        cwd: configuration.cwd,
+        spawnProcess: registry.spawnProcess,
+        maxStdoutBytes: 128,
+        onSpawn: (child) => {
+          session.child = child;
+        },
+      },
+      workspace,
+      destination,
+    );
+    session.promise = promise;
+    const published = await promise;
+    if (session.generation === registry.finiteGeneration && !registry.disposing) return published;
+    return undefined;
+  });
+}
+
+async function withFiniteSession<Result>(
+  registry: CommandRegistry,
+  invocationId: string,
+  run: (session: FiniteSession) => Promise<Result>,
+) {
+  const generation = ++registry.finiteGeneration;
+  const session: FiniteSession = { generation, invocationId, child: undefined, promise: undefined };
+  registry.finiteSessions.set(invocationId, session);
+  try {
+    return await run(session);
   } catch (error) {
     if (!registry.disposing && session.generation === registry.finiteGeneration) {
       registry.failure(error);

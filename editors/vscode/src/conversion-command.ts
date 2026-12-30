@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { CommandRegistry } from "./commands.ts";
 import { diagnosticMessage } from "./command-diagnostics.ts";
 import type { DiagnosticRecord } from "./diagnostic-types.ts";
-import { publishConversion } from "./conversion-publish.ts";
+import { publishConversion } from "./finite-commands.ts";
 import { commandPath } from "./command-inputs.ts";
 import type { FiniteData } from "./schemas/index.js";
 
@@ -136,8 +136,8 @@ export async function convertProject(registry: CommandRegistry, command: "import
 
         // A save can race the CLI's final read even after the refreshed preview.
         if (!isDeepStrictEqual(approved, review)) return { kind: "changed", data, review } as const;
-        if (!authorized()) return { kind: "finished", response: undefined } as const;
-        await publishConversion(staged, destinationPath);
+        if (!(await publishConversion(registry, configuration, workspace, destinationPath)))
+          return { kind: "finished", response: undefined } as const;
         data.project.value = destinationPath;
         const completion = [destinationPath, readinessNote(data)].filter(Boolean).join("\n");
         ui.conversionWritten(completion);

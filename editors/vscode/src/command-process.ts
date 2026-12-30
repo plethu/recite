@@ -11,11 +11,13 @@ interface ProcessOptions {
   environment?: NodeJS.ProcessEnv | undefined;
   spawnProcess?: SpawnProcess | undefined;
 }
-interface FiniteOptions extends ProcessOptions {
-  commandName: string;
-  invocationId?: string | undefined;
+interface CapturedOptions extends ProcessOptions {
   maxStdoutBytes?: number;
   onSpawn?: (child: CommandChild) => void;
+}
+interface FiniteOptions extends CapturedOptions {
+  commandName: string;
+  invocationId?: string | undefined;
 }
 interface StreamOptions extends ProcessOptions {
   invocationId?: string;
@@ -48,6 +50,29 @@ export function makeInvocationId() {
 export function runFiniteCommand(
   options: FiniteOptions,
 ): Promise<FiniteResult & { exitCode: number | null; signal: string | null }> {
+  return captureCommand(options, "structured").then(({ stdout, code, signal }) => {
+    const result = parseFiniteRecords(stdout, options.commandName, options.invocationId, code);
+    return { ...result, exitCode: code, signal };
+  });
+}
+
+export async function runConversionPublication(
+  options: Omit<CapturedOptions, "args">,
+  workspace: string,
+  destination: string,
+): Promise<true> {
+  const { stdout, stderr, code } = await captureCommand(
+    { ...options, args: ["publish-conversion", "--", workspace, destination] },
+    "publication",
+  );
+  if (code !== 0 || stderr.length || stdout.toString() !== "conversion-published\n") {
+    const detail = stderr.toString().trim() || "Recite did not confirm conversion publication.";
+    throw new CommandProcessError("process", `${destination}\n${detail}`);
+  }
+  return true;
+}
+
+function captureCommand(options: CapturedOptions, kind: "structured" | "publication") {
   const spawnProcess = options.spawnProcess ?? spawn;
   let child: CommandChild;
   try {
@@ -63,10 +88,15 @@ export function runFiniteCommand(
   const stdout: Buffer[] = [];
   let stdoutBytes = 0;
   let stderrBytes = 0;
-  let stderrSeen = false;
+  const stderr: Buffer[] = [];
   let settled = false;
 
-  return new Promise((resolve, reject) => {
+  return new Promise<{
+    stdout: Buffer;
+    stderr: Buffer;
+    code: number | null;
+    signal: string | null;
+  }>((resolve, reject) => {
     const fail = (error: unknown) => {
       if (settled) return;
       settled = true;
@@ -87,36 +117,23 @@ export function runFiniteCommand(
     });
     child.stderr.on("data", (chunk: unknown) => {
       if (settled) return;
-      const bytes = Buffer.isBuffer(chunk) ? chunk.byteLength : Buffer.byteLength(String(chunk));
-      if (bytes === 0) return;
-      stderrSeen = true;
-      stderrBytes += bytes;
-      fail(
-        stderrBytes > MAX_STDERR_BYTES
-          ? protocol("stderr_too_large")
-          : protocol("structured_stderr"),
-      );
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+      if (buffer.byteLength === 0) return;
+      stderrBytes += buffer.byteLength;
+      if (stderrBytes > MAX_STDERR_BYTES) {
+        fail(protocol("stderr_too_large"));
+      } else if (kind === "structured") {
+        fail(protocol("structured_stderr"));
+      } else {
+        stderr.push(buffer);
+      }
     });
     child.stdin?.on?.("error", (error) => fail(processError("stdin", error)));
     child.on("error", (error) => fail(processError("process", error)));
     child.on("close", (code: number | null, signal: string | null) => {
       if (settled) return;
       settled = true;
-      if (stderrSeen) {
-        reject(protocol("structured_stderr"));
-        return;
-      }
-      try {
-        const result = parseFiniteRecords(
-          Buffer.concat(stdout),
-          options.commandName,
-          options.invocationId,
-          code,
-        );
-        resolve({ ...result, exitCode: code, signal });
-      } catch (error) {
-        reject(error);
-      }
+      resolve({ stdout: Buffer.concat(stdout), stderr: Buffer.concat(stderr), code, signal });
     });
     endStdin(child);
   });

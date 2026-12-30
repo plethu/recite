@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import {
   copyFile,
   cp,
-  mkdir,
   mkdtemp,
   readFile,
   readdir,
+  rename,
   rm,
   stat,
-  symlink,
   writeFile,
 } from "node:fs/promises";
 import os from "node:os";
@@ -18,7 +17,6 @@ import path from "node:path";
 import { test } from "bun:test";
 import { createUserInterface } from "../src/user-interface.ts";
 import { CommandRegistry } from "../src/commands.ts";
-import { publishConversion } from "../src/conversion-publish.ts";
 import { hostApi } from "./controller-fixtures.mjs";
 
 test("registers import and export and stops when format selection is cancelled", async () => {
@@ -148,7 +146,15 @@ function conversionTest(name, check) {
                 ui.changeAtWrite = undefined;
               }
               assert.equal(options.shell, false);
-              return spawn(command, args, options);
+              if (args[0] === "publish-conversion" && ui.incompatibleCli)
+                return spawn(command, ["--version"], options);
+              const child = spawn(command, args, options);
+              const outputFlag = args.indexOf("--output");
+              if (outputFlag >= 0 && ui.afterStage) {
+                const afterStage = ui.afterStage;
+                child.once("close", () => afterStage(args[outputFlag + 1]));
+              }
+              return child;
             },
           },
         );
@@ -205,7 +211,12 @@ conversionTest(
     ui.consent = true;
     const importResult = await api.commands.executeCommand("recite.import");
     assert.equal(importResult?.terminal.data.project.value, imported);
-    assert.ok(calls.at(-1).includes("--accept-partial"));
+    const write = calls.findLast((args) => args.includes("--output"));
+    assert.ok(write.includes("--accept-partial"));
+    assert.deepEqual(
+      write.slice(write.indexOf("--guide-root"), write.indexOf("--guide-root") + 2),
+      ["--guide-root", imported],
+    );
     assert.ok((await stat(imported)).isDirectory());
 
     assert.deepEqual(errors, []);
@@ -318,8 +329,8 @@ conversionTest(
     ui.continueReview = true;
     const exportResult = await api.commands.executeCommand("recite.export");
     assert.equal(exportResult?.terminal.data.outcome, "written");
-    assert.ok(calls.at(-1).includes(project));
-    assert.ok(calls.at(-1).includes("--accept-partial"));
+    assert.ok(calls.findLast((args) => args.includes("--output")).includes(project));
+    assert.ok(calls.findLast((args) => args.includes("--output")).includes("--accept-partial"));
     const artifact = path.join(exported, "shard-000.yarn");
     const before = await readFile(artifact, "utf8");
     assert.match(before, /meadow jasmine/u);
@@ -369,22 +380,89 @@ test("export requires a project before opening a picker", async () => {
   assert.deepEqual(errors, ["workspace required"]);
 });
 
-test("publication refuses existing folders and rolls back a staged link", async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), "recite publish "));
-  try {
-    const staged = path.join(root, "stage");
-    const output = path.join(root, "output");
-    await mkdir(staged);
-    await mkdir(output);
-    await writeFile(path.join(staged, "first"), "new");
-    await assert.rejects(publishConversion(staged, output), { code: "EEXIST" });
-    assert.deepEqual(await readdir(output), []);
-    const other = path.join(root, "other");
-    await symlink(output, path.join(staged, "link"), "junction");
-    await assert.rejects(publishConversion(staged, other));
-    await assert.rejects(stat(other), { code: "ENOENT" });
-    assert.deepEqual(await readdir(output), []);
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
-});
+conversionTest(
+  "export publishes the staged directory as one tree after a competing replacement",
+  async ({ api, ui, calls, errors, exported, root }) => {
+    ui.destination = exported;
+    ui.consent = true;
+    ui.continueReview = true;
+    ui.afterStage = (staged) => {
+      assert.equal(path.dirname(path.dirname(staged)), root);
+      assert.throws(() => statSync(exported), { code: "ENOENT" });
+      mkdirSync(exported);
+      rmdirSync(exported);
+      mkdirSync(exported);
+      writeFileSync(path.join(exported, "shard-000.yarn"), "competing output");
+    };
+    assert.equal(await api.commands.executeCommand("recite.export"), undefined);
+    assert.equal(errors.length, 1);
+    assert.ok(errors[0].includes(exported));
+    assert.deepEqual(ui.written, []);
+    assert.deepEqual(await readdir(exported), ["shard-000.yarn"]);
+    assert.equal(await readFile(path.join(exported, "shard-000.yarn"), "utf8"), "competing output");
+    assert.deepEqual(
+      (await readdir(root)).filter((name) => name.startsWith(".recite-conversion-")),
+      [],
+    );
+
+    // Move the competing tree aside as a user could before retrying.
+    const saved = path.join(root, "saved competitor");
+    await rename(exported, saved);
+    let staged;
+    ui.afterStage = (project) => {
+      staged = statSync(project, { bigint: true });
+      assert.throws(() => statSync(exported), { code: "ENOENT" });
+    };
+    const result = await api.commands.executeCommand("recite.export");
+    assert.equal(result.terminal.data.project.value, exported);
+    const published = await stat(exported, { bigint: true });
+    assert.equal(published.dev, staged.dev);
+    assert.equal(published.ino, staged.ino);
+    assert.match(await readFile(path.join(exported, "shard-000.yarn"), "utf8"), /meadow jasmine/u);
+    assert.equal(await readFile(path.join(saved, "shard-000.yarn"), "utf8"), "competing output");
+    const publications = calls.filter(([command]) => command === "publish-conversion");
+    assert.equal(publications.length, 2);
+    assert.equal(publications[1][1], "--");
+    assert.equal(publications[1][3], exported);
+    assert.deepEqual(
+      (await readdir(root)).filter((name) => name.startsWith(".recite-conversion-")),
+      [],
+    );
+  },
+);
+
+conversionTest(
+  "import cleans up when the CLI does not acknowledge publication",
+  async ({ api, ui, errors, imported, root }) => {
+    ui.consent = true;
+    ui.continueReview = true;
+    ui.incompatibleCli = true;
+    assert.equal(await api.commands.executeCommand("recite.import"), undefined);
+    assert.match(errors[0], /did not confirm conversion publication/u);
+    assert.deepEqual(ui.written, []);
+    await assert.rejects(stat(imported), { code: "ENOENT" });
+    assert.deepEqual(
+      (await readdir(root)).filter((name) => name.startsWith(".recite-conversion-")),
+      [],
+    );
+  },
+);
+
+conversionTest(
+  "import abandons the staged tree when workspace trust is withdrawn",
+  async ({ api, ui, calls, errors, imported, root }) => {
+    ui.consent = true;
+    ui.continueReview = true;
+    ui.afterStage = () => Object.defineProperty(api.workspace, "isTrusted", { value: false });
+    assert.equal(await api.commands.executeCommand("recite.import"), undefined);
+    assert.ok(calls.some((args) => args.includes("--output")));
+    assert.ok(calls.every(([command]) => command !== "publish-conversion"));
+    assert.deepEqual(errors, []);
+    assert.deepEqual(ui.written, []);
+    await assert.rejects(stat(imported), { code: "ENOENT" });
+    assert.deepEqual(
+      (await readdir(root)).filter((name) => name.startsWith(".recite-conversion-")),
+      [],
+    );
+  },
+);
