@@ -188,6 +188,12 @@ enum Escapes {
 }
 
 pub(super) fn decoded_matches(pair: TextPair<'_>) -> bool {
+    if pair.decoded.len() > pair.authored.len() {
+        return false;
+    }
+    if memchr::memchr(b'\\', pair.authored.as_bytes()).is_none() {
+        return pair.decoded == pair.authored;
+    }
     [
         Escapes::Braces,
         Escapes::BracesAndBrackets,

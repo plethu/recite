@@ -260,6 +260,19 @@ fn rejects_noncanonical_tables_and_witnesses() {
 }
 
 #[test]
+fn a_plural_count_used_in_text_cannot_claim_to_be_unused() {
+    let (mut tables, pool, _) = encoded();
+    let count = &mut tables[1][4 * BINDING_LEN..5 * BINDING_LEN];
+    count[20..].fill(0);
+    let bytes = pack(&tables, &pool);
+    let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
+    assert_eq!(
+        InterpolationRows::read(&envelope, COUNTS, &mut pool.len()).unwrap_err(),
+        Error::Witness
+    );
+}
+
+#[test]
 fn rejects_wrong_row_counts_and_aliases_over_the_shared_budget() {
     let (mut tables, pool, offset) = encoded();
     let bytes = pack(&tables, &pool);
