@@ -75,12 +75,16 @@ pub(in crate::tests::gallery) fn conversions(record: &mut Recorder, variant: Var
         },
         |record| {
             let dir = tempfile::tempdir().expect("source folder");
-            let chapter = dir.path().join("Harbour Lights/Dialogue and localisation/At the ferry");
+            let chapter = dir
+                .path()
+                .join("Harbour Lights/Dialogue and localisation/At the ferry");
             fs::create_dir_all(&chapter).expect("chapter folder");
             let source = chapter.join("conditions.ink");
             fs::write(
                 &source,
-                include_str!("../../../../../../../../crates/recite-import/tests/fixtures/ink/conditions.ink"),
+                include_str!(
+                    "../../../../../../../../crates/recite-import/tests/fixtures/ink/conditions.ink"
+                ),
             )
             .expect("partial Ink fixture");
             let mut stage = stage_with(App::empty(), variant, page);
@@ -96,16 +100,29 @@ pub(in crate::tests::gallery) fn conversions(record: &mut Recorder, variant: Var
             stage.activate("Next finding");
             stage.shot(record, "Next finding");
             stage.tab(false);
-            if stage.harness_mut().focused_widget().is_some_and(|widget| widget.accessibility_role() == Role::ScrollBar) {
+            if stage
+                .harness_mut()
+                .focused_widget()
+                .is_some_and(|widget| widget.accessibility_role() == Role::ScrollBar)
+            {
                 let bar = stage.harness_mut().focused_widget().unwrap();
                 assert!(bar.ctx().border_box().width() >= super::super::record::MINIMUM_TARGET);
                 stage.shot(record, "Tab focuses the report scrollbar");
-                stage.harness_mut().process_text_event(TextEvent::key_down(Key::Named(NamedKey::End)));
+                stage
+                    .harness_mut()
+                    .process_text_event(TextEvent::key_down(Key::Named(NamedKey::End)));
                 stage.settle();
                 stage.shot(record, "End reveals the follow-up");
                 stage.tab(false);
             }
-            assert_eq!(stage.harness_mut().focused_widget().unwrap().accessibility_role(), Role::TextInput);
+            assert_eq!(
+                stage
+                    .harness_mut()
+                    .focused_widget()
+                    .unwrap()
+                    .accessibility_role(),
+                Role::TextInput
+            );
             stage.shot(record, "Tab continues to destination controls");
             stage.activate("Cancel");
             stage.shot(record, "Cancel returns to Welcome");
