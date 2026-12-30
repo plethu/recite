@@ -1,0 +1,30 @@
+{
+  "format": "recite-dialogue",
+  "format_version": 1,
+  "name": "Harbour radio",
+  "language": "en",
+  "scenes": [{ "id": "main", "block": "dock" }],
+  "files": [
+    {
+      "path": "src/dock.recite",
+      "blocks": [
+        {
+          "id": "dock",
+          "default": true,
+          "statements": [
+            {
+              "type": "line",
+              "id": "radio",
+              "speaker": "operatr",
+              "text": "Mind the ropes."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "schema": {
+    "schema_version": 1,
+    "speakers": { "operator": { "display_name": "Radio operator" } }
+  }
+}

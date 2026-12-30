@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import * as path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { CommandRegistry } from "./commands.ts";
+import { diagnosticMessage } from "./command-diagnostics.ts";
 import type { DiagnosticRecord } from "./diagnostic-types.ts";
 import { publishConversion } from "./conversion-publish.ts";
 import { commandPath } from "./command-inputs.ts";
@@ -50,7 +51,7 @@ export async function convertProject(registry: CommandRegistry, command: "import
     const destinationPath = commandPath(destination, ui);
     for (;;) {
       if (review.report.items.length > 1 && !(await ui.reviewConversionChanges())) return undefined;
-      const detail = confirmationDetail(destinationPath, format, data);
+      const detail = confirmationDetail(destinationPath, format, data, readinessNote(data));
       const confirmed = await (review.partial
         ? ui.confirmPartialConversion(detail)
         : ui.confirmConversion(detail));
@@ -80,8 +81,16 @@ export async function convertProject(registry: CommandRegistry, command: "import
     }
 
     function showPreview(result: FiniteData) {
-      const detail = describe(result);
+      const detail = [readinessNote(result), describe(result)].filter(Boolean).join("\n");
       ui.conversionPreview(detail);
+    }
+
+    function readinessNote(result: FiniteData) {
+      if ("readiness" in result) {
+        if (result.readiness === "playable") return ui.conversionPlayable();
+        if (result.readiness === "needs_repair") return ui.conversionNeedsRepair();
+      }
+      return undefined;
     }
 
     async function writeApproved(approved: NonNullable<ReturnType<typeof reviewDetails>>) {
@@ -103,6 +112,15 @@ export async function convertProject(registry: CommandRegistry, command: "import
           return { kind: "finished", response } as const;
         const data = response.terminal.data;
         if (response.terminal.status !== "success") {
+          if (
+            "report" in data &&
+            !("outcome" in data) &&
+            !("project" in data) &&
+            data.report.status === "partial" &&
+            data.report.family === family
+          ) {
+            return { kind: "changed", data, review: importReview(data) } as const;
+          }
           showPreview(data);
           ui.conversionNoPreview();
           return { kind: "finished", response } as const;
@@ -121,7 +139,8 @@ export async function convertProject(registry: CommandRegistry, command: "import
         if (!authorized()) return { kind: "finished", response: undefined } as const;
         await publishConversion(staged, destinationPath);
         data.project.value = destinationPath;
-        ui.conversionWritten(destinationPath);
+        const completion = [destinationPath, readinessNote(data)].filter(Boolean).join("\n");
+        ui.conversionWritten(completion);
         return { kind: "finished", response } as const;
       } finally {
         await rm(workspace, { recursive: true, force: true });
@@ -154,15 +173,26 @@ function reviewDetails(
     data.report.family === family &&
     data.report.status !== "invalid"
   ) {
-    return { partial: data.report.status === "partial", report: data.report };
+    return importReview(data);
   }
   return undefined;
 }
 
-function confirmationDetail(output: string, format: string, data: FiniteData) {
+function importReview(
+  data: Extract<FiniteData, { readiness?: unknown; report: { status: string } }>,
+) {
+  return {
+    partial: data.report.status === "partial",
+    report: data.report,
+    readiness: data.readiness,
+  };
+}
+
+function confirmationDetail(output: string, format: string, data: FiniteData, readiness?: string) {
   const changes = "report" in data ? data.report.items : [];
   const first = changes[0]?.diagnostic;
   const lines = [format, output];
+  if (readiness) lines.push(readiness);
   if (first) {
     lines.push(describeDiagnostic(first));
     if (changes.length > 1) lines.push(`… +${changes.length - 1}`);
@@ -197,6 +227,15 @@ function describe(data: FiniteData) {
   return lines.join("\n");
 }
 
-function describeDiagnostic({ span, code, compatibility_message }: DiagnosticRecord) {
-  return `${span.file}:${span.start.line}:${span.start.column} ${code} ${compatibility_message ?? ""}`.trimEnd();
+function describeDiagnostic({
+  span,
+  code,
+  presentation,
+  compatibility_message,
+  help,
+}: DiagnosticRecord) {
+  const location = `${span.file}:${span.start.line}:${span.start.column}`;
+  const message = diagnosticMessage(presentation, compatibility_message ?? "");
+  const action = help && diagnosticMessage(help, "");
+  return [`${location} ${code} ${message}`.trimEnd(), action].filter(Boolean).join("\n    ");
 }

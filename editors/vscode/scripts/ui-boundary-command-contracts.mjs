@@ -94,6 +94,8 @@ export const COMMAND_UI_METHOD_CONTRACTS = Object.freeze({
     id: "vscode-conversion-confirm-partial",
     action: "vscode-conversion-write-partial",
   },
+  conversionPlayable: { kind: "text-projection", id: "vscode-conversion-playable" },
+  conversionNeedsRepair: { kind: "text-projection", id: "vscode-conversion-needs-repair" },
   conversionWritten: {
     kind: "visible-projection",
     id: "vscode-conversion-written",

@@ -1,9 +1,10 @@
-use super::{App, Conversion, Outcome, WidgetView};
+use super::{App, Conversion, Outcome, Step, WidgetView};
 use crate::presentation::{
     group::{named, status},
     paragraph, print, space,
 };
-use recite_writer_app::conversion::Review;
+use recite_writer_app::conversion::{Readiness, Review};
+use recite_writer_session::messages::{MsgId, text};
 use xilem::{
     masonry::layout::AsUnit,
     style::Style,
@@ -16,17 +17,30 @@ pub(super) fn report(
     scale: f32,
     width: f64,
 ) -> impl WidgetView<App> + use<> {
-    let summary = match review.outcome {
-        Outcome::Exact => "No conversion losses found",
-        Outcome::Partial => "Conversion needs attention",
-        Outcome::Invalid => "Conversion could not continue",
+    let repair = review.readiness() == Some(Readiness::NeedsRepair);
+    let repair_saved = repair && matches!(flow.step, Step::Complete { .. });
+    let summary = if repair {
+        text(MsgId::WriterImportNeedsRepair)
+    } else {
+        match review.outcome {
+            Outcome::Exact => "No conversion losses found",
+            Outcome::Partial => "Conversion needs attention",
+            Outcome::Invalid => "Conversion could not continue",
+        }
+        .to_owned()
+    };
+    let note = if repair_saved || (repair && review.findings.is_empty()) {
+        Some(MsgId::WriterImportRepairHelp)
+    } else {
+        (review.readiness() == Some(Readiness::Playable)).then_some(MsgId::WriterImportPlayable)
     };
     let count = review.findings.len();
     flex_col((
         status(
             "Preview result",
             flex_col((
-                print::section_heading(scale, summary),
+                (!repair_saved).then(|| print::section_heading(scale, summary)),
+                note.map(|id| paragraph(scale, text(id), width)),
                 paragraph(
                     scale,
                     if review.outcome == Outcome::Invalid {

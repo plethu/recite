@@ -6,6 +6,7 @@ mod tests;
 
 pub(crate) use executable::Cli;
 use recite_config::publication::{destination, publish};
+pub use recite_protocol::conversion::Readiness;
 use recite_protocol::{
     ErrorCode, MachinePathProjection, Response, StructuredCommand, StructuredInvocation,
     conversion::Conversion,
@@ -210,8 +211,14 @@ fn publication(
 
 // The destination and write instructions change when a preview becomes a staged write.
 fn same_report(reviewed: &Conversion, rerun: &Conversion) -> bool {
+    if reviewed.readiness() != rerun.readiness() {
+        return false;
+    }
     match (reviewed, rerun) {
-        (Conversion::Import { report: a, .. }, Conversion::Import { report: b, .. }) => a == b,
+        (
+            Conversion::Import { report: a, .. } | Conversion::RefusedImport { report: a, .. },
+            Conversion::Import { report: b, .. } | Conversion::RefusedImport { report: b, .. },
+        ) => a == b,
         (Conversion::Export(a), Conversion::Export(b)) => {
             a.target == b.target
                 && a.source_root == b.source_root

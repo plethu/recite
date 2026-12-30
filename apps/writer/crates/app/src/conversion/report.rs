@@ -1,5 +1,5 @@
 //! Read the reviewed data from the CLI's structured protocol.
-use super::{Direction, Format};
+use super::{Direction, Format, Readiness};
 use recite_core::{DiagnosticRecord, SourceSpan};
 use recite_import::{
     Action, ExportFamily, ExportIssue, ImportStatus, Location, Provenance, SourceFamily,
@@ -36,6 +36,10 @@ pub struct Review {
 }
 
 impl Review {
+    pub fn readiness(&self) -> Option<Readiness> {
+        self.data.readiness()
+    }
+
     pub(crate) fn read(
         data: Conversion,
         status: ResultStatus,
@@ -49,7 +53,7 @@ impl Review {
         let mut files = Vec::new();
         let mut languages = Vec::new();
         let (format, outcome, written, diagnostics) = match &data {
-            Conversion::Import { report, .. } | Conversion::RefusedImport { report } => {
+            Conversion::Import { report, .. } | Conversion::RefusedImport { report, .. } => {
                 let format = match report.family {
                     SourceFamily::Yarn => Format::Yarn,
                     SourceFamily::Ink => Format::Ink,

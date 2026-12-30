@@ -112,6 +112,36 @@ pub(in crate::tests::gallery) fn conversions(record: &mut Recorder, variant: Var
     );
     record.scene(
         &Meta {
+            id: "conversion.repair",
+            group: "Conversion",
+            title: "Import, sources need repair",
+            intent: "Review the undeclared speaker, then save recoverable sources.",
+        },
+        |record| {
+            let dir = tempfile::tempdir().expect("source folder");
+            let source = dir.path().join("harbour.json");
+            fs::write(
+                &source,
+                include_str!("../../../../../../../../fixtures/import/undeclared-speaker.json"),
+            )
+            .expect("Recite JSON fixture");
+            let mut stage = stage_with(App::empty(), variant, page);
+            stage.activate("Import from another tool…");
+            stage.paste("Source file or folder", &source.display().to_string());
+            stage.activate("Detect format");
+            stage.activate("Preview conversion");
+            stage.shot(record, "Repair preview");
+            let destination = dir.path().join("recovered-harbour");
+            stage.paste("New destination folder", &destination.display().to_string());
+            stage.shot(record, "Confirm sources for repair");
+            stage.activate("Save sources for repair");
+            stage.shot(record, "Sources saved for repair");
+            assert!(destination.join("src/dock.recite").is_file());
+            assert!(!destination.join("build").exists());
+        },
+    );
+    record.scene(
+        &Meta {
             id: "conversion.invalid",
             group: "Conversion",
             title: "Import, malformed source",

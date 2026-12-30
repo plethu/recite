@@ -7,14 +7,17 @@ const exportTarget = v.picklist(["ink", "json", "twee", "yarn"]);
 const importFamily = v.picklist([...exportTarget.options, "csv", "articy"]);
 const diagnostics = v.array(diagnosticRecordSchema);
 
-// Validate the report fields the editor consumes. Recite owns the rest of the report.
-const importReport = v.object({
+// Keep the full report for consent checks while validating the fields used by the editor.
+export const readinessSchema = v.picklist(["playable", "needs_repair"]);
+export type Readiness = v.InferOutput<typeof readinessSchema>;
+
+const importReport = v.looseObject({
   format_version: v.literal(2),
   family: importFamily,
   status: v.picklist(["complete", "partial", "invalid"]),
-  files: v.array(v.object({ file: v.string(), path: v.string() })),
+  files: v.array(v.looseObject({ file: v.string(), path: v.string(), source: v.string() })),
   items: v.array(
-    v.object({
+    v.looseObject({
       diagnostic: diagnosticRecordSchema,
       action: v.string(),
       follow_up: v.string(),
@@ -22,10 +25,14 @@ const importReport = v.object({
   ),
   native_diagnostics: diagnostics,
 });
-const importPreview = v.strictObject({ report: importReport });
+const importPreview = v.strictObject({
+  report: importReport,
+  readiness: v.optional(readinessSchema),
+});
 export const importSuccess = v.strictObject({
   report: importReport,
   project: v.nullable(machinePathSchema),
+  readiness: v.optional(readinessSchema),
 });
 export const importDiagnostics = v.union([importPreview, diagnosticsDataSchema]);
 

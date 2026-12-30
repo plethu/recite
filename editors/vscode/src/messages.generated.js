@@ -43,6 +43,8 @@ export default Object.freeze({
   "vscode-conversion-preview": "Conversion preview: {0}",
   "vscode-conversion-no-preview": "Recite could not preview the conversion. See the Recite output for details.",
   "vscode-conversion-written": "Created project at {0}",
+  "vscode-conversion-playable": "The converted dialogue can play. Review any reported changes.",
+  "vscode-conversion-needs-repair": "The converted sources need repair. Review the Recite output and fix the reported issues. Then run recite compile and recite project validate in the new folder. See MIGRATION.md if present.",
   "vscode-command-watch-running": "A Recite watch is already running.",
   "vscode-command-watch-not-running": "No Recite watch is running.",
   "vscode-command-watch-stop-timeout": "Recite watch did not stop before the recovery deadline.",

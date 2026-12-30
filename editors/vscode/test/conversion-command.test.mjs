@@ -16,6 +16,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test } from "bun:test";
+import { createUserInterface } from "../src/user-interface.ts";
 import { CommandRegistry } from "../src/commands.ts";
 import { publishConversion } from "../src/conversion-publish.ts";
 import { hostApi } from "./controller-fixtures.mjs";
@@ -72,7 +73,18 @@ function conversionTest(name, check) {
           continueReview: false,
           reviews: 0,
           confirmations: 0,
+          previews: [],
+          confirmationDetails: [],
+          written: [],
         };
+        const presentation = createUserInterface({
+          ...api,
+          window: {
+            ...api.window,
+            createOutputChannel: () => ({ appendLine() {}, show() {} }),
+            showInformationMessage: (message) => ui.written.push(message),
+          },
+        });
         const registry = new CommandRegistry(
           api,
           {
@@ -81,6 +93,7 @@ function conversionTest(name, check) {
             chooseExportFormat: async () => "Yarn",
             conversionPreview: (detail) => {
               ui.inspected = true;
+              ui.previews.push(detail);
               assert.match(detail, /(?:src\/.*\.recite|\.yarn)/u);
             },
             chooseConversionDestination: async (suggested) => {
@@ -93,9 +106,14 @@ function conversionTest(name, check) {
               ui.reviews++;
               return ui.continueReview ? { title: "continue" } : undefined;
             },
-            confirmConversion: async () => undefined,
+            confirmConversion: async (detail) => {
+              ui.confirmations++;
+              ui.confirmationDetails.push(detail);
+              return ui.consent ? { title: "accept" } : undefined;
+            },
             confirmPartialConversion: async (output) => {
               ui.confirmations++;
+              ui.confirmationDetails.push(output);
               assert.equal(ui.inspected, true);
               assert.ok(output.includes(ui.destination));
               if (ui.replaceDialogue) {
@@ -113,7 +131,12 @@ function conversionTest(name, check) {
               }
               return ui.consent ? { title: "accept" } : undefined;
             },
-            conversionWritten: (output) => assert.equal(output, ui.destination),
+            conversionPlayable: presentation.conversionPlayable,
+            conversionNeedsRepair: presentation.conversionNeedsRepair,
+            conversionWritten: (output) => {
+              assert.equal(output.split("\n")[0], ui.destination);
+              presentation.conversionWritten(output);
+            },
             commandFailure: (detail) => errors.push(detail),
             commandProtocolFailure: (detail) => errors.push(detail),
           },
@@ -185,6 +208,71 @@ conversionTest(
     assert.ok(calls.at(-1).includes("--accept-partial"));
     assert.ok((await stat(imported)).isDirectory());
 
+    assert.deepEqual(errors, []);
+  },
+);
+
+conversionTest(
+  "changing only the generated dialogue text at staging requires fresh approval",
+  async ({ api, ui, calls, errors, root, imported }) => {
+    ui.importFormat = "JSON";
+    ui.selected = path.join(root, "harbour.json");
+    const document = JSON.parse(
+      await readFile(path.join(fixtures, "import/undeclared-speaker.json"), "utf8"),
+    );
+    const line = document.files[0].blocks[0].statements[0];
+    line.speaker = "operator";
+    await writeFile(ui.selected, JSON.stringify(document));
+
+    ui.consent = true;
+    ui.changeAtWrite = () => {
+      line.text = "Mind the tide.";
+      writeFileSync(ui.selected, JSON.stringify(document));
+      ui.consent = false;
+    };
+    await api.commands.executeCommand("recite.import");
+    assert.equal(ui.confirmations, 2);
+    assert.equal(calls.filter((args) => args.includes("--output")).length, 1);
+    assert.ok(calls.every((args) => !args.includes("--accept-partial")));
+    await assert.rejects(stat(imported), { code: "ENOENT" });
+    assert.deepEqual(errors, []);
+  },
+);
+
+conversionTest(
+  "repair import gives actionable guidance before consent and after publication",
+  async ({ api, ui, calls, errors, root, imported }) => {
+    ui.importFormat = "JSON";
+    ui.selected = path.join(root, "harbour.json");
+    await copyFile(path.join(fixtures, "import/undeclared-speaker.json"), ui.selected);
+    ui.continueReview = true;
+    await api.commands.executeCommand("recite.import");
+    assert.match(ui.previews[0], /sources need repair/u);
+    assert.match(ui.previews[0], /did you mean `operator`/u);
+    assert.match(ui.confirmationDetails[0], /sources need repair/u);
+    assert.equal(calls.length, 1);
+    await assert.rejects(stat(imported), { code: "ENOENT" });
+
+    const repairSource = await readFile(ui.selected, "utf8");
+    await writeFile(ui.selected, repairSource.replace('"operatr"', '"operator"'));
+    ui.consent = true;
+    ui.changeAtWrite = () => writeFileSync(ui.selected, repairSource);
+    const result = await api.commands.executeCommand("recite.import");
+    assert.equal(result.terminal.data.readiness, "needs_repair");
+    assert.equal(ui.confirmations, 3);
+    assert.match(ui.confirmationDetails[1], /dialogue can play/u);
+    assert.match(ui.confirmationDetails[2], /sources need repair/u);
+    const writes = calls.filter((args) => args.includes("--output"));
+    assert.equal(writes.length, 2);
+    assert.ok(!writes[0].includes("--accept-partial"));
+    assert.ok(writes[1].includes("--accept-partial"));
+    assert.match(ui.written[0], /sources need repair.*recite project validate/u);
+    assert.doesNotMatch(ui.written[0], /recite play|dialogue can play/u);
+    assert.match(
+      await readFile(path.join(imported, "src/dock.recite"), "utf8"),
+      /speaker=operatr/u,
+    );
+    await assert.rejects(stat(path.join(imported, "build")), { code: "ENOENT" });
     assert.deepEqual(errors, []);
   },
 );

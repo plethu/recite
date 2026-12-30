@@ -10,6 +10,7 @@ const EXTREMES: &[&str] = &[
     "conversion.import",
     "conversion.export",
     "conversion.partial",
+    "conversion.repair",
     "conversion.invalid",
     "script.sample",
     "script.speaker-names",
