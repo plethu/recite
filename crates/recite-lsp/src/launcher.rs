@@ -15,7 +15,7 @@ nothing to run by hand. See https://recite.plethu.co.uk/ for editor setup.
 Usage: recite-lsp [--version | --help]
 ";
 
-/// Launches the stdio server with the legacy editor-facing arguments, excluding argv[0].
+/// Launches the stdio server with the legacy editor-facing arguments, excluding `argv[0]`.
 pub fn run_stdio_cli(args: impl IntoIterator<Item = impl AsRef<OsStr>>) -> ExitCode {
     // Editors may pass their own flags, such as --stdio; only these two are the server's.
     let first = args.into_iter().next();
