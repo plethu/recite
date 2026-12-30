@@ -155,7 +155,7 @@ pub(super) fn write(
     bytes.extend_from_slice(MAGIC);
     for value in [
         VERSION,
-        SUPPORTED_FEATURES,
+        0, // No optional features in this payload.
         count,
         pool_offset,
         pool_len,

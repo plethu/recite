@@ -4,14 +4,14 @@ pub const MAX_COMPILED_CONDITION_DEPTH: usize = 128;
 mod calls;
 mod dialogue;
 mod fingerprint;
-#[cfg(test)]
-mod flat;
 mod header;
 mod lookup;
 mod messagepack;
 mod rows;
 mod source_paths;
 mod table;
+#[cfg(test)]
+mod tests;
 mod wire;
 
 pub use dialogue::CompiledDialogue;
