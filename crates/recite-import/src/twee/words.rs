@@ -8,7 +8,7 @@ use super::syntax::Asks;
 use crate::guidance::Advice;
 use crate::script::Tool;
 use crate::script::expression::{Expression, Kind};
-use crate::script::text::{AFTER_BACKSLASH, Tags, Text, shown};
+use crate::script::text::{AFTER_BACKSLASH, Tags, Text};
 use crate::script::wording::{self, TOO_MANY};
 
 #[derive(Clone)]
@@ -182,7 +182,7 @@ impl<'w> Writer<'w> {
                 self.text.text.push_str(tag);
                 rest = &rest[tag.len()..];
             } else {
-                shown(&mut self.text.text, character);
+                self.tags.write_literal(&mut self.text.text, character);
                 rest = &rest[character.len_utf8()..];
             }
         }

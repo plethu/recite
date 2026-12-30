@@ -203,7 +203,7 @@ fn markup_is_kept_when_the_schema_has_it() {
     let inputs = [ImportFile::new("a.ink", "a.recite", source)];
     let mut request = ImportRequest::new(SourceFamily::Ink, &inputs);
     for (schema, expected) in [
-        (None, "\n  [b]Hi[/b] \\[sic\\].\n"),
+        (None, "\n  [b]Hi[/b] [sic].\n"),
         (Some(&schema), "\n  \\[b\\]Hi\\[/b\\] [sic].\n"),
     ] {
         request.schema = schema;

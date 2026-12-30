@@ -107,6 +107,16 @@ impl<'a> Tags<'a> {
         self.schema.is_some()
     }
 
+    /// Without a schema, Ink and Twine brackets need no backslashes.
+    /// The player would see them in the dialogue.
+    pub(crate) fn write_literal(&self, text: &mut String, character: char) {
+        if !self.has_schema() && matches!(character, '[' | ']') {
+            text.push(character);
+        } else {
+            shown(text, character);
+        }
+    }
+
     /// The tags that the project's schema has, if it has one.
     pub(crate) fn markup(&self) -> Option<&'a BTreeMap<String, MarkupDefinition>> {
         self.schema.map(|schema| &schema.markup)
