@@ -71,7 +71,7 @@ pub(in crate::tests::gallery) fn conversions(record: &mut Recorder, variant: Var
             id: "conversion.partial",
             group: "Conversion",
             title: "Import, changes to review",
-            intent: "Read locations and follow-up, navigate findings, and cancel before publishing.",
+            intent: "Navigate findings, cancel, then review again and open the playable project.",
         },
         |record| {
             let dir = tempfile::tempdir().expect("source folder");
@@ -84,9 +84,10 @@ pub(in crate::tests::gallery) fn conversions(record: &mut Recorder, variant: Var
             )
             .expect("partial Ink fixture");
             let mut stage = stage_with(App::empty(), variant, page);
+            let source_text = source.display().to_string();
             stage.focus("Import from another tool…");
             stage.activate("Import from another tool…");
-            stage.paste("Source file or folder", &source.display().to_string());
+            stage.paste("Source file or folder", &source_text);
             stage.activate("Detect format");
             stage.activate("Preview conversion");
             stage.shot(record, "Partial preview");
@@ -108,6 +109,17 @@ pub(in crate::tests::gallery) fn conversions(record: &mut Recorder, variant: Var
             stage.shot(record, "Tab continues to destination controls");
             stage.activate("Cancel");
             stage.shot(record, "Cancel returns to Welcome");
+
+            stage.activate("Import from another tool…");
+            stage.paste("Source file or folder", &source_text);
+            stage.activate("Detect format");
+            stage.activate("Preview conversion");
+            let destination = dir.path().join("new-project");
+            stage.paste("New destination folder", &destination.display().to_string());
+            stage.activate("Import with reported changes");
+            stage.shot(record, "Playable project imported with changes");
+            stage.activate("Open imported project");
+            assert!(stage.state().writer.is_some());
         },
     );
     record.scene(
