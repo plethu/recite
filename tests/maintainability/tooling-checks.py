@@ -2,6 +2,7 @@
 """Exercise native scanner findings on bounded inputs without network or package installs."""
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -11,10 +12,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def child_cpu_seconds():
+    times = os.times()
+    return times.children_user + times.children_system
+
+
 def run(command, directory):
     start = time.monotonic()
-    result = subprocess.run(command, cwd=directory, capture_output=True, text=True, timeout=10)
-    print(f"{command[0]}: {time.monotonic() - start:.3f}s; exit {result.returncode}")
+    # Idle-priority scanners can wait behind builds. Bound CPU work separately from a hang.
+    before = child_cpu_seconds()
+    result = subprocess.run(command, cwd=directory, capture_output=True, text=True, timeout=180)
+    elapsed = time.monotonic() - start
+    cpu = child_cpu_seconds() - before if os.name == "posix" else elapsed
+    print(f"{command[0]}: {elapsed:.3f}s elapsed, {cpu:.3f}s charged, exit {result.returncode}")
+    assert cpu <= 10, f"{command[0]} exceeded the scanner budget"
     assert result.returncode != 0, result.stdout + result.stderr
     return result.stdout
 
