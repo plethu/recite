@@ -1,7 +1,6 @@
 mod ast;
 mod diagnostics;
 mod issue;
-mod ownership;
 mod projections;
 mod validate;
 
@@ -151,9 +150,7 @@ impl Default for UiContract {
                         spec = spec.argument(name.clone(), *kind);
                     }
                 }
-                // Ownership is an explicit per-ID registry, not inferred from
-                // naming prefixes. Future clients remain conformance entries.
-                for client in ownership::clients(*id) {
+                for client in id.clients() {
                     spec = spec.client(*client);
                 }
                 for projection in projections::for_message(*id) {
