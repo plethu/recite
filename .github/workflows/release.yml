@@ -13,8 +13,13 @@ on:
         type: string
 
       api_baseline:
-        description: Prior accepted Rust API revision, or initial before the first product release
+        description: Latest stable tag for a patch, or an accepted API revision for a new series
         required: true
+        type: string
+
+      migration_issue:
+        description: Release issue with migration notes and approved baseline SHA for a breaking minor
+        required: false
         type: string
 
 permissions:
@@ -29,9 +34,42 @@ env:
   MISE_EXEC_AUTO_INSTALL: "false"
 
 jobs:
-  plan:
+  baseline:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      accepted: ${{ steps.policy.outputs.accepted }}
+      previous: ${{ steps.policy.outputs.previous }}
+      patch_tag: ${{ steps.policy.outputs.patch_tag }}
+    steps:
+      # Verify tags before any candidate build or candidate tool installation.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: python aqua:cli/cli
+      - id: policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+          BASELINE: ${{ inputs.api_baseline }}
+          MIGRATION_ISSUE: ${{ inputs.migration_issue }}
+        run: |
+          python3 scripts/release/api-policy.py candidate-baseline \
+            --version "$VERSION" --commit "$COMMIT" --baseline "$BASELINE" --issue "$MIGRATION_ISSUE"
+
+  plan:
+    needs: baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     outputs:
       commit: ${{ steps.identity.outputs.commit }}
     steps:
@@ -42,7 +80,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          install_args: rust just aqua:axodotdev/cargo-dist github:obi1kenobi/cargo-semver-checks
+          install_args: rust python just aqua:axodotdev/cargo-dist github:obi1kenobi/cargo-semver-checks
       - id: identity
         env:
           VERSION: ${{ inputs.version }}
@@ -54,8 +92,18 @@ jobs:
       - name: Check and record Rust API compatibility
         shell: bash
         env:
-          API_BASELINE: ${{ inputs.api_baseline }}
+          API_BASELINE: ${{ needs.baseline.outputs.accepted }}
         run: just release api "$API_BASELINE" 2>&1 | tee target/candidate-api-compatibility.txt
+      - name: Record the previous release comparison and compile consumers
+        env:
+          ACCEPTED: ${{ needs.baseline.outputs.accepted }}
+          PREVIOUS: ${{ needs.baseline.outputs.previous }}
+          PATCH_TAG: ${{ needs.baseline.outputs.patch_tag }}
+        shell: bash
+        run: |
+          python3 scripts/release/api-policy.py candidate-evidence \
+            --accepted "$ACCEPTED" --previous "$PREVIOUS" --patch-tag "$PATCH_TAG" \
+            2>&1 | tee -a target/candidate-api-compatibility.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: candidate-plan
@@ -112,7 +160,7 @@ jobs:
         run: |
           mkdir -p target/candidate/cli
           cp target/candidate-api-compatibility.txt target/candidate/
-          cp -r target/distrib/. target/candidate/cli/
+          cp -R target/distrib/. target/candidate/cli/
           cp target/candidate-dist-manifest.json target/candidate/cli/dist-manifest.json
           cargo run --locked -p recite-release -- seal "$VERSION" "$COMMIT" target/candidate-plan.json target/candidate target/release-receipt.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

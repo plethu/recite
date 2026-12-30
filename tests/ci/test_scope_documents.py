@@ -51,7 +51,7 @@ class DocumentScopeTests(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 self.assertEqual(selected(path), {"docs", "site", "maintainability"})
-        self.assertEqual(selected(".gitignore"), {"rust", "maintainability"})
+        self.assertEqual(selected(".gitignore"), {"rust", "rust-api", "maintainability"})
         for path, lanes in {
             "apps/writer/justfile": {"writer", "maintainability"},
             "editors/justfile": {"rust", "editor-native", "maintainability"},
@@ -65,10 +65,10 @@ class DocumentScopeTests(unittest.TestCase):
         self.assertEqual(
             selected("scripts/editors/check-zed.sh"), {"editor-native", "maintainability"}
         )
-        self.assertEqual(selected("justfile"), scope.JUST)
+        self.assertEqual(selected("justfile"), scope.JUST | {"rust-api"})
         self.assertEqual(
             selected("docs-site/src/content/docs/index.md", "justfile", "apps/writer/justfile"),
-            {"docs", "site", "writer", "maintainability"},
+            {"docs", "site", "writer", "maintainability", "rust-api"},
         )
         self.assertIn("site", selected("crates/recite-runtime/src/lib.rs"))
         self.assertIn("docs", selected("crates/recite-runtime/src/lib.rs"))
@@ -87,7 +87,7 @@ class DocumentScopeTests(unittest.TestCase):
         for path, lanes in {
             "clippy.toml": {"rust", "maintainability"},
             ".config/tombi.toml": {"maintainability"},
-            ".cargo/deny.toml": {"dependencies", "maintainability"},
+            ".cargo/deny.toml": {"dependencies", "maintainability", "rust-api"},
         }.items():
             with self.subTest(path=path):
                 self.assertEqual(selected(path), lanes)

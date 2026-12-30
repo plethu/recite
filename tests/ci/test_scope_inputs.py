@@ -20,7 +20,7 @@ def routed(before_path, after_path, before, after):
 
 
 class ConfigInputTests(unittest.TestCase):
-    def test_real_git_config_moves_and_spelling_metadata_use_only_tooling_checks(self):
+    def test_real_git_config_moves_and_spelling_metadata_keep_api_scope(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
 
@@ -61,7 +61,9 @@ class ConfigInputTests(unittest.TestCase):
                 changes = scope.changed_files(base, head, pull_request=True)
                 self.assertIn(scope.Change(".mise.toml", ".config/mise/config.toml"), changes)
                 lanes = scope.select_lanes(changes, base=base, head=head)
-                self.assertEqual({lane for lane, run in lanes.items() if run}, {"maintainability"})
+                self.assertEqual(
+                    {lane for lane, run in lanes.items() if run}, {"maintainability", "rust-api"}
+                )
             finally:
                 os.chdir(original)
 

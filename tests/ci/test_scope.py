@@ -36,7 +36,7 @@ class ScopeTests(unittest.TestCase):
             self.assertEqual(
                 selected(f"crates/recite-{crate}/src/lib.rs"),
                 scope.RUST
-                | {"docs", "site"}
+                | {"docs", "site", "rust-api"}
                 | ({"workflow-performance"} if crate == "runtime" else set()),
             )
         for path in ("Cargo.lock", "apps/writer/Cargo.lock", "crates/recite-core/src/lib.rs"):
@@ -104,7 +104,8 @@ class ScopeTests(unittest.TestCase):
 
     def test_session_matrix_is_scoped_and_cannot_disable_pr_coverage(self):
         self.assertEqual(
-            selected(".github/workflows/lsp-sessions.yml"), {"lsp-sessions", "maintainability"}
+            selected(".github/workflows/lsp-sessions.yml"),
+            {"lsp-sessions", "maintainability", "rust-api"},
         )
         for path in ("crates/recite-lsp/src/server.rs", "crates/recite-compiler/src/lib.rs"):
             self.assertIn("lsp-sessions", selected(path))
@@ -125,8 +126,9 @@ class ScopeTests(unittest.TestCase):
             },
             {"lsp-sessions"},
         )
-        self.assertTrue(
-            all(scope.event_scope("schedule", {"inputs": {"lsp_sessions_only": "true"}}).values())
+        schedule = scope.event_scope("schedule", {"inputs": {"lsp_sessions_only": "true"}})
+        self.assertEqual(
+            {lane for lane, run in schedule.items() if run}, scope.LANES - scope.PR_ONLY
         )
         with patch.object(
             scope,
@@ -139,7 +141,10 @@ class ScopeTests(unittest.TestCase):
                 "pull_request",
                 {
                     "inputs": {"lsp_sessions_only": "true"},
-                    "pull_request": {"base": {"sha": "base"}, "head": {"sha": "head"}},
+                    "pull_request": {
+                        "base": {"sha": "base", "ref": "main"},
+                        "head": {"sha": "head"},
+                    },
                 },
             )
         self.assertTrue(selection["rust"] and selection["lsp-sessions"])
@@ -156,7 +161,10 @@ class ScopeTests(unittest.TestCase):
             "tools/ast-grep/rules/rust-writer-view-state.yml",
             "tools/ast-grep/tests/rust-writer-view-state-test.yml",
         ):
-            self.assertEqual(selected(path), {"writer", "maintainability"})
+            expected = {"writer", "maintainability"}
+            if path.endswith(".rs"):
+                expected.add("rust-api")
+            self.assertEqual(selected(path), expected)
 
     def test_editor_and_schema_consumers(self):
         self.assertIn("editor", selected("crates/recite-lsp/src/lib.rs"))
@@ -186,6 +194,7 @@ class ScopeTests(unittest.TestCase):
                 self.assertEqual(
                     selected(path),
                     scope.RUST
+                    | {"rust-api"}
                     | (
                         {"workflow-performance"}
                         if path.startswith("crates/recite-adapter/")
@@ -204,7 +213,8 @@ class ScopeTests(unittest.TestCase):
             "scripts/engines/check-bevy-package.sh",
         ):
             with self.subTest(path=path):
-                self.assertEqual(selected(path), scope.ENGINE)
+                expected = scope.ENGINE | ({"rust-api"} if path.startswith("examples/") else set())
+                self.assertEqual(selected(path), expected)
         # The engine packagers also build the release's integration packages in the CLI package
         # lane, which an ordinary contribution checks through its package configuration.
         for path in (
@@ -218,14 +228,17 @@ class ScopeTests(unittest.TestCase):
             "scripts/release/build-engine-libraries.sh",
         ):
             with self.subTest(path=path):
-                self.assertEqual(selected(path), {"package-config", "maintainability"})
+                self.assertEqual(selected(path), {"package-config", "maintainability", "rust-api"})
         for path in (
             "addons/recite/README.md",
             "Packages/com.recite.dialogue/README.md",
             "examples/godot/basic-dialogue/README.md",
         ):
             with self.subTest(path=path):
-                self.assertEqual(selected(path), scope.ENGINE | {"docs"})
+                expected = scope.ENGINE | {"docs"}
+                if path.startswith("examples/"):
+                    expected |= {"rust-api"}
+                self.assertEqual(selected(path), expected)
 
     def test_packaging_owners_select_only_their_distribution_family(self):
         for path, lane in (
@@ -263,17 +276,17 @@ class ScopeTests(unittest.TestCase):
             "tools/recite-release/Cargo.toml": False,
             "tools/recite-release/src/main.rs": False,
         }.items():
-            expected = {"rust", "release-plan", "maintainability", "docs"}
+            expected = {"rust", "rust-api", "release-plan", "maintainability", "docs"}
             if builds_archives:
                 expected.add("package-config")
             with self.subTest(path=path):
                 self.assertEqual(selected(path), expected)
         self.assertEqual(
             selected(".github/workflows/rust-checks.yml"),
-            {"rust", "hosts", "writer", "editor-native", "maintainability"},
+            {"rust", "rust-api", "hosts", "writer", "editor-native", "maintainability"},
         )
 
-    def test_ci_policy_changes_use_unconditional_contract_checks(self):
+    def test_ci_policy_changes_select_api_and_contract_checks(self):
         for path in (
             "scripts/ci/ci-scope.py",
             "scripts/ci/ci_scope_config.py",
@@ -281,14 +294,14 @@ class ScopeTests(unittest.TestCase):
             "tests/ci/test_scope.py",
         ):
             with self.subTest(path=path):
-                self.assertEqual(selected(path), {"maintainability"})
+                self.assertEqual(selected(path), {"maintainability", "rust-api"})
 
     def test_shared_distribution_inputs_and_wordmarks_select_all_consumers(self):
-        for path, families in {
-            ".github/workflows/writer-packages.yml": scope.WRITER_DISTRIBUTION,
-            "LICENSE-MIT": scope.DISTRIBUTION,
+        for path, extra in {
+            ".github/workflows/writer-packages.yml": {"rust-api"},
+            "LICENSE-MIT": set(),
         }.items():
-            self.assertEqual(selected(path), {"package-config", "maintainability", "docs"})
+            self.assertEqual(selected(path), {"package-config", "maintainability", "docs"} | extra)
         self.assertEqual(
             selected("apps/writer/packaging/icons/recite-writer.png"),
             {"package-config", "writer", "maintainability", "docs"},
@@ -309,14 +322,17 @@ class ScopeTests(unittest.TestCase):
         )
         self.assertEqual(
             selected("docs/serialization-compatibility.md", "crates/recite-cli/src/lib.rs"),
-            {"docs"} | scope.RUST,
+            {"docs", "rust-api"} | scope.RUST,
         )
         self.assertEqual(selected(), {"maintainability"})
 
     def test_full_events_and_initial_push(self):
         for event in ("schedule", "workflow_dispatch", "push"):
             payload = {"before": "0" * 40, "after": "head"} if event == "push" else {}
-            self.assertTrue(all(scope.event_scope(event, payload).values()))
+            lanes = scope.event_scope(event, payload)
+            self.assertEqual(
+                {lane for lane, run in lanes.items() if run}, scope.LANES - scope.PR_ONLY
+            )
         with self.assertRaises(ValueError):
             scope.event_scope("pull_request_target", {})
         with self.assertRaises(KeyError):
@@ -330,7 +346,7 @@ class ScopeTests(unittest.TestCase):
                 "pull_request",
                 {
                     "pull_request": {
-                        "base": {"sha": "base"},
+                        "base": {"sha": "base", "ref": "main"},
                         "head": {"sha": "head"},
                     }
                 },
@@ -412,7 +428,7 @@ class GitDiffTests(unittest.TestCase):
                     json.dumps(
                         {
                             "pull_request": {
-                                "base": {"sha": git("rev-parse", "main")},
+                                "base": {"sha": git("rev-parse", "main"), "ref": "main"},
                                 "head": {"sha": head},
                             }
                         }
@@ -438,6 +454,7 @@ class GitDiffTests(unittest.TestCase):
 
                 decisions, summary = run_event("pull-request")
                 self.assertEqual(decisions["rust"], "true")
+                self.assertEqual(decisions["rust-api"], "true")
                 self.assertEqual(decisions["packages"], "false")
                 self.assertEqual(decisions["docs"], "true")
                 self.assertEqual(decisions["depth"], "fast")

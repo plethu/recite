@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Select affected PR checks; complete events also build native distributions."""
 
-import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -17,6 +17,7 @@ from ci_scope_config import (
     JUST,
     LANES,
     PACKAGING_PREFIXES,
+    PR_ONLY,
     RUST,
     RUST_BUILD,
     WORKING_TREE,
@@ -25,7 +26,14 @@ from ci_scope_config import (
 )
 from ci_scope_config import JUST_QUALITY as JUST_QUALITY
 from ci_scope_inputs import Change as Change
-from ci_scope_inputs import changed_files, config_change_lanes, tooling_owners
+from ci_scope_inputs import (
+    changed_files,
+    config_change_lanes,
+    event_revisions,
+    parse_args,
+    rust_api_input,
+    tooling_owners,
+)
 
 
 def lanes_for_path(path, *, base=None, head=None):
@@ -62,7 +70,7 @@ def lanes_for_path(path, *, base=None, head=None):
         ".github/workflows/release.yml",
         ".github/workflows/publish-release.yml",
     } or path.startswith("tools/recite-release/"):
-        return frozenset({"rust", "release-plan", "maintainability", "docs"})
+        return frozenset({"rust", "rust-api", "release-plan", "maintainability", "docs"})
     if path == ".github/workflows/rust-checks.yml":
         return frozenset({"rust", "hosts", "writer", "editor-native", "maintainability"})
     if path == ".github/workflows/writer-packages.yml":
@@ -260,19 +268,24 @@ def lanes_for_path(path, *, base=None, head=None):
     return LANES
 
 
-def select_lanes(changes, *, base=None, head=None, reasons=None):
+def select_lanes(changes, *, base=None, head=None, pull_request=True, reasons=None):
     # Every contribution shares the same source formatting and lint baseline.
     selected = {"maintainability"}
     if reasons is not None:
         reasons["maintainability"] = {"count": 1, "inputs": ["shared formatting and source policy"]}
     for before, after in changes:
+        paths = {before, after} - {None}
         focused = config_change_lanes(before, after, base, head) if base and head else None
         lanes = set()
         if focused is not None:
             lanes.update(focused)
         else:
-            for path in {before, after} - {None}:
+            for path in paths:
                 lanes.update(lanes_for_path(path, base=base, head=head))
+        if pull_request and any(rust_api_input(path) for path in paths):
+            lanes.add("rust-api")
+        if not pull_request:
+            lanes.difference_update(PR_ONLY)
         # Ordinary contributions validate plans; complete events prove installability.
         if lanes & DISTRIBUTION:
             lanes.add("package-config")
@@ -308,45 +321,29 @@ def event_scope(event_name, event, *, reasons=None):
     ):
         return {lane: lane == "lsp-sessions" for lane in sorted(LANES)}
     if event_name in {"workflow_dispatch", "schedule"}:
-        return {lane: True for lane in sorted(LANES)}
-    if event_name == "pull_request":
-        base = event["pull_request"]["base"]["sha"]
-        head = event["pull_request"]["head"]["sha"]
-    elif event_name == "push":
-        base, head = event["before"], event["after"]
-        if base == "0" * 40:
-            return {lane: True for lane in sorted(LANES)}
-    else:
-        raise ValueError(f"unsupported CI event: {event_name}")
-    if not base or not head:
-        raise ValueError("CI diff requires both commit references")
-    return select_lanes(
-        changed_files(base, head, pull_request=event_name == "pull_request"),
+        return {lane: lane not in PR_ONLY for lane in sorted(LANES)}
+    base, head, branch = event_revisions(event_name, event)
+    pull_request = branch is not None
+    if not pull_request and base == "0" * 40:
+        return {lane: lane not in PR_ONLY for lane in sorted(LANES)}
+    scope = select_lanes(
+        changed_files(base, head, pull_request=pull_request),
         base=base,
         head=head,
+        pull_request=pull_request,
         reasons=reasons,
     )
+    if branch and re.fullmatch(r"release/v[0-9]+-[0-9]+", branch):
+        scope["rust-api"] = True
+        if reasons is not None:
+            reasons.setdefault(
+                "rust-api", {"count": 1, "inputs": ["maintenance branch pull request"]}
+            )
+    return scope
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("base_ref", nargs="?", help="local PR base (defaults to origin/main)")
-    parser.add_argument("head_ref", nargs="?", help="local PR head (defaults to HEAD)")
-    parser.add_argument("--base", help="inspect a local PR diff instead of the Actions event")
-    parser.add_argument("--head", default="HEAD")
-    parser.add_argument(
-        "--working-tree",
-        action="store_true",
-        help="include staged, unstaged and untracked source in the local plan",
-    )
-    parser.add_argument("--explain", action="store_true", help="explain selected lanes on stderr")
-    args = parser.parse_args()
-    args.base = args.base_ref or args.base
-    args.head = args.head_ref or args.head
-    if args.working_tree:
-        args.base = args.base or "origin/main"
-        if args.head != "HEAD":
-            parser.error("--working-tree requires --head HEAD")
+    args = parse_args(__doc__)
     reasons = {}
     depth = "full"
     if args.base:

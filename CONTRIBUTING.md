@@ -241,6 +241,16 @@ mutations and the latency comparison run after merge on `main` and in the weekly
 failure opens the `ci-canary` issue. The installed Neovim and VS Code checks run only in weekly,
 manual and release runs; Zed's needs a graphics device, so run it locally.
 
+For Rust changes, CI compares the merged source with the target commit and compiles the same host
+against both. Maintenance PRs also compare with the latest signed stable tag in their series and
+build that release's parser against the proposed core. Keep API changes additive on patch branches.
+
+For a deliberate break on `main`, start a new changelog entry with `- **Breaking in X.Y.0.**` and
+describe how to migrate. The trusted policy requires a maintainer signature on the head of an
+in-repository branch or maintainer approval of that exact commit. The same review applies to edits
+to the API checks. After approving a contributor's changes, rerun the trusted policy. CI still
+requires the consumer to compile and rejects tool failures.
+
 Jobs that need native packages run in `ghcr.io/plethu/recite-ci`, built from `scripts/ci/Dockerfile`
 and `scripts/ci/apt-install.sh`. To change a package set, edit the script, push the branch, run `gh
 workflow run ci-image.yml --ref BRANCH` and pin the digest from that run's summary in the same PR.
@@ -287,20 +297,20 @@ task state into Markdown. The issue body becomes the release notes.
    release: prepare VERSION` and use the usual protected PR workflow with `Refs #N`, keeping the
    release issue open until publication succeeds. None of the helpers commit, tag, push or publish.
 2. After the approved merge, resolve the full commit SHA. Dispatch **Release candidate** from
-   `main`, supplying that exact `commit`, prepared `version` and `api_baseline`: a prior accepted
-   revision recorded in the release issue. `just release api BASELINE` also runs locally. It
-   resolves the baseline to a full SHA and checks the default-feature core, parser, compiler,
-   runtime, build, config, adapter and Bevy APIs with an explicit additive-only budget. This avoids
-   permissive version inference across beta and RC numbers. Engine adapters, FFI/ABI, persisted
-   formats and feature combinations still require their own consumer evidence. Before the first
-   product release only, use `initial` to record that no published baseline exists; this is not a
-   compatibility pass. Intentional breaking changes require an accepted new baseline and migration
-   notes in the release issue. The candidate artifacts keep this API report and bind it into the
-   receipt. The workflow runs complete correctness, performance/session and distribution checks,
-   exercises the archived CLI/LSP binaries, and collects Writer installers. Wait for it to succeed
-   and inspect the receipt and artifacts. Branch rehearsals are supported but cannot be published.
-   Candidates expire after 30 days; if one expires, rerun the candidate workflow rather than
-   rebuilding during publication.
+   `main`, supplying that exact `commit`, prepared `version` and `api_baseline`. For a patch use the
+   latest signed stable tag in its series. For a breaking minor, supply the accepted revision and
+   `migration_issue`. In the maintainer's release issue, include a line reading `API baseline for
+   VERSION: FULL_SHA` and a `## Migration` section with upgrade instructions. The receipt retains
+   comparisons against both the previous release and the approved baseline. Before the first product
+   release only, `initial` records the absence of a baseline.
+
+   Run `just release api BASELINE` locally to compare all eight supported libraries on default
+   features, config without host support and adapter with TypeScript. Engine adapters, FFI/ABI,
+   persisted formats and other feature combinations still need consumer evidence. The workflow runs
+   complete correctness, performance/session and distribution checks, exercises the archived CLI/LSP
+   binaries, and collects Writer installers. Wait for it to succeed and inspect the receipt and
+   artifacts. Branch rehearsals are supported but cannot be published. Candidates expire after 30
+   days; if one expires, rerun the candidate workflow rather than rebuilding during publication.
 3. Once release publication is authorised, create and verify one annotated signed product tag: `git
    tag -s vVERSION COMMIT -m 'Recite VERSION'`, `git verify-tag vVERSION`, then `git push origin
    refs/tags/vVERSION`. The signing key must be registered with GitHub so its tag API reports a

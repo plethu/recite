@@ -1,5 +1,6 @@
 """Semantic routing for tool configuration, manifests and command modules."""
 
+import argparse
 import ast
 import os
 import posixpath
@@ -97,6 +98,49 @@ def tooling_owners(path):
     return None
 
 
+def rust_api_input(path):
+    item = PurePosixPath(path)
+    if item.name == "Cargo.toml":
+        # Manifest routing already distinguishes build inputs from spelling metadata.
+        return False
+    shared_inputs = {
+        "justfile",
+        "dist-workspace.toml",
+        ".gitignore",
+        "AGENTS.md",
+        "CONTRIBUTING.md",
+        ".github/CODEOWNERS",
+        ".github/maintainers.txt",
+        ".github/required-status-checks.json",
+        "scripts/check-git-policy.sh",
+        "scripts/check-trusted-pr-policy.sh",
+    }
+    return (
+        path.startswith(
+            (
+                "crates/",
+                ".cargo/",
+                "examples/",
+                "samples/",
+                "fixtures/",
+                "schemas/",
+                ".github/workflows/",
+                ".github/actions/",
+                "scripts/ci/",
+                "scripts/release/",
+                "scripts/git-policy/",
+                "tests/ci/",
+                "tests/release/",
+                "tests/trusted-policy/",
+            )
+        )
+        or item.suffix == ".rs"
+        or item.name in {"rust-toolchain", "rust-toolchain.toml"}
+        or config_kind(path) in {("mise", ""), ("mise", "release"), ("just", "release.just")}
+        or path in shared_inputs
+    )
+
+
 def just_source(path, content):
     """Compare the effective directory, rather than its spelling after a move."""
     source = content.decode()
@@ -170,6 +214,42 @@ def config_change_lanes(before_path, after_path, base, head):
         }.get(name, LANES),
     )
     return justfile_lanes(old, new, default_lanes=owners, root=name == "justfile")
+
+
+def parse_args(description):
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("base_ref", nargs="?", help="local PR base (defaults to origin/main)")
+    parser.add_argument("head_ref", nargs="?", help="local PR head (defaults to HEAD)")
+    parser.add_argument("--base", help="inspect a local PR diff instead of the Actions event")
+    parser.add_argument("--head", default="HEAD")
+    parser.add_argument(
+        "--working-tree",
+        action="store_true",
+        help="include staged, unstaged and untracked source in the local plan",
+    )
+    parser.add_argument("--explain", action="store_true", help="explain selected lanes on stderr")
+    args = parser.parse_args()
+    args.base = args.base_ref or args.base
+    args.head = args.head_ref or args.head
+    if args.working_tree:
+        args.base = args.base or "origin/main"
+        if args.head != "HEAD":
+            parser.error("--working-tree requires --head HEAD")
+    return args
+
+
+def event_revisions(event_name, event):
+    if event_name == "pull_request":
+        pr = event["pull_request"]
+        base, head = pr["base"]["sha"], pr["head"]["sha"]
+        branch = pr["base"]["ref"]
+    elif event_name == "push":
+        base, head, branch = event["before"], event["after"], None
+    else:
+        raise ValueError(f"unsupported CI event: {event_name}")
+    if not base or not head:
+        raise ValueError("CI diff requires both commit references")
+    return base, head, branch
 
 
 class Change(NamedTuple):
