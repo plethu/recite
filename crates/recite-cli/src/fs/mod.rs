@@ -1,6 +1,7 @@
 mod fixture_scene;
 mod here;
 mod inputs;
+pub(crate) mod output_tree;
 mod paths;
 mod project;
 mod project_asset;

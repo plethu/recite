@@ -24,6 +24,9 @@ toml_edit = { workspace = true, optional = true }
 unic-langid = { workspace = true, optional = true }
 wait-timeout = { version = "0.2.1", optional = true }
 
+[target.'cfg(any(target_os = "linux", target_vendor = "apple"))'.dependencies]
+rustix = { version = "1", features = ["fs"], optional = true }
+
 [features]
 default = ["host"]
 # User configuration files and schema producer processes on the machine Recite runs on. Project
@@ -31,6 +34,7 @@ default = ["host"]
 host = [
     "dep:atomic-write-file",
     "dep:dirs",
+    "dep:rustix",
     "dep:tempfile",
     "dep:toml_edit",
     "dep:unic-langid",

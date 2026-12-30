@@ -13,6 +13,8 @@ mod path;
 mod producer;
 mod project;
 #[cfg(feature = "host")]
+pub mod publication;
+#[cfg(feature = "host")]
 pub use producer::{
     DeclarationSource, GeneratedSchema, PRODUCER_DEADLINE, PRODUCER_REGISTRATION_FILE,
     ProducerCommand, ProducerRegistration, ProducerRegistrationError, ProducerRunError,

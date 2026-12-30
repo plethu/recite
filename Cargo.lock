@@ -5979,6 +5979,7 @@ dependencies = [
  "atomic-write-file",
  "dirs 7.0.0",
  "recite-core",
+ "rustix",
  "serde",
  "serde_json",
  "tempfile",

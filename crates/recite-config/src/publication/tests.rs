@@ -51,3 +51,54 @@ fn a_failed_copy_is_retryable_and_an_existing_destination_is_untouched() {
         "edited"
     );
 }
+
+#[test]
+fn publication_refuses_a_destination_created_after_review() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("source");
+    let staged = dir.path().join("stage");
+    fs::create_dir(&source).unwrap();
+    fs::create_dir(&staged).unwrap();
+    fs::write(staged.join("story"), "converted").unwrap();
+
+    let output = destination(&source, &dir.path().join("converted")).unwrap();
+    fs::create_dir(&output).unwrap();
+    assert_eq!(
+        publish(&staged, &output).unwrap_err().kind(),
+        io::ErrorKind::AlreadyExists
+    );
+    assert_eq!(fs::read_dir(&output).unwrap().count(), 0);
+    fs::write(output.join("story"), "someone else's work").unwrap();
+    assert!(publish(&staged, &output).is_err());
+    assert_eq!(
+        fs::read_to_string(output.join("story")).unwrap(),
+        "someone else's work"
+    );
+    fs::remove_file(output.join("story")).unwrap();
+    fs::remove_dir(&output).unwrap();
+
+    publish(&staged, &output).unwrap();
+    assert_eq!(
+        fs::read_to_string(output.join("story")).unwrap(),
+        "converted"
+    );
+}
+
+#[test]
+fn rollback_leaves_entries_added_by_another_writer() {
+    use super::fallback::{Created, rollback};
+
+    let dir = tempfile::tempdir().unwrap();
+    let output = dir.path().join("project");
+    fs::create_dir(&output).unwrap();
+    let own = output.join("converted");
+    fs::write(&own, "converted").unwrap();
+    let created = vec![Created::Folder(output.clone()), Created::File(own.clone())];
+
+    let other = output.join("unrelated");
+    fs::write(&other, "keep").unwrap();
+    rollback(created);
+
+    assert!(!own.exists());
+    assert_eq!(fs::read_to_string(other).unwrap(), "keep");
+}

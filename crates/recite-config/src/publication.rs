@@ -4,7 +4,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub(super) fn destination(source: &Path, output: &Path) -> Result<PathBuf, String> {
+/// Resolve a new Writer destination outside the source folder.
+pub fn destination(source: &Path, output: &Path) -> Result<PathBuf, String> {
     let name = output.file_name().ok_or("Name a new destination folder.")?;
     let parent = fs::canonicalize(
         output
@@ -26,14 +27,16 @@ pub(super) fn destination(source: &Path, output: &Path) -> Result<PathBuf, Strin
     }
 }
 
+/// Publish a private staged tree in a new directory on the same filesystem.
 #[cfg(any(target_os = "linux", target_vendor = "apple"))]
-pub(super) fn publish(staged: &Path, output: &Path) -> io::Result<()> {
+pub fn publish(staged: &Path, output: &Path) -> io::Result<()> {
     use rustix::fs::{CWD, RenameFlags, renameat_with};
     renameat_with(CWD, staged, CWD, output, RenameFlags::NOREPLACE).map_err(io::Error::from)
 }
 
+/// Publish a private staged tree in a new directory.
 #[cfg(not(any(target_os = "linux", target_vendor = "apple")))]
-pub(super) fn publish(staged: &Path, output: &Path) -> io::Result<()> {
+pub fn publish(staged: &Path, output: &Path) -> io::Result<()> {
     fallback::copy(staged, output)
 }
 
@@ -41,7 +44,7 @@ pub(super) fn publish(staged: &Path, output: &Path) -> io::Result<()> {
 mod fallback {
     use super::*;
 
-    enum Created {
+    pub(super) enum Created {
         Folder(PathBuf),
         File(PathBuf),
     }
@@ -50,15 +53,19 @@ mod fallback {
         let mut created = Vec::new();
         let result = copy_folder(staged, output, &mut created);
         if result.is_err() {
-            // Never remove a whole tree. A different process may have added its own entries.
-            for entry in created.into_iter().rev() {
-                let _ = match entry {
-                    Created::Folder(path) => fs::remove_dir(path),
-                    Created::File(path) => fs::remove_file(path),
-                };
-            }
+            rollback(created);
         }
         result
+    }
+
+    pub(super) fn rollback(created: Vec<Created>) {
+        // Never remove a whole tree. A different process may have added its own entries.
+        for entry in created.into_iter().rev() {
+            let _ = match entry {
+                Created::Folder(path) => fs::remove_dir(path),
+                Created::File(path) => fs::remove_file(path),
+            };
+        }
     }
 
     fn copy_folder(staged: &Path, output: &Path, created: &mut Vec<Created>) -> io::Result<()> {

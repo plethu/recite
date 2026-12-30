@@ -1,12 +1,11 @@
 //! Preview and publish new projects using the CLI's structured conversion contract.
 mod executable;
-mod publish;
 mod report;
 #[cfg(test)]
 mod tests;
 
-use self::publish::{destination, publish};
 pub(crate) use executable::Cli;
+use recite_config::publication::{destination, publish};
 use recite_protocol::{
     ErrorCode, MachinePathProjection, Response, StructuredCommand, StructuredInvocation,
     conversion::Conversion,
