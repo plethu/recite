@@ -176,20 +176,42 @@ fn native_view_actions_apply_discard_undo_and_guard_save() {
 }
 
 #[test]
-fn native_driver_keeps_the_document_lease_and_uses_the_selected_window_identity() {
+fn native_application_keeps_the_document_lease_and_uses_the_selected_window_identity() {
+    use std::{cell::Cell, rc::Rc, sync::Arc};
+    use xilem::core::{ProxyError, RawProxy, SendMessage, View as _, ViewId};
+
+    #[derive(Debug)]
+    struct OfflineProxy;
+    impl RawProxy for OfflineProxy {
+        fn send_message(&self, _: Arc<[ViewId]>, _: SendMessage) -> Result<(), ProxyError> {
+            Err(ProxyError::DriverFinished)
+        }
+        fn dyn_debug(&self) -> &dyn std::fmt::Debug {
+            self
+        }
+    }
+
     let directory = project(recite_writer_model::FIXTURE).unwrap();
     let writer = open(&directory).unwrap();
-    let app = app::App::with_writer(writer);
+    let mut app = app::App::with_writer(writer);
     let window_id = app.window_id();
-    let (driver, mut windows) = app::application(app).into_driver_and_windows(Err);
-    assert_eq!(windows.len(), 1);
-    let window = windows.pop().unwrap();
-    assert_eq!(window.id, window_id);
+    let mut ctx = xilem::ViewCtx::new(
+        Arc::new(OfflineProxy),
+        Arc::new(tokio::runtime::Runtime::new().unwrap()),
+    );
+    let (window, _) = app::window(&mut app).build(&mut ctx, &mut app);
+    assert_eq!(window.0.id, window_id);
+    let params = crate::native_host::application(
+        app,
+        app::window,
+        |app| app.keep_running(),
+        Rc::new(Cell::new(false)),
+    );
     assert!(matches!(
         ProjectSession::open(directory.path(), None),
         Err(FileError::RecoveryInUse)
     ));
-    drop(driver);
+    drop(params);
     assert!(open(&directory).is_ok());
 }
 

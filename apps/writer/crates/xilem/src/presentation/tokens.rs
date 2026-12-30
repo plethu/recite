@@ -14,7 +14,7 @@ use xilem::{
         core::ArcStr,
         parley::{LineHeight, style::FontWeight},
     },
-    view::{Checkbox, Label, Prose, TextInput},
+    views::{Checkbox, Label, Prose, TextInput},
 };
 
 /// The spacing scale: 4, 8, 12, 16, 24, 32 and 48. One and two pixels are borders and rings only.

@@ -19,7 +19,7 @@ use xilem::{
         widgets::{FlexBasis, FlexParams},
     },
     style::Style,
-    view::{CrossAxisAlignment, FlexExt, flex_col, flex_row, sized_box},
+    views::{CrossAxisAlignment, FlexExt, flex_col, flex_row, sized_box},
 };
 pub(super) fn app_bar(app: &App) -> impl WidgetView<App> + use<> {
     let scale = crate::presentation::scale(&app.preferences.config.writer);
@@ -81,7 +81,7 @@ fn identity_bar(
             sized_box(flex_row((
                 // The welcome hero carries the wordmark while it shows.
                 (!app.show_welcome()).then(|| identity::wordmark(&app.theme, scale)),
-                xilem::view::FlexSpacer::Flex(1.),
+                xilem::views::FlexSpacer::Flex(1.),
             )))
             // The wordmark heads the scene list, or keeps a minimal column while it is hidden.
             .width(column.px())
@@ -117,9 +117,9 @@ fn identity_bar(
             ))
         }),
         if app.writer.is_some() {
-            xilem::view::FlexSpacer::Fixed(0.px())
+            xilem::views::FlexSpacer::Fixed(0.px())
         } else {
-            xilem::view::FlexSpacer::Flex(1.)
+            xilem::views::FlexSpacer::Flex(1.)
         },
         (app.writer.is_some() && app.show_welcome() && !app.settings_open()).then(|| {
             print::action(scale, "Return to Writer", blocked, |app: &mut App| {

@@ -4,7 +4,7 @@ use crate::presentation::Type;
 use crate::presentation::control_style::{ControlStyle, styled};
 use crate::presentation::row::named_row;
 use crate::presentation::space;
-use xilem::view::FlexSpacer;
+use xilem::views::FlexSpacer;
 
 /// Focus mode keeps one quiet way out at the top right; Save, Close and Copy link live in
 /// Commands.

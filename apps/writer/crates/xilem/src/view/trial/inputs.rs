@@ -12,8 +12,8 @@ use crate::presentation::{Type, Typeset};
 use recite_writer_app::trial::InputsAnchor;
 use recite_writer_session::messages::{MsgId, text};
 use xilem::masonry::theme;
-use xilem::view::{GridExt, GridTrackSize, grid as grid_view, portal};
-use xilem::{masonry::properties, view::checkbox};
+use xilem::views::{GridExt, GridTrackSize, grid as grid_view, portal};
+use xilem::{masonry::properties, views::checkbox};
 
 mod language;
 mod values;

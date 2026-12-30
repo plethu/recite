@@ -4,7 +4,7 @@ use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{Type, Typeset};
 use recite_writer_session::PageIndex;
-use xilem::view::FlexSequence;
+use xilem::views::FlexSequence;
 /// The queue head's actions: the catalogue files disclosure and Translate current beat, both
 /// quiet, and Save all translation drafts as the one Primary while there are drafts to save.
 pub(super) fn head_actions(writer: &Writer) -> impl FlexSequence<Writer> + use<> {

@@ -75,7 +75,7 @@ fn specimen_controls_preserve_live_fields_across_appearance_and_scale_changes() 
         "Destination selected: Station History."
     );
     mounted.activate("Close specimen");
-    assert!(!mounted.state().keep_running());
+    assert!(mounted.state().closed);
 }
 
 fn gallery_look(state: &mut Specimen) -> Look {

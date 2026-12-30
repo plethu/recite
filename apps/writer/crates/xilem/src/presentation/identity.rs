@@ -7,7 +7,7 @@ use xilem::{
     AnyWidgetView, WidgetView,
     masonry::layout::AsUnit,
     style::Style,
-    view::{flex_col, sized_box, svg},
+    views::{flex_col, sized_box, svg},
 };
 
 pub(super) fn load(config: &WriterConfig) -> Result<Arc<usvg::Tree>, String> {

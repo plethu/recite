@@ -21,7 +21,7 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 [[package]]
 name = "accesskit"
 version = "0.25.2"
-source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
+source = "git+https://github.com/plethu/accesskit?rev=02c9cc8502018e501ca707cb29ea9d59e9129ddc#02c9cc8502018e501ca707cb29ea9d59e9129ddc"
 dependencies = [
  "uuid",
 ]
@@ -29,12 +29,11 @@ dependencies = [
 [[package]]
 name = "accesskit_atspi_common"
 version = "0.21.2"
-source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
+source = "git+https://github.com/plethu/accesskit?rev=02c9cc8502018e501ca707cb29ea9d59e9129ddc#02c9cc8502018e501ca707cb29ea9d59e9129ddc"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
  "atspi-common",
- "phf 0.14.0",
  "serde",
  "zvariant",
 ]
@@ -42,7 +41,7 @@ dependencies = [
 [[package]]
 name = "accesskit_consumer"
 version = "0.39.3"
-source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
+source = "git+https://github.com/plethu/accesskit?rev=02c9cc8502018e501ca707cb29ea9d59e9129ddc#02c9cc8502018e501ca707cb29ea9d59e9129ddc"
 dependencies = [
  "accesskit",
  "hashbrown 0.17.2",
@@ -51,7 +50,7 @@ dependencies = [
 [[package]]
 name = "accesskit_ios"
 version = "0.3.0"
-source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
+source = "git+https://github.com/plethu/accesskit?rev=02c9cc8502018e501ca707cb29ea9d59e9129ddc#02c9cc8502018e501ca707cb29ea9d59e9129ddc"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -64,7 +63,7 @@ dependencies = [
 [[package]]
 name = "accesskit_macos"
 version = "0.27.3"
-source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
+source = "git+https://github.com/plethu/accesskit?rev=02c9cc8502018e501ca707cb29ea9d59e9129ddc#02c9cc8502018e501ca707cb29ea9d59e9129ddc"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -77,7 +76,7 @@ dependencies = [
 [[package]]
 name = "accesskit_unix"
 version = "0.24.2"
-source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
+source = "git+https://github.com/plethu/accesskit?rev=02c9cc8502018e501ca707cb29ea9d59e9129ddc#02c9cc8502018e501ca707cb29ea9d59e9129ddc"
 dependencies = [
  "accesskit",
  "accesskit_atspi_common",
@@ -92,7 +91,7 @@ dependencies = [
 [[package]]
 name = "accesskit_windows"
 version = "0.35.3"
-source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
+source = "git+https://github.com/plethu/accesskit?rev=02c9cc8502018e501ca707cb29ea9d59e9129ddc#02c9cc8502018e501ca707cb29ea9d59e9129ddc"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -105,7 +104,7 @@ dependencies = [
 [[package]]
 name = "accesskit_winit"
 version = "0.34.3"
-source = "git+https://github.com/plethu/accesskit?rev=9f3f38d2a0168a60b13b478a4a44d81bc37fabb4#9f3f38d2a0168a60b13b478a4a44d81bc37fabb4"
+source = "git+https://github.com/plethu/accesskit?rev=02c9cc8502018e501ca707cb29ea9d59e9129ddc#02c9cc8502018e501ca707cb29ea9d59e9129ddc"
 dependencies = [
  "accesskit",
  "accesskit_ios",
@@ -1535,12 +1534,12 @@ dependencies = [
 [[package]]
 name = "copypasta"
 version = "0.10.2"
-source = "git+https://github.com/plethu/copypasta?rev=22ef41470f69c178d93b3372aa369d828ad2fa46#22ef41470f69c178d93b3372aa369d828ad2fa46"
+source = "git+https://github.com/plethu/copypasta?rev=69dbd15657bc2e8f9753d6e8192a1b84138a22f2#69dbd15657bc2e8f9753d6e8192a1b84138a22f2"
 dependencies = [
  "clipboard-win",
- "objc2 0.5.3",
- "objc2-app-kit 0.2.2",
- "objc2-foundation 0.2.2",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "raw-window-handle",
  "smithay-clipboard",
  "x11-clipboard",
@@ -3905,7 +3904,7 @@ checksum = "09e54e57b4c48b40f7aec75635392b12b3421fa26fe8b4332e63138ed278459c"
 [[package]]
 name = "imaging"
 version = "0.0.3"
-source = "git+https://github.com/plethu/imaging?rev=a22d1b06861ce5412258dd4de8551cc8fb779d7e#a22d1b06861ce5412258dd4de8551cc8fb779d7e"
+source = "git+https://github.com/plethu/imaging?rev=10b787a1fdbb937bbe2a4a4ac97528f6448e1805#10b787a1fdbb937bbe2a4a4ac97528f6448e1805"
 dependencies = [
  "kurbo",
  "peniko",
@@ -3915,7 +3914,7 @@ dependencies = [
 [[package]]
 name = "imaging_vello"
 version = "0.0.4"
-source = "git+https://github.com/plethu/imaging?rev=a22d1b06861ce5412258dd4de8551cc8fb779d7e#a22d1b06861ce5412258dd4de8551cc8fb779d7e"
+source = "git+https://github.com/plethu/imaging?rev=10b787a1fdbb937bbe2a4a4ac97528f6448e1805#10b787a1fdbb937bbe2a4a4ac97528f6448e1805"
 dependencies = [
  "imaging",
  "imaging_vello_cpu",
@@ -3928,7 +3927,7 @@ dependencies = [
 [[package]]
 name = "imaging_vello_cpu"
 version = "0.0.4"
-source = "git+https://github.com/plethu/imaging?rev=a22d1b06861ce5412258dd4de8551cc8fb779d7e#a22d1b06861ce5412258dd4de8551cc8fb779d7e"
+source = "git+https://github.com/plethu/imaging?rev=10b787a1fdbb937bbe2a4a4ac97528f6448e1805#10b787a1fdbb937bbe2a4a4ac97528f6448e1805"
 dependencies = [
  "glifo",
  "imaging",
@@ -3942,7 +3941,7 @@ dependencies = [
 [[package]]
 name = "imaging_wgpu"
 version = "0.0.4"
-source = "git+https://github.com/plethu/imaging?rev=a22d1b06861ce5412258dd4de8551cc8fb779d7e#a22d1b06861ce5412258dd4de8551cc8fb779d7e"
+source = "git+https://github.com/plethu/imaging?rev=10b787a1fdbb937bbe2a4a4ac97528f6448e1805#10b787a1fdbb937bbe2a4a4ac97528f6448e1805"
 dependencies = [
  "imaging",
  "wgpu 30.0.2",
@@ -4307,7 +4306,7 @@ dependencies = [
 [[package]]
 name = "linebender_include_doc_path"
 version = "0.1.0"
-source = "git+https://github.com/plethu/xilem?rev=3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4#3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4"
+source = "git+https://github.com/plethu/xilem?rev=fcbaac5b73e02f5354255d0109f9806688a0f959#fcbaac5b73e02f5354255d0109f9806688a0f959"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4439,7 +4438,7 @@ dependencies = [
 [[package]]
 name = "masonry"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4#3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4"
+source = "git+https://github.com/plethu/xilem?rev=fcbaac5b73e02f5354255d0109f9806688a0f959#fcbaac5b73e02f5354255d0109f9806688a0f959"
 dependencies = [
  "accesskit",
  "linebender_include_doc_path",
@@ -4454,7 +4453,7 @@ dependencies = [
 [[package]]
 name = "masonry_core"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4#3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4"
+source = "git+https://github.com/plethu/xilem?rev=fcbaac5b73e02f5354255d0109f9806688a0f959#fcbaac5b73e02f5354255d0109f9806688a0f959"
 dependencies = [
  "accesskit",
  "anymap3",
@@ -4483,7 +4482,7 @@ dependencies = [
 [[package]]
 name = "masonry_testing"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4#3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4"
+source = "git+https://github.com/plethu/xilem?rev=fcbaac5b73e02f5354255d0109f9806688a0f959#fcbaac5b73e02f5354255d0109f9806688a0f959"
 dependencies = [
  "accesskit_consumer",
  "image",
@@ -4496,7 +4495,7 @@ dependencies = [
 [[package]]
 name = "masonry_winit"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4#3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4"
+source = "git+https://github.com/plethu/xilem?rev=fcbaac5b73e02f5354255d0109f9806688a0f959#fcbaac5b73e02f5354255d0109f9806688a0f959"
 dependencies = [
  "accesskit_winit",
  "copypasta",
@@ -5555,7 +5554,6 @@ version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "010378780309880b08997fae13be7834dba947d36393bd372f2b1556deb2a2f6"
 dependencies = [
- "phf_macros",
  "phf_shared 0.14.0",
  "serde",
 ]
@@ -5578,19 +5576,6 @@ checksum = "aeb62e0959d5a1bebc965f4d15d9e2b7cea002b6b0f5ba8cde6cc26738467100"
 dependencies = [
  "fastrand",
  "phf_shared 0.14.0",
-]
-
-[[package]]
-name = "phf_macros"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5fa8d0ca26d424d27630da600c6624696e7dec8bf7b3b492b383c5dc49e5e085"
-dependencies = [
- "phf_generator",
- "phf_shared 0.14.0",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -8041,8 +8026,8 @@ dependencies = [
 
 [[package]]
 name = "tree_arena"
-version = "0.2.0"
-source = "git+https://github.com/plethu/xilem?rev=3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4#3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4"
+version = "0.3.0"
+source = "git+https://github.com/plethu/xilem?rev=fcbaac5b73e02f5354255d0109f9806688a0f959#fcbaac5b73e02f5354255d0109f9806688a0f959"
 dependencies = [
  "hashbrown 0.17.2",
  "smallvec",
@@ -9655,13 +9640,14 @@ checksum = "083a6e8d274c0502e7dc9b37f9bc26fdaf666efc9002c38815ea50d19a179aac"
 [[package]]
 name = "xilem"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4#3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4"
+source = "git+https://github.com/plethu/xilem?rev=fcbaac5b73e02f5354255d0109f9806688a0f959#fcbaac5b73e02f5354255d0109f9806688a0f959"
 dependencies = [
  "imaging_vello",
  "masonry",
  "masonry_winit",
  "tokio",
  "tracing",
+ "wgpu 30.0.2",
  "winit",
  "xilem_core",
  "xilem_masonry",
@@ -9670,7 +9656,7 @@ dependencies = [
 [[package]]
 name = "xilem_core"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4#3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4"
+source = "git+https://github.com/plethu/xilem?rev=fcbaac5b73e02f5354255d0109f9806688a0f959#fcbaac5b73e02f5354255d0109f9806688a0f959"
 dependencies = [
  "anymore",
  "hashbrown 0.17.2",
@@ -9680,7 +9666,7 @@ dependencies = [
 [[package]]
 name = "xilem_masonry"
 version = "0.5.0"
-source = "git+https://github.com/plethu/xilem?rev=3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4#3c822f8abbebdd59a6cbeb0a7e1c62c3dea1d3e4"
+source = "git+https://github.com/plethu/xilem?rev=fcbaac5b73e02f5354255d0109f9806688a0f959#fcbaac5b73e02f5354255d0109f9806688a0f959"
 dependencies = [
  "accesskit_consumer",
  "masonry",

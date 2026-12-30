@@ -29,7 +29,7 @@ fn content(writer: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
     let page = panel.preview.get(panel.page.index())?;
     let scale = writer.ui_scale();
     Some(
-        xilem::view::sized_box(
+        xilem::views::sized_box(
             flex_col((
                 section_heading(
                     scale,

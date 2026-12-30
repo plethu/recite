@@ -10,7 +10,7 @@ use xilem::{
     masonry::{core::ArcStr, layout::AsUnit, properties::LineBreaking, widgets::Flex},
     peniko::Color,
     style::Style,
-    view::{
+    views::{
         CrossAxisAlignment, FlexSequence, GridExt, GridTrackSize, MainAxisAlignment, flex_col,
         flex_row, grid,
     },

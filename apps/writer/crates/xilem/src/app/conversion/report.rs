@@ -8,7 +8,7 @@ use recite_writer_session::messages::{MsgId, text};
 use xilem::{
     masonry::layout::AsUnit,
     style::Style,
-    view::{CrossAxisAlignment, FlexSpacer, flex_col, flex_row},
+    views::{CrossAxisAlignment, FlexSpacer, flex_col, flex_row},
 };
 
 pub(super) fn report(

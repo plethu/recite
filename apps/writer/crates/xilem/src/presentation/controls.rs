@@ -5,7 +5,7 @@ use xilem::{
     core::MessageResult,
     masonry::core::ArcStr,
     masonry::widgets::Portal as PortalWidget,
-    view::{self, Button, Label, PointerButton, Portal, Prose},
+    views::{self, Button, Label, PointerButton, Portal, Prose},
 };
 use xilem::{
     masonry::{layout::AsUnit, parley::LineHeight},
@@ -24,7 +24,7 @@ pub(crate) fn pane<State: 'static, Action: 'static, V: WidgetView<State, Action>
 /// Body text: Plex Sans 14/20. A size override keeps the same proportional leading.
 pub(crate) fn label(scale: f32, text: impl Into<ArcStr>) -> Label {
     let (size, line) = super::tokens::Type::Body.metrics();
-    view::label(text)
+    views::label(text)
         .font(super::print::font(
             recite_writer_session::typography::FONT_UI,
         ))
@@ -36,7 +36,7 @@ pub(crate) fn prose<State: 'static, Action: 'static>(
     text: impl Into<ArcStr>,
 ) -> Prose<State, Action> {
     let body = super::tokens::Type::Body;
-    view::prose(text)
+    views::prose(text)
         .font(super::print::font(body.families()))
         .text_size(body.size(scale))
 }
@@ -64,7 +64,7 @@ fn set_to<State: 'static, Action: 'static>(
 ) -> impl WidgetView<State, Action> {
     // A row resolves the reading width before measuring wrapped text height.
     // A column otherwise supplies its full width to the pinned Flex measurer.
-    view::flex_row((prose.width(width.px()),))
+    views::flex_row((prose.width(width.px()),))
 }
 pub(crate) fn text_button<State: 'static>(
     scale: f32,
@@ -76,7 +76,7 @@ pub(crate) fn text_button<State: 'static>(
     impl Fn(&mut State, Option<PointerButton>) -> MessageResult<()> + Send + Sync + 'static,
     Label,
 > {
-    view::button(super::tokens::Type::Control.label(scale, text), callback)
+    views::button(super::tokens::Type::Control.label(scale, text), callback)
 }
 
 #[cfg(test)]

@@ -5,8 +5,8 @@ use crate::presentation::control_style::{ControlStyle, styled};
 use crate::presentation::disclosure;
 use crate::presentation::pane;
 use crate::presentation::space;
-use xilem::view::button;
-use xilem::view::portal;
+use xilem::views::button;
+use xilem::views::portal;
 
 pub(super) fn panel(state: &Writer, scene: &Scene) -> impl WidgetView<Writer> + use<> {
     flex_col((
@@ -77,7 +77,7 @@ fn connection_list(
             let target = direction.target(link);
             let id = target.to_owned();
             sized_box(
-                xilem::view::button(
+                xilem::views::button(
                     label(
                         state.ui_scale(),
                         format!(

@@ -10,7 +10,7 @@ use xilem::{
     AnyWidgetView, WidgetView,
     masonry::layout::AsUnit,
     style::Style,
-    view::{CrossAxisAlignment, flex_col, flex_row, sized_box},
+    views::{CrossAxisAlignment, flex_col, flex_row, sized_box},
 };
 mod argument;
 mod structure;

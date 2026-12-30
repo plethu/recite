@@ -10,7 +10,7 @@ use crate::presentation::tokens::size;
 use crate::presentation::{Icon, Type, disclosure, group::named, pane, print, space};
 use recite_writer_app::COMPACT_WINDOW;
 use xilem::accessibility::Accessibility as _;
-use xilem::view::portal;
+use xilem::views::portal;
 use xilem::{
     WidgetView,
     core::one_of::Either,
@@ -21,7 +21,7 @@ use xilem::{
         properties::LineBreaking,
     },
     style::{Padding, Style},
-    view::{
+    views::{
         CrossAxisAlignment, FlexExt, FlexParams, MainAxisAlignment, ZStackExt, button, flex,
         flex_col, flex_row, sized_box, zstack,
     },

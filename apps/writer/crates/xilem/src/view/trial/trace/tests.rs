@@ -5,7 +5,7 @@ use recite_config::WriterPresentationField;
 use recite_writer_session::PageIndex;
 use recite_writer_session::preview::trace::{FieldIndex, RECORDS, RecordIndex};
 use xilem::masonry::{accesskit::Role, testing::TestHarnessParams};
-use xilem::view::sized_box;
+use xilem::views::sized_box;
 
 const SOURCE: &str = ":: start default\n> @ffee6p8\n  A repeated delivery.\n-> start\n";
 

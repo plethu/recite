@@ -224,7 +224,7 @@ fn continuation(
             passage::continuation_row(
                 state,
                 &grid,
-                None::<xilem::view::Label>,
+                None::<xilem::views::Label>,
                 route,
                 passage::RouteFace::Button,
             ),

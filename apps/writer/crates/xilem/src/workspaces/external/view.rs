@@ -11,7 +11,7 @@ use xilem::{
     core::one_of::Either,
     masonry::layout::AsUnit,
     style::Style,
-    view::{CrossAxisAlignment, flex_col, flex_row, sized_box},
+    views::{CrossAxisAlignment, flex_col, flex_row, sized_box},
 };
 
 pub(in crate::workspaces) fn panel(writer: &Writer) -> impl WidgetView<Writer> + use<> {

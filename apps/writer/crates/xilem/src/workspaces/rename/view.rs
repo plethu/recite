@@ -23,7 +23,7 @@ use xilem::{
         properties::{AccessibleDescription, AccessibleInvalid, AccessibleLabel},
     },
     style::Style,
-    view::{CrossAxisAlignment, flex_col, flex_row, indexed_stack, text_input},
+    views::{CrossAxisAlignment, flex_col, flex_row, indexed_stack, text_input},
 };
 
 pub(in crate::workspaces) fn panel(writer: &Writer) -> impl WidgetView<Writer> + use<> {

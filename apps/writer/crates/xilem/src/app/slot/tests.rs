@@ -3,10 +3,10 @@ use crate::tests::support::{self, open, project};
 use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc::unbounded_channel;
 use xilem::{
-    core::{MessageProxy, fork},
+    core::{MessageProxy, views::fork},
     masonry::{accesskit::Role, testing::TestHarnessParams},
     testing::{Query, ViewHarness},
-    view::{label, task_raw},
+    views::{label, task_raw},
 };
 #[path = "rules/tests.rs"]
 mod rules;

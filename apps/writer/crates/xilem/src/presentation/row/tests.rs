@@ -9,7 +9,7 @@ use crate::presentation::marks::underscored;
 use crate::tests::support::mounted::{Drive, Logic, Themed, ViewHarness, mount};
 use xilem::masonry::{core::WidgetId, kurbo::Rect, layout::AsUnit, widgets::Passthrough};
 use xilem::style::Style;
-use xilem::view::{CrossAxisAlignment, flex_col};
+use xilem::views::{CrossAxisAlignment, flex_col};
 
 struct State {
     selected: bool,

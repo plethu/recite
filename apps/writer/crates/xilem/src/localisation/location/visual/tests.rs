@@ -2,7 +2,7 @@ use super::*;
 use crate::tests::support::mounted::mount_with;
 use recite_config::WriterPresentationField;
 use xilem::masonry::testing::TestHarnessParams;
-use xilem::view::sized_box;
+use xilem::views::sized_box;
 
 #[test]
 fn source_passage_mounts_one_complete_text_page_at_personal_scales() {

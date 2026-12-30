@@ -26,7 +26,7 @@ impl std::fmt::Debug for Output {
 }
 
 pub(crate) fn worker() -> impl View<Writer, (), ViewCtx, Element = NoElement> {
-    xilem::view::worker(
+    xilem::views::worker(
         serve,
         |writer: &mut Writer, sender| writer.navigation.sender = Some(sender),
         |writer: &mut Writer, output: Output| match output {

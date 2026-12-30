@@ -8,7 +8,7 @@ use xilem::{
     core::one_of::Either,
     masonry::{layout::AsUnit, properties::LineBreaking},
     style::{Padding, Style},
-    view::{CrossAxisAlignment, flex_col, flex_row, radio_group, sized_box},
+    views::{CrossAxisAlignment, flex_col, flex_row, radio_group, sized_box},
 };
 
 pub(in crate::workspaces) fn panel(writer: &Writer) -> impl WidgetView<Writer> + use<> {

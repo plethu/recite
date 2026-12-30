@@ -25,7 +25,7 @@ use xilem::{
         properties::{Dimensions, LineBreaking},
     },
     style::Style,
-    view::{CrossAxisAlignment, flex_col, flex_row, virtual_scroll},
+    views::{CrossAxisAlignment, flex_col, flex_row, virtual_scroll},
 };
 
 pub(super) fn panel(writer: &Writer) -> impl WidgetView<Writer> + use<> {

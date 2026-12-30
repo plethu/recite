@@ -5,7 +5,7 @@ use crate::tests::support::mounted::mount_with;
 use recite_config::WriterPresentationField;
 use std::fs;
 use xilem::masonry::testing::TestHarnessParams;
-use xilem::view::sized_box;
+use xilem::views::sized_box;
 
 #[test]
 fn notice_panel_mounts_one_notice_independently_of_retained_notice_count() {

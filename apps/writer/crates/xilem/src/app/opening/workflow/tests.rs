@@ -3,9 +3,9 @@ use crate::tests::support::worker::Replies as _;
 use std::sync::Mutex;
 use std::time::Duration;
 use xilem::{
-    core::{MessageCtx, MessageResult, Mut, ViewMarker, fork},
+    core::{MessageCtx, MessageResult, Mut, ViewMarker, views::fork},
     testing::ViewHarness,
-    view::label,
+    views::label,
 };
 
 /// What the window showed of an opening: whether a chooser is up, a load is underway and an

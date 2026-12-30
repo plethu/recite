@@ -179,7 +179,7 @@ fn actions(
     target: CallTarget,
     expanded: bool,
 ) -> impl WidgetView<Writer> + use<> {
-    sized_box(xilem::view::button(
+    sized_box(xilem::views::button(
         label(
             state.ui_scale(),
             format!(

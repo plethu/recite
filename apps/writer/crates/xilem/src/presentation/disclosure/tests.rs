@@ -3,7 +3,7 @@ use crate::presentation::label;
 use crate::tests::support::mounted::{Drive, Logic, Themed, ViewHarness, mount};
 use xilem::accessibility::Accessibility;
 use xilem::masonry::{accesskit::Role, widgets::Passthrough};
-use xilem::view::{CrossAxisAlignment, button, flex_row};
+use xilem::views::{CrossAxisAlignment, button, flex_row};
 
 struct State(bool);
 

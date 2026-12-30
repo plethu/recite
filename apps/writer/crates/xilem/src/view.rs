@@ -5,15 +5,15 @@ use crate::presentation::space;
 use crate::presentation::tokens::breakpoint;
 use crate::presentation::{label, paragraph, prose, text_button};
 use recite_writer_model::View;
-use xilem::core::one_of::Either;
+use xilem::core::{one_of::Either, views::fork};
 use xilem::masonry::core;
 use xilem::masonry::layout::AsUnit;
 use xilem::masonry::widgets;
 use xilem::style::{Padding, Style};
-use xilem::view::{
+use xilem::views::{
     CrossAxisAlignment, FlexExt, flex_col, flex_row, indexed_stack, sized_box, text_input,
 };
-use xilem::{InsertNewline, WidgetView};
+use xilem::{WidgetView, style::InsertNewline};
 
 mod manuscript;
 use recite_writer_app::reading::surface;
@@ -85,7 +85,7 @@ pub(super) fn writer(state: &Writer) -> impl WidgetView<Writer, Widget: Sized> +
                     Writer::cancel_schema_generation,
                 )
             }),
-        xilem::view::indexed_stack((
+        xilem::views::indexed_stack((
             workspace(state, &surface).boxed(),
             crate::workspaces::panel(state).boxed(),
         ))
@@ -97,8 +97,8 @@ pub(super) fn writer(state: &Writer) -> impl WidgetView<Writer, Widget: Sized> +
     ))
     .cross_axis_alignment(CrossAxisAlignment::Start)
     .gap(space::KINDS.px());
-    xilem::core::fork(
-        xilem::view::resize_observer(
+    fork(
+        xilem::views::resize_observer(
             |state: &mut Writer, size| state.viewport.height = size.height,
             frame::frame(
                 state,
@@ -187,7 +187,7 @@ fn recovery_failure(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> {
 /// back to writing.
 pub(crate) fn tool_head<
     T: Into<core::ArcStr>,
-    A: xilem::view::FlexSequence<Writer> + Send + Sync,
+    A: xilem::views::FlexSequence<Writer> + Send + Sync,
 >(
     state: &Writer,
     title: T,
@@ -204,7 +204,7 @@ pub(crate) fn tool_head<
 /// `close` action returns.
 pub(crate) fn captioned_head<
     T: Into<core::ArcStr>,
-    A: xilem::view::FlexSequence<Writer> + Send + Sync,
+    A: xilem::views::FlexSequence<Writer> + Send + Sync,
 >(
     state: &Writer,
     (title, caption, actions): (T, Option<core::ArcStr>, A),

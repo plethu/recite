@@ -8,7 +8,7 @@ use crate::presentation::sheet_text::one_line;
 use crate::presentation::space;
 use recite_writer_session::messages::{MsgId, UiArg, format};
 use xilem::masonry::properties::Dimensions;
-use xilem::view::button;
+use xilem::views::button;
 
 /// The status line's height: one Meta line and its padding.
 pub(super) fn status_height(scale: f32) -> f64 {

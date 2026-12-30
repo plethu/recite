@@ -13,7 +13,7 @@ use xilem::{
     WidgetView,
     masonry::{kurbo::Axis, layout::AsUnit, parley::style::FontWeight},
     style::Style,
-    view::{CrossAxisAlignment, button, flex, flex_col, flex_row},
+    views::{CrossAxisAlignment, button, flex, flex_col, flex_row},
 };
 
 /// A banner action: its visible word, and the full name assistive technology reads.

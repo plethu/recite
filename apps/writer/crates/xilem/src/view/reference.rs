@@ -7,12 +7,12 @@ use crate::presentation::{Page, Sheet, space};
 use crate::presentation::{group::named, manuscript_text, print};
 use recite_writer_model::{PassageKind, ScriptEntry};
 use recite_writer_session::reading::Excerpt;
-use xilem::view::portal;
+use xilem::views::portal;
 use xilem::{
     AnyWidgetView,
     masonry::properties::LineBreaking,
     style::Padding,
-    view::{GridExt, GridTrackSize, MainAxisAlignment, grid},
+    views::{GridExt, GridTrackSize, MainAxisAlignment, grid},
 };
 
 pub(super) fn pinned(state: &Writer) -> Option<impl WidgetView<Writer> + use<>> {

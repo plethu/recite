@@ -5,7 +5,7 @@ use crate::attention::PaneEntry;
 use crate::presentation::space;
 use crate::presentation::tokens::size;
 use crate::presentation::{Type, Typeset};
-use xilem::{masonry::properties::LineBreaking, view::FlexExt};
+use xilem::{masonry::properties::LineBreaking, views::FlexExt};
 
 pub(super) fn panel(writer: &Writer, resolved: &Resolved) -> impl WidgetView<Writer> + use<> {
     let (heading, explanation) = match resolved.resolution {

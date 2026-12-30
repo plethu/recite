@@ -5,7 +5,7 @@ use crate::presentation::row::{listed, row};
 use crate::presentation::space;
 use crate::presentation::{Type, Typeset, search_field};
 use crate::{keyed::keyed, presentation::paragraph};
-use xilem::{masonry::properties::AccessibleLabel, view::text_input};
+use xilem::{masonry::properties::AccessibleLabel, views::text_input};
 
 /// The shortcut being edited, then the commands to choose from, down the sheet.
 pub(super) fn keyboard(app: &App, width: f64) -> impl WidgetView<App> + use<> {

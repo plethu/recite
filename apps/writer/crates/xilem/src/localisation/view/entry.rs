@@ -6,7 +6,7 @@ use crate::presentation::print;
 use crate::presentation::space;
 use recite_writer_session::localisation::catalogue::Draft;
 use recite_writer_session::location::Screen as LinkedScreen;
-use xilem::view::{GridExt, GridTrackSize, grid};
+use xilem::views::{GridExt, GridTrackSize, grid};
 mod forms;
 mod plural;
 mod source;

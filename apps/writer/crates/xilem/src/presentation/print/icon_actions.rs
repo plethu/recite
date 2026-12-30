@@ -9,7 +9,7 @@ use xilem::{
     WidgetView,
     masonry::{core::ArcStr, layout::AsUnit, widgets::Button},
     style::Style,
-    view,
+    views,
 };
 
 /// An icon action's width: its face and the Icon style's padding and 1px border either side.
@@ -32,7 +32,7 @@ pub(crate) fn icon_toggle<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
         } else {
             ControlStyle::Icon
         },
-        view::button(icon_face(scale, name, icon, palette, disabled), callback)
+        views::button(icon_face(scale, name, icon, palette, disabled), callback)
             .toggled(pressed)
             .disabled(disabled),
     )
@@ -53,8 +53,8 @@ pub(crate) fn text_toggle<S: 'static, N: Into<ArcStr>, F: Fn(&mut S) + Send + Sy
         } else {
             ControlStyle::Tonal
         },
-        view::button(
-            view::flex_row((
+        views::button(
+            views::flex_row((
                 pressed
                     .then(|| icon_face(scale * icons::SMALL, "", Icon::Check, palette, disabled)),
                 Type::Control.label(scale, text),
@@ -85,8 +85,8 @@ pub(crate) fn insert_action<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
 ) -> impl WidgetView<S, Widget = Button> + use<S, F> {
     styled(
         ControlStyle::Action,
-        view::button(
-            view::flex_row((
+        views::button(
+            views::flex_row((
                 icon_face(scale * icons::SMALL, "", Icon::Plus, palette, disabled),
                 Type::Control.label(scale, text),
             ))
@@ -128,6 +128,6 @@ pub(crate) fn icon_action<S: 'static, F: Fn(&mut S) + Send + Sync + 'static>(
 ) -> impl WidgetView<S, Widget = Button> + use<S, F> {
     styled(
         ControlStyle::Icon,
-        view::button(icon_face(scale, name, icon, palette, disabled), callback).disabled(disabled),
+        views::button(icon_face(scale, name, icon, palette, disabled), callback).disabled(disabled),
     )
 }

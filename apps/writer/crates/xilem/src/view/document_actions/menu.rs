@@ -9,11 +9,8 @@ use crate::presentation::space;
 use crate::presentation::{Type, Typeset};
 use crate::presentation::{group::named, print};
 use recite_core::STABLE_ID_FIELD_PREFIX;
-use xilem::view::portal;
-use xilem::{
-    core::{MessageResult, map_message_result},
-    masonry::kurbo::Axis,
-};
+use xilem::views::portal;
+use xilem::{core::views::map_action, masonry::kurbo::Axis};
 
 pub(in crate::view) fn panel(state: &Writer) -> impl WidgetView<Writer> + use<> {
     let scale = state.ui_scale();
@@ -37,7 +34,7 @@ pub(in crate::view) fn panel(state: &Writer) -> impl WidgetView<Writer> + use<> 
                     ),
                 ))
                 .gap(space::SIBLINGS.px()),
-                map_message_result(
+                map_action(
                     flex_col((
                         pane(
                             "Workspace actions",
@@ -48,12 +45,7 @@ pub(in crate::view) fn panel(state: &Writer) -> impl WidgetView<Writer> + use<> 
                     ))
                     .cross_axis_alignment(CrossAxisAlignment::Stretch)
                     .gap(space::TEXT.px()),
-                    |state: &mut Writer, result: MessageResult<()>| {
-                        if matches!(result, MessageResult::Action(())) {
-                            state.finish_document_menu_action();
-                        }
-                        result
-                    },
+                    |state: &mut Writer, ()| state.finish_document_menu_action(),
                 )
                 .flex(1.),
             ))

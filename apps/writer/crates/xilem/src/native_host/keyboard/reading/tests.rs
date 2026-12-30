@@ -17,6 +17,7 @@ fn root(widget: NewWidget<impl Widget>) -> RenderRoot {
         RenderRootOptions {
             default_properties: Arc::new(theme::default_property_set()),
             use_system_fonts: false,
+            window_title: String::new(),
             size_policy: WindowSizePolicy::User,
             size: (400, 150).into(),
             scale_factor: 1.,
@@ -57,6 +58,7 @@ fn mounted(writer: &crate::Writer, active: usize) -> (RenderRoot, WidgetId) {
         RenderRootOptions {
             default_properties: Arc::new(theme::default_property_set()),
             use_system_fonts: false,
+            window_title: String::new(),
             size_policy: WindowSizePolicy::User,
             size: (900, 500).into(),
             scale_factor: 1.,

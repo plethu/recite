@@ -23,7 +23,7 @@ use xilem::{
         properties::AccessibleLabel,
     },
     style::{Padding, Style},
-    view::{
+    views::{
         CrossAxisAlignment, FlexExt, FlexSpacer, flex_col, flex_row, portal, sized_box, text_input,
         zstack,
     },

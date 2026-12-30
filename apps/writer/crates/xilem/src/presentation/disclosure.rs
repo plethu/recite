@@ -7,7 +7,7 @@ use xilem::{
     masonry::layout::AsUnit,
     peniko::Color,
     style::Style,
-    view::{CrossAxisAlignment, FlexExt, FlexParams, MainAxisAlignment, flex_row, sized_box},
+    views::{CrossAxisAlignment, FlexExt, FlexParams, MainAxisAlignment, flex_row, sized_box},
 };
 
 /// The chevron's size relative to 20px icon faces, to sit with 14px interface text.

@@ -18,7 +18,7 @@ use xilem::masonry::parley::style::OverflowWrap;
 use xilem::masonry::properties::Dimensions;
 use xilem::masonry::properties::LineBreaking;
 use xilem::masonry::widgets;
-use xilem::view::{FlexSpacer, Label, MainAxisAlignment, button};
+use xilem::views::{FlexSpacer, Label, MainAxisAlignment, button};
 mod choice;
 mod continuation;
 mod metadata;

@@ -14,8 +14,8 @@ use xilem::masonry::{
 };
 use xilem::peniko::Color;
 use xilem::style::Padding;
-use xilem::view::MainAxisAlignment;
-use xilem::view::zstack;
+use xilem::views::MainAxisAlignment;
+use xilem::views::zstack;
 
 /// The hard offset of the sheet's shadow, right and down.
 const SHADOW: f64 = 3.;

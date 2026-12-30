@@ -24,6 +24,32 @@ fn press<L: Logic<Writer>>(mounted: &mut ViewHarness<Writer, L>, key: NamedKey) 
 }
 
 #[test]
+fn an_unfinished_edit_takes_focus_before_the_previous_runs_fixture_offer() {
+    use crate::app::{App, tests::gallery_page};
+    use crate::native_host::keyboard::Keyboard;
+    use crate::tests::support::mounted::mount;
+
+    let directory = project(SOURCE).unwrap();
+    fs::write(directory.path().join("recite.project.toml"), MANIFEST).unwrap();
+    let mut writer = open(&directory).unwrap();
+    install(&mut writer).unwrap();
+    let mut mounted = mount(App::with_writer(writer), gallery_page);
+    let mut keyboard = Keyboard::default();
+    mounted.activate("Continue preview");
+    mounted.settle_with(|root| keyboard.synchronize(root));
+    let fixture = mounted.id("Save run as fixture");
+    assert_eq!(mounted.harness().focused_widget_id(), Some(fixture));
+
+    mounted.activate("Return to writing");
+    mounted.replace_text("Manuscript", "Unfinished.");
+    mounted.activate("Try scene");
+    mounted.settle_with(|root| keyboard.synchronize(root));
+    let recovery = mounted.id("Return to unfinished edit");
+    assert_eq!(mounted.harness().focused_widget_id(), Some(recovery));
+    assert!(mounted.shows_text("Save run as fixture"));
+}
+
+#[test]
 fn a_finished_run_is_named_and_saved_in_place() {
     let directory = project(SOURCE).unwrap();
     fs::write(directory.path().join("recite.project.toml"), MANIFEST).unwrap();

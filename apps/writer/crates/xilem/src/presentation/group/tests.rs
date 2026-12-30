@@ -9,7 +9,7 @@ use xilem::{
         properties::AccessibleLabel,
         widgets::Passthrough,
     },
-    view::{flex_col, text_button, text_input},
+    views::{flex_col, text_button, text_input},
 };
 struct State {
     name: &'static str,

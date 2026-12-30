@@ -1,11 +1,13 @@
 //! Single-window host forwarding; command chords are handled before native text input.
 mod accessibility;
+mod driver;
 pub(crate) mod keyboard;
 mod logging;
+
+use driver::{KeyboardRequest, NativeDriver};
 use imaging_vello::VelloRenderer;
-use keyboard::Keyboard;
 use masonry_winit::{
-    app::{AppDriver, EventLoop, MasonryState, MasonryUserEvent, NewWindow},
+    EventLoop, MasonryApp, MasonryUserEvent, WakeUpEvent,
     winit::{
         application::ApplicationHandler,
         event::{DeviceEvent, DeviceId, StartCause, WindowEvent},
@@ -13,107 +15,138 @@ use masonry_winit::{
         window::WindowId,
     },
 };
-use xilem::masonry::core::DefaultProperties;
-use xilem::winit::error;
+use recite_writer_session::typography::BUNDLED_FONTS;
+use std::{cell::Cell, rc::Rc};
+use xilem::{WindowView, XilemApp, XilemAppParams, masonry::core::DefaultProperties, winit::error};
 
-pub(super) fn run(
-    event_loop: EventLoop,
-    windows: Vec<NewWindow>,
-    driver: impl AppDriver + 'static,
+pub(super) fn run<S: 'static>(
+    state: S,
+    window: impl FnMut(&mut S) -> WindowView<S> + 'static,
+    keep_running: impl Fn(&S) -> bool + 'static,
     defaults: DefaultProperties,
 ) -> Result<(), error::EventLoopError> {
     logging::init();
+    let event_loop = EventLoop::with_user_event().build()?;
+    let proxy = event_loop.create_proxy();
+    let exit_requested = Rc::new(Cell::new(false));
+    let params = application(state, window, keep_running, exit_requested.clone());
+    let (driver, windows, params) = XilemApp::prepare(params, proxy.clone());
+    let request = Rc::new(Cell::new(None));
+    let driver = NativeDriver::new(driver, exit_requested, request.clone());
     let mut host = Host {
-        masonry: MasonryState::new::<VelloRenderer>(
-            event_loop.create_proxy(),
+        masonry: MasonryApp::new::<VelloRenderer, _>(
+            params,
+            proxy,
             event_loop.owned_display_handle(),
             windows,
             defaults,
+            driver,
         ),
-        driver,
-        keyboard: Keyboard::default(),
+        request,
     };
     event_loop.run_app(&mut host)
 }
-struct Host<D> {
-    masonry: MasonryState,
-    driver: D,
-    keyboard: Keyboard,
+
+pub(super) fn application<S: 'static>(
+    state: S,
+    mut window: impl FnMut(&mut S) -> WindowView<S> + 'static,
+    keep_running: impl Fn(&S) -> bool + 'static,
+    exit_requested: Rc<Cell<bool>>,
+) -> XilemAppParams<S, impl FnMut(&mut S) -> std::iter::Once<WindowView<S>>> {
+    let params = XilemAppParams::new_with_windows(state, move |state| {
+        let view = window(state);
+        // Keep the window mounted until Masonry drains its signals and exits.
+        if !keep_running(state) {
+            exit_requested.set(true);
+        }
+        std::iter::once(view)
+    });
+    BUNDLED_FONTS.iter().fold(params, |params, (_, bytes)| {
+        params.with_font(bytes.to_vec())
+    })
 }
-impl<D: AppDriver> Host<D> {
+
+struct Host {
+    masonry: MasonryApp,
+    request: Rc<Cell<Option<KeyboardRequest>>>,
+}
+
+impl Host {
+    fn keyboard(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        request: KeyboardRequest,
+    ) -> Option<KeyboardRequest> {
+        // Only the driver can borrow the render root. A synchronous wakeup runs this request
+        // before Winit input reaches Masonry and flushes any focus or scrolling signals.
+        self.request.set(Some(request));
+        self.masonry.user_event(event_loop, WakeUpEvent.into());
+        self.request.take()
+    }
+
     fn synchronize_focus(&mut self, event_loop: &ActiveEventLoop) {
         if !self.masonry.is_suspended() {
-            {
-                let mut roots = self.masonry.roots();
-                if let (Some(root), None) = (roots.next(), roots.next()) {
-                    self.keyboard.synchronize(root);
-                }
-            }
-            self.masonry.flush_signals(event_loop, &mut self.driver);
+            self.keyboard(event_loop, KeyboardRequest::Synchronize);
         }
     }
 }
-impl<D: AppDriver> ApplicationHandler<MasonryUserEvent> for Host<D> {
+
+impl ApplicationHandler<MasonryUserEvent> for Host {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry.handle_resumed(event_loop, &mut self.driver);
+        self.masonry.resumed(event_loop);
     }
     fn suspended(&mut self, event_loop: &ActiveEventLoop) {
-        if !self.masonry.is_suspended() {
-            let mut roots = self.masonry.roots();
-            if let (Some(root), None) = (roots.next(), roots.next()) {
-                self.keyboard.blur(root);
-            } else {
-                self.keyboard.reset();
-            }
+        let request = if self.masonry.is_suspended() {
+            KeyboardRequest::Reset
         } else {
-            self.keyboard.reset();
-        }
-        self.masonry.flush_signals(event_loop, &mut self.driver);
-        self.masonry.handle_suspended(event_loop);
+            KeyboardRequest::Suspend
+        };
+        self.keyboard(event_loop, request);
+        self.masonry.suspended(event_loop);
     }
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
         self.synchronize_focus(event_loop);
-        let consumed = if self.masonry.is_suspended() {
-            false
-        } else {
-            let mut roots = self.masonry.roots();
-            match (roots.next(), roots.next()) {
-                (Some(root), None) => self.keyboard.event(root, &event),
-                // Recite currently owns one native window. Never route another root by guessing.
-                _ => false,
-            }
-        };
-        if !consumed {
-            self.masonry
-                .handle_window_event(event_loop, id, event, &mut self.driver);
+        let input = matches!(
+            event,
+            WindowEvent::KeyboardInput { .. }
+                | WindowEvent::ModifiersChanged(_)
+                | WindowEvent::Ime(_)
+                | WindowEvent::Focused(false)
+                | WindowEvent::CursorMoved { .. }
+                | WindowEvent::CursorLeft { .. }
+                | WindowEvent::MouseInput { .. }
+        );
+        if self.masonry.is_suspended() || !input {
+            self.masonry.window_event(event_loop, id, event);
+        } else if let Some(KeyboardRequest::Window(id, event)) =
+            self.keyboard(event_loop, KeyboardRequest::Window(id, event))
+        {
+            self.masonry.window_event(event_loop, id, event);
         }
         self.synchronize_focus(event_loop);
     }
     fn device_event(&mut self, event_loop: &ActiveEventLoop, id: DeviceId, event: DeviceEvent) {
-        self.masonry
-            .handle_device_event(event_loop, id, event, &mut self.driver);
+        self.masonry.device_event(event_loop, id, event);
     }
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: MasonryUserEvent) {
         self.synchronize_focus(event_loop);
-        if accessibility::accepts(&mut self.masonry, &event) {
-            self.masonry
-                .handle_user_event(event_loop, event, &mut self.driver);
+        if accessibility::accepts(&self.masonry, &event) {
+            self.masonry.user_event(event_loop, event);
         }
         self.synchronize_focus(event_loop);
     }
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry.handle_about_to_wait(event_loop);
+        self.masonry.about_to_wait(event_loop);
         self.synchronize_focus(event_loop);
     }
     fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
-        self.masonry
-            .handle_new_events(event_loop, cause, &mut self.driver);
+        self.masonry.new_events(event_loop, cause);
     }
     fn exiting(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry.handle_exiting(event_loop);
+        self.masonry.exiting(event_loop);
     }
     fn memory_warning(&mut self, event_loop: &ActiveEventLoop) {
-        self.masonry.handle_memory_warning(event_loop);
+        self.masonry.memory_warning(event_loop);
     }
 }
 

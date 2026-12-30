@@ -10,7 +10,7 @@ use xilem::{
     WidgetView,
     core::MessageResult,
     masonry::{core::ArcStr, widgets::Button as ButtonWidget},
-    view::{Button, PointerButton, button},
+    views::{Button, PointerButton, button},
 };
 
 /// A row of `child` that calls `press` when pressed, marked selected while `selected` holds.

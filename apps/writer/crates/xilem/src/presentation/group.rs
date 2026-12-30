@@ -16,7 +16,7 @@ use xilem::{
         accesskit::{Live, Role},
         core::ArcStr,
     },
-    view::{Disabled, Passthrough, Prop, disabled, passthrough},
+    views::{Disabled, Passthrough, Prop, disabled, passthrough},
 };
 
 type Region<V> = Passthrough<V>;

@@ -125,7 +125,7 @@ fn pointer_capture_survives_a_card_leaving_the_viewport_and_returning() {
     mounted.harness_mut().mouse_move(bounds.center());
     mounted
         .harness_mut()
-        .mouse_button_press(Some(xilem::view::PointerButton::Primary));
+        .mouse_button_press(Some(xilem::views::PointerButton::Primary));
     mounted.settle();
     assert_eq!(mounted.harness().pointer_capture_target_id(), Some(grip));
     mounted.harness_mut().mouse_move(Point::new(4000., 4000.));
@@ -151,7 +151,7 @@ fn only_a_successful_primary_double_click_renames_the_clicked_card_in_place() {
         core::{PointerButtonEvent, PointerEvent, PointerState},
         dpi::PhysicalPosition,
     };
-    use xilem::view::PointerButton;
+    use xilem::views::PointerButton;
     for (button, count, inside, renames) in [
         (PointerButton::Primary, 1, true, false),
         (PointerButton::Primary, 2, true, true),

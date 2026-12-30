@@ -6,7 +6,7 @@ use xilem::{
 };
 
 pub(crate) fn worker() -> impl View<Writer, (), ViewCtx, Element = NoElement> {
-    xilem::view::task(
+    xilem::views::task(
         |proxy, writer: &mut Writer| {
             writer.connect_external_notices(move |output| proxy.message(output).is_ok())
         },

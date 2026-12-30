@@ -128,7 +128,7 @@ fn optional_entry_and_comparison_contents_keep_stable_native_stack_slots_during_
     let (_directory, writer, mut driver) = fixture();
     let mut mounted = mount_with(
         writer,
-        |writer: &mut Writer| xilem::view::sized_box(view::panel(writer)),
+        |writer: &mut Writer| xilem::views::sized_box(view::panel(writer)),
         TestHarnessParams::DEFAULT.with_size((1280, 800)),
     );
     for stage in 0..4 {

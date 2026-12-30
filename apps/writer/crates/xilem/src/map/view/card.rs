@@ -18,7 +18,7 @@ use xilem::masonry::{
     parley::style::FontWeight,
     properties::{self, BoxShadow},
 };
-use xilem::view::PointerButton;
+use xilem::views::PointerButton;
 use xilem::{peniko::Color, style::Padding};
 
 /// A card title's size, and its floor on screen as the map zooms out.

@@ -26,7 +26,7 @@ use xilem::{
     },
     peniko::Color,
     style::Style,
-    view::{CrossAxisAlignment, FlexSequence, button, flex_row, radio_group, sized_box},
+    views::{CrossAxisAlignment, FlexSequence, button, flex_row, radio_group, sized_box},
 };
 
 /// How far a chosen segment's bar sits above the chip's bottom edge.

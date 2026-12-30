@@ -11,7 +11,7 @@ use xilem::accessibility::Accessibility;
 use xilem::masonry::layout::Dim;
 use xilem::masonry::parley::style::FontWeight;
 use xilem::masonry::properties::Dimensions;
-use xilem::view::MainAxisAlignment;
+use xilem::views::MainAxisAlignment;
 
 /// What the margin shows for a line with no speaker while it is written: a muted caption that no
 /// one reads as a name. The control itself is named "Choose a speaker…".

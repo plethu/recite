@@ -18,7 +18,7 @@ use xilem::{
         widgets::{Flex, Passthrough},
     },
     style::Style,
-    view::{flex_col, portal, text_input},
+    views::{flex_col, portal, text_input},
 };
 
 fn make(writer: &mut Writer) -> impl WidgetView<Writer, Widget = Passthrough> + use<> {
