@@ -20,6 +20,7 @@ pub enum SourceFamily {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub enum Location {
     Document,
     Text {
@@ -37,6 +38,7 @@ pub enum Location {
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct Provenance {
     pub file: String,
     pub location: Location,
@@ -82,6 +84,7 @@ pub enum Action {
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportItem {
     pub diagnostic: DiagnosticRecord,
     pub provenance: Provenance,
@@ -92,6 +95,7 @@ pub struct ImportItem {
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct SourceMapping {
     pub provenance: Provenance,
     pub construct: String,
@@ -120,6 +124,7 @@ pub enum ImportStatus {
 /// may keep speakers the schema does not declare as `Unresolved` items.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportReport {
     pub format_version: u32,
     pub family: SourceFamily,
@@ -180,6 +185,7 @@ pub struct UnconvertedText {
 /// A variable of the other tool's, which Recite's dialogue asks the game about instead.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportedVariable {
     pub name: String,
     pub original_name: String,
@@ -202,6 +208,7 @@ pub enum VariableValue {
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct VariableFunction {
     pub name: String,
     pub access: VariableAccess,
@@ -224,6 +231,7 @@ pub enum VariableAccess {
 /// What a project that Recite exported as JSON has besides its dialogue.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportedProject {
     /// The BCP 47 tag of the language the dialogue is written in.
     pub language: String,
@@ -232,12 +240,13 @@ pub struct ImportedProject {
     pub schema: Option<String>,
     pub catalogs: Vec<ImportedCatalog>,
     /// Export provenance persists through the project's original-names sidecar.
-    #[serde(skip)]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) original_names: Option<OriginalNames>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportedScene {
     pub id: String,
     pub title: Option<String>,
@@ -250,6 +259,7 @@ pub struct ImportedScene {
 /// A language's translations as a PO catalogue.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportedCatalog {
     pub language: String,
     pub contents: String,
@@ -258,6 +268,7 @@ pub struct ImportedCatalog {
 /// The Recite source generated from one input file.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ImportedSource {
     /// The input's source identity, as in its items' provenance.
     pub file: String,

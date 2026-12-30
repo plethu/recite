@@ -98,3 +98,83 @@ fn error_codes_in_messages_match_the_protocol() {
         assert_eq!(json!(code), code.to_string());
     }
 }
+
+#[test]
+fn an_import_preview_and_a_refusal_have_distinct_project_fields() {
+    use recite_protocol::conversion::Conversion;
+    let mut payload = json!({
+        "project":null,
+        "report":{"family":"csv","status":"partial","format_version":2,"files":[],
+            "speakers":[],"items":[],"native_diagnostics":[]}
+    });
+    let check = |payload: &Value, command, status| {
+        let data: Conversion = serde_json::from_value(payload.clone()).unwrap();
+        data.validate(command, status).is_ok()
+    };
+    let success = ResultStatus::Success;
+    let diagnostics = ResultStatus::ContentDiagnostics;
+    let command = StructuredCommand::Import;
+    assert!(check(&payload, command, success));
+    assert!(!check(&payload, StructuredCommand::Export, success));
+    assert!(!check(&payload, command, diagnostics));
+    payload.as_object_mut().unwrap().remove("project");
+    assert!(check(&payload, command, diagnostics));
+    assert!(!check(&payload, command, success));
+    payload["report"]["status"] = "complete".into();
+    assert!(!check(&payload, command, diagnostics));
+    payload["report"]["status"] = "invalid".into();
+    assert!(check(&payload, command, diagnostics));
+    payload["report"]["format_version"] = 3.into();
+    assert!(!check(&payload, command, diagnostics));
+}
+
+#[test]
+fn malformed_export_reports_cannot_fall_back_to_diagnostics_only() {
+    use recite_protocol::conversion::Conversion;
+    let mut payload = json!({
+        "target":"twee","source_root":{"encoding":"utf8","value":"story"},"diagnostics":[],
+        "report":{"format_version":1,"content_digest":"aa".repeat(32),"items":[],"files":[],"starts":[],"game_files":[]},
+        "outcome":"written","project":{"encoding":"utf8","value":"new"}
+    });
+    let valid = |payload: &Value, status| {
+        serde_json::from_value::<Conversion>(payload.clone())
+            .is_ok_and(|data| data.validate(StructuredCommand::Export, status).is_ok())
+    };
+    assert!(valid(&payload, ResultStatus::Success));
+    assert!(!valid(&payload, ResultStatus::ContentDiagnostics));
+    payload["report"]["content_digest"] = "gg".repeat(32).into();
+    assert!(!valid(&payload, ResultStatus::Success));
+    payload["report"]["items"] = json!([{"issue":"unknown"}]);
+    assert!(serde_json::from_value::<Conversion>(payload).is_err());
+    assert!(valid(
+        &json!({"diagnostics":[]}),
+        ResultStatus::ContentDiagnostics
+    ));
+}
+
+#[test]
+fn a_report_cannot_silently_discard_an_unfamiliar_loss_before_approval() {
+    use recite_protocol::conversion::Conversion;
+
+    let import = json!({
+        "report":{"family":"ink","status":"complete","format_version":2,
+            "files":[{"file":"story.ink","path":"src/story.recite","source":"","mappings":[]}],
+            "speakers":[],"items":[],"native_diagnostics":[]},
+        "project":null
+    });
+    let export = json!({
+        "target":"ink","source_root":{"encoding":"utf8","value":"story"},"diagnostics":[],
+        "report":{"format_version":1,"content_digest":"ab".repeat(32),"items":[],
+            "files":[{"path":"story.ink","origins":[]}],"starts":[],"game_files":[]},
+        "outcome":"written","project":{"encoding":"utf8","value":"new"}
+    });
+    for original in [import, export] {
+        assert!(serde_json::from_value::<Conversion>(original.clone()).is_ok());
+        let mut changed = original.clone();
+        changed["report"]["unexpected_loss"] = true.into();
+        assert!(serde_json::from_value::<Conversion>(changed).is_err());
+        let mut changed = original;
+        changed["report"]["files"][0]["unexpected_loss"] = true.into();
+        assert!(serde_json::from_value::<Conversion>(changed).is_err());
+    }
+}

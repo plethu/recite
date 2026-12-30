@@ -75,6 +75,10 @@ one written without `--accept-partial`, returns its `report` as content diagnost
 `compiled`, or `extracted` booleans: `status` and the command-specific data shape identify the
 outcome.
 
+When a Recite JSON project carries original names, `report.project.original_names` includes the
+names that the import will write to `original-names.toml`. Writer compares the complete report
+before publishing and refuses reports with fields it cannot interpret.
+
 When staging an import in a temporary folder, pass `--guide-root FINAL_PROJECT` alongside `--output
 STAGING_FOLDER`. Commands in `MIGRATION.md` will refer to the sources from the project's final
 location. Only the staging folder is written.
@@ -173,12 +177,12 @@ in the terminal `watch.stopped` record. No OS signal transport is implied.
 
 ## Command names and error operations
 
-`StructuredCommand` in the `recite` CLI crate is the closed set of commands that speak this
-protocol. It owns two things for each command: the wire `command` string above, and the
-`ErrorOperation` reported when the command itself fails. Both are exhaustive matches, and so is the
-classification of every CLI command as structured or human-only, so the compiler rejects a new
-command, or a structured `id` or `project` command, until its name and operation are chosen. A test
-checks that every wire name is a real command path in the CLI tree.
+`StructuredCommand` in `recite-protocol` is the closed set of commands that speak this protocol. It
+owns two things for each command: the wire `command` string above, and the `ErrorOperation` reported
+when the command itself fails. Both are exhaustive matches, and so is the classification of every
+CLI command as structured or human-only, so the compiler rejects a new command, or a structured `id`
+or `project` command, until its name and operation are chosen. A test checks that every wire name is
+a real command path in the CLI tree.
 
 `ErrorOperation` names failure stages (`export_schema`, `validate_project`), not commands, and is
 projected to the editors with `just editor protocol`. A command rename does not rename an operation.

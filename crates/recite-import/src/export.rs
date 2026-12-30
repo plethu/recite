@@ -216,6 +216,7 @@ pub struct ExportedFile {
 /// A Recite source and how much of it there was to export.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ExportOrigin {
     pub path: String,
     pub blocks: usize,
@@ -244,6 +245,7 @@ pub enum ExportIssue {
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+#[serde(deny_unknown_fields)]
 pub struct ExportItem {
     pub diagnostic: DiagnosticRecord,
     pub issue: ExportIssue,

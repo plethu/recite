@@ -233,6 +233,9 @@ fn original_names_only_apply_to_their_family() {
     assert_eq!(report.family, SourceFamily::Json);
     let originals = OriginalNames::from(&report);
     assert_eq!(originals.family(), SourceFamily::Yarn);
+    let wire = serde_json::to_value(&report).expect("structured report");
+    let reviewed: ImportReport = serde_json::from_value(wire).expect("read report");
+    assert_eq!(OriginalNames::from(&reviewed), originals);
     let file = &report.files[0];
     let sources = [ExportSource::new(&file.path, &file.source)];
     let mut ink = ExportRequest::new(ExportFamily::Ink, "quay", &sources);

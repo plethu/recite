@@ -37,6 +37,7 @@ pub struct ExportResult {
 }
 
 #[derive(Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ProjectReport {
     pub format_version: u16,
     pub content_digest: String,
@@ -47,6 +48,7 @@ pub struct ProjectReport {
 }
 
 #[derive(Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FileReport {
     pub path: String,
     pub origins: Vec<ExportOrigin>,

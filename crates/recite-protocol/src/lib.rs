@@ -2,11 +2,13 @@
 mod command;
 pub mod conversion;
 mod errors;
+mod sequence;
 
 pub use command::{StructuredCommand, StructuredInvocation};
 pub use errors::{
     ErrorCategory, ErrorCode, ErrorOperation, MachinePathProjection, StructuredError,
 };
+pub use sequence::RecordSequence;
 use serde::{
     Deserialize, Serialize,
     de::{DeserializeOwned, IgnoredAny},
@@ -40,7 +42,7 @@ enum ErrorStatus {
 #[derive(Serialize, Deserialize)]
 struct Record<T, D> {
     version: u16,
-    sequence: u64,
+    sequence: RecordSequence,
     #[serde(flatten)]
     event: Event<T, D>,
 }
@@ -85,7 +87,7 @@ impl StructuredInvocation {
     pub fn started(&self) -> impl Serialize {
         Record::<(), ()> {
             version: VERSION,
-            sequence: 0,
+            sequence: RecordSequence(0),
             event: Event::Started {
                 invocation: self.clone(),
             },
@@ -95,7 +97,7 @@ impl StructuredInvocation {
     pub fn result<T: Serialize>(self, status: ResultStatus, data: T) -> impl Serialize {
         Record::<_, ()> {
             version: VERSION,
-            sequence: 1,
+            sequence: RecordSequence(1),
             event: Event::Result {
                 invocation: self,
                 status,
@@ -108,7 +110,7 @@ impl StructuredInvocation {
     pub fn error<D: Serialize>(self, error: StructuredError<D>) -> impl Serialize {
         Record::<(), _> {
             version: VERSION,
-            sequence: 1,
+            sequence: RecordSequence(1),
             event: Event::Error {
                 invocation: self,
                 status: ErrorStatus::Failure,
@@ -131,7 +133,7 @@ impl StructuredInvocation {
             let bytes = lines.next().ok_or(InvalidResponse)?;
             let record: Record<T, IgnoredAny> =
                 serde_json::from_slice(bytes).map_err(|_| InvalidResponse)?;
-            if record.version != VERSION || record.sequence != sequence {
+            if record.version != VERSION || record.sequence != RecordSequence(sequence) {
                 return Err(InvalidResponse);
             }
             Ok(record.event)
