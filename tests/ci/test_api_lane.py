@@ -82,7 +82,16 @@ class ApiLaneTests(unittest.TestCase):
             "if: needs.changes.outputs.rust-api == 'true' && github.event_name == 'pull_request'",
             job,
         )
-        self.assertIn("ref: ${{ github.sha }}", job)
+        base, merge = job.split("ref: ${{ github.sha }}")
+        self.assertIn("ref: ${{ github.event.pull_request.base.sha }}", base)
+        self.assertIn(
+            "scripts/release/{api-policy.py,api_review.py,check-api-consumers.py,check-rust-api.sh}",
+            base,
+        )
+        self.assertIn('test "$BASE_REF" = main', base)
+        self.assertIn('git log -1 --format=%H "$BASE_SHA"', base)
+        self.assertIn('python3 "$policy"/api-policy.py pr-check', merge)
+        self.assertNotIn("GH_TOKEN", merge)
         self.assertIn("fetch-depth: 0", job)
         self.assertIn("persist-credentials: false", job)
         self.assertIn("MISE_ENV: release", job)

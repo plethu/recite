@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path.cwd()
 FIXTURES = Path("tests/release/api-consumers")
 FIXTURE_FILES = (
     "consumer/src/main.rs",

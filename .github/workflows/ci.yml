@@ -178,7 +178,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Install pinned API check tools
@@ -191,12 +191,30 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/release/api-policy.py pr-baseline --base "$BASE_SHA" --branch "$BASE_REF"
+        run: |
+          if [[ -f scripts/release/api-policy.py ]]; then
+            mkdir "$RUNNER_TEMP/api"
+            cp scripts/release/{api-policy.py,api_review.py,check-api-consumers.py,check-rust-api.sh} "$RUNNER_TEMP/api/"
+            python3 scripts/release/api-policy.py pr-baseline --base "$BASE_SHA" --branch "$BASE_REF"
+          else
+            # Only the PR introducing the check can bootstrap from its own scripts.
+            test "$BASE_REF" = main
+            test -z "$(git log -1 --format=%H "$BASE_SHA" -- scripts/release/api-policy.py)"
+            echo 'patch_tag=' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
       - name: Check PR Rust API compatibility
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PATCH_TAG: ${{ steps.api_policy.outputs.patch_tag }}
-        run: python3 scripts/release/api-policy.py pr-check --base "$BASE_SHA" --patch-tag "$PATCH_TAG"
+        run: |
+          policy="$RUNNER_TEMP/api"
+          if [[ ! -d "$policy" ]]; then policy=scripts/release; fi
+          python3 "$policy"/api-policy.py pr-check --base "$BASE_SHA" --patch-tag "$PATCH_TAG"
 
   hosts:
     needs: changes
