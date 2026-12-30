@@ -1,7 +1,9 @@
+import { mkdtemp, rm } from "node:fs/promises";
 import * as path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { CommandRegistry } from "./commands.ts";
 import type { DiagnosticRecord } from "./diagnostic-types.ts";
+import { publishConversion } from "./conversion-publish.ts";
 import { commandPath } from "./command-inputs.ts";
 import type { FiniteData } from "./schemas/index.js";
 
@@ -31,8 +33,7 @@ export async function convertProject(registry: CommandRegistry, command: "import
     const preview = await run();
     if (preview?.terminal.event !== "command.result") return preview;
     let data = preview.terminal.data;
-    const previewText = describe(data);
-    ui.conversionPreview(previewText);
+    showPreview(data);
     let review = preview.terminal.status === "success" ? reviewDetails(data, family) : undefined;
     if (!review) {
       ui.conversionNoPreview();
@@ -40,14 +41,16 @@ export async function convertProject(registry: CommandRegistry, command: "import
     }
 
     const suggested =
-      review.suggested ?? path.resolve(configuration.projectRoot, "..", "imported-project");
+      "suggested_output" in data && data.suggested_output.encoding === "utf8"
+        ? data.suggested_output.value
+        : path.resolve(configuration.projectRoot, "..", "imported-project");
     const defaultOutput = path.resolve(configuration.cwd, suggested);
     const destination = await ui.chooseConversionDestination(defaultOutput);
     if (destination === undefined) return undefined;
-    const output = commandPath(destination, ui);
+    const destinationPath = commandPath(destination, ui);
     for (;;) {
       if (review.report.items.length > 1 && !(await ui.reviewConversionChanges())) return undefined;
-      const detail = confirmationDetail(output, format, data);
+      const detail = confirmationDetail(destinationPath, format, data);
       const confirmed = await (review.partial
         ? ui.confirmPartialConversion(detail)
         : ui.confirmConversion(detail));
@@ -57,55 +60,97 @@ export async function convertProject(registry: CommandRegistry, command: "import
       // reviewed conversion, never to new losses discovered on a later preview.
       const refreshed = await run();
       if (refreshed?.terminal.event !== "command.result") return refreshed;
-      const current = refreshed.terminal.data;
+      data = refreshed.terminal.data;
       const next =
-        refreshed.terminal.status === "success" ? reviewDetails(current, family) : undefined;
-      if (next && isDeepStrictEqual(review, next)) break;
-      const changedText = describe(current);
-      ui.conversionPreview(changedText);
-      if (!next) {
-        ui.conversionNoPreview();
-        return refreshed;
+        refreshed.terminal.status === "success" ? reviewDetails(data, family) : undefined;
+      if (!next || !isDeepStrictEqual(review, next)) {
+        showPreview(data);
+        if (!next) {
+          ui.conversionNoPreview();
+          return refreshed;
+        }
+        review = next;
+        continue;
       }
-      data = current;
-      review = next;
+      const result = await writeApproved(review);
+      if (result.kind === "finished") return result.response;
+      data = result.data;
+      review = result.review;
+      showPreview(data);
     }
-    const written = await run([
-      "--output",
-      output,
-      ...(review.partial ? ["--accept-partial"] : []),
-    ]);
-    if (written?.terminal.event === "command.result") {
-      const result = written.terminal.data;
-      if (written.terminal.status === "success" && "project" in result && result.project) {
-        ui.conversionWritten(output);
-      } else {
-        const detail = describe(result);
-        ui.conversionPreview(detail);
-        ui.conversionNoPreview();
+
+    function showPreview(result: FiniteData) {
+      const detail = describe(result);
+      ui.conversionPreview(detail);
+    }
+
+    async function writeApproved(approved: NonNullable<ReturnType<typeof reviewDetails>>) {
+      const authorized = () =>
+        registry.trusted(false) && registry.configurationMatches(configuration);
+      if (!authorized()) return { kind: "finished", response: undefined } as const;
+      const workspace = await mkdtemp(
+        path.join(path.dirname(destinationPath), ".recite-conversion-"),
+      );
+      try {
+        const staged = path.join(workspace, "project");
+        const response = await run([
+          "--output",
+          staged,
+          ...(command === "import" ? ["--guide-root", destinationPath] : []),
+          ...(approved.partial ? ["--accept-partial"] : []),
+        ]);
+        if (response?.terminal.event !== "command.result")
+          return { kind: "finished", response } as const;
+        const data = response.terminal.data;
+        if (response.terminal.status !== "success") {
+          showPreview(data);
+          ui.conversionNoPreview();
+          return { kind: "finished", response } as const;
+        }
+        const review = reviewDetails(data, family, "written");
+        if (
+          !review ||
+          !("project" in data) ||
+          data.project?.encoding !== "utf8" ||
+          data.project.value !== staged
+        )
+          throw ui.commandInputInvalid();
+
+        // A save can race the CLI's final read even after the refreshed preview.
+        if (!isDeepStrictEqual(approved, review)) return { kind: "changed", data, review } as const;
+        if (!authorized()) return { kind: "finished", response: undefined } as const;
+        await publishConversion(staged, destinationPath);
+        data.project.value = destinationPath;
+        ui.conversionWritten(destinationPath);
+        return { kind: "finished", response } as const;
+      } finally {
+        await rm(workspace, { recursive: true, force: true });
       }
     }
-    return written;
   } catch (error) {
     registry.failure(error);
     return undefined;
   }
 }
 
-function reviewDetails(data: FiniteData, family: string) {
+function reviewDetails(
+  data: FiniteData,
+  family: string,
+  phase: "previewed" | "written" = "previewed",
+) {
   if ("outcome" in data) {
-    if (data.outcome !== "previewed" || data.target !== family) return undefined;
+    if (data.outcome !== phase || data.target !== family) return undefined;
     return {
       partial: data.report.items.length > 0,
       report: data.report,
       diagnostics: data.diagnostics,
-      suggested:
-        data.suggested_output.encoding === "utf8" ? data.suggested_output.value : undefined,
+      source: data.source_root,
     };
   }
   if (
     "report" in data &&
-    !("project" in data && data.project) &&
+    "project" in data &&
+    Boolean(data.project) === (phase === "written") &&
     data.report.family === family &&
     data.report.status !== "invalid"
   ) {

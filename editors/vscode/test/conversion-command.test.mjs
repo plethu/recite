@@ -1,10 +1,23 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { copyFile, cp, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFile,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { test } from "bun:test";
 import { CommandRegistry } from "../src/commands.ts";
+import { publishConversion } from "../src/conversion-publish.ts";
 import { hostApi } from "./controller-fixtures.mjs";
 
 test("registers import and export and stops when format selection is cancelled", async () => {
@@ -48,6 +61,7 @@ test.skipIf(!cli)(
       const errors = [];
       let destination = imported;
       let consent = false;
+      let changeAtWrite;
       let replaceSource = false;
       let replaceDialogue = false;
       let importFormat = "Ink";
@@ -103,6 +117,10 @@ test.skipIf(!cli)(
         {
           spawnProcess: (command, args, options) => {
             calls.push(args);
+            if (changeAtWrite && args.includes("--output")) {
+              changeAtWrite();
+              changeAtWrite = undefined;
+            }
             assert.equal(options.shell, false);
             return spawn(command, args, options);
           },
@@ -125,6 +143,17 @@ test.skipIf(!cli)(
       await copyFile(path.join(fixtures, "import/market.ink"), input);
       consent = true;
       inspected = false;
+      const beforeWrite = confirmations;
+      changeAtWrite = () => {
+        writeFileSync(input, readFileSync(input, "utf8").replace("Hello,", "Goodbye,"));
+        consent = false;
+      };
+      await api.commands.executeCommand("recite.import");
+      assert.equal(changeAtWrite, undefined);
+      assert.equal(confirmations, beforeWrite + 2);
+      await assert.rejects(stat(imported), { code: "ENOENT" });
+      assert.ok(!(await readdir(root)).some((name) => name.startsWith(".recite-conversion-")));
+      consent = true;
       const importResult = await api.commands.executeCommand("recite.import");
       assert.equal(importResult?.terminal.data.project.value, imported);
       assert.ok(calls.at(-1).includes("--accept-partial"));
@@ -146,12 +175,26 @@ test.skipIf(!cli)(
       assert.equal(confirmations, beforeConfirmation + 1);
       await assert.rejects(stat(exported), { code: "ENOENT" });
       continueReview = true;
+      changeAtWrite = () => {
+        const scene = path.join(project, "src/shard-000.recite");
+        writeFileSync(
+          scene,
+          readFileSync(scene, "utf8").replace("autumn jasmine", "winter jasmine"),
+        );
+        continueReview = false;
+      };
+      await api.commands.executeCommand("recite.export");
+      assert.equal(changeAtWrite, undefined);
+      assert.equal(reviews, beforeReview + 5);
+      await assert.rejects(stat(exported), { code: "ENOENT" });
+      continueReview = true;
       const exportResult = await api.commands.executeCommand("recite.export");
       assert.equal(exportResult?.terminal.data.outcome, "written");
       assert.ok(calls.at(-1).includes(project));
       assert.ok(calls.at(-1).includes("--accept-partial"));
       const artifact = path.join(exported, "shard-000.yarn");
       const before = await readFile(artifact, "utf8");
+      assert.match(before, /winter jasmine/u);
       assert.deepEqual(errors, []);
 
       selected = path.join(fixtures, "import/articy/manifest.json");
@@ -165,8 +208,8 @@ test.skipIf(!cli)(
 
       inspected = false;
       const refusal = await api.commands.executeCommand("recite.export");
-      assert.equal(refusal?.terminal.event, "command.error");
-      assert.equal(refusal?.terminal.error.path.value, exported);
+      assert.equal(refusal, undefined);
+      assert.ok(errors.at(-1).includes(exported));
       assert.equal(errors.length, 1);
       assert.equal(await readFile(artifact, "utf8"), before);
       selected = path.join(root, "bad.yarnproject");
@@ -195,4 +238,24 @@ test("export requires a project before opening a picker", async () => {
   registry.register([]);
   await api.commands.executeCommand("recite.export");
   assert.deepEqual(errors, ["workspace required"]);
+});
+
+test("publication refuses existing folders and rolls back a staged link", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "recite publish "));
+  try {
+    const staged = path.join(root, "stage");
+    const output = path.join(root, "output");
+    await mkdir(staged);
+    await mkdir(output);
+    await writeFile(path.join(staged, "first"), "new");
+    await assert.rejects(publishConversion(staged, output), { code: "EEXIST" });
+    assert.deepEqual(await readdir(output), []);
+    const other = path.join(root, "other");
+    await symlink(output, path.join(staged, "link"), "junction");
+    await assert.rejects(publishConversion(staged, other));
+    await assert.rejects(stat(other), { code: "ENOENT" });
+    assert.deepEqual(await readdir(output), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
