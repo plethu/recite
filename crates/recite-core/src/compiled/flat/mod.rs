@@ -1,6 +1,8 @@
 use std::str;
 
+mod argument;
 mod block_speaker;
+mod effect;
 mod lookup;
 mod metadata;
 mod scalar;

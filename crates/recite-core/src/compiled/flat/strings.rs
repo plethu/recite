@@ -29,3 +29,8 @@ pub(super) fn append_body_string(
     len_bytes.copy_from_slice(&len.to_le_bytes());
     Ok(reference)
 }
+
+pub(super) fn charge_string(value: &str, remaining: &mut usize) -> Option<()> {
+    *remaining = remaining.checked_sub(value.len())?;
+    Some(())
+}
