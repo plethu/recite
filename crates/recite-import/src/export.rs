@@ -20,7 +20,7 @@ use recite_core::po::PoDocument;
 use recite_core::project::ProjectScene;
 use recite_core::schema::ProjectSchema;
 use recite_core::{DiagnosticRecord, DiagnosticSeverity, SourceSpan};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{OriginalNames, OriginalNamesError, SourceFamily};
 pub(crate) use ink::RESERVED as INK_NAMES;
@@ -36,7 +36,8 @@ pub(crate) use yarn::{
 pub const DEFAULT_LANGUAGE: &str = "en";
 
 /// A tool a project can be exported to.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum ExportFamily {
     Ink,
@@ -213,7 +214,7 @@ pub struct ExportedFile {
 }
 
 /// A Recite source and how much of it there was to export.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ExportOrigin {
     pub path: String,
@@ -232,7 +233,7 @@ impl ExportedFile {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum ExportIssue {
@@ -241,7 +242,7 @@ pub enum ExportIssue {
     LeftOut,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ExportItem {
     pub diagnostic: DiagnosticRecord,

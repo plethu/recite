@@ -90,3 +90,11 @@ fn validation_checks_both_records_and_the_actual_process_exit() {
         assert!(decode(&input, Some(0)).is_none());
     }
 }
+
+#[test]
+fn error_codes_in_messages_match_the_protocol() {
+    use strum::IntoEnumIterator;
+    for code in ErrorCode::iter() {
+        assert_eq!(json!(code), code.to_string());
+    }
+}

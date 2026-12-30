@@ -12,6 +12,8 @@ keywords.workspace = true
 categories.workspace = true
 
 [dependencies]
+recite-core.workspace = true
+recite-import.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 strum = { version = "=0.28.0", features = ["derive"] }

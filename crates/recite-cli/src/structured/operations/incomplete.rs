@@ -1,4 +1,5 @@
 use recite_core::Diagnostic;
+use recite_protocol::conversion::InvalidProject;
 
 use crate::error::CliError;
 use crate::structured::data::{ContentDiagnosticData, FormatRecord, diagnostic_records};
@@ -25,7 +26,9 @@ pub(super) fn content_diagnostics(
         ErrorOperation::Compile => Some(ContentDiagnosticData::Compile { diagnostics }),
         ErrorOperation::Extract => Some(ContentDiagnosticData::Extract { diagnostics }),
         ErrorOperation::RenameBlock => Some(ContentDiagnosticData::BlockRename { diagnostics }),
-        ErrorOperation::Export => Some(ContentDiagnosticData::ExportInvalid { diagnostics }),
+        ErrorOperation::Export => Some(ContentDiagnosticData::ExportInvalid(InvalidProject {
+            diagnostics,
+        })),
         _ => None,
     })
 }

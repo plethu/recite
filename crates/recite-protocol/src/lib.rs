@@ -1,5 +1,6 @@
 //! The two-record CLI protocol. Streaming watch has its own lifecycle.
 mod command;
+pub mod conversion;
 mod errors;
 
 pub use command::{StructuredCommand, StructuredInvocation};

@@ -6187,6 +6187,8 @@ dependencies = [
 name = "recite-protocol"
 version = "0.3.1"
 dependencies = [
+ "recite-core",
+ "recite-import",
  "serde",
  "serde_json",
  "strum",

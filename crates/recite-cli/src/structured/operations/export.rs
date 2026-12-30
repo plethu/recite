@@ -1,7 +1,10 @@
 //! Wire data for an export preview or write.
 
 use recite_core::DiagnosticRecord;
-use recite_import::{ExportFamily, ExportItem, ExportOrigin};
+use recite_import::ExportFamily;
+use recite_protocol::conversion::{
+    Conversion, Disposition, ExportResult, FileReport, InvalidProject, ProjectReport,
+};
 use serde::Serialize;
 
 use crate::args::{ExportArgs, ExportTarget};
@@ -9,53 +12,11 @@ use crate::commands::export::{PreparedProject, render_script, write_command};
 use crate::error::{CliError, ProjectExportError};
 use crate::fs::write_staged;
 use crate::i18n::Messages;
-use crate::schema_inspection::{MachinePathProjection, machine_path};
+use crate::schema_inspection::machine_path;
 use crate::structured::data::{
     ArtifactMetadata, ContentDiagnosticData, StructuredOutcome, SuccessData, artifact_metadata,
     diagnostic_records,
 };
-
-#[derive(Serialize)]
-pub(in crate::structured) struct ExportResult {
-    target: ExportTarget,
-    source_root: MachinePathProjection,
-    diagnostics: Vec<DiagnosticRecord>,
-    report: ProjectReport,
-    #[serde(flatten)]
-    disposition: Disposition,
-}
-
-#[derive(Serialize)]
-struct ProjectReport {
-    format_version: u16,
-    content_digest: String,
-    files: Vec<FileReport>,
-    game_files: Vec<String>,
-    starts: Vec<String>,
-    items: Vec<ExportItem>,
-}
-
-#[derive(Serialize)]
-struct FileReport {
-    path: String,
-    origins: Vec<ExportOrigin>,
-}
-
-#[derive(Serialize)]
-#[serde(tag = "outcome", rename_all = "snake_case")]
-enum Disposition {
-    Previewed {
-        suggested_output: MachinePathProjection,
-        write_command: String,
-    },
-    AwaitingAcceptance {
-        suggested_output: MachinePathProjection,
-        write_command: String,
-    },
-    Written {
-        project: MachinePathProjection,
-    },
-}
 
 #[derive(Serialize)]
 pub(in crate::structured) struct ScriptResult {
@@ -93,7 +54,7 @@ fn project(
         Ok(project) => project,
         Err(CliError::Diagnostics) => {
             return Ok(StructuredOutcome::content_diagnostics(
-                ContentDiagnosticData::ExportInvalid { diagnostics },
+                ContentDiagnosticData::ExportInvalid(InvalidProject { diagnostics }),
             ));
         }
         Err(error) => return Err(error),
@@ -118,11 +79,11 @@ fn project(
     };
     let game_files = project.game_files().map(|file| file.path.clone()).collect();
     let result = ExportResult {
-        target,
+        target: family,
         source_root: machine_path(&project.root),
         diagnostics,
         report: ProjectReport {
-            format_version: 1,
+            format_version: ProjectReport::FORMAT_VERSION,
             content_digest: content_digest(&project),
             game_files,
             files: project
@@ -139,13 +100,9 @@ fn project(
         },
         disposition,
     };
-    Ok(
-        if matches!(result.disposition, Disposition::AwaitingAcceptance { .. }) {
-            StructuredOutcome::content_diagnostics(ContentDiagnosticData::Export(Box::new(result)))
-        } else {
-            StructuredOutcome::success(SuccessData::Export(result))
-        },
-    )
+    Ok(StructuredOutcome::Conversion(Conversion::Export(Box::new(
+        result,
+    ))))
 }
 
 // File counts and origins stay the same when an author edits only the dialogue.
@@ -173,7 +130,7 @@ fn script(
         Ok(contents) => contents,
         Err(CliError::Diagnostics) => {
             return Ok(StructuredOutcome::content_diagnostics(
-                ContentDiagnosticData::ExportInvalid { diagnostics },
+                ContentDiagnosticData::ExportInvalid(InvalidProject { diagnostics }),
             ));
         }
         Err(error) => return Err(error),

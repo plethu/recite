@@ -5,22 +5,15 @@ use recite_core::{
     Diagnostic, DiagnosticRecord,
     po::{PotEntry, PotReference},
 };
-use recite_import::ImportReport;
+use recite_protocol::conversion::{Conversion, InvalidProject};
 use serde::Serialize;
 
-use super::operations::export::{ExportResult, ScriptResult};
+use super::operations::export::ScriptResult;
 use crate::commands::prose::DiagnosticIndex;
 use crate::error::CliError;
 use crate::runtime_fixture::TraceDocument;
 use crate::schema_inspection::{MachinePathProjection, machine_path};
 use recite_protocol::ResultStatus;
-
-#[derive(Serialize)]
-#[serde(untagged)]
-pub(super) enum CommandData {
-    Success(Box<SuccessData>),
-    ContentDiagnostics(ContentDiagnosticData),
-}
 
 /// Successful command payloads. Each output phase has its own variant, so a
 /// successful compile always has an artifact and extract cannot expose both
@@ -61,13 +54,7 @@ pub(super) enum SuccessData {
         /// Every file the rename rewrote.
         edited: Vec<MachinePathProjection>,
     },
-    Export(ExportResult),
     ScriptExport(ScriptResult),
-    Import {
-        report: Box<ImportReport>,
-        /// The project folder, when `--output` wrote one.
-        project: Option<MachinePathProjection>,
-    },
 }
 
 /// Content failures are still successful protocol operations: diagnostics are
@@ -96,18 +83,7 @@ pub(super) enum ContentDiagnosticData {
     BlockRename {
         diagnostics: Vec<DiagnosticRecord>,
     },
-    /// The schema given with `--schema` is invalid, so nothing was imported.
-    ImportSchema {
-        diagnostics: Vec<DiagnosticRecord>,
-    },
-    Export(Box<ExportResult>),
-    ExportInvalid {
-        diagnostics: Vec<DiagnosticRecord>,
-    },
-    /// The import is invalid, or partial without `--accept-partial`; nothing was written.
-    Import {
-        report: Box<ImportReport>,
-    },
+    ExportInvalid(InvalidProject),
 }
 
 #[derive(Serialize)]
@@ -120,7 +96,10 @@ pub(super) struct FormatRecord {
     pub(super) unformatted: Vec<MachinePathProjection>,
 }
 
+#[derive(Serialize)]
+#[serde(untagged)]
 pub(super) enum StructuredOutcome {
+    Conversion(Conversion),
     Success(Box<SuccessData>),
     ContentDiagnostics(ContentDiagnosticData),
 }
@@ -134,13 +113,11 @@ impl StructuredOutcome {
         Self::ContentDiagnostics(data)
     }
 
-    pub(super) fn into_parts(self) -> (ResultStatus, CommandData) {
+    pub(super) fn status(&self) -> ResultStatus {
         match self {
-            Self::Success(data) => (ResultStatus::Success, CommandData::Success(data)),
-            Self::ContentDiagnostics(data) => (
-                ResultStatus::ContentDiagnostics,
-                CommandData::ContentDiagnostics(data),
-            ),
+            Self::Success(_) => ResultStatus::Success,
+            Self::ContentDiagnostics(_) => ResultStatus::ContentDiagnostics,
+            Self::Conversion(conversion) => conversion.status(),
         }
     }
 }

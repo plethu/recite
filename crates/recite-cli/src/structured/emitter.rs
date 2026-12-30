@@ -24,8 +24,8 @@ impl<'a> ProtocolWriter<'a> {
         invocation: StructuredInvocation,
         outcome: StructuredOutcome,
     ) -> Result<u8, CliError> {
-        let (status, data) = outcome.into_parts();
-        self.write_record(&invocation.result(status, data))?;
+        let status = outcome.status();
+        self.write_record(&invocation.result(status, outcome))?;
         Ok(status.exit_code())
     }
 
