@@ -105,6 +105,8 @@ choices = ["ask_mill", "ask_orla", "leave"]
 ```
 
 If the values run out, the run fails and names the condition.
+[Remember visits and topics](/guides/visit-history/) plays a full hub with listed answers and tests
+the same scene with a host that saves its history.
 
 Before 0.3.2, fixtures used a `[choices]` table keyed by line or block ID. It still works, with a
 warning, until 0.4.0. `recite project upgrade` converts it.

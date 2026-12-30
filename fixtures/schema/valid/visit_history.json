@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "speakers": {
+    "clerk": { "display_name": "Harbour clerk" }
+  },
+  "registries": {
+    "harbour_topic": { "values": ["chart", "beacon"] }
+  },
+  "conditions": {
+    "asked": {
+      "params": [{ "name": "topic", "type": "registry:harbour_topic" }],
+      "returns": "bool"
+    },
+    "returning_to_desk": { "params": [], "returns": "bool" }
+  },
+  "effects": {
+    "record_desk_visit": { "params": [], "modes": ["blocking"] },
+    "remember_topic": {
+      "params": [{ "name": "topic", "type": "registry:harbour_topic" }],
+      "modes": ["blocking"]
+    }
+  }
+}

@@ -66,3 +66,5 @@ mod shared_support;
 mod team_project;
 #[path = "traversal.rs"]
 mod traversal;
+#[path = "visit_history.rs"]
+mod visit_history;
