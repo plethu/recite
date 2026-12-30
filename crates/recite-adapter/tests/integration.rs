@@ -16,5 +16,7 @@ mod history_rollback;
 mod reload;
 #[path = "restore_across_patches.rs"]
 mod restore_across_patches;
+#[path = "scrollback.rs"]
+mod scrollback;
 #[path = "support/mod.rs"]
 mod support;

@@ -15,6 +15,7 @@ mod driver;
 mod error;
 pub mod host_output;
 pub mod resume_names;
+pub mod scrollback;
 
 pub use asset::LoadedDialogue;
 pub use catalog::ReciteDialogueCatalog;

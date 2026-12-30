@@ -26,6 +26,8 @@ typescript = ["dep:ts-rs"]
 
 [dev-dependencies]
 recite-compiler = { workspace = true }
+serde_json.workspace = true
+rmp-serde.workspace = true
 
 [lints]
 workspace = true
