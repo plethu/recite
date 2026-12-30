@@ -29,6 +29,11 @@ else
   repo_root="$(git rev-parse --show-toplevel)"
 fi
 
+target_dir="${CARGO_TARGET_DIR:-$repo_root/target}"
+if [[ "$target_dir" != /* ]]; then
+  target_dir="$repo_root/$target_dir"
+fi
+
 if [[ -n "${RECITE_LSP_BIN:-}" ]]; then
   lsp_bin="$RECITE_LSP_BIN"
 else
@@ -37,7 +42,7 @@ else
     cd "$repo_root"
     cargo build --locked -q -p recite-lsp
   )
-  lsp_bin="$repo_root/target/debug/recite-lsp"
+  lsp_bin="$target_dir/debug/recite-lsp"
 fi
 if [[ ! -x "$lsp_bin" ]]; then
   echo "VS Code live checks require an executable recite-lsp: $lsp_bin" >&2
@@ -53,7 +58,7 @@ else
     cd "$repo_root"
     cargo build --locked -q -p recite
   )
-  cli_bin="$repo_root/target/debug/recite"
+  cli_bin="$target_dir/debug/recite"
 fi
 if [[ ! -x "$cli_bin" ]]; then
   echo "VS Code live checks require an executable recite CLI: $cli_bin" >&2
