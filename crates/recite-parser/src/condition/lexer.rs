@@ -3,8 +3,14 @@ use recite_core::lexical::{NameProblem, check_name, is_name_continue, is_name_st
 
 use crate::source::span_for_text;
 
-use super::token::{Token, TokenKind};
+use super::token::{OperatorSpelling, Token, TokenKind};
 use super::{ParseError, ParseErrorKind};
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) enum LexContext {
+    Condition,
+    Call,
+}
 
 pub(super) struct Lexer<'a> {
     path: &'a str,
@@ -25,7 +31,7 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    pub(super) fn lex(mut self) -> Result<Vec<Token>, ParseError> {
+    pub(super) fn lex(mut self, context: LexContext) -> Result<Vec<Token>, ParseError> {
         let mut tokens = Vec::new();
 
         while self.cursor < self.text.len() {
@@ -39,6 +45,9 @@ impl<'a> Lexer<'a> {
                 ')' => tokens.push(self.single_char(TokenKind::RightParen)),
                 ',' => tokens.push(self.single_char(TokenKind::Comma)),
                 '=' => tokens.push(self.single_char(TokenKind::Equals)),
+                '!' | '&' | '|' if context == LexContext::Condition => {
+                    tokens.push(self.symbolic_operator()?);
+                }
                 '"' => tokens.push(self.string()?),
                 '-' | '0'..='9' if self.starts_number() => tokens.push(self.number()?),
                 _ if is_name_start(character) || !character.is_ascii() => {
@@ -77,6 +86,25 @@ impl<'a> Lexer<'a> {
         self.token(kind, start, self.cursor)
     }
 
+    fn symbolic_operator(&mut self) -> Result<Token, ParseError> {
+        let (kind, width) = match self.text.as_bytes()[self.cursor..] {
+            [b'!', ..] => (TokenKind::Not(OperatorSpelling::Symbol), 1),
+            [b'&', b'&', ..] => (TokenKind::And(OperatorSpelling::Symbol), 2),
+            [b'|', b'|', ..] => (TokenKind::Or(OperatorSpelling::Symbol), 2),
+            _ => {
+                return Err(ParseError::new(
+                    self.span_at_current(),
+                    ParseErrorKind::UnexpectedCharacter(char::from(
+                        self.text.as_bytes()[self.cursor],
+                    )),
+                ));
+            }
+        };
+        let start = self.cursor;
+        self.cursor += width;
+        Ok(self.token(kind, start, self.cursor))
+    }
+
     /// Takes other characters outside ASCII too, so that the error can say what is wrong with them.
     fn identifier(&mut self) -> Result<Token, ParseError> {
         let start = self.cursor;
@@ -91,9 +119,9 @@ impl<'a> Lexer<'a> {
         let text = &self.text[start..self.cursor];
         check_name(text).map_err(|problem| self.invalid_name(start, text, problem))?;
         let kind = match text {
-            "and" => TokenKind::And,
-            "or" => TokenKind::Or,
-            "not" => TokenKind::Not,
+            "and" => TokenKind::And(OperatorSpelling::Word),
+            "or" => TokenKind::Or(OperatorSpelling::Word),
+            "not" => TokenKind::Not(OperatorSpelling::Word),
             "true" => TokenKind::Boolean(true),
             "false" => TokenKind::Boolean(false),
             _ => TokenKind::Ident(text.to_owned()),

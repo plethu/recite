@@ -9,7 +9,7 @@ use recite_core::{
 };
 use std::fmt;
 
-use self::lexer::Lexer;
+use self::lexer::{LexContext, Lexer};
 use self::parser::Parser;
 
 // This bounds source syntax and the AST produced by recursive descent. It is
@@ -85,7 +85,7 @@ pub(crate) fn parse_condition_expression(
     base_column: usize,
     text: &str,
 ) -> Result<ConditionExpression, ParseError> {
-    let tokens = Lexer::new(path, line, base_column, text).lex()?;
+    let tokens = Lexer::new(path, line, base_column, text).lex(LexContext::Condition)?;
     let mut parser = Parser::new(path, tokens);
     let expression = parser.parse_or()?;
     parser.expect_end()?;
@@ -98,7 +98,7 @@ pub(crate) fn parse_condition_call(
     base_column: usize,
     text: &str,
 ) -> Result<ConditionCall, ParseError> {
-    let tokens = Lexer::new(path, line, base_column, text).lex()?;
+    let tokens = Lexer::new(path, line, base_column, text).lex(LexContext::Call)?;
     let mut parser = Parser::new(path, tokens);
     let call = parser.parse_call()?;
     parser.expect_end()?;

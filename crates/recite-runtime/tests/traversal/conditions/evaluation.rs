@@ -72,7 +72,7 @@ fn boolean_conditions_short_circuit_left_to_right() {
         "dialogue/and.recite",
         concat!(
             ":: start default\n",
-            ":if first() and missing()\n",
+            ":if !first()&&missing()\n",
             "  > @fbqf8rt\n",
             "    Secret.\n",
             "> @x325k9p\n",
@@ -80,7 +80,7 @@ fn boolean_conditions_short_circuit_left_to_right() {
             "-> END\n",
         ),
     );
-    let and_context = RecordingContext::default().with("first", false);
+    let and_context = RecordingContext::default().with("first", true);
     let mut and_session = start_scene(&and_asset, None).expect("starts");
 
     assert_line(
@@ -100,7 +100,7 @@ fn boolean_conditions_short_circuit_left_to_right() {
         "dialogue/or.recite",
         concat!(
             ":: start default\n",
-            ":if first() or missing()\n",
+            ":if first()||missing() and missing()\n",
             "  > @svb3z6n\n",
             "    Secret.\n",
             "> @n6vvads\n",

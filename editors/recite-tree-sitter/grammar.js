@@ -38,6 +38,7 @@ module.exports = grammar({
     [$.markup_tag, $.prose_content],
     // `name` and `name = value` differ only after the spaces that may follow the name.
     [$.argument_name, $.symbol],
+    [$.argument_name, $.value],
   ],
 
   rules: {
@@ -101,7 +102,7 @@ module.exports = grammar({
         optional($.hspace),
         "=",
         optional($.hspace),
-        field("value", $.grouped_value),
+        field("value", alias($._condition_group, $.grouped_value)),
       ),
 
     reason_clause: ($) =>
@@ -158,7 +159,9 @@ module.exports = grammar({
         ")",
       ),
 
-    expression_part: ($) =>
+    expression_part: ($) => choice($._value_expression_part, $.grouped_value),
+
+    _value_expression_part: ($) =>
       choice(
         $.call,
         $.binding,
@@ -169,7 +172,6 @@ module.exports = grammar({
         $.runtime_binding,
         $.operator,
         $.symbol,
-        $.grouped_value,
       ),
 
     call: ($) =>
@@ -231,7 +233,25 @@ module.exports = grammar({
         "]",
       ),
 
-    condition_expression: ($) =>
+    _condition_group: ($) =>
+      seq("(", optional($.hspace), $._condition_parts, optional($.hspace), ")"),
+
+    _condition_part: ($) =>
+      choice(
+        $._value_expression_part,
+        alias($._symbolic_operator, $.operator),
+        alias($._condition_group, $.grouped_value),
+      ),
+
+    _condition_parts: ($) => {
+      const part = alias($._condition_part, $.expression_part);
+      return prec.right(seq(part, repeat(seq(optional($.hspace), part))));
+    },
+
+    _symbolic_operator: (_$) => choice("!", "&&", "||"),
+
+    condition_expression: ($) => $._condition_parts,
+    _match_expression: ($) =>
       prec.right(seq($.expression_part, repeat(seq($.hspace, $.expression_part)))),
 
     // Complete statement markers at the beginning of an indented line are
@@ -270,7 +290,8 @@ module.exports = grammar({
 
     block_name: ($) => $.identifier,
     function_name: ($) => prec(1, $.identifier),
-    argument_name: ($) => $.identifier,
+    argument_name: ($) =>
+      choice($.identifier, alias($.operator, $.identifier), alias($.boolean, $.identifier)),
     metadata_key: ($) => $.identifier,
     type_name: ($) => $.identifier,
     // The compiler decides which of these are tags, from the names the schema declares.
@@ -284,7 +305,7 @@ module.exports = grammar({
     // swallowed by the recovery-friendly symbol rule.
     // Rust's regex engine also parses these patterns and requires escaped '['.
     // A raw string preserves that spelling through JavaScript linting.
-    identifier: (_$) => new RegExp(String.raw`[^\s@"$=()\[\]{}|,:0-9+-][^\s@"$=()\[\]{}|,:]*`),
+    identifier: (_$) => new RegExp(String.raw`[^\s@"$=()\[\]{}|!&,:0-9+-][^\s@"$=()\[\]{}|!&,:]*`),
 
     runtime_binding: ($) => seq("$", $.identifier),
     string: (_$) => token(prec(2, /"(?:\\.|[^"\\\r\n])*"/)),

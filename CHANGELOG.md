@@ -25,6 +25,8 @@ versions before 1.0.
   not when the line plays. `recite schema bindings` writes a type for each effect and condition. In
   `@plethu/recite-runtime`, `Session` can now check a scene for calls it can't handle, and reload a
   rebuilt scene without restarting the conversation.
+- Conditions accept `!`, `&&` and `||` alongside `not`, `and` and `or`. You can mix them, and the
+  formatter keeps the spelling you chose.
 - You can name condition and effect arguments, as in `transfer(from=bay_two, to=bay_four)`. Passing
   two arguments of the same type without names now warns, because reordering the schema would swap
   them without an error. The dialogue still compiles, and `recite project upgrade` adds the names.

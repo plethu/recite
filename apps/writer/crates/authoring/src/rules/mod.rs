@@ -9,6 +9,7 @@ pub use expression::RuleExpression;
 pub use tree::{ConditionPath, EffectIndex};
 mod projection;
 mod request;
+mod source_edit;
 pub use request::ReplyRulesRequest;
 mod values;
 use crate::{Document, EditError, Workbench, WorkbenchError, projection::offset};
@@ -33,7 +34,7 @@ pub struct ReplyRules {
     revision: DocumentVersion,
     source: std::sync::Arc<str>,
     original_condition: Option<RuleExpression>,
-    condition_range: Option<Range<usize>>,
+    condition_source: Option<recite_core::ast::ConditionExpression>,
     /// Where a new `requires=` clause goes: after the last field, before the ID.
     header_fields_end: usize,
     requirement_range: Option<Range<usize>>,
@@ -88,9 +89,22 @@ impl ReplyRules {
     pub fn source(&self) -> Result<String, EditError> {
         let mut patches = Vec::new();
         if self.condition != self.original_condition {
-            match (&self.condition, &self.condition_range) {
-                (Some(condition), Some(range)) => {
-                    patches.push((range.clone(), condition.requirement_source()?))
+            match (&self.condition, &self.condition_source) {
+                (Some(condition), Some(parsed)) => {
+                    let original = self
+                        .original_condition
+                        .as_ref()
+                        .ok_or(EditError::Position)?;
+                    if let Some(edits) =
+                        source_edit::condition_edits(&self.source, parsed, original, condition)?
+                    {
+                        patches.extend(edits);
+                    } else {
+                        patches.push((
+                            span_range(&self.source, parsed.span())?,
+                            condition.requirement_source()?,
+                        ));
+                    }
                 }
                 (Some(condition), None) => patches.push((
                     self.header_fields_end..self.header_fields_end,

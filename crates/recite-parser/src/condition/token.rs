@@ -7,14 +7,20 @@ pub(super) enum TokenKind {
     Integer(i64),
     Float(f64),
     Boolean(bool),
-    And,
-    Or,
-    Not,
+    And(OperatorSpelling),
+    Or(OperatorSpelling),
+    Not(OperatorSpelling),
     LeftParen,
     RightParen,
     Comma,
     Equals,
     End,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum OperatorSpelling {
+    Word,
+    Symbol,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -45,9 +51,9 @@ impl TokenKind {
     pub(super) fn word(&self) -> Option<&str> {
         match self {
             Self::Ident(word) => Some(word),
-            Self::And => Some("and"),
-            Self::Or => Some("or"),
-            Self::Not => Some("not"),
+            Self::And(OperatorSpelling::Word) => Some("and"),
+            Self::Or(OperatorSpelling::Word) => Some("or"),
+            Self::Not(OperatorSpelling::Word) => Some("not"),
             Self::Boolean(true) => Some("true"),
             Self::Boolean(false) => Some("false"),
             _ => None,
@@ -61,9 +67,9 @@ impl TokenKind {
             Self::Integer(_) => TokenKindDiscriminant::Integer,
             Self::Float(_) => TokenKindDiscriminant::Float,
             Self::Boolean(_) => TokenKindDiscriminant::Boolean,
-            Self::And => TokenKindDiscriminant::And,
-            Self::Or => TokenKindDiscriminant::Or,
-            Self::Not => TokenKindDiscriminant::Not,
+            Self::And(_) => TokenKindDiscriminant::And,
+            Self::Or(_) => TokenKindDiscriminant::Or,
+            Self::Not(_) => TokenKindDiscriminant::Not,
             Self::LeftParen => TokenKindDiscriminant::LeftParen,
             Self::RightParen => TokenKindDiscriminant::RightParen,
             Self::Comma => TokenKindDiscriminant::Comma,

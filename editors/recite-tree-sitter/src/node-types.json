@@ -507,6 +507,11 @@
     }
   },
   {
+    "type": "effect_marker",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "effect_mode",
     "named": true,
     "fields": {}
@@ -717,6 +722,11 @@
   },
   {
     "type": "hspace",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "identifier",
     "named": true,
     "fields": {}
   },
@@ -1481,7 +1491,15 @@
     }
   },
   {
+    "type": "!",
+    "named": false
+  },
+  {
     "type": "$",
+    "named": false
+  },
+  {
+    "type": "&&",
     "named": false
   },
   {
@@ -1561,10 +1579,6 @@
     "named": true
   },
   {
-    "type": "effect_marker",
-    "named": true
-  },
-  {
     "type": "else_marker",
     "named": true
   },
@@ -1579,10 +1593,6 @@
   {
     "type": "false",
     "named": false
-  },
-  {
-    "type": "identifier",
-    "named": true
   },
   {
     "type": "if_marker",
@@ -1650,6 +1660,10 @@
   },
   {
     "type": "{",
+    "named": false
+  },
+  {
+    "type": "||",
     "named": false
   },
   {

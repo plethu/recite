@@ -96,7 +96,7 @@ impl Renderer<'_> {
                 then,
                 otherwise,
             } => {
-                let _ = writeln!(self.out, "{pad}:if {}", cond(condition));
+                let _ = writeln!(self.out, "{pad}:if {}", condition_source(condition, true));
                 self.statements(indent + 2, then);
                 if !otherwise.is_empty() {
                     let _ = writeln!(self.out, "{pad}:else");
@@ -215,22 +215,31 @@ pub fn scrutinee_call(scrutinee: Scrutinee) -> String {
 /// The source form of a condition; compound operands are parenthesised.
 #[must_use]
 pub fn cond(condition: &Cond) -> String {
-    fn operand(condition: &Cond) -> String {
-        match condition {
-            Cond::And(_) | Cond::Or(_) | Cond::Not(_) => format!("({})", cond(condition)),
-            Cond::Flag(_) | Cond::Ready => cond(condition),
+    condition_source(condition, false)
+}
+
+fn condition_source(condition: &Cond, symbolic: bool) -> String {
+    let operand = |condition: &Cond| match condition {
+        Cond::And(_) | Cond::Or(_) | Cond::Not(_) => {
+            format!("({})", condition_source(condition, symbolic))
         }
-    }
+        Cond::Flag(_) | Cond::Ready => condition_source(condition, symbolic),
+    };
+    let (not, and, or) = if symbolic {
+        ("!", "&&", "||")
+    } else {
+        ("not ", " and ", " or ")
+    };
     match condition {
         Cond::Flag(actor) => format!("flag({})", actor.name()),
         Cond::Ready => "ready()".to_owned(),
-        Cond::Not(inner) => format!("not {}", operand(inner)),
-        Cond::And(operands) => join(operands, " and ", operand),
-        Cond::Or(operands) => join(operands, " or ", operand),
+        Cond::Not(inner) => format!("{not}{}", operand(inner)),
+        Cond::And(operands) => join(operands, and, operand),
+        Cond::Or(operands) => join(operands, or, operand),
     }
 }
 
-fn join(operands: &[Cond], separator: &str, operand: fn(&Cond) -> String) -> String {
+fn join(operands: &[Cond], separator: &str, operand: impl Fn(&Cond) -> String) -> String {
     operands
         .iter()
         .map(operand)

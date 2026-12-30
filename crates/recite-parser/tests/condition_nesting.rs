@@ -171,3 +171,62 @@ fn condition_nesting_failures_recover_at_following_blocks_and_keep_shallow_error
 fn conditional_source(expression: &str) -> String {
     format!(":: start default\n:if {expression}\n  > @ffee6p8\n    Hello.\n-> END\n")
 }
+
+#[test]
+fn mixed_operator_spellings_keep_precedence_and_source_spans() {
+    let source = conditional_source(r#"!asked(and="!&&||")&&(knows() or curious())||not ready()"#);
+    let lowered = parse(PATH, &source).lower_source_file();
+    assert!(lowered.diagnostics.is_empty(), "{:?}", lowered.diagnostics);
+    let Statement::If(branch) = &lowered.source_file.blocks[0].statements[0] else {
+        panic!("expected if");
+    };
+    let ConditionExpression::Or(group) = &branch.condition else {
+        panic!("expected disjunction");
+    };
+    let [ConditionExpression::And(left), ConditionExpression::Not(_)] =
+        group.expressions.as_slice()
+    else {
+        panic!("expected conjunction followed by negation");
+    };
+    let [
+        ConditionExpression::Not(first),
+        ConditionExpression::Grouped(second),
+    ] = left.expressions.as_slice()
+    else {
+        panic!("expected negation followed by a group");
+    };
+    assert_eq!(first.span.start.column(), 5);
+    assert_eq!(first.expression.span().start.column(), 6);
+    assert!(matches!(*second.expression, ConditionExpression::Or(_)));
+}
+
+#[test]
+fn malformed_symbolic_operators_report_the_offending_span() {
+    for (expression, columns, message) in [
+        ("ready()&ready()", (12, 12), "unexpected character '&'"),
+        ("ready()|ready()", (12, 12), "unexpected character '|'"),
+        ("ready()&&||ready()", (14, 15), "expected function call"),
+        ("ready()||||ready()", (14, 15), "expected function call"),
+        ("ready(!=true)", (11, 11), "expected scalar argument"),
+        ("ready(&&=true)", (11, 12), "expected scalar argument"),
+        ("ready(||=true)", (11, 12), "expected scalar argument"),
+    ] {
+        let lowered = parse(PATH, conditional_source(expression)).lower_source_file();
+        assert_eq!(lowered.diagnostics.len(), 1, "{expression}");
+        let diagnostic = &lowered.diagnostics[0];
+        assert_eq!(diagnostic.code.as_str(), "RECITE_PARSE013");
+        assert!(diagnostic.message.contains(message), "{diagnostic:?}");
+        assert_eq!(
+            (
+                diagnostic.span.start.column(),
+                diagnostic
+                    .span
+                    .end
+                    .unwrap_or(diagnostic.span.start)
+                    .column(),
+            ),
+            columns,
+            "{expression}",
+        );
+    }
+}
