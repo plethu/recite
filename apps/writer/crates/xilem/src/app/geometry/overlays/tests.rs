@@ -6,7 +6,7 @@ use crate::app::picker::Search;
 use crate::attention::{Pane, Region};
 use crate::native_host::keyboard::Keyboard;
 use crate::native_host::keyboard::focus::slip_anchor;
-use crate::presentation::tokens::size;
+use crate::presentation::{space, tokens::size};
 use crate::workspaces::tests::ToolDriver;
 use xilem::masonry::core::{Widget, WidgetId, WidgetRef};
 use xilem::masonry::theme;
@@ -27,7 +27,14 @@ fn dialogs(mounted: &ViewHarness<App, impl Logic<App>>) -> Vec<(String, Rect)> {
 /// Boxed, since the harness is large enough that copies of it in a debug test frame overflow
 /// the default test stack.
 fn window(scale: u16) -> (tempfile::TempDir, Box<ViewHarness<App, impl Logic<App>>>) {
-    let directory = support::project(recite_writer_model::FIXTURE).unwrap();
+    window_with_source(scale, recite_writer_model::FIXTURE)
+}
+
+fn window_with_source(
+    scale: u16,
+    source: &str,
+) -> (tempfile::TempDir, Box<ViewHarness<App, impl Logic<App>>>) {
+    let directory = support::project(source).unwrap();
     let mut writer = support::open(&directory).unwrap();
     let mut config = writer.config.clone();
     config.writer.presentation = config
@@ -113,6 +120,59 @@ fn the_configure_slip_keeps_its_fields_clear_of_its_scrollbar_and_says_it_is_ope
         mounted.settle();
         assert!(mounted.is_expanded("Configure preview", false), "{scale}%");
     }
+}
+
+#[test]
+fn preview_inputs_hug_their_fields_and_scroll_at_the_minimum_window_size() {
+    let source = ":: preview\n> @values\n  {alice} {bob} {clara} {dan}\n-> END\n";
+    let (_directory, mut mounted) = window_with_source(200, source);
+    writer_of(&mut mounted).trial.visible = true;
+    writer_of(&mut mounted).configure_trial();
+
+    mounted
+        .harness_mut()
+        .process_window_event(WindowEvent::Resize((1200, 1600).into()));
+    mounted.settle();
+    let viewport = mounted.id("Preview inputs");
+    let last_field = mounted.id("Preview value: dan");
+    let view = support::access_node(mounted.harness(), viewport).unwrap();
+    let last = support::access_node(mounted.harness(), last_field).unwrap();
+    assert!(view.data().scroll_y_max().is_none());
+    let view_bottom = view.bounding_box().unwrap().y1;
+    let last_bottom = last.bounding_box().unwrap().y1;
+    assert!(
+        (0. ..=space::GROUPS).contains(&(view_bottom - last_bottom)),
+        "{last_bottom} vs {view_bottom}"
+    );
+
+    mounted
+        .harness_mut()
+        .process_window_event(WindowEvent::Resize((900, 650).into()));
+    mounted.settle();
+    let close = "Done with preview inputs";
+    let close_before = mounted.widget(close).ctx().window_transform();
+    let (range, bounds) = {
+        let node = support::access_node(mounted.harness(), viewport).unwrap();
+        assert!(node.data().scroll_x_max().is_none());
+        (
+            node.data().scroll_y_max().unwrap(),
+            node.bounding_box().unwrap(),
+        )
+    };
+    assert!(range > 0.);
+    mounted
+        .harness_mut()
+        .mouse_move(Rect::new(bounds.x0, bounds.y0, bounds.x1, bounds.y1).center());
+    mounted
+        .harness_mut()
+        .mouse_wheel(xilem::masonry::kurbo::Vec2::new(0., -2. * range));
+    mounted.settle();
+    let node = support::access_node(mounted.harness(), viewport).unwrap();
+    assert_eq!(node.data().scroll_y(), Some(range));
+    let last = support::access_node(mounted.harness(), last_field).unwrap();
+    let last_bounds = last.bounding_box().unwrap();
+    assert!(last_bounds.y0 >= bounds.y0 && last_bounds.y1 <= bounds.y1);
+    assert_eq!(mounted.widget(close).ctx().window_transform(), close_before);
 }
 
 /// The widget a pane's `Region` marks.
