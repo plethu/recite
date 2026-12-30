@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use serde::Serialize;
+pub(crate) use recite_protocol::MachinePathProjection;
 
 #[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
@@ -9,21 +9,6 @@ use std::os::windows::ffi::OsStrExt;
 
 #[cfg(test)]
 mod tests;
-
-/// An exact, machine-readable representation of the lexical input path.
-///
-/// Display paths intentionally remain a separate compatibility surface for
-/// human diagnostics. This representation does not replace separators or
-/// apply lossy Unicode conversion, so distinct inputs remain distinct.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
-#[serde(tag = "encoding", content = "value", rename_all = "snake_case")]
-pub(crate) enum MachinePathProjection {
-    Utf8(String),
-    #[cfg(unix)]
-    UnixBytes(String),
-    #[cfg(windows)]
-    WindowsWtf16(Vec<u16>),
-}
 
 pub(crate) fn machine_path(path: &Path) -> MachinePathProjection {
     #[cfg(unix)]

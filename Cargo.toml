@@ -21,6 +21,7 @@ members = [
     "crates/recite-parser",
     "crates/recite-playground",
     "crates/recite-prose",
+    "crates/recite-protocol",
     "crates/recite-runtime",
     "crates/recite-testkit",
     "crates/recite-ui",
@@ -135,6 +136,7 @@ recite-import = { path = "crates/recite-import", version = "=0.3.1" }
 recite-lsp = { path = "crates/recite-lsp", version = "=0.3.1" }
 recite-parser = { path = "crates/recite-parser", version = "0.3.1" }
 recite-prose = { path = "crates/recite-prose", version = "=0.3.1", default-features = false }
+recite-protocol = { path = "crates/recite-protocol", version = "=0.3.1" }
 recite-runtime = { path = "crates/recite-runtime", version = "0.3.1" }
 recite-testkit = { path = "crates/recite-testkit" }
 recite-ui = { path = "crates/recite-ui", version = "=0.3.1" }

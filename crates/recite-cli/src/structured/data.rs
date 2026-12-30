@@ -1,4 +1,3 @@
-use crate::structured::sequence::RecordSequence;
 use std::fs;
 use std::path::Path;
 
@@ -9,55 +8,12 @@ use recite_core::{
 use recite_import::ImportReport;
 use serde::Serialize;
 
-use super::command::StructuredCommand;
-use super::errors::StructuredError;
 use super::operations::export::{ExportResult, ScriptResult};
 use crate::commands::prose::DiagnosticIndex;
 use crate::error::CliError;
 use crate::runtime_fixture::TraceDocument;
 use crate::schema_inspection::{MachinePathProjection, machine_path};
-
-#[derive(Serialize)]
-pub(super) struct StartedRecord<'a> {
-    pub(super) version: u16,
-    pub(super) sequence: RecordSequence,
-    pub(super) event: &'static str,
-    pub(super) command: StructuredCommand,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) invocation_id: Option<&'a str>,
-}
-
-#[derive(Serialize)]
-pub(super) struct ResultRecord {
-    pub(super) version: u16,
-    pub(super) sequence: RecordSequence,
-    pub(super) event: &'static str,
-    pub(super) command: StructuredCommand,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) invocation_id: Option<String>,
-    pub(super) status: ResultStatus,
-    pub(super) exit_code: u8,
-    pub(super) data: CommandData,
-}
-
-#[derive(Serialize)]
-pub(super) struct ErrorRecord {
-    pub(super) version: u16,
-    pub(super) sequence: RecordSequence,
-    pub(super) event: &'static str,
-    pub(super) command: StructuredCommand,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) invocation_id: Option<String>,
-    pub(super) status: ErrorStatus,
-    pub(super) exit_code: u8,
-    pub(super) error: StructuredError,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "snake_case")]
-pub(super) enum ErrorStatus {
-    Failure,
-}
+use recite_protocol::ResultStatus;
 
 #[derive(Serialize)]
 #[serde(untagged)]
@@ -164,22 +120,6 @@ pub(super) struct FormatRecord {
     pub(super) unformatted: Vec<MachinePathProjection>,
 }
 
-#[derive(Clone, Copy, Debug, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub(super) enum ResultStatus {
-    Success,
-    ContentDiagnostics,
-}
-
-impl ResultStatus {
-    pub(super) const fn exit_code(self) -> u8 {
-        match self {
-            Self::Success => 0,
-            Self::ContentDiagnostics => 1,
-        }
-    }
-}
-
 pub(super) enum StructuredOutcome {
     Success(Box<SuccessData>),
     ContentDiagnostics(ContentDiagnosticData),
@@ -192,13 +132,6 @@ impl StructuredOutcome {
 
     pub(super) fn content_diagnostics(data: ContentDiagnosticData) -> Self {
         Self::ContentDiagnostics(data)
-    }
-
-    pub(super) const fn exit_code(&self) -> u8 {
-        match self {
-            Self::Success(_) => 0,
-            Self::ContentDiagnostics(_) => 1,
-        }
     }
 
     pub(super) fn into_parts(self) -> (ResultStatus, CommandData) {

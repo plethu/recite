@@ -5850,6 +5850,7 @@ dependencies = [
  "recite-import",
  "recite-parser",
  "recite-prose",
+ "recite-protocol",
  "recite-runtime",
  "recite-ui",
  "same-file",
@@ -6179,6 +6180,16 @@ dependencies = [
  "insta",
  "recite-core",
  "recite-parser",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "recite-protocol"
+version = "0.3.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "strum",
  "thiserror 2.0.21",
 ]
 

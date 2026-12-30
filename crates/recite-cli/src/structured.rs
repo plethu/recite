@@ -29,8 +29,6 @@ pub(crate) use command::StructuredCommand;
 use emitter::ProtocolWriter;
 use error_mapping::structured_error;
 
-const PROTOCOL_VERSION: u16 = 1;
-
 pub(crate) fn run(
     command: Command,
     stdout: &mut dyn Write,
@@ -52,16 +50,15 @@ pub(crate) fn run(
 
     match operations::execute(command, messages) {
         Ok(outcome) => {
-            let exit_code = outcome.exit_code();
-            protocol.result(&invocation, outcome)?;
+            let exit_code = protocol.result(invocation, outcome)?;
             Ok(ExitCode::from(exit_code))
         }
         Err(failure) => {
-            protocol.error(
-                &invocation,
+            let exit_code = protocol.error(
+                invocation,
                 structured_error(&failure.error, failure.operation, failure.path.as_deref()),
             )?;
-            Ok(ExitCode::from(1))
+            Ok(ExitCode::from(exit_code))
         }
     }
 }
