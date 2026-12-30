@@ -318,7 +318,7 @@ impl<'a> Reader<'a> {
                     .collect::<Result<Vec<Literal<'_>>, _>>();
                 let effect = Effect {
                     function: found.whole_name.into(),
-                    args: args.map(Args::Values),
+                    args: args.map(Args::Values).map_err(Advice::calculation),
                 };
                 items.push(at, ItemKind::Effect(effect));
                 return;

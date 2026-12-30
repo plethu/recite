@@ -108,7 +108,7 @@ pub(crate) struct Options<'a> {
 #[derive(Clone)]
 pub(crate) struct Effect<'a> {
     pub(crate) function: Cow<'a, str>,
-    pub(crate) args: Result<Args<'a>, String>,
+    pub(crate) args: Result<Args<'a>, Advice>,
 }
 
 #[derive(Clone)]

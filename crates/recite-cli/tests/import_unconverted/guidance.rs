@@ -42,6 +42,21 @@ fn an_isolated_unsupported_construct_gets_its_migration_section() {
     for (file, script, expected) in [
         (
             "shop.yarn",
+            "title: Start\n---\nHello.\n<<give {visited(\"Shop\")}>>\n===\n",
+            &["Visited nodes"][..],
+        ),
+        (
+            "shop.twee",
+            ":: Shop\nHello.\n<<run setup.pay($gold * 2)>>\n",
+            &["Calculations"][..],
+        ),
+        (
+            "shop.ink",
+            "VAR gold = 0\nEXTERNAL pay(amount)\n=== Shop ===\nHello.\n~ pay(gold * 2)\n-> END\n",
+            &["Calculations"][..],
+        ),
+        (
+            "shop.yarn",
             "title: Start\n---\nHello.\nNadia: Again? <<if visited(\"Shop\")>>\n===\n",
             &["Visited nodes"][..],
         ),

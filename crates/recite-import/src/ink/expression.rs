@@ -219,7 +219,7 @@ impl<'a> Expressions<'_, 'a> {
         if let [Token::Name(function), Token::Symbol("("), ..] = tokens.as_slice() {
             return StatementKind::Effect(Effect {
                 function: Cow::Borrowed(function),
-                args: effect_args(function, &tokens),
+                args: effect_args(function, &tokens).map_err(Advice::calculation),
             });
         }
         StatementKind::Set(expression::assignment(&tokens).ok_or_else(|| {

@@ -155,13 +155,13 @@ fn literals(args: &[Literal<'_>], params: Option<&[ParameterDefinition]>) -> Vec
 pub(super) fn effect(
     effect: &Effect<'_>,
     schema: Option<&ProjectSchema>,
-) -> Result<Call<'static>, String> {
+) -> Result<Call<'static>, Advice> {
     let params = effect_params(schema, &effect.function);
-    let args = match effect.args.as_ref().map_err(String::clone)? {
+    let args = match effect.args.as_ref().map_err(Advice::clone)? {
         Args::Values(values) => literals(values, params),
         Args::Words(words) => arguments(words, params),
     };
-    named(&effect.function, args)
+    named(&effect.function, args).map_err(Advice::from)
 }
 
 fn arguments(words: &[Word], params: Option<&[ParameterDefinition]>) -> Vec<Arg<'static>> {

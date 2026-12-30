@@ -204,7 +204,7 @@ impl<'a> Story<'a> {
         };
         Effect {
             function: own_name(function).into(),
-            args,
+            args: args.map_err(|detail| Advice::with(detail, remedy(tokens))),
         }
     }
 

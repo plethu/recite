@@ -25,11 +25,6 @@ pub(super) fn visit_remedy(function: &str) -> Option<MigrationRemedy> {
     matches!(function, "visited" | "visited_count").then_some(MigrationRemedy::Visited)
 }
 
-/// The value of an expression that is only text, a number, or true or false.
-pub(super) fn literal(source: &str) -> Option<Literal<'_>> {
-    expression::literal(&tokens(source).ok()?)
-}
-
 /// The variable that a `<<set>>` changes, and what it does to it.
 pub(super) fn assignment(source: &str) -> Result<(Cow<'_, str>, Assignment<'_>), Advice> {
     let tokens = tokens(source).unwrap_or_default();
