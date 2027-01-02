@@ -407,7 +407,7 @@ fn interpolation_row_and_lookup_aliases_share_the_same_budget() {
     line.plural_source_text = None;
     line.authored_plural_source_text = None;
     line.interpolation_bindings.clear();
-    let (mut bytes, _) = fixture::encode(&CompiledDialogue::new(payload));
+    let (mut bytes, mut exact_budget) = fixture::encode(&CompiledDialogue::new(payload));
     let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
     let offset = envelope.pool_offset
         + u32::try_from(envelope.body_strings.find(&long_id).unwrap()).unwrap();
@@ -418,13 +418,15 @@ fn interpolation_row_and_lookup_aliases_share_the_same_budget() {
         (LINE_LOOKUP_TABLE, LOOKUP_WIDTH as usize),
         (CHOICE_TABLE, 56),
     ] {
+        let previous = word(&bytes, table_start(&bytes, table) + field + 4).unwrap();
+        exact_budget += long_id.len() - index(previous).unwrap();
         set(&mut bytes, table, field, offset);
         set(&mut bytes, table, field + 4, len);
     }
     assert_rejected(&bytes, pool_len, Error::Lookup(LookupError::String));
 
-    let mut expanded_budget = pool_len + 3 * long_id.len();
-    with_rows(&bytes, &mut expanded_budget, |rows, _, _| {
+    assert_rejected(&bytes, exact_budget - 1, Error::StringBudget);
+    with_rows(&bytes, &mut exact_budget, |rows, _, _| {
         let line = rows.line(LineIndex::new(0)).unwrap();
         assert_eq!(line.interpolation.singular.decoded, long_id);
         assert!(std::ptr::eq(line.id, line.interpolation.singular.decoded));
@@ -437,4 +439,5 @@ fn interpolation_row_and_lookup_aliases_share_the_same_budget() {
         );
     })
     .unwrap();
+    assert_eq!(exact_budget, 0);
 }
