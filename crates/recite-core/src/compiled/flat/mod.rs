@@ -12,6 +12,7 @@ mod scalar;
 mod scene_header;
 mod source_files;
 mod source_map;
+mod statements;
 mod strings;
 mod text_rows;
 
