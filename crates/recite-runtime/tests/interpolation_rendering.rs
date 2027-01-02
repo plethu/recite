@@ -14,7 +14,9 @@ use recite_runtime::{
     localisation::{
         InterpolationValueProvider, LocaleError, LocaleProvider, PluralResolution, TextDomain,
     },
-    next_with, start_scene, start_scene_with_options,
+    next_with,
+    snapshot::decode_session_messagepack,
+    start_scene, start_scene_with_options,
 };
 
 fn asset() -> CompiledDialogue {
@@ -216,6 +218,27 @@ fn literal_brackets_keep_their_backslashes_in_current_and_released_assets() {
         assert_eq!(line.source_text, r"Read \[sic\] now.");
         assert_eq!(line.text, r"Read \[sic\] now.");
     }
+}
+
+#[test]
+fn released_save_resumes_at_the_literal_brackets_line() {
+    let asset = decode_compiled_dialogue_messagepack(include_bytes!(
+        "../../../tests/support/literal_brackets_0_3_1.recitec"
+    ))
+    .unwrap();
+    let save = include_bytes!("../../../tests/support/literal_brackets_0_3_1.save");
+    let mut session = decode_session_messagepack(&asset, save).unwrap();
+    let DialogueEvent::Line(line) = next_with(
+        &asset,
+        &mut session,
+        &EmptyDialogueContext,
+        LocaleResolution::new(),
+    )
+    .unwrap() else {
+        panic!("expected a line");
+    };
+    assert_eq!(line.id.as_str(), "note");
+    assert_eq!(line.text, r"Read \[sic\] now.");
 }
 
 #[test]
