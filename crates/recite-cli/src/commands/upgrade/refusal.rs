@@ -19,6 +19,8 @@ pub(crate) enum UpgradeRefusal {
     OutputConflict,
     Protected,
     ProtectedText,
+    #[cfg(windows)]
+    NonUtf8Path,
     RollbackLink(std::io::Error),
     ReplacementIo(std::io::Error),
     #[cfg(not(target_os = "linux"))]
@@ -64,6 +66,8 @@ impl UpgradeRefusal {
             Self::Replacement(safe_text_file::Error::NotFile) => MsgId::CliAssetUpgradeNotRegular,
             Self::Protected => MsgId::CliAssetUpgradeProtected,
             Self::ProtectedText => MsgId::CliUpgradeProtectedText,
+            #[cfg(windows)]
+            Self::NonUtf8Path => MsgId::CliErrorImportNonUtf8Path,
             Self::RollbackLink(error) => {
                 return messages.format(
                     MsgId::CliUpgradeRollbackLink,

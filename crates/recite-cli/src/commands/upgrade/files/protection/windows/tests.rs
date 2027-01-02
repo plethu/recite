@@ -2,6 +2,20 @@ use super::*;
 use windows_permissions::{LocalBox, SecurityDescriptor, wrappers::SetSecurityInfo};
 
 #[test]
+fn a_path_with_an_unpaired_surrogate_reports_an_encoding_error() {
+    use std::os::windows::ffi::OsStringExt;
+
+    let name = OsString::from_wide(&[0xd800]);
+    assert!(matches!(
+        win_path(Path::new(&name)),
+        Err(CliError::AssetUpgrade {
+            refusal: UpgradeRefusal::NonUtf8Path,
+            ..
+        })
+    ));
+}
+
+#[test]
 fn protected_stage_preserves_the_descriptor_creation_time_and_named_stream() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("scene.recite");

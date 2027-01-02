@@ -145,6 +145,7 @@ impl Source<'_> {
         return self.snapshot(true);
         #[cfg(windows)]
         {
+            super::protection::windows::win_path(self.path)?;
             let access = super::protection::windows::descriptor(self.handle.as_file())
                 .map_err(|_| UpgradeRefusal::Protected.at(self.path))?;
             let mut snapshot = self.snapshot(true)?;

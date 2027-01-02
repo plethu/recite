@@ -53,7 +53,6 @@ impl TextStage {
         let refused = |_| UpgradeRefusal::Protected.at(source.path);
         let access = descriptor(source.handle.as_file()).map_err(refused)?;
         // Use an ordinary file so no temporary attribute can survive publication.
-        win_path(source.path).map_err(refused)?;
         let stage = tempfile::Builder::new()
             .make_in(parent(source.path), |path| {
                 OpenOptions::new()
@@ -115,9 +114,9 @@ impl TextStage {
         drop(handle);
         let displaced = backup.path().join("displaced");
         let result = ReplaceFile(
-            win_path(path).map_err(refused)?,
-            win_path(&self.path).map_err(refused)?,
-            Some(win_path(&displaced).map_err(refused)?),
+            win_path(path)?,
+            win_path(&self.path)?,
+            Some(win_path(&displaced)?),
             co::REPLACEFILE::default(),
         );
         if result.is_ok() {
@@ -160,9 +159,9 @@ impl TextStage {
     }
 }
 
-fn win_path(path: &Path) -> io::Result<&str> {
+pub(in super::super) fn win_path(path: &Path) -> Result<&str, CliError> {
     path.to_str()
-        .ok_or_else(|| io::ErrorKind::InvalidData.into())
+        .ok_or_else(|| UpgradeRefusal::NonUtf8Path.at(path))
 }
 
 #[cfg(test)]
