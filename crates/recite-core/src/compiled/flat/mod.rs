@@ -46,6 +46,7 @@ pub(super) enum EnvelopeError {
     Padding,
     Pool,
     Size,
+    FileSize,
     Allocation,
 }
 
@@ -68,8 +69,19 @@ pub(super) struct Table<'a> {
 // A schema supplies widths in wire order. The ordinal is each table's identity.
 impl<'a> Envelope<'a> {
     pub(super) fn read(bytes: &'a [u8], row_widths: &[u32]) -> Result<Self, EnvelopeError> {
+        let (envelope, tail) = Self::read_prefix(bytes, row_widths)?;
+        if !tail.is_empty() {
+            return Err(EnvelopeError::Pool);
+        }
+        Ok(envelope)
+    }
+
+    pub(super) fn read_prefix(
+        bytes: &'a [u8],
+        row_widths: &[u32],
+    ) -> Result<(Self, &'a [u8]), EnvelopeError> {
         let count = table_count(row_widths)?;
-        let file_len = wire_size(bytes.len())?;
+        wire_size(bytes.len()).map_err(|_| EnvelopeError::FileSize)?;
         let prefix = bytes.get(..PREFIX_LEN).ok_or(EnvelopeError::Prefix)?;
         if !prefix.starts_with(MAGIC) || !prefix.ends_with(&[0; 8]) {
             return Err(EnvelopeError::Prefix);
@@ -84,6 +96,13 @@ impl<'a> Envelope<'a> {
         if word(prefix, 16) != Some(count) {
             return Err(EnvelopeError::Directory);
         }
+
+        let pool_offset = word(prefix, 20).ok_or(EnvelopeError::Prefix)?;
+        let pool_len = word(prefix, 24).ok_or(EnvelopeError::Prefix)?;
+        let header_offset = word(prefix, 28).ok_or(EnvelopeError::Prefix)?;
+        let file_len = add_size(pool_offset, pool_len)?;
+        let end = usize::try_from(file_len).map_err(|_| EnvelopeError::Size)?;
+        let (bytes, tail) = bytes.split_at_checked(end).ok_or(EnvelopeError::Pool)?;
 
         let directory_end = PREFIX_LEN + row_widths.len() * ENTRY_LEN;
         let directory = bytes
@@ -111,21 +130,19 @@ impl<'a> Envelope<'a> {
             }
         }
 
-        let pool_offset = word(prefix, 20).ok_or(EnvelopeError::Prefix)?;
-        let pool_len = word(prefix, 24).ok_or(EnvelopeError::Prefix)?;
-        let header_offset = word(prefix, 28).ok_or(EnvelopeError::Prefix)?;
-        if pool_offset != cursor || add_size(pool_offset, pool_len)? != file_len {
+        if pool_offset != cursor {
             return Err(EnvelopeError::Pool);
         }
         let body = file_range(bytes, pool_offset, header_offset).ok_or(EnvelopeError::Pool)?;
         let header = file_range(bytes, header_offset, file_len).ok_or(EnvelopeError::Pool)?;
-        Ok(Self {
+        let envelope = Self {
             bytes,
             directory,
             pool_offset,
             body_strings: str::from_utf8(body).map_err(|_| EnvelopeError::Pool)?,
             header_strings: str::from_utf8(header).map_err(|_| EnvelopeError::Pool)?,
-        })
+        };
+        Ok((envelope, tail))
     }
 
     pub(super) fn table(&self, ordinal: usize) -> Option<Table<'a>> {

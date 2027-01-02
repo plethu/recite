@@ -90,6 +90,9 @@ impl<'a> FlatDialogue<'a> {
             SceneError::Envelope(EnvelopeError::Version | EnvelopeError::Features) => {
                 FlatAssetError::UnsupportedFormat
             }
+            SceneError::ExpansionSize | SceneError::Envelope(EnvelopeError::FileSize) => {
+                FlatAssetError::AssetTooLarge
+            }
             SceneError::ExpansionLimit { limit } => FlatAssetError::ExpansionLimit { limit },
             _ => FlatAssetError::corrupt(error),
         })?;

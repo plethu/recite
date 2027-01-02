@@ -160,6 +160,31 @@ fn empty_tables_and_unguarded_legacy_rows_keep_their_identity() {
 }
 
 #[test]
+fn required_file_length_respects_floor_rounding_and_wire_ceiling() {
+    use super::{EXPANSION_FLOOR, EXPANSION_RATIO, EnvelopeError, required_file_len};
+
+    let floor = usize::try_from(EXPANSION_FLOOR).unwrap();
+    let ratio = usize::try_from(EXPANSION_RATIO).unwrap();
+    assert_eq!(required_file_len(100, floor), Ok(100));
+    assert_eq!(required_file_len(100, floor + 1), Ok(floor / ratio + 1));
+    let ordinary = floor / ratio + 37;
+    assert_eq!(required_file_len(ordinary, ordinary * ratio), Ok(ordinary));
+    assert_eq!(
+        required_file_len(ordinary, ordinary * ratio + 1),
+        Ok(ordinary + 1)
+    );
+
+    let cap = usize::try_from(u32::MAX).unwrap();
+    assert_eq!(expansion_limit(usize::MAX), cap);
+    assert_eq!(required_file_len(cap, cap), Ok(cap));
+    assert_eq!(required_file_len(100, cap), Ok(cap.div_ceil(ratio)));
+    if let Some(over) = cap.checked_add(1) {
+        assert_eq!(required_file_len(100, over), Err(EnvelopeError::Size));
+        assert_eq!(required_file_len(over, 100), Err(EnvelopeError::Size));
+    }
+}
+
+#[test]
 fn expansion_charges_the_exact_messagepack_string_width() {
     for len in [0, 31, 32, 255, 256, 65535, 65536] {
         let value = "x".repeat(len);

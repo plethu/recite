@@ -6,8 +6,10 @@ use crate::compiled::{
 };
 
 use super::{
+    EnvelopeError,
     availability_reason::AvailabilityReasonError,
     scene::{Scene, SceneError},
+    wire_size,
 };
 
 mod control;
@@ -18,10 +20,28 @@ mod tests;
 
 const HASH_BUFFER_CAPACITY: usize = 8 * 1024;
 
+const EXPANSION_FLOOR: u32 = 1 << 20;
+const EXPANSION_RATIO: u32 = 32;
+
 pub(super) fn expansion_limit(file_len: usize) -> usize {
-    let floor = usize::try_from(1u32 << 20).unwrap_or(usize::MAX);
-    let ceiling = usize::try_from(u32::MAX).unwrap_or(usize::MAX);
-    file_len.saturating_mul(32).max(floor).min(ceiling)
+    let file_len = u32::try_from(file_len).unwrap_or(u32::MAX);
+    let limit = file_len
+        .saturating_mul(EXPANSION_RATIO)
+        .max(EXPANSION_FLOOR);
+    usize::try_from(limit).unwrap_or(usize::MAX)
+}
+
+// A zero tail gives densely shared paths and reason IDs enough physical bytes
+// to fund canonical expansion. It is outside the envelope and the identity.
+fn required_file_len(ordinary: usize, expanded: usize) -> Result<usize, EnvelopeError> {
+    let ordinary = wire_size(ordinary)?;
+    let expanded = wire_size(expanded)?;
+    let required = if expanded <= EXPANSION_FLOOR {
+        ordinary
+    } else {
+        ordinary.max(expanded.div_ceil(EXPANSION_RATIO))
+    };
+    usize::try_from(required).map_err(|_| EnvelopeError::Size)
 }
 
 impl Scene<'_> {
@@ -35,6 +55,15 @@ impl Scene<'_> {
     ) -> Result<(), CompiledAssetEncodeError> {
         rmp_serde::encode::write(writer, &MsgDialogue(self))
             .map_err(|error| CompiledAssetEncodeError::MessagePack(error.to_string()))
+    }
+
+    pub(super) fn required_file_len(&self, ordinary: usize) -> Result<usize, SceneError> {
+        let ceiling = usize::try_from(u32::MAX).unwrap_or(usize::MAX);
+        let expanded = self.check_expansion(ceiling).map_err(|error| match error {
+            SceneError::ExpansionLimit { .. } => SceneError::ExpansionSize,
+            error => error,
+        })?;
+        Ok(required_file_len(ordinary, expanded)?)
     }
 
     pub(super) fn check_expansion(&self, limit: usize) -> Result<usize, SceneError> {

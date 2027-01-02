@@ -133,29 +133,16 @@ fn team_project_restores_prompt_and_blocking_effect_and_rejects_a_changed_asset(
 }
 
 #[test]
-fn team_project_flat_admission_headroom() {
+fn team_project_round_trips_through_flat_asset() {
     use recite_core::compiled::{FlatDialogue, encode_compiled_dialogue};
 
     let owned = team_asset(str::to_owned);
     let flat = encode_compiled_dialogue(&owned).unwrap();
     let view = FlatDialogue::read(&flat).unwrap();
     assert_eq!(view.materialize_dialogue().unwrap(), owned);
-    let expanded: usize = owned
-        .source_maps
-        .iter()
-        .map(|span| span.span.file.as_str())
-        .chain(
-            owned
-                .condition_availability_reasons
-                .iter()
-                .map(|entry| entry.reason.as_str()),
-        )
-        .map(|value| rmp_serde::to_vec(value).unwrap().len())
-        .sum();
-    let limit = (flat.len() * 32).max(1024 * 1024);
-    assert!(expanded < limit);
-    eprintln!(
-        "realistic team project: flat={} expansion={expanded} limit={limit}",
-        flat.len()
+    assert_eq!(
+        view.content_fingerprint(),
+        owned.content_fingerprint().unwrap()
     );
+    assert!(view.block_index("deck").is_some());
 }

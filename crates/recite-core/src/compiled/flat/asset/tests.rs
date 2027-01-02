@@ -1,30 +1,28 @@
-use crate::{
-    ScalarValue, Value,
-    compiled::{CompiledAvailabilityReason, SourceFileIndex, SourceMapIndex},
+use crate::compiled::{
+    CompiledAssetId, CompiledAvailabilityReason, SourceFileIndex, SourceMapIndex,
+    encode_compiled_dialogue_messagepack,
 };
 
 use super::super::{
-    ENTRY_LEN, PREFIX_LEN,
-    availability_reason::REASON_TABLE,
+    ENTRY_LEN, Envelope, PREFIX_LEN,
+    availability_reason::{AvailabilityReasonError, REASON_TABLE},
     identity::expansion_limit,
-    source_files::SOURCE_MAP_TABLE,
+    lookup::LookupError,
+    metadata::{METADATA_TABLE, MetadataError},
+    scene_header::SceneHeaderError,
+    schema::{TABLE_COUNT, WIDTHS},
+    source_files::{SOURCE_FILE_TABLE, SOURCE_MAP_TABLE},
     statements::ARM_TABLE,
     tests::{
         fixture::{all_tables, repeated_rows, string_bytes},
-        packing::set_row_word as set,
+        packing::{set_row_word as set, set_table_word},
     },
+    word, write,
 };
 use super::*;
 
 #[test]
-fn admission_uses_flat_file_size_and_a_nontruncating_cap() {
-    assert_eq!(expansion_limit(1), 1024 * 1024);
-    assert_eq!(expansion_limit(65536), 2 * 1024 * 1024);
-    assert_eq!(
-        expansion_limit(usize::MAX),
-        usize::try_from(u32::MAX).unwrap_or(usize::MAX)
-    );
-
+fn repeated_paths_and_mapped_reasons_receive_only_the_required_padding() {
     const ROWS: usize = 1024;
     let mut payload = repeated_rows(ROWS);
     let path = format!("scenes/{}.recite", "鍵".repeat(8192));
@@ -59,46 +57,136 @@ fn admission_uses_flat_file_size_and_a_nontruncating_cap() {
             * (string_bytes(&owned.source_maps[0].span.file)
                 + string_bytes(owned.condition_availability_reasons[0].reason.as_str()));
         assert!(exact > limit);
-        eprintln!(
-            "synthetic over-limit paths={paths} reasons={reasons}: flat={} expansion={exact} limit={limit}",
-            base.len()
+        assert_eq!(
+            FlatDialogue::read(&crafted).unwrap_err(),
+            FlatAssetError::ExpansionLimit { limit }
         );
-        assert!(
-            matches!(FlatDialogue::read(&crafted), Err(FlatAssetError::ExpansionLimit { limit: actual }) if actual == limit)
+
+        let owned = CompiledDialogue::new(owned);
+        let flat = encode_compiled_dialogue(&owned).unwrap();
+        assert_eq!(flat.len(), exact.div_ceil(32));
+        assert_eq!(&flat[..crafted.len()], crafted);
+        assert!(flat[crafted.len()..].iter().all(|&byte| byte == 0));
+
+        let view = FlatDialogue::read(&flat).unwrap();
+        assert_view_contract(&view);
+        let mut canonical = Vec::new();
+        view.scene.write_canonical(&mut canonical).unwrap();
+        assert_eq!(
+            canonical,
+            encode_compiled_dialogue_messagepack(&owned).unwrap()
         );
         assert_eq!(
-            encode_compiled_dialogue(&CompiledDialogue::new(owned)),
-            Err(FlatAssetError::ExpansionLimit { limit })
+            view.content_fingerprint(),
+            owned.content_fingerprint().unwrap()
         );
-    }
+        let materialized = view.materialize_dialogue().unwrap();
+        assert_eq!(materialized, owned);
+        assert_eq!(encode_compiled_dialogue(&materialized).unwrap(), flat);
 
-    let rows = 64;
-    let mut accepted = repeated_rows(rows);
-    for span in &mut accepted.source_maps {
-        span.source_file = SourceFileIndex::new(1);
-        span.span.file.clone_from(&path);
+        if paths && reasons {
+            assert_padding_rejected_when_malformed(flat);
+            let mut renamed = (*owned).clone();
+            let extra = (exact.div_ceil(32) - crafted.len()) + 1;
+            renamed.header.asset_id = CompiledAssetId::new(format!(
+                "{}{}",
+                "a".repeat(extra),
+                renamed.header.asset_id.as_str()
+            ))
+            .unwrap();
+            let flat = encode_compiled_dialogue(&CompiledDialogue::new(renamed)).unwrap();
+            assert!(flat.len() > exact.div_ceil(32));
+            assert!(Envelope::read(&flat, &WIDTHS).is_ok());
+            FlatDialogue::read(&flat).unwrap();
+        }
     }
-    for mapping in &mut accepted.condition_availability_reasons {
-        mapping.reason = reason.as_str().try_into().unwrap();
-    }
-    // Use the same long operands under the flat-size rule, with enough unrelated table bytes
-    // that the ratio admits this smaller workload.
-    accepted.sources.push(payload.sources[1].clone());
-    accepted
-        .availability_reasons
-        .push(payload.availability_reasons[1].clone());
-    accepted.metadata[0].value = Value::Scalar(ScalarValue::from("x".repeat(96 * 1024)));
-    let bytes = encode_compiled_dialogue(&CompiledDialogue::new(accepted)).unwrap();
-    let limit = expansion_limit(bytes.len());
-    let view = FlatDialogue::read(&bytes).unwrap();
-    assert_view_contract(&view);
-    let used = view.scene.check_expansion(limit).unwrap();
-    assert_eq!(used, rows * (string_bytes(&path) + string_bytes(&reason)));
-    assert!(used > 1024 * 1024);
-    eprintln!(
-        "synthetic admitted: flat={} expansion={used} limit={limit}",
-        bytes.len()
+}
+
+fn assert_padding_rejected_when_malformed(mut bytes: Vec<u8>) {
+    let (envelope, tail) = Envelope::read_prefix(&bytes, &WIDTHS).unwrap();
+    let start = bytes.len() - tail.len();
+    let pad = u32::try_from(start).unwrap();
+    let source = envelope.table(SOURCE_FILE_TABLE).unwrap().row(1).unwrap();
+    let (offset, len) = (word(source, 0).unwrap(), word(source, 4).unwrap());
+
+    let short = &bytes[..bytes.len() - 1];
+    assert_eq!(
+        FlatDialogue::read(short).unwrap_err(),
+        FlatAssetError::ExpansionLimit {
+            limit: expansion_limit(short.len())
+        }
     );
+
+    bytes.push(0);
+    assert_eq!(
+        Scene::read(&bytes).unwrap_err(),
+        EnvelopeError::Padding.into()
+    );
+    bytes.pop();
+    *bytes.last_mut().unwrap() = 1;
+    assert_eq!(
+        Scene::read(&bytes).unwrap_err(),
+        EnvelopeError::Padding.into()
+    );
+    *bytes.last_mut().unwrap() = 0;
+
+    let mut forged = bytes.clone();
+    let pool_offset = word(&forged, 20).unwrap();
+    let forged_len = u32::try_from(forged.len()).unwrap() - pool_offset;
+    forged[24..28].copy_from_slice(&forged_len.to_le_bytes());
+    assert_eq!(
+        Scene::read(&forged).unwrap_err(),
+        SceneError::Header(SceneHeaderError::Strings)
+    );
+    forged[28..32].copy_from_slice(&pad.to_le_bytes());
+    assert_eq!(
+        Scene::read(&forged).unwrap_err(),
+        SceneError::Header(SceneHeaderError::Strings)
+    );
+
+    let mut bad_ref = bytes.clone();
+    set_table_word(&mut bad_ref, METADATA_TABLE, 0, pad);
+    set_table_word(&mut bad_ref, METADATA_TABLE, 4, 1);
+    assert_eq!(
+        Scene::read(&bad_ref).unwrap_err(),
+        SceneError::Metadata(MetadataError::Key)
+    );
+    set_table_word(&mut bytes, METADATA_TABLE, 0, offset);
+    set_table_word(&mut bytes, METADATA_TABLE, 4, len);
+    assert_eq!(
+        Scene::read(&bytes).unwrap_err(),
+        SceneError::Reasons(AvailabilityReasonError::Lookup(LookupError::String))
+    );
+}
+
+#[test]
+fn ordinary_asset_bytes_end_at_the_header_pool() {
+    let bytes = encode_compiled_dialogue(&CompiledDialogue::new(all_tables())).unwrap();
+    let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
+    let tables: [&[u8]; TABLE_COUNT] =
+        std::array::from_fn(|ordinal| envelope.table(ordinal).unwrap().rows);
+    assert_eq!(
+        bytes,
+        write(
+            &WIDTHS,
+            &tables,
+            envelope.body_strings,
+            envelope.header_strings
+        )
+        .unwrap()
+    );
+
+    let mut extra = bytes;
+    extra.push(0);
+    assert_eq!(
+        Scene::read(&extra).unwrap_err(),
+        EnvelopeError::Padding.into()
+    );
+    extra[24..28].copy_from_slice(&u32::MAX.to_le_bytes());
+    assert!(matches!(
+        FlatDialogue::read(&extra),
+        Err(FlatAssetError::CorruptFlat(_))
+    ));
 }
 
 #[test]

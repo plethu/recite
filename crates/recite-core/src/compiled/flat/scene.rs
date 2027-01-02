@@ -35,6 +35,7 @@ pub(super) enum SceneError {
     Text(TextRowError),
     Statements(StatementError),
     ExpansionLimit { limit: usize },
+    ExpansionSize,
 }
 
 impl SceneError {
@@ -43,7 +44,8 @@ impl SceneError {
         use EnvelopeError::Size;
 
         match self {
-            Self::Envelope(Size)
+            Self::ExpansionSize
+            | Self::Envelope(Size | EnvelopeError::FileSize)
             | Self::Header(SceneHeaderError::Size)
             | Self::Sources(SourceFilesError::Envelope(Size))
             | Self::SourceMap(SourceMapError::Envelope(Size))
@@ -89,10 +91,17 @@ pub(super) struct Scene<'a> {
 
 impl<'a> Scene<'a> {
     pub(super) fn read(bytes: &'a [u8]) -> Result<Self, SceneError> {
-        let envelope = Envelope::read(bytes, &WIDTHS)?;
-        let mut remaining = envelope.body_strings.len();
-        let scene = Self::read_tables(&envelope, &mut remaining)?;
-        scene.check_expansion(expansion_limit(bytes.len()))?;
+        let (envelope, tail) = Envelope::read_prefix(bytes, &WIDTHS)?;
+        let scene = Self::read_tables(&envelope, &mut envelope.body_strings.len())?;
+        let required = scene.required_file_len(bytes.len() - tail.len())?;
+        if bytes.len() < required {
+            return Err(SceneError::ExpansionLimit {
+                limit: expansion_limit(bytes.len()),
+            });
+        }
+        if bytes.len() != required || tail.iter().any(|&byte| byte != 0) {
+            return Err(EnvelopeError::Padding.into());
+        }
         Ok(scene)
     }
 

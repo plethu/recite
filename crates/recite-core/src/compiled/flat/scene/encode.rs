@@ -13,7 +13,7 @@ use super::super::source_files::{self, SOURCE_FILE_TABLE, SOURCE_MAP_TABLE};
 use super::super::source_map;
 use super::super::statements::{self, STATEMENT_TABLE};
 use super::super::text_rows::{self, LINE_TABLE};
-use super::super::{EnvelopeError, body_pool_offset, wire_size, write};
+use super::super::{Envelope, EnvelopeError, body_pool_offset, wire_size, write};
 use super::{Scene, SceneError};
 
 pub(in super::super) fn encode(dialogue: &CompiledDialogue) -> Result<Vec<u8>, SceneError> {
@@ -114,8 +114,14 @@ pub(in super::super) fn encode(dialogue: &CompiledDialogue) -> Result<Vec<u8>, S
     if tables.map(<[u8]>::len) != lengths {
         return Err(EnvelopeError::Table.into());
     }
-    let bytes = write(&WIDTHS, &tables, &pool, &header.header_strings)?;
-    Scene::read(&bytes)?;
+    let mut bytes = write(&WIDTHS, &tables, &pool, &header.header_strings)?;
+    let envelope = Envelope::read(&bytes, &WIDTHS)?;
+    let scene = Scene::read_tables(&envelope, &mut envelope.body_strings.len())?;
+    let required = scene.required_file_len(bytes.len())?;
+    bytes
+        .try_reserve_exact(required - bytes.len())
+        .map_err(|_| EnvelopeError::Allocation)?;
+    bytes.resize(required, 0);
     Ok(bytes)
 }
 
