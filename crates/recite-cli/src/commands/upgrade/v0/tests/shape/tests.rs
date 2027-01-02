@@ -1,6 +1,6 @@
+use super::super::decode_compiled_dialogue_messagepack;
 use recite_core::compiled::{
     COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0, CompiledAssetDecodeError,
-    decode_compiled_dialogue_messagepack,
 };
 use serde_bytes::Bytes;
 
@@ -172,5 +172,31 @@ fn decode_rejects_unsorted_or_duplicate_lookup_entries() {
     assert!(matches!(
         alias_error,
         CompiledAssetDecodeError::MalformedAsset(message) if message.contains("entries for 1 table rows")
+    ));
+}
+
+#[test]
+fn decode_rejects_nesting_beyond_the_transport_limit() {
+    use recite_core::compiled::MAX_COMPILED_CONDITION_DEPTH;
+    use serde_value::Value;
+
+    let mut rows: Vec<Value> =
+        rmp_serde::from_slice(&rmp_serde::to_vec(&valid_wire_asset()).unwrap()).unwrap();
+    let Value::Seq(statements) = &mut rows[4] else {
+        panic!("expected statement table")
+    };
+    let Value::Seq(statement) = &mut statements[0] else {
+        panic!("expected statement")
+    };
+    let Value::Seq(kind) = &mut statement[0] else {
+        panic!("expected statement kind")
+    };
+    for _ in 0..MAX_COMPILED_CONDITION_DEPTH * 4 + 33 {
+        kind[1] = Value::Seq(vec![std::mem::replace(&mut kind[1], Value::Unit)]);
+    }
+    let bytes = rmp_serde::to_vec(&rows).unwrap();
+    assert!(matches!(
+        decode_compiled_dialogue_messagepack(&bytes),
+        Err(CompiledAssetDecodeError::MalformedAsset(reason)) if reason.contains("depth limit exceeded")
     ));
 }

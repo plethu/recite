@@ -56,9 +56,12 @@ recite-prose.workspace = true
 recite-protocol.workspace = true
 recite-runtime.workspace = true
 recite-ui.workspace = true
+rmp-serde.workspace = true
 same-file = "1.0.6"
 serde.workspace = true
+serde_bytes.workspace = true
 serde_json.workspace = true
+serde-value.workspace = true
 # Line diffs for `recite upgrade --dry-run`.
 similar = { version = "2.7.0", default-features = false, features = ["text"] }
 tempfile.workspace = true
@@ -77,6 +80,9 @@ safe-text-file = "=0.1.2"
 [target."cfg(unix)".dependencies]
 rustix = { version = "1.1.6", features = ["fs", "process"] }
 
+[target."cfg(windows)".dependencies]
+windows-permissions = "=0.2.4"
+
 [dev-dependencies]
 # The stress tests build their projects with the benchmark harness, with or without `bench`.
 recite-benchmarks = { path = "../recite-benchmarks" }
@@ -89,6 +95,3 @@ workspace = true
 [[test]]
 name = "integration"
 path = "tests/integration.rs"
-
-[target.'cfg(windows)'.dependencies]
-windows-permissions = "=0.2.4"

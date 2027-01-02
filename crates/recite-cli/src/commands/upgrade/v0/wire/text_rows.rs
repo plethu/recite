@@ -3,10 +3,10 @@
 use serde::Deserialize;
 use serde::de::{IgnoredAny, SeqAccess, Visitor, value::SeqAccessDeserializer};
 
-use crate::compiled::{
+use recite_core::compiled::{
     CompiledChoice, CompiledInterpolationMode, CompiledLine, SourceMapIndex, SpeakerIndex,
 };
-use crate::{AvailabilityReasonId, ChoiceId, LineId};
+use recite_core::{AvailabilityReasonId, ChoiceId, LineId};
 
 use super::super::CompiledAssetDecodeError;
 use super::super::interpolation::MsgInterpolationBinding;

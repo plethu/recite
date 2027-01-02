@@ -1,7 +1,4 @@
 use std::fmt;
-use std::io::Cursor;
-
-use serde::Deserialize;
 
 use crate::CoreValueError;
 
@@ -11,8 +8,7 @@ use super::{
 };
 
 pub(super) use probe::messagepack_asset_format_versions;
-use validate::{ValidationMode, validate_dialogue};
-use wire::MsgDialogue;
+use validate::validate_dialogue;
 
 /// Error returned when encoding a compiled dialogue into canonical v0 bytes.
 #[non_exhaustive]
@@ -76,50 +72,6 @@ impl fmt::Display for CompiledAssetDecodeError {
 
 impl std::error::Error for CompiledAssetDecodeError {}
 
-/// Decode deterministic v0 `.recitec` MessagePack bytes into a compiled dialogue asset.
-pub fn decode_compiled_dialogue_messagepack(
-    bytes: &[u8],
-) -> Result<CompiledDialogue, CompiledAssetDecodeError> {
-    check_encoded_format(bytes)?;
-
-    let mut cursor = Cursor::new(bytes);
-    let mut deserializer = rmp_serde::Deserializer::new(&mut cursor);
-    // Tuple tags and child arrays add transport levels to logical condition depth.
-    deserializer.set_max_depth(super::MAX_COMPILED_CONDITION_DEPTH * 4 + 32);
-    let wire = MsgDialogue::deserialize(&mut deserializer)
-        .map_err(|error| malformed(error.to_string()))?;
-    let consumed = usize::try_from(cursor.position())
-        .map_err(|_| malformed("MessagePack cursor passed the asset's end".to_owned()))?;
-    if consumed != bytes.len() {
-        return Err(malformed(format!(
-            "MessagePack asset has {} trailing bytes",
-            bytes.len() - consumed
-        )));
-    }
-
-    let dialogue = wire.try_into()?;
-    validate_dialogue(&dialogue, ValidationMode::Decoded)?;
-    dialogue
-        .prime_content_fingerprint()
-        .map_err(|error| malformed(error.to_string()))?;
-    Ok(dialogue)
-}
-
-fn check_encoded_format(bytes: &[u8]) -> Result<(), CompiledAssetDecodeError> {
-    match messagepack_asset_format_versions(bytes) {
-        Some((format_version, compiler_compatibility_version))
-            if format_version != COMPILED_ASSET_FORMAT_VERSION_V0
-                || compiler_compatibility_version != COMPILER_COMPATIBILITY_VERSION_V0 =>
-        {
-            Err(CompiledAssetDecodeError::UnsupportedFormat {
-                format_version,
-                compiler_compatibility_version,
-            })
-        }
-        _ => Ok(()),
-    }
-}
-
 /// Encode a compiled dialogue using the canonical v0 wire contract.
 ///
 /// These bytes define canonical logical identity. Runtime assets use
@@ -161,7 +113,7 @@ pub fn validate_compiled_dialogue(
     dialogue: &CompiledDialogue,
 ) -> Result<(), CompiledAssetEncodeError> {
     check_format(&dialogue.header)?;
-    validate_dialogue(dialogue, ValidationMode::Canonical).map_err(CompiledAssetEncodeError::from)
+    validate_dialogue(dialogue).map_err(CompiledAssetEncodeError::from)
 }
 
 pub(super) fn check_format(header: &CompiledAssetHeader) -> Result<(), CompiledAssetEncodeError> {
@@ -179,9 +131,7 @@ pub(super) fn check_format(header: &CompiledAssetHeader) -> Result<(), CompiledA
 pub(super) mod encode;
 mod interpolation;
 mod probe;
-mod tags;
 mod validate;
-mod wire;
 
 pub use probe::{messagepack_array_len, messagepack_u16};
 

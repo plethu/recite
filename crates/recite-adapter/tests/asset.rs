@@ -2,9 +2,7 @@ use recite_adapter::{
     AdapterErrorKind, LoadedDialogue, RestoreOutcome, SessionDriver, StartRequest,
     host_output::HostCalls,
 };
-use recite_core::compiled::{
-    LineIndex, decode_compiled_dialogue_messagepack, encode_compiled_dialogue,
-};
+use recite_core::compiled::{FlatDialogue, LineIndex, encode_compiled_dialogue};
 use recite_runtime::{
     DialogueEvent, EmptyDialogueContext, LocaleResolution, resume::ResumeOptions,
 };
@@ -12,6 +10,8 @@ use recite_runtime::{
 use crate::support::compiled;
 
 const RELEASED: &[u8] = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
+const CONVERTED: &[u8] =
+    include_bytes!("../../../tests/support/literal_brackets_0_3_1.flat.recitec");
 const SAVE: &[u8] = include_bytes!("../../../tests/support/literal_brackets_0_3_1.save.bin");
 
 #[test]
@@ -19,7 +19,10 @@ fn transferred_and_copied_assets_survive_a_move_and_the_original_owner() {
     fn assert_owned<T: Send + Sync + 'static>() {}
     assert_owned::<LoadedDialogue>();
 
-    let original = decode_compiled_dialogue_messagepack(RELEASED).unwrap();
+    let original = FlatDialogue::read(CONVERTED)
+        .unwrap()
+        .materialize_dialogue()
+        .unwrap();
     let bytes = encode_compiled_dialogue(&original).unwrap();
     let first = bytes.as_ptr().addr();
     let end = first + bytes.len();
@@ -76,7 +79,10 @@ fn flat_ingress_reports_legacy_and_corruption_without_fallback() {
     assert_eq!(error.kind(), AdapterErrorKind::AssetLoadOrDecode);
     assert!(error.message().contains("recite upgrade"));
 
-    let original = decode_compiled_dialogue_messagepack(RELEASED).unwrap();
+    let original = FlatDialogue::read(CONVERTED)
+        .unwrap()
+        .materialize_dialogue()
+        .unwrap();
     let mut bytes = encode_compiled_dialogue(&original).unwrap();
     bytes.pop();
     let error = LoadedDialogue::from_vec(bytes).unwrap_err();
@@ -131,7 +137,10 @@ fn host_inspection_keeps_legacy_call_order_and_wire_values() {
 
 #[test]
 fn a_driver_keeps_its_flat_asset_after_the_source_owner_is_dropped() {
-    let original = decode_compiled_dialogue_messagepack(RELEASED).unwrap();
+    let original = FlatDialogue::read(CONVERTED)
+        .unwrap()
+        .materialize_dialogue()
+        .unwrap();
     let flat = LoadedDialogue::from_vec(encode_compiled_dialogue(&original).unwrap()).unwrap();
     let mut driver = SessionDriver::new();
     driver.prepare(StartRequest::new(&flat)).unwrap();

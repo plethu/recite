@@ -111,6 +111,6 @@ pub(super) fn upgrade_target_for_test(path: &Path) -> Result<(), CliError> {
             schema_source: None,
         },
         &mut Vec::new(),
-        &Messages::load(&crate::i18n::UiLocale::default()).unwrap(),
+        &Messages::load(&crate::i18n::UiLocale::default())?,
     )
 }

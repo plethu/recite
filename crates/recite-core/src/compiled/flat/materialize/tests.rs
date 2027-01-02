@@ -1,6 +1,6 @@
 use crate::compiled::{
     ChoiceRange, CompiledDialogue, CompiledStatementKind, MAX_COMPILED_CONDITION_DEPTH,
-    StatementRange, decode_compiled_dialogue_messagepack,
+    StatementRange,
 };
 use crate::{ScalarValue, compiled::views::ScalarView};
 
@@ -24,10 +24,14 @@ fn shared_projections_agree_for_mixed_rows_and_released_legacy_asset() {
         Or(vec![condition.clone(), Call(call("open"))]),
         Not(Box::new(Call(call("locked")))),
     ]);
-    let released = include_bytes!("../../../../../../tests/support/literal_brackets_0_3_1.recitec");
+    let released =
+        include_bytes!("../../../../../../tests/support/literal_brackets_0_3_1.flat.recitec");
     for owned in [
         CompiledDialogue::new(mixed),
-        decode_compiled_dialogue_messagepack(released).unwrap(),
+        FlatDialogue::read(released)
+            .unwrap()
+            .materialize_dialogue()
+            .unwrap(),
     ] {
         let bytes = encode_compiled_dialogue(&owned).unwrap();
         let flat = FlatDialogue::read(&bytes).unwrap();

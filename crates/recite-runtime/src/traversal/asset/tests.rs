@@ -1,14 +1,17 @@
 use recite_core::compiled::{
-    BlockLookupEntry, BlockLookupTable, CompiledDialogue, FlatDialogue,
-    decode_compiled_dialogue_messagepack, encode_compiled_dialogue,
+    BlockLookupEntry, BlockLookupTable, CompiledDialogue, FlatDialogue, encode_compiled_dialogue,
 };
 
 use super::*;
 
 #[test]
 fn runtime_block_resolution_reads_owned_and_flat_assets() {
-    let legacy = include_bytes!("../../../../../tests/support/literal_brackets_0_3_1.recitec");
-    let owned = decode_compiled_dialogue_messagepack(legacy).unwrap();
+    let converted =
+        include_bytes!("../../../../../tests/support/literal_brackets_0_3_1.flat.recitec");
+    let owned = FlatDialogue::read(converted)
+        .unwrap()
+        .materialize_dialogue()
+        .unwrap();
     let encoded = encode_compiled_dialogue(&owned).unwrap();
     let flat = FlatDialogue::read(&encoded).unwrap();
     let id = owned.blocks[0].id.as_str();

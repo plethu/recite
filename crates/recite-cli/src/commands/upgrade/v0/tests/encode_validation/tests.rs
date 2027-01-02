@@ -1,3 +1,4 @@
+use super::super::decode_compiled_dialogue_messagepack;
 use super::support::*;
 use recite_core::{
     AvailabilityReasonId, ChoiceId, LineId, ScalarValue, SourcePosition, Value,
@@ -11,8 +12,7 @@ use recite_core::{
         CompiledInterpolationBinding, CompiledInterpolationMode, CompiledLine,
         CompiledMetadataEntry, CompiledStatement, CompiledStatementKind, LineIndex,
         LineLookupEntry, LineLookupTable, MetadataIndex, SourceMapIndex, TableRange,
-        canonical_compiled_dialogue_fingerprint, decode_compiled_dialogue_messagepack,
-        encode_compiled_dialogue_messagepack,
+        canonical_compiled_dialogue_fingerprint, encode_compiled_dialogue_messagepack,
     },
 };
 

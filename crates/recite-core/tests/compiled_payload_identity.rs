@@ -1,16 +1,17 @@
 #![cfg(test)]
 
 use recite_core::compiled::{
-    CompiledDialogue, CompiledDialoguePayload, ContentFingerprint,
+    CompiledDialogue, CompiledDialoguePayload, ContentFingerprint, FlatDialogue,
     canonical_compiled_dialogue_fingerprint, canonical_source_fingerprint,
-    decode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack,
+    encode_compiled_dialogue_messagepack,
 };
 
-use crate::support;
-
 fn decoded_asset() -> CompiledDialogue {
-    let bytes = rmp_serde::to_vec(&support::valid_wire_asset()).expect("test wire encodes");
-    decode_compiled_dialogue_messagepack(&bytes).expect("valid asset decodes")
+    let converted = include_bytes!("../../../tests/support/literal_brackets_0_3_1.flat.recitec");
+    FlatDialogue::read(converted)
+        .unwrap()
+        .materialize_dialogue()
+        .unwrap()
 }
 
 fn prepared_payload() -> CompiledDialoguePayload {
@@ -45,21 +46,10 @@ fn canonical_validation_matches_encoder_header_and_payload_rejection() {
 fn uncached_identity_matches_canonical_bytes_for_large_unicode_prose() {
     for repetitions in [1, 10_000] {
         let text = "Café 🦉\n".repeat(repetitions);
-        let mut wire = support::valid_wire_asset();
-        wire.lines.push(support::WireLine {
-            id: "ffee6p8",
-            source_text: &text,
-            speaker: None,
-            metadata: support::WireRange(0, 0),
-            source_map: 0,
-        });
-        wire.line_lookup.push(support::WireLookupEntry {
-            id: "ffee6p8",
-            index: 0,
-        });
-        let bytes = rmp_serde::to_vec(&wire).expect("wire fixture encodes");
-        let decoded = decode_compiled_dialogue_messagepack(&bytes).expect("fixture decodes");
-        let asset = CompiledDialogue::new(decoded.into_payload());
+        let mut payload = decoded_asset().into_payload();
+        payload.lines[0].source_text = text.clone();
+        payload.lines[0].authored_source_text = text;
+        let asset = CompiledDialogue::new(payload);
 
         let identity = canonical_compiled_dialogue_fingerprint(&asset).expect("asset fingerprints");
         let canonical = encode_compiled_dialogue_messagepack(&asset).expect("asset encodes");
@@ -86,7 +76,8 @@ fn rebuilding_a_prepared_asset_changes_its_identity() {
 #[test]
 fn invalid_raw_payload_can_be_repaired_and_rebuilt() {
     let mut payload = decoded_asset().into_payload();
-    payload.blocks[0].statements.len = 2;
+    let original_len = payload.blocks[0].statements.len;
+    payload.blocks[0].statements.len = u32::MAX;
     let asset = CompiledDialogue::new(payload);
 
     let invalid = canonical_compiled_dialogue_fingerprint(&asset)
@@ -94,7 +85,7 @@ fn invalid_raw_payload_can_be_repaired_and_rebuilt() {
     assert!(invalid.to_string().contains("statements"));
 
     let mut payload = asset.into_payload();
-    payload.blocks[0].statements.len = 1;
+    payload.blocks[0].statements.len = original_len;
     let asset = CompiledDialogue::prepare(payload).expect("repaired asset prepares");
 
     assert_eq!(

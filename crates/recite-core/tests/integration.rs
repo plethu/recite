@@ -4,8 +4,6 @@
 mod ast;
 #[path = "availability_bindings_contract.rs"]
 mod availability_bindings_contract;
-#[path = "compiled_messagepack.rs"]
-mod compiled_messagepack;
 #[path = "compiled_model.rs"]
 mod compiled_model;
 #[path = "compiled_payload_identity.rs"]
@@ -80,5 +78,3 @@ mod source_id;
 mod source_line_index;
 #[path = "spelling.rs"]
 mod spelling;
-#[path = "support/mod.rs"]
-mod support;

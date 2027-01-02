@@ -1,10 +1,9 @@
 //! MessagePack v0 row decoders. Field order and arity follow the encoder and
-//! `crate::compiled::wire`.
+//! `recite_core::compiled::wire`.
 
 use serde::Deserialize;
-use serde::de::{SeqAccess, Visitor};
 
-use crate::{AvailabilityReasonId, BlockId, ChoiceId, EffectId, LineId, ScalarValue, SpeakerId};
+use recite_core::{BlockId, ChoiceId, EffectId, LineId, SpeakerId};
 
 use super::CompiledAssetDecodeError;
 use super::tags::{
@@ -12,18 +11,20 @@ use super::tags::{
     MsgMatchPattern, MsgSchemaFingerprint, MsgSourceSpan, MsgStatementKind, MsgValue,
     collect_wrapped,
 };
-use crate::compiled::{
+use recite_core::compiled::{
     BlockIndex, BlockLookupEntry, BlockLookupTable, COMPILED_ASSET_FORMAT_VERSION_V0,
     COMPILER_COMPATIBILITY_VERSION_V0, ChoiceIndex, ChoiceLookupEntry, ChoiceLookupTable,
-    ChoiceRange, CompiledAssetHeader, CompiledAssetId, CompiledBlock, CompiledDialogue,
-    CompiledDialoguePayload, CompiledEffect, CompiledMatchArm, CompiledMetadataEntry,
-    CompiledSourceFile, CompiledSourceMapEntry, CompiledSpeaker, CompiledStatement,
-    CompilerVersion, LineIndex, LineLookupEntry, LineLookupTable, MatchArmIndex, MatchArmRange,
-    MetadataIndex, MetadataRange, SourceFileIndex, SourceMapId, SourceMapIndex, SpeakerIndex,
-    StatementIndex, StatementRange, TableRange, V0_TAGGED_VALUE_FIELDS,
+    ChoiceRange, CompiledAssetHeader, CompiledAssetId, CompiledBlock, CompiledDialoguePayload,
+    CompiledEffect, CompiledMatchArm, CompiledMetadataEntry, CompiledSourceFile,
+    CompiledSourceMapEntry, CompiledSpeaker, CompiledStatement, CompilerVersion, LineIndex,
+    LineLookupEntry, LineLookupTable, MatchArmIndex, MatchArmRange, MetadataIndex, MetadataRange,
+    SourceFileIndex, SourceMapId, SourceMapIndex, SpeakerIndex, StatementIndex, StatementRange,
+    TableRange,
 };
 
+mod reasons;
 mod text_rows;
+use reasons::{MsgAvailabilityReason, MsgConditionAvailabilityReason};
 use text_rows::{MsgChoice, MsgLine};
 
 #[derive(Deserialize)]
@@ -47,11 +48,11 @@ pub(super) struct MsgDialogue(
     Vec<MsgLookupEntry>,
 );
 
-impl TryFrom<MsgDialogue> for CompiledDialogue {
+impl TryFrom<MsgDialogue> for CompiledDialoguePayload {
     type Error = CompiledAssetDecodeError;
 
     fn try_from(value: MsgDialogue) -> Result<Self, Self::Error> {
-        Ok(CompiledDialogue::new(CompiledDialoguePayload {
+        Ok(Self {
             header: value.0.try_into()?,
             default_block: BlockIndex::new(value.1),
             sources: collect(value.2)?,
@@ -87,7 +88,7 @@ impl TryFrom<MsgDialogue> for CompiledDialogue {
                     .map(|entry| entry.choice())
                     .collect::<Result<Vec<_>, _>>()?,
             )?,
-        }))
+        })
     }
 }
 
@@ -187,127 +188,6 @@ impl TryFrom<MsgMatchArm> for CompiledMatchArm {
             statements: value.1.statement(),
             source_map: SourceMapIndex::new(value.2),
         })
-    }
-}
-
-#[derive(Deserialize)]
-struct MsgAvailabilityReason(String, String);
-
-impl TryFrom<MsgAvailabilityReason> for crate::compiled::CompiledAvailabilityReason {
-    type Error = CompiledAssetDecodeError;
-
-    fn try_from(value: MsgAvailabilityReason) -> Result<Self, Self::Error> {
-        Ok(Self {
-            id: AvailabilityReasonId::new(value.0)?,
-            template: value.1,
-        })
-    }
-}
-
-#[derive(Deserialize)]
-struct MsgConditionAvailabilityReason(String, String, Vec<MsgAvailabilityReasonArgBinding>);
-
-impl TryFrom<MsgConditionAvailabilityReason>
-    for crate::compiled::CompiledConditionAvailabilityReason
-{
-    type Error = CompiledAssetDecodeError;
-
-    fn try_from(value: MsgConditionAvailabilityReason) -> Result<Self, Self::Error> {
-        Ok(Self {
-            function: value.0,
-            reason: AvailabilityReasonId::new(value.1)?,
-            args: collect(value.2)?,
-        })
-    }
-}
-
-#[derive(Deserialize)]
-struct MsgAvailabilityReasonArgBinding(String, MsgAvailabilityReasonArgValueWrapper);
-
-impl TryFrom<MsgAvailabilityReasonArgBinding>
-    for crate::compiled::CompiledAvailabilityReasonArgBinding
-{
-    type Error = CompiledAssetDecodeError;
-
-    fn try_from(value: MsgAvailabilityReasonArgBinding) -> Result<Self, Self::Error> {
-        Ok(Self {
-            name: value.0,
-            value: value.1.0,
-        })
-    }
-}
-
-struct MsgAvailabilityReasonArgValueWrapper(crate::compiled::CompiledAvailabilityReasonArgValue);
-
-impl<'de> Deserialize<'de> for MsgAvailabilityReasonArgValueWrapper {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_tuple(
-            V0_TAGGED_VALUE_FIELDS as usize,
-            MsgAvailabilityReasonArgValueVisitor,
-        )
-    }
-}
-
-struct MsgAvailabilityReasonArgValueVisitor;
-
-impl<'de> Visitor<'de> for MsgAvailabilityReasonArgValueVisitor {
-    type Value = MsgAvailabilityReasonArgValueWrapper;
-
-    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("availability reason argument value tuple")
-    }
-
-    fn visit_seq<A>(self, mut seq: A) -> Result<Self::Value, A::Error>
-    where
-        A: SeqAccess<'de>,
-    {
-        let tag = seq
-            .next_element::<String>()?
-            .ok_or_else(|| serde::de::Error::invalid_length(0, &self))?;
-        match tag.as_str() {
-            "ConditionArg" => {
-                let value = seq
-                    .next_element::<u32>()?
-                    .ok_or_else(|| serde::de::Error::invalid_length(1, &self))?;
-                Ok(MsgAvailabilityReasonArgValueWrapper(
-                    crate::compiled::CompiledAvailabilityReasonArgValue::ConditionArg(value),
-                ))
-            }
-            "LiteralString" => Ok(MsgAvailabilityReasonArgValueWrapper(
-                crate::compiled::CompiledAvailabilityReasonArgValue::Literal(ScalarValue::String(
-                    seq.next_element::<String>()?
-                        .ok_or_else(|| serde::de::Error::invalid_length(1, &self))?,
-                )),
-            )),
-            "LiteralInt" => Ok(MsgAvailabilityReasonArgValueWrapper(
-                crate::compiled::CompiledAvailabilityReasonArgValue::Literal(ScalarValue::Integer(
-                    seq.next_element::<i64>()?
-                        .ok_or_else(|| serde::de::Error::invalid_length(1, &self))?,
-                )),
-            )),
-            "LiteralFloat" => {
-                let value = seq
-                    .next_element::<f64>()?
-                    .ok_or_else(|| serde::de::Error::invalid_length(1, &self))?;
-                Ok(MsgAvailabilityReasonArgValueWrapper(
-                    crate::compiled::CompiledAvailabilityReasonArgValue::Literal(
-                        ScalarValue::Float(value),
-                    ),
-                ))
-            }
-            "LiteralBool" => Ok(MsgAvailabilityReasonArgValueWrapper(
-                crate::compiled::CompiledAvailabilityReasonArgValue::Literal(ScalarValue::Boolean(
-                    seq.next_element::<bool>()?
-                        .ok_or_else(|| serde::de::Error::invalid_length(1, &self))?,
-                )),
-            )),
-            _ => Err(serde::de::Error::custom(format!(
-                "unknown availability reason argument value tag `{tag}`"
-            ))),
-        }
     }
 }
 

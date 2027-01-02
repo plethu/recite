@@ -1,9 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use recite_core::compiled::{
-    FlatDialogue, decode_compiled_dialogue_messagepack, encode_compiled_dialogue,
-};
+use recite_core::compiled::FlatDialogue;
 use tempfile::{TempDir, tempdir};
 
 use crate::support::{OutputExt, recite, run, write_file, write_project_manifest, write_recite};
@@ -62,9 +60,8 @@ fn nearest_project_plans_text_and_only_declared_assets_from_a_nested_directory()
     let (temp, schema) = project(&manifest, true);
     let root = temp.path();
     let legacy = binary(root, "build/old.recitec", LEGACY);
-    let expected =
-        encode_compiled_dialogue(&decode_compiled_dialogue_messagepack(LEGACY).unwrap()).unwrap();
-    let current = binary(root, "build/current.recitec", &expected);
+    let expected = include_bytes!("../../../tests/support/literal_brackets_0_3_1.flat.recitec");
+    let current = binary(root, "build/current.recitec", expected);
     let current_id = same_file::Handle::from_path(&current).unwrap();
     let archives = binary(root, "archive/unlisted.recitec", LEGACY);
     let old_rust = "fn result() -> recite_runtime::preview::ConditionAnswer { todo!() }\n";

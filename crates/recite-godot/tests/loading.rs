@@ -121,14 +121,12 @@ fn schema_mismatch_uses_dedicated_adapter_error_category() {
 
 #[test]
 fn a_retained_flat_asset_plays_after_the_caller_drops_its_bytes() {
-    use recite_core::compiled::{decode_compiled_dialogue_messagepack, encode_compiled_dialogue};
-
     let legacy = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
     let error = ReciteDialogueAsset::load_from_bytes(legacy).unwrap_err();
     assert!(error.message().contains("recite upgrade FILE.recitec"));
     let asset = {
-        let compiled = decode_compiled_dialogue_messagepack(legacy).unwrap();
-        let flat = encode_compiled_dialogue(&compiled).unwrap();
+        let flat =
+            include_bytes!("../../../tests/support/literal_brackets_0_3_1.flat.recitec").to_vec();
         ReciteDialogueAsset::load_from_bytes(&flat).unwrap()
     };
     let mut driver = ReciteDialogueDriver::new();

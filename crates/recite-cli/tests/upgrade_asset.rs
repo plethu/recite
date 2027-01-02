@@ -1,7 +1,7 @@
 use std::fs;
 
 use recite_core::compiled::{
-    FlatAssetError, FlatDialogue, decode_compiled_dialogue_messagepack, encode_compiled_dialogue,
+    CompiledInterpolationMode, FlatAssetError, FlatDialogue, encode_compiled_dialogue,
 };
 use recite_runtime::{
     DialogueEvent, EmptyDialogueContext, LocaleResolution, next_with,
@@ -16,6 +16,8 @@ use crate::support::{OutputExt, recite, run};
 pub(super) mod linux_acl;
 
 const RELEASED: &[u8] = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
+const CONVERTED: &[u8] =
+    include_bytes!("../../../tests/support/literal_brackets_0_3_1.flat.recitec");
 const SAVE: &[u8] = include_bytes!("../../../tests/support/literal_brackets_0_3_1.save.bin");
 
 #[test]
@@ -51,12 +53,16 @@ fn released_asset_upgrades_in_place_and_resumes_its_save() {
             .to_string()
             .contains("recite upgrade FILE.recitec")
     );
-    let original = decode_compiled_dialogue_messagepack(RELEASED).unwrap();
+    let original = FlatDialogue::read(CONVERTED)
+        .unwrap()
+        .materialize_dialogue()
+        .unwrap();
     run(&mut upgrade())
         .assert_success()
         .assert_stderr_contains("Wrote flat asset");
     let flat = fs::read(&path).unwrap();
     assert_eq!(fs::metadata(&path).unwrap().permissions(), permissions);
+    assert_eq!(flat, CONVERTED);
     assert_eq!(flat, encode_compiled_dialogue(&original).unwrap());
     let view = FlatDialogue::read(&flat).unwrap();
     assert_eq!(
@@ -120,10 +126,7 @@ fn explicit_output_is_idempotent_and_never_overwrites_conflicts_or_aliases() {
     assert!(!root.join("absent").exists());
     run(upgrade().args(["--output", "flat.recitec"])).assert_success();
     let bytes = fs::read(&output).unwrap();
-    assert_eq!(
-        bytes,
-        encode_compiled_dialogue(&decode_compiled_dialogue_messagepack(RELEASED).unwrap()).unwrap()
-    );
+    assert_eq!(bytes, CONVERTED);
     let unchanged = same_file::Handle::from_path(&output).unwrap();
     run(upgrade().args(["-o", "flat.recitec"]))
         .assert_success()
@@ -261,8 +264,7 @@ fn replacement_keeps_the_file_acl_and_does_not_inherit_the_directory_acl() {
 fn unsupported_and_malformed_payloads_leave_the_input_alone() {
     let temp = tempdir().unwrap();
     let input = temp.path().join("invalid.recitec");
-    let flat =
-        encode_compiled_dialogue(&decode_compiled_dialogue_messagepack(RELEASED).unwrap()).unwrap();
+    let flat = CONVERTED.to_vec();
     let mut future = flat.clone();
     future[8..12].copy_from_slice(&u32::MAX.to_le_bytes());
     let mut corrupt = flat.clone();
@@ -303,11 +305,20 @@ fn historical_five_and_seven_field_lines_keep_their_canonical_identity() {
     // Remove trailing optional line fields from the released nine-field tuple.
     assert_eq!(&RELEASED[0xae..0xb4], b"\x99\xa4note");
     assert_eq!(&RELEASED[0xdd..0xe0], &[0x90, 0xc0, 0xc0]);
-    for (width, kept_end) in [(0x95, 0xcb), (0x97, 0xde)] {
+    for (width, kept_end, mode) in [
+        (0x95, 0xcb, CompiledInterpolationMode::Legacy),
+        (0x97, 0xde, CompiledInterpolationMode::Current),
+    ] {
         let mut historical = RELEASED[..kept_end].to_vec();
         historical[0xae] = width;
         historical.extend_from_slice(&RELEASED[0xe0..]);
-        let original = decode_compiled_dialogue_messagepack(&historical).unwrap();
+        let mut payload = FlatDialogue::read(CONVERTED)
+            .unwrap()
+            .materialize_dialogue()
+            .unwrap()
+            .into_payload();
+        payload.lines[0].interpolation_mode = mode;
+        let original = recite_core::compiled::CompiledDialogue::prepare(payload).unwrap();
         fs::write(&path, historical).unwrap();
         run(recite().arg("upgrade").arg(&path)).assert_success();
         let bytes = fs::read(&path).unwrap();

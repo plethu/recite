@@ -5,8 +5,7 @@ use recite_core::{
     LocaleId, ScalarValue,
     compiled::{
         CompiledAssetId, CompiledDialogue, CompilerVersion, FlatAssetError, FlatDialogue,
-        SchemaFingerprint, SourceMapId, decode_compiled_dialogue_messagepack,
-        encode_compiled_dialogue, encode_compiled_dialogue_messagepack,
+        SchemaFingerprint, SourceMapId, encode_compiled_dialogue,
     },
 };
 use recite_runtime::{
@@ -189,7 +188,7 @@ fn provider_failure_stops_in_binding_order_before_rendering() {
     );
 }
 
-fn first_line(asset: &CompiledDialogue) -> DialogueLine {
+fn first_line<'a>(asset: impl Into<recite_core::compiled::DialogueRef<'a>> + Copy) -> DialogueLine {
     let mut session = start_scene(asset, None).unwrap();
     let next = next_with(
         asset,
@@ -209,11 +208,11 @@ fn literal_brackets_keep_their_backslashes_in_current_and_released_assets() {
     let asset = compiled(source);
     assert_eq!(asset.lines[0].source_text, r"Read \[sic\] now.");
     assert_eq!(asset.lines[0].authored_source_text, r"Read \[sic\] now.");
-    let current = encode_compiled_dialogue_messagepack(&asset).expect("encode");
-    // The same source compiled by Recite 0.3.1 as literal-brackets.recite.
-    let released = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
+    let current = encode_compiled_dialogue(&asset).expect("encode");
+    // Converted from the asset Recite 0.3.1 compiled from literal-brackets.recite.
+    let released = include_bytes!("../../../tests/support/literal_brackets_0_3_1.flat.recitec");
     for bytes in [current.as_slice(), released.as_slice()] {
-        let loaded = decode_compiled_dialogue_messagepack(bytes).expect("asset loads");
+        let loaded = FlatDialogue::read(bytes).expect("asset loads");
         let line = first_line(&loaded);
         assert_eq!(line.id.as_str(), "note");
         assert_eq!(line.source_text, r"Read \[sic\] now.");
@@ -228,13 +227,8 @@ fn released_save_resumes_at_the_literal_brackets_line() {
         FlatDialogue::read(released),
         Err(FlatAssetError::LegacyMessagePack)
     ));
-    let legacy = decode_compiled_dialogue_messagepack(released).unwrap();
-    let flat = encode_compiled_dialogue(&legacy).unwrap();
-    let view = FlatDialogue::read(&flat).unwrap();
-    assert_eq!(
-        view.content_fingerprint(),
-        legacy.content_fingerprint().unwrap()
-    );
+    let converted = include_bytes!("../../../tests/support/literal_brackets_0_3_1.flat.recitec");
+    let view = FlatDialogue::read(converted).unwrap();
     let save = include_bytes!("../../../tests/support/literal_brackets_0_3_1.save.bin");
     let mut session = decode_session_messagepack(&view, save).unwrap();
     let DialogueEvent::Line(line) = next_with(
@@ -256,9 +250,8 @@ fn earlier_compiled_source_forms_still_load() {
     for earlier_source_text in [r"{a} \\{ \[sic\]", r"{a} \{ [sic]"] {
         let mut payload = asset.clone().into_payload();
         payload.lines[0].source_text = earlier_source_text.to_owned();
-        let bytes =
-            encode_compiled_dialogue_messagepack(&CompiledDialogue::new(payload)).expect("encode");
-        let loaded = decode_compiled_dialogue_messagepack(&bytes).expect("an older asset loads");
+        let bytes = encode_compiled_dialogue(&CompiledDialogue::new(payload)).expect("encode");
+        let loaded = FlatDialogue::read(&bytes).expect("an older asset loads");
         let line = first_line(&loaded);
         assert_eq!(line.source_text, earlier_source_text);
         assert_eq!(line.text, r"{a} \{ \[sic\]");

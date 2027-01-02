@@ -2,8 +2,7 @@ use super::super::strings::StringBudget;
 use crate::compiled::{
     BlockIndex, ChoiceIndex, CompiledChoiceEcho, CompiledConditionCall, CompiledDialogue,
     EffectIndex, LineIndex, MatchArmIndex, MetadataIndex, SchemaFingerprint, SourceFileIndex,
-    SourceMapIndex, SpeakerIndex, StatementIndex, decode_compiled_dialogue_messagepack,
-    encode_compiled_dialogue_messagepack,
+    SourceMapIndex, SpeakerIndex, StatementIndex, encode_compiled_dialogue_messagepack,
 };
 use crate::{
     ScalarValue,
@@ -107,13 +106,13 @@ fn assert_condition_roots(scene: &Scene<'_>, owned: &CompiledDialogue, bytes: &[
 
 #[test]
 fn all_32_tables_match_v0_and_borrow_from_the_input() {
-    let original = CompiledDialogue::new(all_tables());
-    let v0 = encode_compiled_dialogue_messagepack(&original).unwrap();
-    let owned = decode_compiled_dialogue_messagepack(&v0).unwrap();
-    let bytes = encode(&original).unwrap();
-    assert_eq!(encode(&owned).unwrap(), bytes);
-
+    let owned = CompiledDialogue::new(all_tables());
+    let v0 = encode_compiled_dialogue_messagepack(&owned).unwrap();
+    let bytes = encode(&owned).unwrap();
     let scene = Scene::read(&bytes).unwrap();
+    let mut canonical = Vec::new();
+    scene.write_canonical(&mut canonical).unwrap();
+    assert_eq!(v0, canonical);
     let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
     assert_eq!(TABLE_COUNT, 32);
     for ordinal in 0..TABLE_COUNT {

@@ -1,4 +1,6 @@
 use super::*;
+#[cfg(target_os = "linux")]
+use crate::commands::upgrade::upgrade_target_for_test;
 
 #[cfg(target_os = "linux")]
 #[test]
@@ -22,7 +24,7 @@ fn rollback_preserves_a_later_save_and_retains_the_original_for_recovery() {
         let changes = [change(&first, "old"), change(&last, "old")];
         let mut text = TextPublication::plan(&changes).unwrap();
         text.prepare().unwrap();
-        crate::commands::upgrade::upgrade_target_for_test(&asset).unwrap();
+        upgrade_target_for_test(&asset).unwrap();
         let result = text.write_with(|path| {
             assert_eq!(path, first);
             assert_eq!(fs::read_to_string(path).unwrap(), "\u{feff}new");

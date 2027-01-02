@@ -4,7 +4,6 @@ use crate::compiled::flat::tests::encode::encode_text_rows as encode;
 use crate::compiled::{
     ChoiceIndex, ChoiceLookupTable, CompiledChoiceEcho, CompiledConditionExpression,
     CompiledDialogue, CompiledInterpolationBinding, LineIndex, SpeakerIndex,
-    decode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack,
 };
 
 use crate::AvailabilityReasonId;
@@ -60,15 +59,10 @@ fn assert_interpolation(
 }
 
 #[test]
-fn borrows_v0_fields_in_source_order_and_preserves_later_roots() {
-    let original = CompiledDialogue::new(text_payload());
-    let v0 = encode_compiled_dialogue_messagepack(&original).unwrap();
-    let owned = decode_compiled_dialogue_messagepack(&v0).unwrap();
-    assert_eq!(owned.lines, original.lines);
-    assert_eq!(owned.choices, original.choices);
+fn borrows_text_fields_in_source_order_and_preserves_later_roots() {
+    let owned = CompiledDialogue::new(text_payload());
     let (bytes, remaining) = fixture::encode(&owned);
     let mut remaining = StringBudget::new(remaining);
-    assert_eq!(fixture::encode(&original).0, bytes);
 
     with_rows(&bytes, &mut remaining, |rows, conditions, envelope| {
         assert_eq!((LINE_TABLE, CHOICE_TABLE), (28, 29));

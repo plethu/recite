@@ -4,7 +4,6 @@ use std::{
     process::Command,
 };
 
-use serde_value::Value as WireValue;
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 
 use crate::{
@@ -13,8 +12,7 @@ use crate::{
         CompiledArgument, CompiledAvailabilityReason, CompiledAvailabilityReasonArgBinding,
         CompiledAvailabilityReasonArgValue, CompiledConditionExpression, CompiledDialogue,
         CompiledStatementKind, LineIndex, SourceFileIndex, SourceMapIndex, StatementIndex,
-        canonical_compiled_dialogue_fingerprint, decode_compiled_dialogue_messagepack,
-        encode_compiled_dialogue_messagepack,
+        canonical_compiled_dialogue_fingerprint, encode_compiled_dialogue_messagepack,
     },
 };
 
@@ -94,32 +92,6 @@ fn streams_v0_bytes_for_all_tables_and_nested_values() {
             }
         }));
     assert_identity(&CompiledDialogue::new(payload));
-}
-
-#[test]
-fn historical_seven_field_line_normalizes_to_canonical_nine_fields() {
-    let mut payload = all_tables();
-    payload.lines[0].plural_source_text = None;
-    payload.lines[0].authored_plural_source_text = None;
-    payload.lines[0].interpolation_bindings.clear();
-    let canonical = encode_compiled_dialogue_messagepack(&CompiledDialogue::new(payload)).unwrap();
-    let mut fields: Vec<WireValue> = rmp_serde::from_slice(&canonical).unwrap();
-    let WireValue::Seq(lines) = &mut fields[6] else {
-        panic!("line table");
-    };
-    let WireValue::Seq(line) = &mut lines[0] else {
-        panic!("line row");
-    };
-    assert_eq!(line.len(), 9);
-    line.truncate(7);
-    let historical = rmp_serde::to_vec(&fields).unwrap();
-    assert_ne!(historical, canonical);
-    let owned = decode_compiled_dialogue_messagepack(&historical).unwrap();
-    assert_eq!(
-        encode_compiled_dialogue_messagepack(&owned).unwrap(),
-        canonical
-    );
-    assert_identity(&owned);
 }
 
 #[test]
@@ -420,10 +392,10 @@ fn released_asset_keeps_canonical_bytes_and_identity_after_conversion() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../tests/support/literal_brackets_0_3_1.recitec"
     ));
-    let legacy = decode_compiled_dialogue_messagepack(released).unwrap();
-    let flat = encode(&legacy).unwrap();
-    let scene = Scene::read(&flat).unwrap();
-    let identity = FlatDialogue::read(&flat).unwrap();
+    let flat =
+        include_bytes!("../../../../../../tests/support/literal_brackets_0_3_1.flat.recitec");
+    let scene = Scene::read(flat).unwrap();
+    let identity = FlatDialogue::read(flat).unwrap();
     let limit = expansion_limit(flat.len());
     let expanded = scene.check_expansion(limit).unwrap();
     eprintln!(

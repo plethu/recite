@@ -1,6 +1,6 @@
+use super::super::decode_compiled_dialogue_messagepack;
 use recite_core::compiled::{
-    CompiledAssetDecodeError, CompiledInterpolationMode, decode_compiled_dialogue_messagepack,
-    encode_compiled_dialogue_messagepack,
+    CompiledAssetDecodeError, CompiledInterpolationMode, encode_compiled_dialogue_messagepack,
 };
 use serde_value::Value;
 

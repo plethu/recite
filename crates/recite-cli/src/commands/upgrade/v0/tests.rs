@@ -3,23 +3,23 @@
 use recite_core::compiled::{
     BlockIndex, COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0,
     CompiledAssetDecodeError, CompiledAssetEncodeError, CompiledDialogue,
-    canonical_compiled_dialogue_fingerprint, decode_compiled_dialogue_messagepack,
-    encode_compiled_dialogue_messagepack, messagepack_u16,
+    canonical_compiled_dialogue_fingerprint, encode_compiled_dialogue_messagepack, messagepack_u16,
 };
 
-use crate::support;
+mod support;
+use super::decode_compiled_dialogue_messagepack;
 use support::*;
-#[path = "compiled_messagepack/encode_validation.rs"]
+#[path = "tests/encode_validation/tests.rs"]
 mod encode_validation;
-#[path = "compiled_messagepack/interpolation.rs"]
+#[path = "tests/interpolation/tests.rs"]
 mod interpolation;
-#[path = "compiled_messagepack/lookups.rs"]
+#[path = "tests/lookups/tests.rs"]
 mod lookups;
-#[path = "compiled_messagepack/row_shapes.rs"]
+#[path = "tests/row_shapes/tests.rs"]
 mod row_shapes;
-#[path = "compiled_messagepack/shape.rs"]
+#[path = "tests/shape/tests.rs"]
 mod shape;
-#[path = "compiled_messagepack/validation.rs"]
+#[path = "tests/validation/tests.rs"]
 mod validation;
 
 #[test]
@@ -333,4 +333,93 @@ fn decode_rejects_invalid_availability_reason_references_and_duplicates() {
         &duplicate_mapping,
         "condition availability reason function `trust_gte` appears more than once",
     );
+}
+
+#[test]
+fn released_import_keeps_canonical_bytes_and_matches_the_flat_fixture() {
+    let released = include_bytes!("../../../../../../tests/support/literal_brackets_0_3_1.recitec");
+    let expected =
+        include_bytes!("../../../../../../tests/support/literal_brackets_0_3_1.flat.recitec");
+    let dialogue = decode_compiled_dialogue_messagepack(released).unwrap();
+    assert_eq!(
+        encode_compiled_dialogue_messagepack(&dialogue).unwrap(),
+        released
+    );
+    let (flat, fingerprint) =
+        super::convert(released, |view| view.content_fingerprint().clone()).unwrap();
+    assert_eq!(flat, expected);
+    assert_eq!(&fingerprint, dialogue.content_fingerprint().unwrap());
+}
+
+#[test]
+fn import_preserves_shared_empty_match_arms_and_checks_unowned_arms() {
+    use recite_core::compiled::{
+        CompiledConditionCall, CompiledMatchArm, CompiledMatchPattern, CompiledStatement,
+        CompiledStatementKind, FlatDialogue, MatchArmIndex, MatchArmRange, SourceMapIndex,
+        StatementIndex, StatementRange,
+    };
+    use serde_value::Value;
+
+    let bytes = rmp_serde::to_vec(&valid_wire_asset()).unwrap();
+    let mut payload = decode_compiled_dialogue_messagepack(&bytes)
+        .unwrap()
+        .into_payload();
+    let source_map = SourceMapIndex::new(0);
+    let matched = CompiledStatement {
+        kind: CompiledStatementKind::Match {
+            scrutinee: CompiledConditionCall {
+                function: "pick".to_owned(),
+                args: vec![],
+            },
+            arms: MatchArmRange::new(MatchArmIndex::new(0), 1),
+        },
+        source_map,
+    };
+    payload.statements.insert(0, matched.clone());
+    payload.statements.insert(1, matched);
+    payload.blocks[0].statements.len = 3;
+    payload.match_arms = vec![
+        CompiledMatchArm {
+            pattern: CompiledMatchPattern::Variant(String::new()),
+            statements: StatementRange::new(StatementIndex::new(0), 0),
+            source_map,
+        },
+        CompiledMatchArm {
+            pattern: CompiledMatchPattern::Wildcard,
+            statements: StatementRange::new(StatementIndex::new(3), 0),
+            source_map,
+        },
+    ];
+    let original = CompiledDialogue::prepare(payload).unwrap();
+    let canonical = encode_compiled_dialogue_messagepack(&original).unwrap();
+    let (flat, ()) = super::convert(&canonical, |_| ()).unwrap();
+    let view = FlatDialogue::read(&flat).unwrap();
+    assert_eq!(view.materialize_dialogue().unwrap(), original);
+    assert_eq!(
+        view.content_fingerprint(),
+        original.content_fingerprint().unwrap()
+    );
+
+    for (field, value, message) in [
+        (
+            1,
+            Value::Seq(vec![Value::U32(4), Value::U32(0)]),
+            "match arm statements",
+        ),
+        (2, Value::U32(99), "match arm source map"),
+    ] {
+        let mut tables: Vec<Value> = rmp_serde::from_slice(&canonical).unwrap();
+        let Value::Seq(arms) = &mut tables[5] else {
+            panic!("expected arm table")
+        };
+        let Value::Seq(unowned) = &mut arms[1] else {
+            panic!("expected arm tuple")
+        };
+        unowned[field] = value;
+        let malformed = rmp_serde::to_vec(&tables).unwrap();
+        assert!(matches!(
+            decode_compiled_dialogue_messagepack(&malformed),
+            Err(CompiledAssetDecodeError::MalformedAsset(reason)) if reason.contains(message)
+        ));
+    }
 }

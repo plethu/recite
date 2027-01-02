@@ -1,14 +1,13 @@
 use super::super::interpolation;
 use super::tables::{ensure_availability_reason, ensure_index, ensure_range};
-use super::{ValidationMode, validate_choice_echo, validate_condition, validate_divert};
+use super::{validate_choice_echo, validate_condition, validate_divert};
 use crate::compiled::{CompiledDialogue, MetadataIndex};
 
 pub(super) fn validate_lines(
     dialogue: &CompiledDialogue,
-    mode: ValidationMode,
 ) -> Result<(), super::CompiledAssetDecodeError> {
     for line in &dialogue.lines {
-        interpolation::validate_line_interpolation_rows(line, mode == ValidationMode::Canonical)?;
+        interpolation::validate_line_interpolation_rows(line)?;
         if line.plural_source_text.is_some()
             && !line.interpolation_bindings.iter().any(|binding| {
                 binding.name == crate::ast::PLURAL_COUNT_BINDING
@@ -44,13 +43,10 @@ pub(super) fn validate_lines(
 
 pub(super) fn validate_choices(
     dialogue: &CompiledDialogue,
-    mode: ValidationMode,
 ) -> Result<(), super::CompiledAssetDecodeError> {
     for choice in &dialogue.choices {
         if choice.interpolation_mode == crate::compiled::CompiledInterpolationMode::Legacy {
-            if mode == ValidationMode::Canonical {
-                interpolation::validate_legacy_choice(choice)?;
-            }
+            interpolation::validate_legacy_choice(choice)?;
         } else {
             interpolation::validate_interpolation_row(
                 &choice.source_text,

@@ -123,14 +123,12 @@ fn cold_fingerprint_does_not_allocate_a_second_asset_buffer()
 fn borrowed_first_use_allocations_are_independent_of_unreachable_rows_and_sources()
 -> Result<(), Box<dyn std::error::Error>> {
     use recite_adapter::LoadedDialogue;
-    use recite_core::compiled::{
-        CompiledDialogue, decode_compiled_dialogue_messagepack, encode_compiled_dialogue,
-    };
+    use recite_core::compiled::{CompiledDialogue, FlatDialogue, encode_compiled_dialogue};
     use recite_runtime::{EmptyDialogueContext, next, start_scene};
 
     let _guard = allocation_test_guard();
-    let released = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
-    let baseline = decode_compiled_dialogue_messagepack(released)?;
+    let released = include_bytes!("../../../tests/support/literal_brackets_0_3_1.flat.recitec");
+    let baseline = FlatDialogue::read(released)?.materialize_dialogue()?;
     let mut with_rows = baseline.clone().into_payload();
     let last = with_rows.statements.last().expect("end statement").clone();
     with_rows.statements.extend(std::iter::repeat_n(last, 4096));

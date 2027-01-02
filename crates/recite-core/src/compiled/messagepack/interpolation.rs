@@ -1,35 +1,12 @@
 use std::collections::BTreeSet;
 
-use serde::Deserialize;
-
 use super::CompiledAssetDecodeError;
-use crate::ast::{InterpolationType, PLURAL_COUNT_BINDING};
+use crate::ast::PLURAL_COUNT_BINDING;
 use crate::compiled::CompiledInterpolationBinding;
 use crate::compiled::{CompiledChoice, CompiledLine};
 use crate::lexical::has_placeholder_shape;
 use crate::text::is_decoded_from;
 use crate::text::placeholder_names_where;
-
-#[derive(Deserialize)]
-pub(crate) struct MsgInterpolationBinding(pub(crate) String, pub(crate) String, pub(crate) String);
-
-impl TryFrom<MsgInterpolationBinding> for CompiledInterpolationBinding {
-    type Error = CompiledAssetDecodeError;
-
-    fn try_from(value: MsgInterpolationBinding) -> Result<Self, Self::Error> {
-        let Some(value_type) = InterpolationType::from_spelling(&value.2) else {
-            return Err(CompiledAssetDecodeError::MalformedAsset(format!(
-                "unknown interpolation type `{}`",
-                value.2
-            )));
-        };
-        Ok(Self {
-            name: value.0,
-            value: value.1,
-            value_type,
-        })
-    }
-}
 
 pub(crate) fn validate_interpolation_row(
     source_text: &str,
@@ -41,13 +18,9 @@ pub(crate) fn validate_interpolation_row(
 
 pub(crate) fn validate_line_interpolation_rows(
     line: &CompiledLine,
-    canonical_wire: bool,
 ) -> Result<(), CompiledAssetDecodeError> {
     if line.interpolation_mode == crate::compiled::CompiledInterpolationMode::Legacy {
-        if canonical_wire {
-            validate_legacy_line(line)?;
-        }
-        return Ok(());
+        return validate_legacy_line(line);
     }
     let ignored = if let (Some(_source_text), Some(authored_plural_source_text)) = (
         line.plural_source_text.as_deref(),

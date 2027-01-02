@@ -3,7 +3,7 @@ use crate::compiled::flat::tests::encode::encode_statements as encode;
 use crate::compiled::{
     BlockIndex, CompiledDialogue, CompiledMatchPattern, CompiledStatementKind, LineIndex,
     MatchArmIndex, StatementIndex, canonical_compiled_dialogue_fingerprint,
-    decode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack,
+    encode_compiled_dialogue_messagepack, validate_compiled_dialogue,
 };
 
 use super::super::condition::{NodeView, Root, RootView};
@@ -26,11 +26,6 @@ use fixture::Asset;
 const STATEMENT_LEN: usize = super::WIDTHS[0] as usize;
 const ARM_LEN: usize = super::WIDTHS[1] as usize;
 
-fn round_trip(dialogue: &CompiledDialogue) -> CompiledDialogue {
-    decode_compiled_dialogue_messagepack(&encode_compiled_dialogue_messagepack(dialogue).unwrap())
-        .unwrap()
-}
-
 fn reject(asset: &Asset, dialogue: &CompiledDialogue, error: Error) {
     let mut budget = StringBudget::new(asset.budget);
     assert_eq!(asset.read(dialogue, &mut budget, |_, _, _| ()), Err(error));
@@ -41,12 +36,8 @@ fn reject(asset: &Asset, dialogue: &CompiledDialogue, error: Error) {
 fn v0_parity_preserves_variants_ranges_and_unowned_rows() {
     use StatementOwner::{Block, IfElse, IfThen, MatchArm, Unowned};
 
-    let input = CompiledDialogue::new(payload());
-    let owned = round_trip(&input);
-    assert_eq!(owned.statements, input.statements);
-    assert_eq!(owned.match_arms, input.match_arms);
+    let owned = CompiledDialogue::prepare(payload()).unwrap();
     let asset = Asset::new(&owned);
-    assert_eq!(asset.bytes, Asset::new(&input).bytes);
     let mut budget = StringBudget::new(asset.budget);
     asset.read(&owned, &mut budget, |rows, forest, envelope| {
         assert_eq!((STATEMENT_TABLE, ARM_TABLE), (30, 31));
@@ -228,7 +219,7 @@ fn v0_shared_empty_arms_keep_ranges_ordinals_and_identity() {
         arm(CompiledMatchPattern::Variant("owned".into()), range(3, 1)),
         arm(CompiledMatchPattern::Variant(String::new()), range(5, 0)),
     ];
-    let owned = round_trip(&CompiledDialogue::new(input.clone()));
+    let owned = CompiledDialogue::prepare(input.clone()).unwrap();
     assert_eq!(owned.match_arms, input.match_arms);
     assert_eq!(owned.statements, input.statements);
     let bytes = scene::encode(&owned).unwrap();
@@ -293,29 +284,16 @@ fn v0_shared_empty_arms_keep_ranges_ordinals_and_identity() {
 }
 
 #[test]
-fn v0_decode_still_checks_unowned_arm_ranges_and_source_maps() {
-    use serde_value::Value;
-
-    let canonical =
-        encode_compiled_dialogue_messagepack(&CompiledDialogue::new(payload())).unwrap();
-    for (field, value, message) in [
-        (
-            1,
-            Value::Seq(vec![Value::U32(14), Value::U32(0)]),
-            "match arm statements",
-        ),
-        (2, Value::U32(99), "match arm source map"),
+fn owned_validation_checks_unowned_arm_ranges_and_source_maps() {
+    for (statements, source_map, message) in [
+        (range(14, 0), 0, "match arm statements"),
+        (range(0, 0), 99, "match arm source map"),
     ] {
-        let mut tables: Vec<Value> = rmp_serde::from_slice(&canonical).unwrap();
-        let Value::Seq(arms) = &mut tables[5] else {
-            panic!("expected arm table");
-        };
-        let Value::Seq(unowned) = &mut arms[4] else {
-            panic!("expected arm tuple");
-        };
-        unowned[field] = value;
-        let wire = rmp_serde::to_vec(&tables).unwrap();
-        let error = decode_compiled_dialogue_messagepack(&wire).unwrap_err();
+        let mut input = payload();
+        let arm = &mut input.match_arms[4];
+        arm.statements = statements;
+        arm.source_map = crate::compiled::SourceMapIndex::new(source_map);
+        let error = validate_compiled_dialogue(&CompiledDialogue::new(input)).unwrap_err();
         assert!(error.to_string().contains(message), "{error}");
     }
 }

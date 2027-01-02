@@ -1,30 +1,31 @@
-//! MessagePack v0 tagged-value decoders, keyed by the `crate::compiled::wire` tag constants.
+//! MessagePack v0 tagged-value decoders, keyed by the `recite_core::compiled::wire` tag constants.
 
 use serde::Deserialize;
 use serde::de::{self, IgnoredAny};
 use serde_bytes::ByteBuf;
 
-use crate::{LineId, ScalarValue, SourcePosition, SourceSpan, Value, ast::EffectMode};
+use recite_core::{LineId, SourcePosition, SourceSpan, ast::EffectMode};
 
 use super::CompiledAssetDecodeError;
-use crate::compiled::messagepack::wire::MsgRange;
-use crate::compiled::{
-    BlockIndex, CompiledArgument, CompiledAssetEncoding, CompiledChoiceEcho, CompiledConditionCall,
+use super::wire::MsgRange;
+use recite_core::compiled::{
+    BlockIndex, CompiledAssetEncoding, CompiledChoiceEcho, CompiledConditionCall,
     CompiledConditionExpression, CompiledDivertTarget, CompiledInspectionEncoding,
     CompiledMatchPattern, CompiledStatementKind, ContentFingerprint, EffectIndex,
     FingerprintAlgorithm, FingerprintDigest, LineIndex, SchemaFingerprint,
-    V0_ARGUMENT_TAG_IDENTIFIER, V0_ARGUMENT_TAG_VALUE, V0_ASSET_ENCODING_MESSAGEPACK,
-    V0_CHOICE_ECHO_TAG_EXPLICIT_LINE, V0_CHOICE_ECHO_TAG_NONE, V0_CHOICE_ECHO_TAG_SELECTED_TEXT,
-    V0_CONDITION_TAG_AND, V0_CONDITION_TAG_CALL, V0_CONDITION_TAG_NOT, V0_CONDITION_TAG_OR,
-    V0_DIVERT_TARGET_TAG_BLOCK, V0_DIVERT_TARGET_TAG_END, V0_EFFECT_MODE_TAG_BLOCKING,
-    V0_EFFECT_MODE_TAG_DEFERRED, V0_EFFECT_MODE_TAG_IMMEDIATE, V0_INSPECTION_ENCODING_COMPACT_JSON,
-    V0_MATCH_PATTERN_TAG_VARIANT, V0_MATCH_PATTERN_TAG_WILDCARD, V0_SCALAR_TAG_BOOLEAN,
-    V0_SCALAR_TAG_FLOAT, V0_SCALAR_TAG_INTEGER, V0_SCALAR_TAG_STRING,
+    V0_ASSET_ENCODING_MESSAGEPACK, V0_CHOICE_ECHO_TAG_EXPLICIT_LINE, V0_CHOICE_ECHO_TAG_NONE,
+    V0_CHOICE_ECHO_TAG_SELECTED_TEXT, V0_CONDITION_TAG_AND, V0_CONDITION_TAG_CALL,
+    V0_CONDITION_TAG_NOT, V0_CONDITION_TAG_OR, V0_DIVERT_TARGET_TAG_BLOCK,
+    V0_DIVERT_TARGET_TAG_END, V0_EFFECT_MODE_TAG_BLOCKING, V0_EFFECT_MODE_TAG_DEFERRED,
+    V0_EFFECT_MODE_TAG_IMMEDIATE, V0_INSPECTION_ENCODING_COMPACT_JSON,
+    V0_MATCH_PATTERN_TAG_VARIANT, V0_MATCH_PATTERN_TAG_WILDCARD,
     V0_SCHEMA_FINGERPRINT_TAG_FINGERPRINT, V0_SCHEMA_FINGERPRINT_TAG_NO_SCHEMA,
     V0_STATEMENT_TAG_DIVERT, V0_STATEMENT_TAG_EFFECT, V0_STATEMENT_TAG_END, V0_STATEMENT_TAG_IF,
-    V0_STATEMENT_TAG_LINE, V0_STATEMENT_TAG_MATCH, V0_STATEMENT_TAG_PROMPT, V0_VALUE_TAG_ARRAY,
-    V0_VALUE_TAG_SCALAR,
+    V0_STATEMENT_TAG_LINE, V0_STATEMENT_TAG_MATCH, V0_STATEMENT_TAG_PROMPT,
 };
+
+mod values;
+pub(super) use values::{MsgArgument, MsgValue};
 
 pub(super) struct MsgAssetEncoding(pub(super) CompiledAssetEncoding);
 pub(super) struct MsgInspectionEncoding(pub(super) CompiledInspectionEncoding);
@@ -36,9 +37,6 @@ pub(super) struct MsgDivertTarget(pub(super) CompiledDivertTarget);
 pub(super) struct MsgChoiceEcho(pub(super) CompiledChoiceEcho);
 pub(super) struct MsgEffectMode(pub(super) EffectMode);
 pub(super) struct MsgConditionExpression(pub(super) CompiledConditionExpression);
-pub(super) struct MsgArgument(pub(super) CompiledArgument);
-pub(super) struct MsgValue(pub(super) Value);
-struct MsgScalarValue(ScalarValue);
 pub(super) struct MsgSourceSpan(pub(super) SourceSpan);
 
 impl<'de> Deserialize<'de> for MsgAssetEncoding {
@@ -283,75 +281,6 @@ impl<'de> Deserialize<'de> for MsgConditionExpression {
     }
 }
 
-impl<'de> Deserialize<'de> for MsgArgument {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let (tag, payload): (u8, serde_value::Value) = Deserialize::deserialize(deserializer)?;
-        match tag {
-            V0_ARGUMENT_TAG_IDENTIFIER => {
-                let value: String = from_value("argument identifier", payload)?;
-                Ok(Self(CompiledArgument::Identifier(value)))
-            }
-            V0_ARGUMENT_TAG_VALUE => Ok(Self(CompiledArgument::Value(
-                from_value::<MsgScalarValue, D::Error>("argument value", payload)?.0,
-            ))),
-            _ => Err(unknown_tag("argument", tag)),
-        }
-    }
-}
-
-impl<'de> Deserialize<'de> for MsgValue {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let (tag, payload): (u8, serde_value::Value) = Deserialize::deserialize(deserializer)?;
-        match tag {
-            V0_VALUE_TAG_SCALAR => Ok(Self(Value::Scalar(
-                from_value::<MsgScalarValue, D::Error>("scalar value", payload)?.0,
-            ))),
-            V0_VALUE_TAG_ARRAY => Ok(Self(Value::Array(collect_wrapped(from_value::<
-                Vec<MsgScalarValue>,
-                D::Error,
-            >(
-                "array value",
-                payload,
-            )?)))),
-            _ => Err(unknown_tag("value", tag)),
-        }
-    }
-}
-
-impl<'de> Deserialize<'de> for MsgScalarValue {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let (tag, payload): (u8, serde_value::Value) = Deserialize::deserialize(deserializer)?;
-        match tag {
-            V0_SCALAR_TAG_STRING => Ok(Self(ScalarValue::String(from_value(
-                "string scalar",
-                payload,
-            )?))),
-            V0_SCALAR_TAG_INTEGER => Ok(Self(ScalarValue::Integer(from_value(
-                "integer scalar",
-                payload,
-            )?))),
-            V0_SCALAR_TAG_FLOAT => {
-                let value = from_value("float scalar", payload)?;
-                Ok(Self(ScalarValue::Float(value)))
-            }
-            V0_SCALAR_TAG_BOOLEAN => Ok(Self(ScalarValue::Boolean(from_value(
-                "boolean scalar",
-                payload,
-            )?))),
-            _ => Err(unknown_tag("scalar value", tag)),
-        }
-    }
-}
-
 impl<'de> Deserialize<'de> for MsgSourceSpan {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
@@ -391,20 +320,8 @@ pub(super) trait IntoWrapped<T> {
     fn into_wrapped(self) -> T;
 }
 
-impl IntoWrapped<CompiledArgument> for MsgArgument {
-    fn into_wrapped(self) -> CompiledArgument {
-        self.0
-    }
-}
-
 impl IntoWrapped<CompiledConditionExpression> for MsgConditionExpression {
     fn into_wrapped(self) -> CompiledConditionExpression {
-        self.0
-    }
-}
-
-impl IntoWrapped<ScalarValue> for MsgScalarValue {
-    fn into_wrapped(self) -> ScalarValue {
         self.0
     }
 }

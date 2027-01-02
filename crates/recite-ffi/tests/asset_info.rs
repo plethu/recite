@@ -195,7 +195,6 @@ fn asset_calls_lists_each_effect_and_condition_with_its_arguments() {
 
 #[test]
 fn native_byte_ingress_rejects_legacy_and_restores_its_save_after_conversion() {
-    use recite_core::compiled::{decode_compiled_dialogue_messagepack, encode_compiled_dialogue};
     use recite_ffi::{recite_last_error_message, recite_session_free, recite_session_restore};
     use std::ffi::CStr;
 
@@ -214,8 +213,8 @@ fn native_byte_ingress_rejects_legacy_and_restores_its_save_after_conversion() {
             .contains("recite upgrade FILE.recitec")
     );
 
-    let original = decode_compiled_dialogue_messagepack(legacy).unwrap();
-    let converted = encode_compiled_dialogue(&original).unwrap();
+    let converted =
+        include_bytes!("../../../tests/support/literal_brackets_0_3_1.flat.recitec").to_vec();
     assert_eq!(
         unsafe { recite_asset_load(converted.as_ptr(), converted.len(), &raw mut asset) },
         ReciteStatus::Ok

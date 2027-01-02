@@ -16,15 +16,8 @@ use tables::{
     validate_disjoint_lookup_ids, validate_lookup_entries,
 };
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum ValidationMode {
-    Decoded,
-    Canonical,
-}
-
 pub(super) fn validate_dialogue(
     dialogue: &CompiledDialogue,
-    mode: ValidationMode,
 ) -> Result<(), CompiledAssetDecodeError> {
     let block_len = dialogue.blocks.len();
     ensure_index("default block", block_len, dialogue.default_block.as_u32())?;
@@ -95,8 +88,8 @@ pub(super) fn validate_dialogue(
         &dialogue.match_arms,
         || {},
     )?;
-    validate_lines(dialogue, mode)?;
-    validate_choices(dialogue, mode)?;
+    validate_lines(dialogue)?;
+    validate_choices(dialogue)?;
     for metadata in &dialogue.metadata {
         validate_non_empty("metadata key", &metadata.key)?;
         validate_value(&metadata.value)?;

@@ -1,8 +1,7 @@
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::compiled::{
-    CompiledAssetId, CompilerVersion, FlatDialogue, SchemaFingerprint, SourceMapId,
-    decode_compiled_dialogue_messagepack, encode_compiled_dialogue,
-    encode_compiled_dialogue_messagepack,
+    CompiledAssetId, CompiledDialogue, CompiledInterpolationMode, CompilerVersion, FlatDialogue,
+    SchemaFingerprint, SourceMapId, encode_compiled_dialogue,
 };
 use recite_runtime::{
     DialogueEvent, DialogueSessionOptions, EmptyDialogueContext, LocaleResolution, choose,
@@ -75,33 +74,17 @@ fn legacy_wire_rows_preserve_braced_line_and_choice_text_across_snapshot() {
         .asset
         .expect("legacy source produces an asset")
         .dialogue;
-    let canonical = encode_compiled_dialogue_messagepack(&dialogue).expect("canonical bytes");
-    let mut wire: serde_value::Value =
-        rmp_serde::from_slice(&canonical).expect("canonical wire decodes for test mutation");
-    let serde_value::Value::Seq(fields) = &mut wire else {
-        panic!("compiled dialogue is a tuple");
-    };
-    let serde_value::Value::Seq(lines) = &mut fields[6] else {
-        panic!("compiled lines are a sequence");
-    };
-    let serde_value::Value::Seq(line) = &mut lines[0] else {
-        panic!("compiled line is a tuple");
-    };
-    line[1] = serde_value::Value::String("Hello {unbound}.".to_owned());
-    line.truncate(5);
-    let serde_value::Value::Seq(choices) = &mut fields[7] else {
-        panic!("compiled choices are a sequence");
-    };
-    let serde_value::Value::Seq(choice) = &mut choices[0] else {
-        panic!("compiled choice is a tuple");
-    };
-    choice[1] = serde_value::Value::String("Choose {unbound}.".to_owned());
-    choice.truncate(9);
-    let bytes =
-        rmp_serde::to_vec(&wire).unwrap_or_else(|error| panic!("legacy wire encodes: {error}"));
-    let legacy = decode_compiled_dialogue_messagepack(&bytes)
-        .unwrap_or_else(|error| panic!("legacy wire decodes: {error}"));
-    let flat = encode_compiled_dialogue(&legacy).expect("legacy wire converts");
+    let mut payload = dialogue.into_payload();
+    let line = &mut payload.lines[0];
+    line.interpolation_mode = CompiledInterpolationMode::Legacy;
+    line.source_text = "Hello {unbound}.".to_owned();
+    line.authored_source_text.clone_from(&line.source_text);
+    let choice = &mut payload.choices[0];
+    choice.interpolation_mode = CompiledInterpolationMode::Legacy;
+    choice.source_text = "Choose {unbound}.".to_owned();
+    choice.authored_source_text.clone_from(&choice.source_text);
+    let flat =
+        encode_compiled_dialogue(&CompiledDialogue::new(payload)).expect("legacy asset encodes");
     let asset = FlatDialogue::read(&flat).expect("converted asset loads");
 
     let provider = LegacyLocaleProvider;

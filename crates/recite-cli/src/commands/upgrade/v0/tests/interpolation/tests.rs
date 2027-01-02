@@ -1,7 +1,5 @@
-use recite_core::compiled::{
-    CompiledAssetDecodeError, decode_compiled_dialogue_messagepack,
-    encode_compiled_dialogue_messagepack,
-};
+use super::super::decode_compiled_dialogue_messagepack;
+use recite_core::compiled::{CompiledAssetDecodeError, encode_compiled_dialogue_messagepack};
 use serde::Serialize;
 use serde::ser::SerializeTuple;
 

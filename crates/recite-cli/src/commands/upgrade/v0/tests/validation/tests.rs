@@ -1,4 +1,5 @@
-use recite_core::compiled::{CompiledAssetDecodeError, decode_compiled_dialogue_messagepack};
+use super::super::decode_compiled_dialogue_messagepack;
+use recite_core::compiled::CompiledAssetDecodeError;
 
 use super::support::*;
 
@@ -303,4 +304,47 @@ fn decode_rejects_empty_prompt_choices_and_condition_groups() {
         index: 0,
     });
     assert_malformed_asset_contains(&or_group, "condition or group");
+}
+
+#[test]
+fn import_preserves_every_availability_reason_argument_tag() {
+    use recite_core::compiled::{FlatDialogue, encode_compiled_dialogue_messagepack};
+
+    use super::super::convert;
+    use WireAvailabilityReasonArgValue::{
+        ConditionArg, LiteralBool, LiteralFloat, LiteralInt, LiteralString,
+    };
+
+    let mut asset = valid_wire_asset();
+    asset.availability_reasons.push(WireAvailabilityReason {
+        id: "blocked",
+        template: "{arg} {name} {weight} {ratio} {allowed}",
+    });
+    asset
+        .condition_availability_reasons
+        .push(WireConditionAvailabilityReason {
+            function: "can_answer",
+            reason: "blocked",
+            args: [
+                ("arg", ConditionArg(0)),
+                ("name", LiteralString("é")),
+                ("weight", LiteralInt(-5)),
+                ("ratio", LiteralFloat(-0.0)),
+                ("allowed", LiteralBool(false)),
+            ]
+            .into_iter()
+            .map(|(name, value)| WireAvailabilityReasonArgBinding { name, value })
+            .collect(),
+        });
+
+    let bytes = rmp_serde::to_vec(&asset).unwrap();
+    let (flat, ()) = convert(&bytes, |_| ()).unwrap();
+    let materialized = FlatDialogue::read(&flat)
+        .unwrap()
+        .materialize_dialogue()
+        .unwrap();
+    assert_eq!(
+        encode_compiled_dialogue_messagepack(&materialized).unwrap(),
+        bytes
+    );
 }
