@@ -26,6 +26,7 @@ impl Owners {
             )?;
         }
         for (ordinal, statement) in (0..).zip(&dialogue.statements) {
+            super::tests::visit_owner();
             if let CompiledStatementKind::If {
                 then_statements,
                 else_statements,
@@ -71,6 +72,7 @@ fn claim(
 ) -> Result<()> {
     let range = statement_range(range, wire_size(owners.len())?, parent)?;
     for slot in &mut owners[index(range.start)?..index(range.end)?] {
+        super::tests::visit_owner();
         if *slot != StatementOwner::Unowned {
             return Err(StatementError::Owner);
         }
@@ -105,6 +107,7 @@ fn plan_arms(
         .ok_or(EnvelopeError::Size)?;
     let mut events = filled(event_count, Event::default())?;
     for (ordinal, statement) in (0..).zip(&dialogue.statements) {
+        super::tests::visit_owner();
         if let CompiledStatementKind::Match { arms, .. } = statement.kind {
             let range = checked_range(arms.start.as_u32(), arms.len, arm_count)?;
             events[index(range.start)?].apply(1, ordinal)?;
@@ -117,6 +120,7 @@ fn plan_arms(
     let mut owners = filled(dialogue.match_arms.len(), None)?;
     let mut shared_empty = false;
     for ((arm, event), owner) in dialogue.match_arms.iter().zip(events).zip(&mut owners) {
+        super::tests::visit_owner();
         active.apply(event.count, event.owners)?;
         match active.count {
             0 => {}

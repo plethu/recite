@@ -237,6 +237,63 @@ fn encode_rolls_back_on_a_later_arm_and_rejects_reserved_prompt_line() {
     assert_eq!(pool, "prefix");
 }
 
+thread_local! {
+    static OWNER_VISITS: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
+pub(super) fn visit_owner() {
+    OWNER_VISITS.with(|visits| {
+        if let Some(count) = visits.get() {
+            visits.set(Some(count + 1));
+        }
+    });
+}
+
+fn count_owner_visits<T>(work: impl FnOnce() -> T) -> (T, usize) {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            OWNER_VISITS.with(|visits| visits.set(None));
+        }
+    }
+    OWNER_VISITS.with(|visits| assert_eq!(visits.replace(Some(0)), None));
+    let _reset = Reset;
+    let result = work();
+    (result, OWNER_VISITS.with(|visits| visits.get().unwrap()))
+}
+
+#[test]
+fn disjoint_ownership_has_linear_encoder_and_reader_work() {
+    const COUNT: u32 = 8192;
+    let size = index(COUNT).unwrap();
+    let mut input = payload();
+    input.blocks[0].statements = range(0, COUNT);
+    input.statements = (0..COUNT)
+        .map(|ordinal| statement(matched(arms(ordinal, 1))))
+        .chain((0..COUNT).map(|_| statement(CompiledStatementKind::End)))
+        .collect();
+    input.match_arms = (0..COUNT)
+        .map(|ordinal| arm(CompiledMatchPattern::Wildcard, range(COUNT + ordinal, 1)))
+        .collect();
+    let dialogue = CompiledDialogue::new(input);
+    let (asset, encoded_work) = count_owner_visits(|| Asset::new(&dialogue));
+    let mut budget = asset.budget;
+    let (result, read_work) = count_owner_visits(|| {
+        asset.read(&dialogue, &mut budget, |rows, _, _| {
+            assert_eq!(rows.statement_count(), COUNT * 2);
+            assert_eq!(rows.arm_count(), COUNT);
+            let last = rows.statement(StatementIndex::new(COUNT * 2 - 1)).unwrap();
+            assert_eq!(
+                last.owner,
+                StatementOwner::MatchArm(MatchArmIndex::new(COUNT - 1))
+            );
+        })
+    });
+    result.unwrap();
+    assert_eq!(encoded_work, 7 * size);
+    assert_eq!(read_work, 5 * size + 1);
+}
+
 #[test]
 fn repeated_full_arm_ranges_are_bounded_and_late_nonempty_overlap_wins() {
     const COUNT: u32 = 8192;
@@ -255,20 +312,23 @@ fn repeated_full_arm_ranges_are_bounded_and_late_nonempty_overlap_wins() {
             COUNT,
         );
     }
-    reject(&asset, &CompiledDialogue::new(input.clone()), Error::Owner);
+    let (_, read_work) = count_owner_visits(|| {
+        reject(&asset, &CompiledDialogue::new(input.clone()), Error::Owner);
+    });
+    assert_eq!(read_work, 3);
 
     input.statements.fill(statement(matched(arms(0, COUNT))));
     let mut pool = String::new();
-    assert_eq!(
-        encode(&CompiledDialogue::new(input.clone()), 0, &mut pool, 0),
-        Err(Error::SharedEmptyArms),
-    );
+    let (result, encoded_work) =
+        count_owner_visits(|| encode(&CompiledDialogue::new(input.clone()), 0, &mut pool, 0));
+    assert_eq!(result, Err(Error::SharedEmptyArms));
+    assert_eq!(encoded_work, 3 * size);
     input.statements.push(statement(CompiledStatementKind::End));
     input.match_arms[size - 1].statements = range(COUNT, 1);
-    assert_eq!(
-        encode(&CompiledDialogue::new(input), 0, &mut pool, 0),
-        Err(Error::Owner),
-    );
+    let (result, encoded_work) =
+        count_owner_visits(|| encode(&CompiledDialogue::new(input), 0, &mut pool, 0));
+    assert_eq!(result, Err(Error::Owner));
+    assert_eq!(encoded_work, 2 * size + 1);
     assert_eq!(pool, "");
 }
 

@@ -21,10 +21,12 @@ impl StatementRows<'_, '_> {
     ) -> Result<()> {
         let mut claims = Claims::default();
         for index in 0..counts.blocks {
+            super::tests::visit_owner();
             let range = block_range(BlockIndex::new(index)).ok_or(StatementError::Owner)?;
             self.claim_statements(&mut claims, range, None)?;
         }
         for ordinal in 0..self.statement_count() {
+            super::tests::visit_owner();
             let index = StatementIndex::new(ordinal);
             let row = self.statement(index)?;
             check_index(row.source_map.as_u32(), counts.source_maps)?;
@@ -85,6 +87,7 @@ impl StatementRows<'_, '_> {
     ) -> Result<()> {
         let mut owned = 0;
         for ordinal in 0..self.arm_count() {
+            super::tests::visit_owner();
             let row = self.arm(MatchArmIndex::new(ordinal))?;
             if let Pattern::Variant(value) = row.pattern {
                 charge_string(value, remaining).ok_or(StatementError::StringBudget)?;
@@ -119,6 +122,7 @@ impl StatementRows<'_, '_> {
     ) -> Result<()> {
         let mut owned = 0;
         for ordinal in 0..self.statement_count() {
+            super::tests::visit_owner();
             let row = self.statement(StatementIndex::new(ordinal))?;
             let range = match row.owner {
                 StatementOwner::Unowned => continue,
