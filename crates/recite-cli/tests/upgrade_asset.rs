@@ -148,6 +148,100 @@ fn explicit_output_is_idempotent_and_never_overwrites_conflicts_or_aliases() {
 }
 
 #[test]
+fn read_only_asset_is_refused_in_place_but_can_be_copied() {
+    let temp = tempdir().unwrap();
+    let input = temp.path().join("protected.recitec");
+    let output = temp.path().join("copy.recitec");
+    fs::write(&input, RELEASED).unwrap();
+    let original = fs::metadata(&input).unwrap().permissions();
+    let mut protected = original.clone();
+    protected.set_readonly(true);
+    fs::set_permissions(&input, protected).unwrap();
+    for flag in [None, Some("--dry-run")] {
+        let outcome = run(recite().arg("upgrade").arg(&input).args(flag));
+        outcome
+            .assert_failure()
+            .assert_stderr_contains("Cannot safely replace");
+        outcome.assert_stderr_contains("--output");
+    }
+    run(recite().arg("upgrade").arg(&input).arg("-o").arg(&output)).assert_success();
+    assert_eq!(fs::read(&input).unwrap(), RELEASED);
+    assert!(FlatDialogue::read(&fs::read(&output).unwrap()).is_ok());
+    fs::set_permissions(input, original).unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn replacement_keeps_the_file_acl_and_does_not_inherit_the_directory_acl() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+
+    use rustix::fs::{XattrFlags, getxattr, setxattr};
+    use rustix::io::Errno;
+
+    const ACCESS: &str = "system.posix_acl_access";
+    const DEFAULT: &str = "system.posix_acl_default";
+
+    fn acl(group: u16, user: u32) -> Vec<u8> {
+        let mut bytes = 2u32.to_le_bytes().to_vec();
+        for (tag, permissions, id) in [
+            (1u16, 6u16, u32::MAX),
+            (2, 4, user),
+            (4, group, u32::MAX),
+            (16, 4, u32::MAX),
+            (32, 0, u32::MAX),
+        ] {
+            bytes.extend(tag.to_le_bytes());
+            bytes.extend(permissions.to_le_bytes());
+            bytes.extend(id.to_le_bytes());
+        }
+        bytes
+    }
+
+    let temp = tempdir().unwrap();
+    let restricted = temp.path().join("acl.recitec");
+    let ordinary = temp.path().join("ordinary.recitec");
+    for path in [&restricted, &ordinary] {
+        fs::write(path, RELEASED).unwrap();
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    let user = rustix::process::geteuid().as_raw();
+    let (file_grantee, directory_grantee) = if user == 65534 {
+        (65533, 65534)
+    } else {
+        (65534, 65533)
+    };
+    // The named user can read, while the owning group has no rights despite the read mask.
+    let file_acl = acl(0, file_grantee);
+    setxattr(&restricted, ACCESS, &file_acl, XattrFlags::empty()).unwrap();
+    setxattr(
+        temp.path(),
+        DEFAULT,
+        &acl(4, directory_grantee),
+        XattrFlags::empty(),
+    )
+    .unwrap();
+
+    for (path, mode, expected_acl) in [
+        (&restricted, 0o640, Some(file_acl.as_slice())),
+        (&ordinary, 0o600, None),
+    ] {
+        let before = fs::metadata(path).unwrap();
+        run(recite().arg("upgrade").arg(path)).assert_success();
+        let after = fs::metadata(path).unwrap();
+        assert_eq!(after.mode() & 0o777, mode);
+        assert_eq!((after.uid(), after.gid()), (before.uid(), before.gid()));
+        let mut bytes = [0; 256];
+        let actual = getxattr(path, ACCESS, &mut bytes[..]);
+        if let Some(expected) = expected_acl {
+            assert_eq!(&bytes[..actual.unwrap()], expected);
+        } else {
+            assert_eq!(actual, Err(Errno::NODATA));
+        }
+        assert!(FlatDialogue::read(&fs::read(path).unwrap()).is_ok());
+    }
+}
+
+#[test]
 fn unsupported_and_malformed_payloads_leave_the_input_alone() {
     let temp = tempdir().unwrap();
     let input = temp.path().join("invalid.recitec");

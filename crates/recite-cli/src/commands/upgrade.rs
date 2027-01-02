@@ -33,23 +33,36 @@ pub(super) fn run(
     let source = files::Source::read(&args.input)?;
     let final_bytes = upgrade_bytes(source.bytes(), &args.input)?;
     let target = args.output.as_deref().unwrap_or(&args.input);
-    let publication = match args.output {
-        Some(_) => source.plan_output(target, &final_bytes)?,
-        None if matches!(final_bytes, Cow::Borrowed(_)) => files::Publication::Unchanged,
-        None => files::Publication::Replace,
+    let publication = match (args.output.as_deref(), final_bytes) {
+        (Some(output), bytes) => {
+            let publication = source.plan_output(output, &bytes)?;
+            if !args.dry_run && publication == files::Publication::Create {
+                source.publish_new(output, &bytes)?;
+            } else {
+                source.recheck()?;
+                if publication == files::Publication::Unchanged
+                    && source.plan_output(output, &bytes)? != files::Publication::Unchanged
+                {
+                    return Err(UpgradeRefusal::Changed.at(output));
+                }
+            }
+            publication
+        }
+        (None, Cow::Owned(bytes)) => {
+            source.check_replace()?;
+            if args.dry_run {
+                source.recheck()?;
+            } else {
+                source.replace(&bytes)?;
+            }
+            files::Publication::Replace
+        }
+        (None, Cow::Borrowed(_)) => {
+            source.recheck()?;
+            files::Publication::Unchanged
+        }
     };
     let publish = !args.dry_run && publication != files::Publication::Unchanged;
-    if publish {
-        source.publish(target, publication, &final_bytes)?;
-    } else {
-        source.recheck()?;
-        if args.output.is_some()
-            && publication == files::Publication::Unchanged
-            && source.plan_output(target, &final_bytes)? != files::Publication::Unchanged
-        {
-            return Err(UpgradeRefusal::Changed.at(target));
-        }
-    }
     let message = match (publication, args.dry_run) {
         (files::Publication::Unchanged, _) => MsgId::CliAssetUpgradeUnchanged,
         (_, true) => MsgId::CliAssetUpgradePlanned,

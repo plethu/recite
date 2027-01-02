@@ -1001,6 +1001,24 @@ path = "string"
 [arguments."cli-asset-upgrade-conflict"]
 path = "string"
 
+[arguments."cli-asset-upgrade-protected"]
+path = "string"
+
+[arguments."cli-asset-upgrade-replace"]
+path = "string"
+reason = "string"
+
+[arguments."cli-asset-upgrade-interrupted"]
+path = "string"
+original = "string"
+new = "string"
+reason = "string"
+
+[arguments."cli-asset-upgrade-interrupted-missing"]
+path = "string"
+new = "string"
+reason = "string"
+
 [arguments."cli-asset-upgrade-identity-mismatch"]
 path = "string"
 

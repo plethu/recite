@@ -16,6 +16,8 @@ pub(crate) enum UpgradeRefusal {
     TooLarge,
     Changed,
     OutputConflict,
+    Protected,
+    Replacement(safe_text_file::Error),
 }
 
 impl UpgradeRefusal {
@@ -32,7 +34,45 @@ impl UpgradeRefusal {
             Self::TooLarge | Self::Flat(FlatAssetError::AssetTooLarge) => {
                 MsgId::CliAssetUpgradeSize
             }
-            Self::NotRegular => MsgId::CliAssetUpgradeNotRegular,
+            Self::NotRegular | Self::Replacement(safe_text_file::Error::NotFile) => {
+                MsgId::CliAssetUpgradeNotRegular
+            }
+            Self::Protected => MsgId::CliAssetUpgradeProtected,
+            Self::Replacement(safe_text_file::Error::Interrupted {
+                original,
+                new,
+                source,
+                ..
+            }) => {
+                let new = display_path(new);
+                let reason = source.to_string();
+                return if let Some(original) = original {
+                    messages.format(
+                        MsgId::CliAssetUpgradeInterrupted,
+                        [
+                            ("path", path),
+                            ("original", display_path(original)),
+                            ("new", new),
+                            ("reason", reason),
+                        ],
+                    )
+                } else {
+                    messages.format(
+                        MsgId::CliAssetUpgradeInterruptedMissing,
+                        [("path", path), ("new", new), ("reason", reason)],
+                    )
+                };
+            }
+            Self::Replacement(error) => {
+                let reason = match error {
+                    safe_text_file::Error::Io { source, .. } => source.to_string(),
+                    error => error.to_string(),
+                };
+                return messages.format(
+                    MsgId::CliAssetUpgradeReplace,
+                    [("path", path), ("reason", reason)],
+                );
+            }
             Self::Changed => MsgId::CliAssetUpgradeChanged,
             Self::OutputConflict => MsgId::CliAssetUpgradeConflict,
             Self::IdentityMismatch => MsgId::CliAssetUpgradeIdentityMismatch,

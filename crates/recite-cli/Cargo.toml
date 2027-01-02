@@ -56,6 +56,7 @@ recite-prose.workspace = true
 recite-protocol.workspace = true
 recite-runtime.workspace = true
 recite-ui.workspace = true
+safe-text-file = "=0.1.2"
 same-file = "1.0.6"
 serde.workspace = true
 serde_json.workspace = true
@@ -72,7 +73,7 @@ unicode-normalization.workspace = true
 unicode-width.workspace = true
 
 [target."cfg(unix)".dependencies]
-rustix = { version = "1.1.6", features = ["fs"] }
+rustix = { version = "1.1.6", features = ["fs", "process"] }
 
 [dev-dependencies]
 # The stress tests build their projects with the benchmark harness, with or without `bench`.

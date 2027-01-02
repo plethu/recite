@@ -15,6 +15,8 @@ fn changed_input_prevents_publication_and_cleans_the_stage() {
     let output = folder.path().join("output.recitec");
     fs::write(&input, b"old").unwrap();
     let source = Source::read(&input).unwrap();
+    source.check_replace().unwrap();
+    let copy_source = Source::read(&input).unwrap();
     fs::write(&input, b"new").unwrap();
     File::options()
         .write(true)
@@ -22,20 +24,20 @@ fn changed_input_prevents_publication_and_cleans_the_stage() {
         .unwrap()
         .set_modified(source.metadata.modified().unwrap())
         .unwrap();
-    for (target, action) in [
-        (&input, Publication::Replace),
-        (&output, Publication::Create),
+    for result in [
+        source.replace(b"converted"),
+        copy_source.publish_new(&output, b"converted"),
     ] {
         assert!(matches!(
-            source.publish(target, action, b"converted"),
+            result,
             Err(CliError::AssetUpgrade {
                 refusal: UpgradeRefusal::Changed,
                 ..
             })
         ));
-        assert_eq!(fs::read(&input).unwrap(), b"new");
-        assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 1);
     }
+    assert_eq!(fs::read(&input).unwrap(), b"new");
+    assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 1);
 }
 
 #[test]
@@ -45,10 +47,10 @@ fn output_appearing_after_planning_is_never_overwritten() {
     let output = folder.path().join("output.recitec");
     fs::write(&input, b"old").unwrap();
     let source = Source::read(&input).unwrap();
-    let publication = source.plan_output(&output, b"converted").unwrap();
+    assert!(source.plan_output(&output, b"converted").unwrap() == Publication::Create);
     fs::write(&output, b"other").unwrap();
     assert!(matches!(
-        source.publish(&output, publication, b"converted"),
+        source.publish_new(&output, b"converted"),
         Err(CliError::AssetUpgrade {
             refusal: UpgradeRefusal::OutputConflict,
             ..
@@ -56,4 +58,19 @@ fn output_appearing_after_planning_is_never_overwritten() {
     ));
     assert_eq!(fs::read(&output).unwrap(), b"other");
     assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 2);
+}
+
+#[cfg(windows)]
+#[test]
+fn final_recheck_releases_the_input_for_exclusive_open() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("input.recitec");
+    fs::write(&path, b"old").unwrap();
+    let source = Source::read(&path).unwrap();
+    let exclusive = || File::options().read(true).share_mode(0).open(&path);
+    assert!(exclusive().is_err());
+    source.recheck_and_close().unwrap();
+    assert!(exclusive().is_ok());
 }

@@ -5855,6 +5855,7 @@ dependencies = [
  "recite-runtime",
  "recite-ui",
  "rustix",
+ "safe-text-file",
  "same-file",
  "serde",
  "serde_json",
@@ -6574,6 +6575,20 @@ name = "ryu"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
+
+[[package]]
+name = "safe-text-file"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dfc605fb250b96405bf2aad21edb4034688de154489c04c5aee12fca7ac1c996"
+dependencies = [
+ "rustix",
+ "same-file",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "windows-sys 0.61.2",
+]
 
 [[package]]
 name = "safetensors"

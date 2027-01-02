@@ -8,6 +8,8 @@ use tempfile::NamedTempFile;
 use super::UpgradeRefusal;
 use crate::error::CliError;
 
+mod protection;
+
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum Publication {
     Unchanged,
@@ -103,44 +105,91 @@ impl<'a> Source<'a> {
             && metadata.len() == self.metadata.len()
             && metadata.modified().ok() == self.metadata.modified().ok()
             && metadata.permissions() == self.metadata.permissions()
+            && protection::same_access_metadata(metadata, &self.metadata)
     }
 
-    pub(super) fn publish(
-        &self,
-        path: &Path,
-        action: Publication,
-        bytes: &[u8],
-    ) -> Result<(), CliError> {
+    pub(super) fn check_replace(&self) -> Result<(), CliError> {
+        if self.metadata.permissions().readonly() || !protection::replaceable_owner(&self.metadata)
+        {
+            return Err(UpgradeRefusal::Protected.at(self.path));
+        }
+        let handle = open_file(self.path, true)
+            .and_then(Handle::from_file)
+            .map_err(|error| replacement_io(self.path, error))?;
+        let metadata = handle
+            .as_file()
+            .metadata()
+            .map_err(|error| replacement_io(self.path, error))?;
+        if !self.matches_snapshot(&handle, &metadata) {
+            return Err(UpgradeRefusal::Changed.at(self.path));
+        }
+        self.check_group()
+    }
+
+    pub(super) fn replace(self, bytes: &[u8]) -> Result<(), CliError> {
+        let path = self.path;
+        let mut refusal = None;
+        let result = safe_text_file::replace(path, bytes, || {
+            refusal = self.recheck_and_close().err();
+            if refusal.is_some() {
+                Err(safe_text_file::Error::Changed)
+            } else {
+                Ok(())
+            }
+        });
+        if let Some(error) = refusal {
+            return Err(error);
+        }
+        result.map_err(|error| UpgradeRefusal::Replacement(error).at(path))
+    }
+
+    fn recheck_and_close(self) -> Result<(), CliError> {
+        // ReplaceFileW must run after both the original and recheck handles are closed.
+        self.recheck()?;
+        self.check_group()
+    }
+
+    fn check_group(&self) -> Result<(), CliError> {
+        let keep_group = protection::can_keep_acl_group(
+            self.handle.as_file(),
+            &self.metadata,
+            parent(self.path),
+        )
+        .map_err(|error| replacement_io(self.path, error))?;
+        if keep_group {
+            Ok(())
+        } else {
+            Err(UpgradeRefusal::Protected.at(self.path))
+        }
+    }
+
+    pub(super) fn publish_new(&self, path: &Path, bytes: &[u8]) -> Result<(), CliError> {
         let mut stage =
             NamedTempFile::new_in(parent(path)).map_err(|error| write_error(path, error))?;
         stage
             .write_all(bytes)
             .map_err(|error| write_error(path, error))?;
-        if action == Publication::Replace {
-            stage
-                .as_file()
-                .set_permissions(self.metadata.permissions())
-                .map_err(|error| write_error(path, error))?;
-        }
         stage
             .as_file()
             .sync_all()
             .map_err(|error| write_error(path, error))?;
         self.recheck()?;
-        match action {
-            Publication::Create => stage.persist_noclobber(path),
-            Publication::Replace => stage.persist(path),
-            Publication::Unchanged => return Ok(()),
-        }
-        .map_err(|failure| {
-            if action == Publication::Create && failure.error.kind() == io::ErrorKind::AlreadyExists
-            {
+        stage.persist_noclobber(path).map_err(|failure| {
+            if failure.error.kind() == io::ErrorKind::AlreadyExists {
                 UpgradeRefusal::OutputConflict.at(path)
             } else {
                 write_error(path, failure.error)
             }
         })?;
         Ok(())
+    }
+}
+
+fn replacement_io(path: &Path, error: io::Error) -> CliError {
+    if error.kind() == io::ErrorKind::PermissionDenied {
+        UpgradeRefusal::Protected.at(path)
+    } else {
+        UpgradeRefusal::Replacement(error.into()).at(path)
     }
 }
 
@@ -158,7 +207,7 @@ fn open_regular(path: &Path) -> Result<Option<(Handle, Metadata)>, CliError> {
     if !entry.is_file() {
         return Err(UpgradeRefusal::NotRegular.at(path));
     }
-    let file = open_file(path).map_err(|error| read_error(path, error))?;
+    let file = open_file(path, false).map_err(|error| read_error(path, error))?;
     let metadata = file.metadata().map_err(|error| read_error(path, error))?;
     if !metadata.is_file() {
         return Err(UpgradeRefusal::NotRegular.at(path));
@@ -168,13 +217,18 @@ fn open_regular(path: &Path) -> Result<Option<(Handle, Metadata)>, CliError> {
 }
 
 #[cfg(unix)]
-fn open_file(path: &Path) -> io::Result<File> {
+fn open_file(path: &Path, write: bool) -> io::Result<File> {
     use rustix::fs::{Mode, OFlags, open};
 
     // A file swapped in after symlink_metadata could be a symlink or FIFO.
+    let access = if write {
+        OFlags::WRONLY
+    } else {
+        OFlags::RDONLY
+    };
     open(
         path,
-        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+        access | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
         Mode::empty(),
     )
     .map(File::from)
@@ -182,19 +236,20 @@ fn open_file(path: &Path) -> io::Result<File> {
 }
 
 #[cfg(windows)]
-fn open_file(path: &Path) -> io::Result<File> {
+fn open_file(path: &Path, write: bool) -> io::Result<File> {
     use std::os::windows::fs::OpenOptionsExt;
     const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
 
     File::options()
-        .read(true)
+        .read(!write)
+        .write(write)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
         .open(path)
 }
 
 #[cfg(not(any(unix, windows)))]
-fn open_file(path: &Path) -> io::Result<File> {
-    File::open(path)
+fn open_file(path: &Path, write: bool) -> io::Result<File> {
+    File::options().read(!write).write(write).open(path)
 }
 
 fn matches_bytes(reader: &mut File, bytes: &[u8]) -> io::Result<bool> {

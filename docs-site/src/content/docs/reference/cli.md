@@ -165,6 +165,9 @@ Use `--output` to keep the original and write to a different file in an existing
 existing output is accepted only when its bytes already match. Use `--dry-run` to validate the
 conversion and check for conflicts without writing files.
 
+On Windows, the replacement keeps the destination file's discretionary ACL. The temporary copy
+inherits access from the destination directory, so use a directory with suitable access controls.
+
 ### `recite project validate [--fresh] [PROJECT_ROOT]`
 
 Validates `recite.project.toml`, its referenced `.recitec` assets, the dialogue sources, and the
