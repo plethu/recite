@@ -226,6 +226,7 @@ impl<'a> From<&'a [CompiledInterpolationBinding]> for InterpolationBindings<'a> 
 }
 
 impl From<ScalarView<'_>> for ScalarValue {
+    #[inline]
     fn from(value: ScalarView<'_>) -> Self {
         match value {
             ScalarView::String(value) => Self::String(value.to_owned()),

@@ -5,6 +5,8 @@ use crate::{ScalarValue, Value};
 
 use super::row_writer::RowWriter;
 
+mod output;
+
 use super::block_speaker::SPEAKER_TABLE;
 use super::scalar::{self, SCALAR_LEN, SCALAR_WIDTH, ScalarError, ScalarView};
 use super::source_files::SOURCE_MAP_TABLE;

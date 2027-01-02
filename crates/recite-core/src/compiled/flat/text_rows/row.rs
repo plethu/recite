@@ -115,45 +115,81 @@ impl<'a> Rows<'a> {
     }
 
     #[inline]
-    pub(super) fn choice(&self, ordinal: u32) -> Result<ChoiceView<'a>> {
-        let row = self.choices.row(ordinal).ok_or(TextRowError::Table)?;
+    pub(super) fn choice<const VALIDATE: bool>(&self, ordinal: u32) -> Result<ChoiceView<'a>> {
+        let row = self
+            .choices
+            .fixed_row::<{ TEXT_ROW_WIDTHS[1] as usize }>(ordinal)
+            .ok_or(TextRowError::Table)?;
+        let [
+            id_offset,
+            id_len,
+            start,
+            count,
+            source_map,
+            requirement,
+            flags,
+            requirement_offset,
+            requirement_len,
+            reason_offset,
+            reason_len,
+            target,
+            block,
+            echo,
+            echo_offset,
+            echo_len,
+        ] = words(row)?;
         let interpolation = add_size(self.lines.row_count, ordinal)?;
-        let flags = field(row, 24)?;
-        if flags & !(HAS_REQUIREMENT_TEXT | HAS_REASON_OVERRIDE) != 0 {
+        if VALIDATE && flags & !(HAS_REQUIREMENT_TEXT | HAS_REASON_OVERRIDE) != 0 {
             return Err(TextRowError::Flags);
         }
-        let target = match (field(row, 44)?, field(row, 48)?) {
-            (TARGET_END, 0) => CompiledDivertTarget::End,
-            (TARGET_BLOCK, block) => CompiledDivertTarget::Block(BlockIndex::new(block)),
+        let text = |offset, len| {
+            if VALIDATE {
+                self.pool.get(offset, len).ok_or(TextRowError::String)
+            } else {
+                Ok(self.pool.validated(offset, len))
+            }
+        };
+        let optional_text = |offset, len, flag| {
+            if flags & flag != 0 {
+                Ok(Some(text(offset, len)?))
+            } else if !VALIDATE || (offset | len) == 0 {
+                Ok(None)
+            } else {
+                Err(TextRowError::Flags)
+            }
+        };
+        let target = match target {
+            TARGET_END if !VALIDATE || block == 0 => CompiledDivertTarget::End,
+            TARGET_BLOCK => CompiledDivertTarget::Block(BlockIndex::new(block)),
             _ => return Err(TextRowError::Target),
         };
-        let echo = match field(row, 52)? {
-            ECHO_NONE if zero_ref(row, 56)? => EchoView::None,
-            ECHO_SELECTED if zero_ref(row, 56)? => EchoView::SelectedText,
-            ECHO_EXPLICIT => EchoView::ExplicitLine(self.string(row, 56)?),
+        let echo = match echo {
+            ECHO_NONE if !VALIDATE || (echo_offset | echo_len) == 0 => EchoView::None,
+            ECHO_SELECTED if !VALIDATE || (echo_offset | echo_len) == 0 => EchoView::SelectedText,
+            ECHO_EXPLICIT => EchoView::ExplicitLine(text(echo_offset, echo_len)?),
             _ => return Err(TextRowError::Echo),
         };
         Ok(ChoiceView {
-            id: self.string(row, 0)?,
+            id: text(id_offset, id_len)?,
             interpolation: self
                 .interpolation
                 .get(interpolation)
                 .ok_or(TextRowError::Table)?,
-            metadata: metadata(row)?,
-            availability_requirement: optional_index(field(row, 20)?),
-            availability_requirement_source_text: self.optional_string(
-                row,
-                28,
-                flags & HAS_REQUIREMENT_TEXT != 0,
+            metadata: MetadataRange::new(MetadataIndex::new(start), count),
+            availability_requirement: optional_index(requirement),
+            availability_requirement_source_text: optional_text(
+                requirement_offset,
+                requirement_len,
+                HAS_REQUIREMENT_TEXT,
             )?,
-            availability_reason_override: self.optional_string(
-                row,
-                36,
-                flags & HAS_REASON_OVERRIDE != 0,
+            availability_reason_override: optional_text(
+                reason_offset,
+                reason_len,
+                HAS_REASON_OVERRIDE,
             )?,
             target,
             echo,
-            source_map: SourceMapIndex::new(field(row, 16)?),
+            source_map: SourceMapIndex::new(source_map),
         })
     }
 
@@ -162,40 +198,14 @@ impl<'a> Rows<'a> {
             .get(field(row, position)?, field(row, position + 4)?)
             .ok_or(TextRowError::String)
     }
-
-    fn optional_string(
-        &self,
-        row: &[u8],
-        position: usize,
-        present: bool,
-    ) -> Result<Option<&'a str>> {
-        if present {
-            Ok(Some(self.string(row, position)?))
-        } else if zero_ref(row, position)? {
-            Ok(None)
-        } else {
-            Err(TextRowError::Flags)
-        }
-    }
 }
 
 fn optional_index(value: u32) -> Option<u32> {
     (value != ABSENT_INDEX).then_some(value)
 }
 
-fn zero_ref(row: &[u8], position: usize) -> Result<bool> {
-    Ok(field(row, position)? == 0 && field(row, position + 4)? == 0)
-}
-
 fn field(row: &[u8], position: usize) -> Result<u32> {
     word(row, position).ok_or(TextRowError::Table)
-}
-
-fn metadata(row: &[u8]) -> Result<MetadataRange> {
-    Ok(MetadataRange::new(
-        MetadataIndex::new(field(row, 8)?),
-        field(row, 12)?,
-    ))
 }
 
 #[inline]

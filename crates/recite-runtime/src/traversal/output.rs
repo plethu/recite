@@ -1,9 +1,8 @@
-use recite_core::compiled::views::DialogueReadError;
 use recite_core::{
-    ChoiceId, EffectId, LineId, LocaleId, SpeakerId, Value,
+    ChoiceId, EffectId, LineId, LocaleId, SpeakerId,
     compiled::{
-        LineIndex, MetadataIndex, MetadataRange, SpeakerIndex,
-        views::{Arguments, ChoiceView, EchoView, EffectView, MetadataValueView},
+        LineIndex, MetadataRange, SpeakerIndex,
+        views::{Arguments, ChoiceView, EchoView, EffectView},
     },
 };
 
@@ -251,28 +250,5 @@ fn metadata(
     asset: AssetView<'_>,
     range: MetadataRange,
 ) -> Result<Vec<recite_core::MetadataEntry>, DialogueError> {
-    let count = asset.metadata_entries(range)?.len();
-    let start = range.start.as_u32() as usize;
-    collect_output((start..start + count).map(|index| {
-        let row = u32::try_from(index).map_err(|_| DialogueReadError::Index {
-            table: "metadata",
-            index,
-        })?;
-        let entry = asset.dialogue().metadata_entry(MetadataIndex::new(row))?;
-        Ok(recite_core::MetadataEntry {
-            key: entry.key.to_owned(),
-            value: match entry.value {
-                MetadataValueView::Scalar(value) => Value::Scalar(value.into()),
-                MetadataValueView::Array(values) => Value::Array(collect_output(
-                    values.iter().map(|value| Ok(value?.into())),
-                )?),
-            },
-            source_span: entry
-                .source_map
-                .map(|index| asset.source_span(index))
-                .transpose()?,
-            key_span: None,
-            value_span: None,
-        })
-    }))
+    Ok(asset.dialogue().materialize_metadata(range)?)
 }

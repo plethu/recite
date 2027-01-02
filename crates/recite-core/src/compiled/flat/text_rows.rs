@@ -90,7 +90,7 @@ impl<'a> LineChoiceRows<'a> {
         validate_disjoint_ids(&line_lookup, &choice_lookup)?;
 
         for ordinal in 0..choices {
-            let choice = rows.choice(ordinal)?;
+            let choice = rows.choice::<true>(ordinal)?;
             if let EchoView::ExplicitLine(id) = choice.echo
                 && line_lookup.find(id).is_none()
             {
@@ -132,7 +132,7 @@ impl<'a> LineChoiceRows<'a> {
     }
 
     pub(super) fn choice(&self, index: ChoiceIndex) -> Option<ChoiceView<'a>> {
-        self.rows.choice(index.as_u32()).ok()
+        self.rows.choice::<false>(index.as_u32()).ok()
     }
 }
 
@@ -156,7 +156,7 @@ impl Rows<'_> {
         }
         let mut next_root = 0;
         for ordinal in 0..choices {
-            let choice = self.choice(ordinal)?;
+            let choice = self.choice::<true>(ordinal)?;
             validate_common(
                 choice.id,
                 choice.metadata,

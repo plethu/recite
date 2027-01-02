@@ -1,5 +1,5 @@
 use crate::{
-    Value,
+    MetadataEntry, Value,
     ast::EffectMode,
     compiled::{EffectIndex, MetadataIndex, MetadataRange, SourceMapIndex},
 };
@@ -102,6 +102,59 @@ impl<'a> DialogueRef<'a> {
         Ok(Rows::new(self, "metadata", window, |asset, index| {
             asset.metadata_entry(MetadataIndex::new(index))
         }))
+    }
+
+    /// Copy the emitted metadata in a checked range, including its source spans.
+    pub fn materialize_metadata(self, range: MetadataRange) -> Read<Vec<MetadataEntry>> {
+        self.0.read(
+            |asset| {
+                let window = bounds(
+                    "metadata",
+                    asset.metadata.len(),
+                    range,
+                    MetadataIndex::as_u32,
+                )?;
+                let mut entries = Vec::with_capacity(window.len());
+                for (ordinal, row) in window.clone().zip(&asset.metadata[window]) {
+                    super::ordinal(ordinal, "metadata")?;
+                    let key = row.key.clone();
+                    let value = row.value.clone();
+                    let source_span = if let Some(source) = row.source_map {
+                        Some(
+                            at(
+                                asset.source_maps.get(source.as_u32() as usize),
+                                "source map",
+                                source.as_u32() as usize,
+                            )?
+                            .span
+                            .clone(),
+                        )
+                    } else {
+                        None
+                    };
+                    entries.push(MetadataEntry {
+                        key,
+                        value,
+                        source_span,
+                        key_span: None,
+                        value_span: None,
+                    });
+                }
+                Ok(entries)
+            },
+            |scene| {
+                let window = bounds(
+                    "metadata",
+                    scene.metadata.len() as usize,
+                    range,
+                    MetadataIndex::as_u32,
+                )?;
+                scene
+                    .metadata
+                    .output(window, &scene.source_map)
+                    .map_err(|_| DialogueReadError::InvalidRow("metadata"))
+            },
+        )
     }
 
     #[inline(always)]
