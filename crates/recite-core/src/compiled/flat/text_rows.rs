@@ -1,8 +1,10 @@
-use crate::compiled::{ChoiceIndex, CompiledDivertTarget, LineIndex, MetadataRange, SourceMapIndex};
+use crate::compiled::{
+    ChoiceIndex, CompiledDivertTarget, LineIndex, MetadataRange, SourceMapIndex,
+};
 
 use super::availability_reason::AvailabilityReasons;
 use super::condition::{Conditions, RootView};
-use super::interpolation::{InterpolationError, InterpolationRows, RowCounts};
+use super::interpolation::{InterpolationError, RowCounts};
 use super::lookup::{
     CHOICE_LOOKUP_TABLE, LINE_LOOKUP_TABLE, Lookup, LookupError, LookupRows, validate_disjoint_ids,
 };
@@ -16,8 +18,8 @@ mod row;
 mod tests;
 
 pub(super) use encode::{condition_roots, encode, table_byte_lengths};
-pub(super) use row::{CHOICE_TABLE, ChoiceView, LINE_TABLE, LineView, TEXT_ROW_WIDTHS};
-use row::{EchoView, Rows};
+use row::Rows;
+pub(super) use row::{CHOICE_TABLE, ChoiceView, EchoView, LINE_TABLE, LineView, TEXT_ROW_WIDTHS};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum TextRowError {
@@ -144,14 +146,23 @@ impl Rows<'_, '_> {
         for ordinal in 0..lines {
             let line = self.line(ordinal)?;
             validate_common(line.id, line.metadata, line.source_map, counts, remaining)?;
-            if line.speaker.is_some_and(|speaker| speaker.as_u32() >= counts.speakers) {
+            if line
+                .speaker
+                .is_some_and(|speaker| speaker.as_u32() >= counts.speakers)
+            {
                 return Err(TextRowError::Speaker);
             }
         }
         let mut next_root = 0;
         for ordinal in 0..choices {
             let choice = self.choice(ordinal)?;
-            validate_common(choice.id, choice.metadata, choice.source_map, counts, remaining)?;
+            validate_common(
+                choice.id,
+                choice.metadata,
+                choice.source_map,
+                counts,
+                remaining,
+            )?;
             for text in [
                 choice.availability_requirement_source_text,
                 choice.availability_reason_override,
@@ -159,7 +170,10 @@ impl Rows<'_, '_> {
                     EchoView::ExplicitLine(id) => Some(id),
                     EchoView::None | EchoView::SelectedText => None,
                 },
-            ].into_iter().flatten() {
+            ]
+            .into_iter()
+            .flatten()
+            {
                 charge(text, remaining)?;
             }
             if let CompiledDivertTarget::Block(block) = choice.target
@@ -168,7 +182,9 @@ impl Rows<'_, '_> {
                 return Err(TextRowError::Target);
             }
             if let Some(root) = choice.availability_requirement {
-                if root != next_root || !matches!(conditions.root(root), Ok(RootView::Expression(_))) {
+                if root != next_root
+                    || !matches!(conditions.root(root), Ok(RootView::Expression(_)))
+                {
                     return Err(TextRowError::Condition);
                 }
                 next_root = add_size(next_root, 1)?;
@@ -193,7 +209,7 @@ fn validate_common(
         return Err(TextRowError::SourceMap);
     }
     let end = metadata.start.as_u32().checked_add(metadata.len);
-    if !end.is_some_and(|end| end <= counts.metadata) {
+    if end.is_none_or(|end| end > counts.metadata) {
         return Err(TextRowError::Metadata);
     }
     Ok(())

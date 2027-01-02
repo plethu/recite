@@ -1,4 +1,8 @@
-use crate::compiled::{CompiledChoice, CompiledChoiceEcho, CompiledDivertTarget, CompiledLine, MetadataRange, SourceMapIndex};
+use crate::AvailabilityReasonId;
+use crate::compiled::{
+    CompiledChoice, CompiledChoiceEcho, CompiledDivertTarget, CompiledLine, MetadataRange,
+    SourceMapIndex,
+};
 
 use super::super::condition::Root;
 use super::super::strings::{STRING_REF_LEN, append_body_string};
@@ -13,7 +17,10 @@ pub(in super::super) fn condition_roots(
     choices: &[CompiledChoice],
 ) -> impl Iterator<Item = Root<'_>> {
     choices.iter().filter_map(|choice| {
-        choice.availability_requirement.as_ref().map(Root::Expression)
+        choice
+            .availability_requirement
+            .as_ref()
+            .map(Root::Expression)
     })
 }
 
@@ -35,12 +42,17 @@ pub(in super::super) fn encode(
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 2]> {
     let mut tables = [Vec::new(), Vec::new()];
-    for (table, len) in tables.iter_mut().zip(table_byte_lengths(lines.len(), choices.len())?) {
-        table.try_reserve_exact(len).map_err(|_| EnvelopeError::Allocation)?;
+    for (table, len) in tables
+        .iter_mut()
+        .zip(table_byte_lengths(lines.len(), choices.len())?)
+    {
+        table
+            .try_reserve_exact(len)
+            .map_err(|_| EnvelopeError::Allocation)?;
     }
 
     let initial_len = pool.len();
-    let result = (|| {
+    let result: Result<()> = (|| {
         let [line_table, choice_table] = &mut tables;
         let mut writer = Writer { pool, pool_offset };
         for line in lines {
@@ -82,16 +94,27 @@ impl Writer<'_> {
         source_map: SourceMapIndex,
     ) -> Result<()> {
         self.string(table, Some(id))?;
-        push_words(table, [metadata.start.as_u32(), metadata.len, source_map.as_u32()]);
+        push_words(
+            table,
+            [metadata.start.as_u32(), metadata.len, source_map.as_u32()],
+        );
         Ok(())
     }
 
     fn choice(&mut self, table: &mut Vec<u8>, choice: &CompiledChoice, root: u32) -> Result<()> {
-        self.common(table, choice.id.as_str(), choice.metadata, choice.source_map)?;
+        self.common(
+            table,
+            choice.id.as_str(),
+            choice.metadata,
+            choice.source_map,
+        )?;
         let requirement_text = choice.availability_requirement_source_text.as_deref();
-        let reason = choice.availability_reason_override.as_ref().map(crate::AvailabilityReasonId::as_str);
-        let flags = u32::from(requirement_text.is_some()) * HAS_REQUIREMENT_TEXT
-            | u32::from(reason.is_some()) * HAS_REASON_OVERRIDE;
+        let reason = choice
+            .availability_reason_override
+            .as_ref()
+            .map(AvailabilityReasonId::as_str);
+        let flags = (u32::from(requirement_text.is_some()) * HAS_REQUIREMENT_TEXT)
+            | (u32::from(reason.is_some()) * HAS_REASON_OVERRIDE);
         push_words(table, [root, flags]);
         self.string(table, requirement_text)?;
         self.string(table, reason)?;

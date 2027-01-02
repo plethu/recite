@@ -1,0 +1,374 @@
+use crate::compiled::{
+    ChoiceIndex, ChoiceLookupTable, CompiledChoiceEcho, CompiledConditionExpression,
+    CompiledDialogue, CompiledInterpolationBinding, LineIndex, SpeakerIndex,
+    decode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack,
+};
+
+use crate::AvailabilityReasonId;
+
+use super::super::condition::{NodeView, Root, RootView};
+use super::super::interpolation::{InterpolationView, TextPair};
+use super::super::lookup::LOOKUP_WIDTH;
+use super::super::{ENTRY_LEN, PREFIX_LEN, index, metadata, source_map, word};
+use super::{TextRowError as Error, *};
+
+mod fixture;
+
+use fixture::{COUNTS, WIDTHS};
+
+const CHOICE_WIDTH: usize = TEXT_ROW_WIDTHS[1] as usize;
+
+fn with_rows<'a, T>(
+    bytes: &'a [u8],
+    remaining: &mut usize,
+    inspect: impl FnOnce(LineChoiceRows<'a, '_>, &Conditions<'a, '_>, &Envelope<'a>) -> T,
+) -> Result<T> {
+    let envelope = Envelope::read(bytes, &WIDTHS).unwrap();
+    let conditions = Conditions::read(&envelope).unwrap();
+    let reasons = AvailabilityReasons::read(&envelope).unwrap();
+    let rows = LineChoiceRows::read(&envelope, COUNTS, &conditions, &reasons, remaining)?;
+    Ok(inspect(rows, &conditions, &envelope))
+}
+
+fn assert_rejected(bytes: &[u8], budget: usize, expected: Error) {
+    let mut remaining = budget;
+    assert_eq!(
+        with_rows(bytes, &mut remaining, |_, _, _| ()),
+        Err(expected)
+    );
+    assert_eq!(remaining, budget);
+}
+
+fn table_start(bytes: &[u8], table: usize) -> usize {
+    index(word(bytes, PREFIX_LEN + ENTRY_LEN * table).unwrap()).unwrap()
+}
+
+fn set(bytes: &mut [u8], table: usize, offset: usize, value: u32) {
+    let start = table_start(bytes, table) + offset;
+    bytes[start..start + 4].copy_from_slice(&value.to_le_bytes());
+}
+
+fn assert_interpolation(
+    view: &InterpolationView<'_>,
+    singular: TextPair<'_>,
+    plural: Option<TextPair<'_>>,
+    bindings: &[CompiledInterpolationBinding],
+) {
+    assert_eq!(view.singular, singular);
+    assert_eq!(view.plural, plural);
+    assert_eq!(view.bindings.iter().len(), bindings.len());
+    for (actual, expected) in view.bindings.iter().zip(bindings) {
+        let actual = actual.unwrap();
+        assert_eq!(actual.name, expected.name);
+        assert_eq!(actual.value, expected.value);
+        assert_eq!(actual.value_type, expected.value_type);
+    }
+}
+
+#[test]
+fn borrows_v0_fields_in_source_order_and_preserves_later_roots() {
+    let original = CompiledDialogue::new(fixture::payload());
+    let v0 = encode_compiled_dialogue_messagepack(&original).unwrap();
+    let owned = decode_compiled_dialogue_messagepack(&v0).unwrap();
+    assert_eq!(owned.lines, original.lines);
+    assert_eq!(owned.choices, original.choices);
+    let (bytes, mut remaining) = fixture::encode(&owned);
+    assert_eq!(fixture::encode(&original).0, bytes);
+
+    with_rows(&bytes, &mut remaining, |rows, conditions, envelope| {
+        assert_eq!((LINE_TABLE, CHOICE_TABLE), (28, 29));
+        assert_eq!(rows.counts().lines, 2);
+        assert_eq!(rows.counts().choices, 3);
+        assert!(rows.line(LineIndex::new(2)).is_none());
+        assert!(rows.choice(ChoiceIndex::new(3)).is_none());
+        assert_eq!(rows.consumed_roots(), 2);
+        assert_eq!(conditions.len(), 3);
+        let RootView::DirectCall(trailing) = conditions.root(rows.consumed_roots()).unwrap() else {
+            panic!("expected the statement root");
+        };
+        assert_eq!(conditions.call(trailing).unwrap().function, "statement");
+
+        let spans = source_map::SourceMap::read(envelope).unwrap();
+        let metadata = metadata::MetadataRows::read(envelope).unwrap();
+        for (ordinal, line) in (0..).zip(&owned.lines) {
+            let view = rows.line(LineIndex::new(ordinal)).unwrap();
+            assert_eq!(view.id, line.id.as_str());
+            assert_eq!(view.speaker, line.speaker);
+            assert_eq!(view.metadata, line.metadata);
+            assert_eq!(view.source_map, line.source_map);
+            assert_eq!(view.interpolation.mode, line.interpolation_mode);
+            assert_interpolation(
+                &view.interpolation,
+                TextPair {
+                    decoded: &line.source_text,
+                    authored: &line.authored_source_text,
+                },
+                line.plural_source_text
+                    .as_deref()
+                    .zip(line.authored_plural_source_text.as_deref())
+                    .map(|(decoded, authored)| TextPair { decoded, authored }),
+                &line.interpolation_bindings,
+            );
+            assert_eq!(rows.line_lookup().find(view.id), Some(ordinal));
+            let row = envelope.table(LINE_TABLE).unwrap().row(ordinal).unwrap();
+            let borrowed_id = envelope
+                .body_string(word(row, 0).unwrap(), word(row, 4).unwrap())
+                .unwrap();
+            assert!(std::ptr::eq(view.id, borrowed_id));
+            let span = spans.get(view.source_map).unwrap();
+            let expected = &owned.source_maps[view.source_map.as_u32() as usize].span;
+            assert_eq!(
+                (span.file, span.start, span.end),
+                (expected.file.as_str(), expected.start, expected.end)
+            );
+        }
+        assert_eq!(
+            metadata
+                .get(rows.line(LineIndex::new(0)).unwrap().metadata.start)
+                .unwrap()
+                .key,
+            "scene"
+        );
+        assert_eq!(rows.line_lookup().entry(0).unwrap(), ("  a  ", 1));
+        assert_eq!(rows.choice_lookup().entry(0).unwrap(), ("b", 1));
+        assert_eq!(rows.line_lookup().find("a"), None);
+
+        for (ordinal, choice) in (0..).zip(&owned.choices) {
+            let view = rows.choice(ChoiceIndex::new(ordinal)).unwrap();
+            assert_eq!(rows.choice_lookup().find(view.id), Some(ordinal));
+            assert_eq!(view.id, choice.id.as_str());
+            assert_eq!(view.metadata, choice.metadata);
+            assert_eq!(view.source_map, choice.source_map);
+            assert_eq!(view.target, choice.target);
+            assert_eq!(
+                view.echo,
+                match &choice.echo {
+                    CompiledChoiceEcho::None => EchoView::None,
+                    CompiledChoiceEcho::SelectedText => EchoView::SelectedText,
+                    CompiledChoiceEcho::ExplicitLine(id) => EchoView::ExplicitLine(id.as_str()),
+                }
+            );
+            assert_eq!(
+                view.availability_requirement_source_text,
+                choice.availability_requirement_source_text.as_deref()
+            );
+            assert_eq!(
+                view.availability_reason_override,
+                choice
+                    .availability_reason_override
+                    .as_ref()
+                    .map(AvailabilityReasonId::as_str)
+            );
+            assert_eq!(view.interpolation.mode, choice.interpolation_mode);
+            assert_interpolation(
+                &view.interpolation,
+                TextPair {
+                    decoded: &choice.source_text,
+                    authored: &choice.authored_source_text,
+                },
+                None,
+                &choice.interpolation_bindings,
+            );
+            match (
+                view.availability_requirement,
+                &choice.availability_requirement,
+            ) {
+                (Some(root), Some(CompiledConditionExpression::Call(expected))) => {
+                    let RootView::Expression(node) = conditions.root(root).unwrap() else {
+                        panic!("expected expression");
+                    };
+                    let NodeView::Call(call) = conditions.node(node).unwrap() else {
+                        panic!("expected call");
+                    };
+                    assert_eq!(conditions.call(call).unwrap().function, expected.function);
+                }
+                (None, None) => {}
+                _ => panic!("availability requirement changed"),
+            }
+        }
+    })
+    .unwrap();
+    assert_eq!(remaining, 0);
+}
+
+#[test]
+fn optional_fields_use_independent_presence_and_zero_unused_words() {
+    let mut payload = fixture::payload();
+    payload.choices[2].availability_reason_override = Some("missing".try_into().unwrap());
+    let (bytes, mut budget) = fixture::encode(&CompiledDialogue::new(payload));
+    with_rows(&bytes, &mut budget, |rows, _, envelope| {
+        let table = envelope.table(CHOICE_TABLE).unwrap();
+        let first = table.row(0).unwrap();
+        let second = table.row(1).unwrap();
+        let third = table.row(2).unwrap();
+        assert_eq!(word(first, 24), Some(1));
+        assert_ne!(word(first, 28), Some(0));
+        assert_eq!(&first[32..44], &[0; 12]);
+        assert_eq!(word(second, 20), Some(u32::MAX));
+        assert_eq!(word(second, 24), Some(3));
+        assert_eq!(&second[44..52], &[0; 8]);
+        assert_eq!(&second[56..64], &[0; 8]);
+        assert_eq!(word(third, 24), Some(2));
+        assert_eq!(&third[28..36], &[0; 8]);
+        assert_eq!(&third[52..64], &[0; 12]);
+        assert_eq!(
+            rows.choice(ChoiceIndex::new(0))
+                .unwrap()
+                .availability_requirement_source_text,
+            Some("")
+        );
+        assert_eq!(
+            rows.choice(ChoiceIndex::new(2))
+                .unwrap()
+                .availability_requirement_source_text,
+            None
+        );
+    })
+    .unwrap();
+    assert_eq!(budget, 0);
+}
+
+#[test]
+fn rejects_malformed_words_and_lookup_targets() {
+    let (bytes, budget) = fixture::encode(&CompiledDialogue::new(fixture::payload()));
+    for (table, field, value, error) in [
+        (LINE_TABLE, 0, 0, Error::String),
+        (LINE_TABLE, 0, u32::MAX, Error::String),
+        (LINE_TABLE, 4, 1, Error::String), // Split the UTF-8 encoding of the first ID.
+        (LINE_TABLE, 4, 0, Error::Id),
+        (LINE_TABLE, TEXT_ROW_WIDTHS[0] as usize + 4, 2, Error::Id),
+        (LINE_TABLE, 8, u32::MAX, Error::Metadata),
+        (LINE_TABLE, 12, 2, Error::Metadata),
+        (LINE_TABLE, 16, 2, Error::SourceMap),
+        (LINE_TABLE, 20, 1, Error::Speaker),
+        (CHOICE_TABLE, 16, u32::MAX, Error::SourceMap),
+        (CHOICE_TABLE, 24, 4, Error::Flags),
+        (CHOICE_TABLE, 24, 0, Error::Flags),
+        (CHOICE_TABLE, 36, 1, Error::Flags),
+        (CHOICE_TABLE, 44, 2, Error::Target),
+        (CHOICE_TABLE, 48, 1, Error::Target),
+        (CHOICE_TABLE, CHOICE_WIDTH + 48, 1, Error::Target),
+        (CHOICE_TABLE, 52, 3, Error::Echo),
+        (CHOICE_TABLE, 52, 0, Error::Echo),
+        (CHOICE_TABLE, CHOICE_WIDTH + 56, 1, Error::Echo),
+        (CHOICE_TABLE, 60, 0, Error::Echo),
+        (CHOICE_TABLE, 60, 1, Error::String),
+        (CHOICE_TABLE, CHOICE_WIDTH + 28, u32::MAX, Error::String),
+        (CHOICE_TABLE, CHOICE_WIDTH + 40, 0, Error::Reason),
+        (
+            LINE_LOOKUP_TABLE,
+            8,
+            2,
+            Error::Lookup(LookupError::TargetIndex),
+        ),
+        (
+            LINE_LOOKUP_TABLE,
+            8,
+            0,
+            Error::Lookup(LookupError::TargetId),
+        ),
+        (
+            CHOICE_LOOKUP_TABLE,
+            8,
+            0,
+            Error::Lookup(LookupError::TargetId),
+        ),
+    ] {
+        let mut malformed = bytes.clone();
+        set(&mut malformed, table, field, value);
+        assert_rejected(&malformed, budget, error);
+    }
+}
+
+#[test]
+fn rejects_lookup_order_and_cross_kind_clashes() {
+    let mut payload = fixture::payload();
+    payload.choices[1].id = "  a  ".try_into().unwrap();
+    let mut entries = payload.choice_lookup.as_slice().to_vec();
+    entries[0].id = payload.choices[1].id.clone();
+    payload.choice_lookup = ChoiceLookupTable::new(entries).unwrap();
+    let (bytes, budget) = fixture::encode(&CompiledDialogue::new(payload));
+    assert_rejected(&bytes, budget, Error::Lookup(LookupError::LineChoiceClash));
+
+    let (mut bytes, budget) = fixture::encode(&CompiledDialogue::new(fixture::payload()));
+    let start = table_start(&bytes, LINE_LOOKUP_TABLE);
+    let width = index(LOOKUP_WIDTH).unwrap();
+    bytes[start..start + 2 * width].rotate_left(width);
+    assert_rejected(&bytes, budget, Error::Lookup(LookupError::Order));
+}
+
+#[test]
+fn checks_condition_prefix_kind_and_ordinals() {
+    let dialogue = CompiledDialogue::new(fixture::payload());
+    let (bytes, budget) = fixture::encode(&dialogue);
+    for root in [0, 2, 3, u32::MAX - 1] {
+        let mut malformed = bytes.clone();
+        set(&mut malformed, CHOICE_TABLE, 2 * CHOICE_WIDTH + 20, root);
+        assert_rejected(&malformed, budget, Error::Condition);
+    }
+
+    let first = condition_roots(&dialogue.choices).next().unwrap();
+    let (wrong_kind, budget) = fixture::pack(
+        &dialogue,
+        &[first, Root::DirectCall(&fixture::call("later"))],
+    );
+    assert_rejected(&wrong_kind, budget, Error::Condition);
+    let (missing, budget) = fixture::pack(&dialogue, &[first]);
+    assert_rejected(&missing, budget, Error::Condition);
+}
+
+#[test]
+fn checks_interpolation_count_against_actual_text_rows() {
+    let dialogue = CompiledDialogue::new(fixture::payload());
+    let roots: Vec<_> = condition_roots(&dialogue.choices).collect();
+    let (malformed, budget) =
+        fixture::pack_with_interpolation_choices(&dialogue, &roots, &dialogue.choices[..2]);
+    assert_rejected(
+        &malformed,
+        budget,
+        Error::Interpolation(InterpolationError::Table),
+    );
+}
+
+#[test]
+fn shared_budget_charges_aliased_source_text_for_each_choice() {
+    let mut payload = fixture::payload();
+    let long_source = "x".repeat(64 * 1024);
+    payload.choices[0].availability_requirement_source_text = Some(long_source.clone());
+    let (mut bytes, mut budget) = fixture::encode(&CompiledDialogue::new(payload));
+    let exact_budget = budget;
+    with_rows(&bytes, &mut budget, |rows, _, _| {
+        let source = rows
+            .choice(ChoiceIndex::new(0))
+            .unwrap()
+            .availability_requirement_source_text;
+        assert_eq!(source, Some(long_source.as_str()));
+    })
+    .unwrap();
+    assert_eq!(budget, 0);
+    assert_rejected(&bytes, exact_budget - 1, Error::StringBudget);
+
+    let table = table_start(&bytes, CHOICE_TABLE);
+    bytes.copy_within(table + 28..table + 36, table + CHOICE_WIDTH + 28);
+    let pool_len = Envelope::read(&bytes, &WIDTHS).unwrap().body_strings.len();
+    assert_rejected(&bytes, pool_len, Error::StringBudget);
+}
+
+#[test]
+fn encode_rolls_back_pool_on_reserved_index_and_offset_overflow() {
+    let mut payload = fixture::payload();
+    let mut pool = String::from("prefix");
+    payload.lines[1].speaker = Some(SpeakerIndex::new(u32::MAX));
+    assert_eq!(
+        encode(&payload.lines, &payload.choices, &mut pool, 30),
+        Err(Error::Table)
+    );
+    assert_eq!(pool, "prefix");
+
+    payload.lines[1].speaker = None;
+    assert_eq!(
+        encode(&payload.lines, &payload.choices, &mut pool, u32::MAX - 10),
+        Err(Error::Envelope(EnvelopeError::Size)),
+    );
+    assert_eq!(pool, "prefix");
+}

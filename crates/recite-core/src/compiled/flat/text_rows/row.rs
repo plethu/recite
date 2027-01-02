@@ -69,7 +69,12 @@ impl<'a, 'envelope> Rows<'a, 'envelope> {
         };
         let interpolation = InterpolationRows::read(envelope, counts, remaining)
             .map_err(TextRowError::Interpolation)?;
-        Ok(Self { envelope, lines, choices, interpolation })
+        Ok(Self {
+            envelope,
+            lines,
+            choices,
+            interpolation,
+        })
     }
 
     pub(super) fn counts(&self) -> RowCounts {
@@ -119,11 +124,22 @@ impl<'a, 'envelope> Rows<'a, 'envelope> {
         };
         Ok(ChoiceView {
             id: self.string(row, 0)?,
-            interpolation: self.interpolation.get(interpolation).ok_or(TextRowError::Table)?,
+            interpolation: self
+                .interpolation
+                .get(interpolation)
+                .ok_or(TextRowError::Table)?,
             metadata: metadata(row)?,
             availability_requirement: optional_index(field(row, 20)?),
-            availability_requirement_source_text: self.optional_string(row, 28, flags & HAS_REQUIREMENT_TEXT != 0)?,
-            availability_reason_override: self.optional_string(row, 36, flags & HAS_REASON_OVERRIDE != 0)?,
+            availability_requirement_source_text: self.optional_string(
+                row,
+                28,
+                flags & HAS_REQUIREMENT_TEXT != 0,
+            )?,
+            availability_reason_override: self.optional_string(
+                row,
+                36,
+                flags & HAS_REASON_OVERRIDE != 0,
+            )?,
             target,
             echo,
             source_map: SourceMapIndex::new(field(row, 16)?),
@@ -136,7 +152,12 @@ impl<'a, 'envelope> Rows<'a, 'envelope> {
             .ok_or(TextRowError::String)
     }
 
-    fn optional_string(&self, row: &[u8], position: usize, present: bool) -> Result<Option<&'a str>> {
+    fn optional_string(
+        &self,
+        row: &[u8],
+        position: usize,
+        present: bool,
+    ) -> Result<Option<&'a str>> {
         if present {
             Ok(Some(self.string(row, position)?))
         } else if zero_ref(row, position)? {
@@ -160,5 +181,8 @@ fn field(row: &[u8], position: usize) -> Result<u32> {
 }
 
 fn metadata(row: &[u8]) -> Result<MetadataRange> {
-    Ok(MetadataRange::new(MetadataIndex::new(field(row, 8)?), field(row, 12)?))
+    Ok(MetadataRange::new(
+        MetadataIndex::new(field(row, 8)?),
+        field(row, 12)?,
+    ))
 }
