@@ -1,8 +1,8 @@
-use super::super::TableRows;
+use super::super::{Project, TableRows};
 use super::MsgSourceSpan;
-use crate::{
-    ScalarValue, Value,
-    compiled::{self, CompiledArgument, CompiledConditionCall, CompiledConditionExpression},
+use crate::compiled::{
+    self,
+    views::{ArgumentView, Arguments, CallView, ConditionRef, ConditionView, ScalarView},
 };
 use serde::{Serialize, ser::SerializeTuple};
 
@@ -33,36 +33,33 @@ impl<E: Serialize, C: Serialize, Children: Serialize> Serialize for Condition<E,
 }
 
 #[derive(Clone, Copy)]
-pub(in crate::compiled) struct OwnedExpression<'a>(
-    pub(in crate::compiled) &'a CompiledConditionExpression,
-);
+pub(in crate::compiled) struct Expression<'a>(pub(in crate::compiled) ConditionRef<'a>);
 
-impl Serialize for OwnedExpression<'_> {
+impl Serialize for Expression<'_> {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let view = match self.0 {
-            CompiledConditionExpression::Call(call) => Condition::Call(OwnedCall(call)),
-            CompiledConditionExpression::And(children) => {
-                Condition::And(TableRows(children.iter().map(OwnedExpression)))
-            }
-            CompiledConditionExpression::Or(children) => {
-                Condition::Or(TableRows(children.iter().map(OwnedExpression)))
-            }
-            CompiledConditionExpression::Not(child) => Condition::Not(OwnedExpression(child)),
+        let view = match self.0.view().map_err(serde::ser::Error::custom)? {
+            ConditionView::Call(call) => Condition::Call(Call(call)),
+            ConditionView::And(children) => Condition::And(TableRows(children.map(Expression))),
+            ConditionView::Or(children) => Condition::Or(TableRows(children.map(Expression))),
+            ConditionView::Not(child) => Condition::Not(Expression(child)),
         };
         view.serialize(serializer)
     }
 }
 
-pub(in crate::compiled) struct OwnedCall<'a>(pub(in crate::compiled) &'a CompiledConditionCall);
+pub(in crate::compiled) struct Call<'a>(pub(in crate::compiled) CallView<'a>);
 
-impl Serialize for OwnedCall<'_> {
+impl Serialize for Call<'_> {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        MsgConditionCall(
-            &self.0.function,
-            TableRows(self.0.args.iter().map(MsgArgument::from)),
-        )
-        .serialize(serializer)
+        MsgConditionCall(self.0.function, arguments(self.0.args)).serialize(serializer)
     }
+}
+
+pub(in crate::compiled) fn arguments(args: Arguments<'_>) -> impl Serialize {
+    TableRows(
+        args.serial_rows()
+            .map(|arg| Project(arg.map(MsgArgument::from))),
+    )
 }
 
 pub(in crate::compiled) struct MsgConditionCall<'a, A>(
@@ -84,11 +81,11 @@ pub(in crate::compiled) enum MsgArgument<'a> {
     Value(MsgScalarValue<'a>),
 }
 
-impl<'a> From<&'a CompiledArgument> for MsgArgument<'a> {
-    fn from(value: &'a CompiledArgument) -> Self {
+impl<'a> From<ArgumentView<'a>> for MsgArgument<'a> {
+    fn from(value: ArgumentView<'a>) -> Self {
         match value {
-            CompiledArgument::Identifier(value) => Self::Identifier(value),
-            CompiledArgument::Value(value) => Self::Value(value.into()),
+            ArgumentView::Identifier(value) => Self::Identifier(value),
+            ArgumentView::Value(value) => Self::Value(value.into()),
         }
     }
 }
@@ -111,13 +108,6 @@ pub(in crate::compiled) enum MsgValue<'a, A> {
     Array(A),
 }
 
-pub(in crate::compiled) fn owned_value(value: &Value) -> impl Serialize + '_ {
-    match value {
-        Value::Scalar(value) => MsgValue::Scalar(value.into()),
-        Value::Array(values) => MsgValue::Array(TableRows(values.iter().map(MsgScalarValue::from))),
-    }
-}
-
 impl<A: Serialize> Serialize for MsgValue<'_, A> {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         match self {
@@ -138,13 +128,13 @@ pub(in crate::compiled) enum MsgScalarValue<'a> {
     Boolean(bool),
 }
 
-impl<'a> From<&'a ScalarValue> for MsgScalarValue<'a> {
-    fn from(value: &'a ScalarValue) -> Self {
+impl<'a> From<ScalarView<'a>> for MsgScalarValue<'a> {
+    fn from(value: ScalarView<'a>) -> Self {
         match value {
-            ScalarValue::String(value) => Self::String(value),
-            ScalarValue::Integer(value) => Self::Integer(*value),
-            ScalarValue::Float(value) => Self::Float(*value),
-            ScalarValue::Boolean(value) => Self::Boolean(*value),
+            ScalarView::String(value) => Self::String(value),
+            ScalarView::Integer(value) => Self::Integer(value),
+            ScalarView::Float(value) => Self::Float(value),
+            ScalarView::Boolean(value) => Self::Boolean(value),
         }
     }
 }

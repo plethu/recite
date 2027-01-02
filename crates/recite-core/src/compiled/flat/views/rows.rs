@@ -1,3 +1,4 @@
+use super::RowSource;
 use crate::compiled::{
     BlockIndex, ChoiceIndex, LineIndex, SourceFileIndex, SourceMapIndex, SpeakerIndex,
     StatementRange,
@@ -19,20 +20,7 @@ impl<'a> DialogueRef<'a> {
     }
 
     pub fn source(self, index: SourceFileIndex) -> Read<SourceFileView<'a>> {
-        let index_usize = index.as_u32() as usize;
-        self.0.read(
-            |asset| {
-                at(asset.sources.get(index_usize), "source file", index_usize)
-                    .map(SourceFileView::from)
-            },
-            |scene| {
-                at(
-                    scene.source_map.sources().get(index),
-                    "source file",
-                    index_usize,
-                )
-            },
-        )
+        self.0.rows().source(index)
     }
 
     pub fn blocks(self) -> Rows<'a, BlockView<'a>> {
@@ -47,28 +35,7 @@ impl<'a> DialogueRef<'a> {
 
     #[inline]
     pub fn block(self, index: BlockIndex) -> Read<BlockView<'a>> {
-        let index_usize = index.as_u32() as usize;
-        self.0.read(
-            |asset| {
-                at(asset.blocks.get(index_usize), "block", index_usize).map(|row| BlockView {
-                    id: row.id.as_str(),
-                    source_file: row.source_file,
-                    statements: row.statements,
-                    metadata: row.metadata,
-                    default_speaker: row.default_speaker,
-                    source_map: row.source_map,
-                })
-            },
-            |scene| {
-                scene
-                    .blocks
-                    .block(index)
-                    .map_err(|_| DialogueReadError::Index {
-                        table: "block",
-                        index: index_usize,
-                    })
-            },
-        )
+        self.0.rows().block(index)
     }
 
     /// Read the statement range recorded by a block.
@@ -103,51 +70,12 @@ impl<'a> DialogueRef<'a> {
 
     #[inline]
     pub fn speaker(self, index: SpeakerIndex) -> Read<&'a str> {
-        let index_usize = index.as_u32() as usize;
-        self.0.read(
-            |asset| {
-                at(asset.speakers.get(index_usize), "speaker", index_usize)
-                    .map(|row| row.id.as_str())
-            },
-            |scene| {
-                scene
-                    .blocks
-                    .speaker(index)
-                    .map_err(|_| DialogueReadError::Index {
-                        table: "speaker",
-                        index: index_usize,
-                    })
-            },
-        )
+        self.0.rows().speaker(index)
     }
 
     #[inline(always)]
     pub fn source_span(self, index: SourceMapIndex) -> Read<SourceMapEntryView<'a>> {
-        let index_usize = index.as_u32() as usize;
-        self.0.read(
-            |asset| {
-                at(
-                    asset.source_maps.get(index_usize),
-                    "source map",
-                    index_usize,
-                )
-                .map(|row| SourceMapEntryView {
-                    source_file: row.source_file,
-                    file: &row.span.file,
-                    start: row.span.start,
-                    end: row.span.end,
-                })
-            },
-            |scene| {
-                scene
-                    .source_map
-                    .get(index)
-                    .map_err(|_| DialogueReadError::Index {
-                        table: "source map",
-                        index: index_usize,
-                    })
-            },
-        )
+        self.0.rows().source_span(index)
     }
 }
 
@@ -210,4 +138,102 @@ impl DialogueRef<'_> {
         choice,
         "choice"
     );
+}
+
+impl<'a> RowSource<'a> {
+    #[inline]
+    pub(in crate::compiled) fn source(self, index: SourceFileIndex) -> Read<SourceFileView<'a>> {
+        let index_usize = index.as_u32() as usize;
+        self.read(
+            |asset| {
+                at(asset.sources.get(index_usize), "source file", index_usize)
+                    .map(SourceFileView::from)
+            },
+            |scene| {
+                at(
+                    scene.source_map.sources().get(index),
+                    "source file",
+                    index_usize,
+                )
+            },
+        )
+    }
+
+    #[inline]
+    pub(in crate::compiled) fn block(self, index: BlockIndex) -> Read<BlockView<'a>> {
+        let index_usize = index.as_u32() as usize;
+        self.read(
+            |asset| {
+                at(asset.blocks.get(index_usize), "block", index_usize).map(|row| BlockView {
+                    id: row.id.as_str(),
+                    source_file: row.source_file,
+                    statements: row.statements,
+                    metadata: row.metadata,
+                    default_speaker: row.default_speaker,
+                    source_map: row.source_map,
+                })
+            },
+            |scene| {
+                scene
+                    .blocks
+                    .block(index)
+                    .map_err(|_| DialogueReadError::Index {
+                        table: "block",
+                        index: index_usize,
+                    })
+            },
+        )
+    }
+
+    #[inline]
+    pub(in crate::compiled) fn speaker(self, index: SpeakerIndex) -> Read<&'a str> {
+        let index_usize = index.as_u32() as usize;
+        self.read(
+            |asset| {
+                at(asset.speakers.get(index_usize), "speaker", index_usize)
+                    .map(|row| row.id.as_str())
+            },
+            |scene| {
+                scene
+                    .blocks
+                    .speaker(index)
+                    .map_err(|_| DialogueReadError::Index {
+                        table: "speaker",
+                        index: index_usize,
+                    })
+            },
+        )
+    }
+
+    #[inline]
+    pub(in crate::compiled) fn source_span(
+        self,
+        index: SourceMapIndex,
+    ) -> Read<SourceMapEntryView<'a>> {
+        let index_usize = index.as_u32() as usize;
+        self.read(
+            |asset| {
+                at(
+                    asset.source_maps.get(index_usize),
+                    "source map",
+                    index_usize,
+                )
+                .map(|row| SourceMapEntryView {
+                    source_file: row.source_file,
+                    file: &row.span.file,
+                    start: row.span.start,
+                    end: row.span.end,
+                })
+            },
+            |scene| {
+                scene
+                    .source_map
+                    .get(index)
+                    .map_err(|_| DialogueReadError::Index {
+                        table: "source map",
+                        index: index_usize,
+                    })
+            },
+        )
+    }
 }

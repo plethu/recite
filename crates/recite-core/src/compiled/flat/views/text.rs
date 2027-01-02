@@ -1,3 +1,4 @@
+use super::RowSource;
 use crate::compiled::{
     ChoiceIndex, ChoiceRange, CompiledChoiceEcho, CompiledDivertTarget, CompiledInterpolationMode,
     LineIndex, MetadataRange, SourceMapIndex, SpeakerIndex,
@@ -54,36 +55,7 @@ impl<'a> From<super::super::interpolation::InterpolationView<'a>> for Interpolat
 impl<'a> DialogueRef<'a> {
     #[inline]
     pub fn line(self, index: LineIndex) -> Read<LineView<'a>> {
-        let ordinal = index.as_u32() as usize;
-        self.0.read(
-            |asset| {
-                at(asset.lines.get(ordinal), "line", ordinal).map(|row| LineView {
-                    id: row.id.as_str(),
-                    interpolation: InterpolationView {
-                        mode: row.interpolation_mode,
-                        singular: TextPair {
-                            decoded: &row.source_text,
-                            authored: &row.authored_source_text,
-                        },
-                        plural_source_text: row.plural_source_text.as_deref(),
-                        authored_plural_source_text: row.authored_plural_source_text.as_deref(),
-                        bindings: InterpolationBindings::owned(&row.interpolation_bindings),
-                    },
-                    speaker: row.speaker,
-                    metadata: row.metadata,
-                    source_map: row.source_map,
-                })
-            },
-            |scene| {
-                at(scene.text.line(index), "line", ordinal).map(|row| LineView {
-                    id: row.id,
-                    interpolation: row.interpolation.into(),
-                    speaker: row.speaker,
-                    metadata: row.metadata,
-                    source_map: row.source_map,
-                })
-            },
-        )
+        self.0.rows().line(index)
     }
 
     pub(super) fn choice_count(self) -> usize {
@@ -119,8 +91,49 @@ impl<'a> DialogueRef<'a> {
 
     #[inline(always)]
     pub fn choice(self, index: ChoiceIndex) -> Read<ChoiceView<'a>> {
+        self.0.rows().choice(index)
+    }
+}
+
+impl<'a> RowSource<'a> {
+    #[inline]
+    pub(in crate::compiled) fn line(self, index: LineIndex) -> Read<LineView<'a>> {
         let ordinal = index.as_u32() as usize;
-        self.0.read(
+        self.read(
+            |asset| {
+                at(asset.lines.get(ordinal), "line", ordinal).map(|row| LineView {
+                    id: row.id.as_str(),
+                    interpolation: InterpolationView {
+                        mode: row.interpolation_mode,
+                        singular: TextPair {
+                            decoded: &row.source_text,
+                            authored: &row.authored_source_text,
+                        },
+                        plural_source_text: row.plural_source_text.as_deref(),
+                        authored_plural_source_text: row.authored_plural_source_text.as_deref(),
+                        bindings: InterpolationBindings::owned(&row.interpolation_bindings),
+                    },
+                    speaker: row.speaker,
+                    metadata: row.metadata,
+                    source_map: row.source_map,
+                })
+            },
+            |scene| {
+                at(scene.text.line(index), "line", ordinal).map(|row| LineView {
+                    id: row.id,
+                    interpolation: row.interpolation.into(),
+                    speaker: row.speaker,
+                    metadata: row.metadata,
+                    source_map: row.source_map,
+                })
+            },
+        )
+    }
+
+    #[inline]
+    pub(in crate::compiled) fn choice(self, index: ChoiceIndex) -> Read<ChoiceView<'a>> {
+        let ordinal = index.as_u32() as usize;
+        self.read(
             |asset| {
                 at(asset.choices.get(ordinal), "choice", ordinal).map(|row| ChoiceView {
                     id: row.id.as_str(),

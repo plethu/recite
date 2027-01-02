@@ -1,5 +1,4 @@
-use super::super::tables::{MsgRange, choice_range, match_arm_range, statement_range};
-use super::values::{OwnedCall, OwnedExpression};
+use super::super::tables::MsgRange;
 use super::{
     MsgAssetEncoding, MsgDivertTarget, MsgEffectMode, MsgFingerprint, MsgInspectionEncoding,
     MsgSchemaFingerprint,
@@ -7,9 +6,7 @@ use super::{
 use crate::{
     ast::EffectMode,
     compiled::{
-        CompiledAssetEncoding, CompiledChoiceEcho, CompiledDivertTarget,
-        CompiledInspectionEncoding, CompiledMatchPattern, CompiledStatementKind,
-        ContentFingerprint, EffectIndex, LineIndex, SchemaFingerprint,
+        CompiledAssetEncoding, CompiledDivertTarget, CompiledInspectionEncoding, EffectIndex,
     },
 };
 use serde::{Serialize, ser::SerializeTuple};
@@ -33,66 +30,6 @@ pub(in crate::compiled) enum MsgChoiceEcho<'a> {
     None,
     SelectedText,
     ExplicitLine(&'a str),
-}
-
-impl<'a> From<&'a ContentFingerprint> for MsgFingerprint<'a> {
-    fn from(value: &'a ContentFingerprint) -> Self {
-        Self(value.algorithm().as_str(), value.digest().as_bytes())
-    }
-}
-
-impl<'a> From<&'a SchemaFingerprint> for MsgSchemaFingerprint<'a> {
-    fn from(value: &'a SchemaFingerprint) -> Self {
-        Self(match value {
-            SchemaFingerprint::NoSchema => None,
-            SchemaFingerprint::Fingerprint(value) => Some(value.into()),
-        })
-    }
-}
-
-impl<'a> From<&'a CompiledStatementKind> for MsgStatementKind<OwnedExpression<'a>, OwnedCall<'a>> {
-    fn from(kind: &'a CompiledStatementKind) -> Self {
-        match kind {
-            CompiledStatementKind::Line(index) => Self::Line(index.as_u32()),
-            CompiledStatementKind::Prompt { line, choices } => {
-                Self::Prompt(line.map(LineIndex::as_u32), choice_range(*choices))
-            }
-            CompiledStatementKind::Divert(target) => Self::Divert(MsgDivertTarget(target.clone())),
-            CompiledStatementKind::If {
-                condition,
-                then_statements,
-                else_statements,
-            } => Self::If(
-                OwnedExpression(condition),
-                statement_range(*then_statements),
-                statement_range(*else_statements),
-            ),
-            CompiledStatementKind::Match { scrutinee, arms } => {
-                Self::Match(OwnedCall(scrutinee), match_arm_range(*arms))
-            }
-            CompiledStatementKind::Effect(index) => Self::Effect(*index),
-            CompiledStatementKind::End => Self::End,
-        }
-    }
-}
-
-impl<'a> From<&'a CompiledMatchPattern> for MsgMatchPattern<'a> {
-    fn from(value: &'a CompiledMatchPattern) -> Self {
-        match value {
-            CompiledMatchPattern::Variant(value) => Self::Variant(value),
-            CompiledMatchPattern::Wildcard => Self::Wildcard,
-        }
-    }
-}
-
-impl<'a> From<&'a CompiledChoiceEcho> for MsgChoiceEcho<'a> {
-    fn from(value: &'a CompiledChoiceEcho) -> Self {
-        match value {
-            CompiledChoiceEcho::None => Self::None,
-            CompiledChoiceEcho::SelectedText => Self::SelectedText,
-            CompiledChoiceEcho::ExplicitLine(id) => Self::ExplicitLine(id.as_str()),
-        }
-    }
 }
 
 impl Serialize for MsgAssetEncoding {

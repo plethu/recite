@@ -7,6 +7,8 @@ use crate::compiled::{
 
 use super::{FlatDialogue, scene::Scene};
 
+pub(in crate::compiled) use canonical::CanonicalTable;
+mod canonical;
 mod control;
 mod data;
 mod rows;
@@ -68,22 +70,7 @@ impl<'a> DialogueRef<'a> {
     /// Read the logical header. Owned payloads may contain an unsupported version.
     #[inline]
     pub fn header(self) -> CompiledAssetHeaderView<'a> {
-        let dialogue = match self.0 {
-            Storage::Owned(dialogue) => dialogue,
-            Storage::Flat(flat) => return *flat.header(),
-        };
-        let header = &dialogue.header;
-        CompiledAssetHeaderView {
-            format_version: header.format_version,
-            compiler_compatibility_version: header.compiler_compatibility_version,
-            primary_encoding: header.primary_encoding,
-            inspection_encoding: header.inspection_encoding,
-            compiler_version: header.compiler_version.as_str(),
-            asset_id: header.asset_id.as_str(),
-            source_map_id: header.source_map_id.as_str(),
-            schema_fingerprint: (&header.schema_fingerprint).into(),
-            default_block: dialogue.default_block,
-        }
+        self.0.rows().header()
     }
 
     pub fn default_block(self) -> BlockIndex {
@@ -120,14 +107,71 @@ impl<'a> DialogueRef<'a> {
 
 impl<'a> Storage<'a> {
     #[inline(always)]
+    fn rows(self) -> RowSource<'a> {
+        match self {
+            Self::Owned(asset) => RowSource::owned(asset),
+            Self::Flat(asset) => RowSource::flat(&asset.scene),
+        }
+    }
+
+    #[inline(always)]
     fn read<T>(
         self,
         owned: impl FnOnce(&'a CompiledDialogue) -> T,
         flat: impl FnOnce(&'a Scene<'a>) -> T,
     ) -> T {
-        match self {
-            Self::Owned(asset) => owned(asset),
-            Self::Flat(asset) => flat(&asset.scene),
+        self.rows().read(owned, flat)
+    }
+}
+
+/// Logical rows independent of the fingerprint of an asset under construction.
+#[derive(Clone, Copy)]
+pub(in crate::compiled) struct RowSource<'a>(RowStorage<'a>);
+
+#[derive(Clone, Copy)]
+enum RowStorage<'a> {
+    Owned(&'a CompiledDialogue),
+    Flat(&'a Scene<'a>),
+}
+
+impl<'a> RowSource<'a> {
+    pub(in crate::compiled) fn owned(asset: &'a CompiledDialogue) -> Self {
+        Self(RowStorage::Owned(asset))
+    }
+
+    pub(in crate::compiled::flat) fn flat(scene: &'a Scene<'a>) -> Self {
+        Self(RowStorage::Flat(scene))
+    }
+
+    #[inline(always)]
+    fn read<T>(
+        self,
+        owned: impl FnOnce(&'a CompiledDialogue) -> T,
+        flat: impl FnOnce(&'a Scene<'a>) -> T,
+    ) -> T {
+        match self.0 {
+            RowStorage::Owned(asset) => owned(asset),
+            RowStorage::Flat(scene) => flat(scene),
+        }
+    }
+
+    #[inline]
+    pub(in crate::compiled) fn header(self) -> CompiledAssetHeaderView<'a> {
+        let dialogue = match self.0 {
+            RowStorage::Owned(dialogue) => dialogue,
+            RowStorage::Flat(scene) => return scene.header,
+        };
+        let header = &dialogue.header;
+        CompiledAssetHeaderView {
+            format_version: header.format_version,
+            compiler_compatibility_version: header.compiler_compatibility_version,
+            primary_encoding: header.primary_encoding,
+            inspection_encoding: header.inspection_encoding,
+            compiler_version: header.compiler_version.as_str(),
+            asset_id: header.asset_id.as_str(),
+            source_map_id: header.source_map_id.as_str(),
+            schema_fingerprint: (&header.schema_fingerprint).into(),
+            default_block: dialogue.default_block,
         }
     }
 }

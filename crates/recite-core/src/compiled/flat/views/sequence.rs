@@ -145,8 +145,13 @@ macro_rules! sequence {
                 &self,
             ) -> impl ExactSizeIterator<Item = Read<$item<'a>>> + DoubleEndedIterator + use<'a>
             {
-                let rows = *self;
-                (0..rows.len()).map(move |index| rows.get(index))
+                self.serial_rows()
+            }
+
+            pub(in crate::compiled) fn serial_rows(
+                self,
+            ) -> impl ExactSizeIterator<Item = Read<$item<'a>>> + DoubleEndedIterator + Clone {
+                (0..self.len()).map(move |index| self.get(index))
             }
         }
     };

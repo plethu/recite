@@ -91,7 +91,25 @@ fn streams_v0_bytes_for_all_tables_and_nested_values() {
                 value: CompiledAvailabilityReasonArgValue::Literal(value),
             }
         }));
-    assert_identity(&CompiledDialogue::new(payload));
+    payload.choices[2].interpolation_mode = crate::compiled::CompiledInterpolationMode::Legacy;
+    let CompiledStatementKind::Match { arms, .. } = &mut payload.statements[10].kind else {
+        panic!("expected match");
+    };
+    *arms = super::super::tests::fixture::arms(2, 2);
+    let owned = CompiledDialogue::new(payload);
+    let flat = encode_compiled_dialogue(&owned).unwrap();
+    let scene = Scene::read(&flat).unwrap();
+    let mut canonical = Vec::new();
+    scene.write_canonical(&mut canonical).unwrap();
+    assert_eq!(canonical, include_bytes!("mixed-shared.recitec"));
+    let ignored = crate::compiled::messagepack::encode::root::MsgDialogue::ignoring_asset_ids(
+        super::RowSource::flat(&scene),
+    );
+    assert_eq!(
+        rmp_serde::to_vec(&ignored).unwrap(),
+        include_bytes!("mixed-ignored-ids.recitec")
+    );
+    assert_identity(&owned);
 }
 
 #[test]

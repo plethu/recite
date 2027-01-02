@@ -1,3 +1,4 @@
+use super::RowSource;
 use crate::{
     MetadataEntry, Value,
     ast::EffectMode,
@@ -62,34 +63,7 @@ impl<'a> DialogueRef<'a> {
     }
 
     pub fn effect(self, index: EffectIndex) -> Read<EffectView<'a>> {
-        let ordinal = index.as_u32() as usize;
-        self.0.read(
-            |asset| {
-                at(asset.effects.get(ordinal), "effect", ordinal).map(|row| EffectView {
-                    id: row.id.as_str(),
-                    mode: row.mode,
-                    function: &row.function,
-                    args: Arguments::owned(&row.args),
-                    source_map: row.source_map,
-                })
-            },
-            |scene| {
-                scene
-                    .effects
-                    .get(index)
-                    .map(|row| EffectView {
-                        id: row.id,
-                        mode: row.mode,
-                        function: row.function,
-                        args: Arguments::flat(row.args),
-                        source_map: row.source_map,
-                    })
-                    .map_err(|_| DialogueReadError::Index {
-                        table: "effect",
-                        index: ordinal,
-                    })
-            },
-        )
+        self.0.rows().effect(index)
     }
 
     #[inline]
@@ -159,40 +133,7 @@ impl<'a> DialogueRef<'a> {
 
     #[inline(always)]
     pub fn metadata_entry(self, index: MetadataIndex) -> Read<MetadataView<'a>> {
-        let ordinal = index.as_u32() as usize;
-        self.0.read(
-            |asset| {
-                at(asset.metadata.get(ordinal), "metadata", ordinal).map(|row| MetadataView {
-                    key: &row.key,
-                    source_map: row.source_map,
-                    value: match &row.value {
-                        Value::Scalar(value) => MetadataValueView::Scalar(scalar(value)),
-                        Value::Array(values) => MetadataValueView::Array(Scalars::owned(values)),
-                    },
-                })
-            },
-            |scene| {
-                scene
-                    .metadata
-                    .get(index)
-                    .map(|row| MetadataView {
-                        key: row.key,
-                        source_map: row.source_map,
-                        value: match row.value {
-                            metadata::MetadataValueView::Scalar(value) => {
-                                MetadataValueView::Scalar(value)
-                            }
-                            metadata::MetadataValueView::Array(values) => {
-                                MetadataValueView::Array(Scalars::flat(values))
-                            }
-                        },
-                    })
-                    .map_err(|_| DialogueReadError::Index {
-                        table: "metadata",
-                        index: ordinal,
-                    })
-            },
-        )
+        self.0.rows().metadata_entry(index)
     }
 
     pub fn availability_reason(self, id: &str) -> Option<ReasonView<'a>> {
@@ -225,6 +166,81 @@ impl<'a> DialogueRef<'a> {
                     })
             },
             |scene| scene.reasons.find_mapping(function).map(Into::into),
+        )
+    }
+}
+
+impl<'a> RowSource<'a> {
+    #[inline]
+    pub(in crate::compiled) fn effect(self, index: EffectIndex) -> Read<EffectView<'a>> {
+        let ordinal = index.as_u32() as usize;
+        self.read(
+            |asset| {
+                at(asset.effects.get(ordinal), "effect", ordinal).map(|row| EffectView {
+                    id: row.id.as_str(),
+                    mode: row.mode,
+                    function: &row.function,
+                    args: Arguments::owned(&row.args),
+                    source_map: row.source_map,
+                })
+            },
+            |scene| {
+                scene
+                    .effects
+                    .get(index)
+                    .map(|row| EffectView {
+                        id: row.id,
+                        mode: row.mode,
+                        function: row.function,
+                        args: Arguments::flat(row.args),
+                        source_map: row.source_map,
+                    })
+                    .map_err(|_| DialogueReadError::Index {
+                        table: "effect",
+                        index: ordinal,
+                    })
+            },
+        )
+    }
+
+    #[inline]
+    pub(in crate::compiled) fn metadata_entry(
+        self,
+        index: MetadataIndex,
+    ) -> Read<MetadataView<'a>> {
+        let ordinal = index.as_u32() as usize;
+        self.read(
+            |asset| {
+                at(asset.metadata.get(ordinal), "metadata", ordinal).map(|row| MetadataView {
+                    key: &row.key,
+                    source_map: row.source_map,
+                    value: match &row.value {
+                        Value::Scalar(value) => MetadataValueView::Scalar(scalar(value)),
+                        Value::Array(values) => MetadataValueView::Array(Scalars::owned(values)),
+                    },
+                })
+            },
+            |scene| {
+                scene
+                    .metadata
+                    .get(index)
+                    .map(|row| MetadataView {
+                        key: row.key,
+                        source_map: row.source_map,
+                        value: match row.value {
+                            metadata::MetadataValueView::Scalar(value) => {
+                                MetadataValueView::Scalar(value)
+                            }
+                            metadata::MetadataValueView::Array(values) => {
+                                MetadataValueView::Array(Scalars::flat(values))
+                            }
+                        },
+                    })
+                    .map_err(|_| DialogueReadError::Index {
+                        table: "metadata",
+                        index: ordinal,
+                    })
+            },
         )
     }
 }

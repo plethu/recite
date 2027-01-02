@@ -1,3 +1,4 @@
+use super::RowSource;
 use crate::compiled::{
     ChoiceIndex, ChoiceRange, CompiledDivertTarget, CompiledMatchPattern, CompiledStatementKind,
     EffectIndex, LineIndex, MatchArmIndex, MatchArmRange, SourceMapIndex, StatementIndex,
@@ -118,29 +119,7 @@ impl<'a> DialogueRef<'a> {
 
     #[inline]
     pub fn statement(self, index: StatementIndex) -> Read<StatementView<'a>> {
-        let at_index = index.as_u32() as usize;
-        self.0.read(
-            |asset| {
-                at(asset.statements.get(at_index), "statement", at_index).map(|row| StatementView {
-                    kind: StatementKindView::owned(&row.kind),
-                    source_map: row.source_map,
-                })
-            },
-            |scene| {
-                let (kind, source_map) =
-                    scene
-                        .statements
-                        .project(index)
-                        .map_err(|_| DialogueReadError::Index {
-                            table: "statement",
-                            index: at_index,
-                        })?;
-                Ok(StatementView {
-                    kind: StatementKindView::flat(kind, &scene.conditions)?,
-                    source_map,
-                })
-            },
-        )
+        self.0.rows().statement(index)
     }
 
     #[inline]
@@ -157,33 +136,7 @@ impl<'a> DialogueRef<'a> {
 
     #[inline]
     pub fn match_arm(self, index: MatchArmIndex) -> Read<MatchArmView<'a>> {
-        let at_index = index.as_u32() as usize;
-        self.0.read(
-            |asset| {
-                at(asset.match_arms.get(at_index), "match arm", at_index).map(|row| MatchArmView {
-                    pattern: match &row.pattern {
-                        CompiledMatchPattern::Wildcard => MatchPatternView::Wildcard,
-                        CompiledMatchPattern::Variant(value) => MatchPatternView::Variant(value),
-                    },
-                    statements: row.statements,
-                    source_map: row.source_map,
-                })
-            },
-            |scene| {
-                let row = scene
-                    .statements
-                    .arm(index)
-                    .map_err(|_| DialogueReadError::Index {
-                        table: "match arm",
-                        index: at_index,
-                    })?;
-                Ok(MatchArmView {
-                    pattern: row.pattern,
-                    statements: row.statements,
-                    source_map: row.source_map,
-                })
-            },
-        )
+        self.0.rows().match_arm(index)
     }
 }
 
@@ -240,5 +193,65 @@ impl<'a> StatementKindView<'a> {
             StatementKind::Effect(effect) => Self::Effect(effect),
             StatementKind::End => Self::End,
         })
+    }
+}
+
+impl<'a> RowSource<'a> {
+    #[inline]
+    pub(in crate::compiled) fn statement(self, index: StatementIndex) -> Read<StatementView<'a>> {
+        let at_index = index.as_u32() as usize;
+        self.read(
+            |asset| {
+                at(asset.statements.get(at_index), "statement", at_index).map(|row| StatementView {
+                    kind: StatementKindView::owned(&row.kind),
+                    source_map: row.source_map,
+                })
+            },
+            |scene| {
+                let (kind, source_map) =
+                    scene
+                        .statements
+                        .project(index)
+                        .map_err(|_| DialogueReadError::Index {
+                            table: "statement",
+                            index: at_index,
+                        })?;
+                Ok(StatementView {
+                    kind: StatementKindView::flat(kind, &scene.conditions)?,
+                    source_map,
+                })
+            },
+        )
+    }
+
+    #[inline]
+    pub(in crate::compiled) fn match_arm(self, index: MatchArmIndex) -> Read<MatchArmView<'a>> {
+        let at_index = index.as_u32() as usize;
+        self.read(
+            |asset| {
+                at(asset.match_arms.get(at_index), "match arm", at_index).map(|row| MatchArmView {
+                    pattern: match &row.pattern {
+                        CompiledMatchPattern::Wildcard => MatchPatternView::Wildcard,
+                        CompiledMatchPattern::Variant(value) => MatchPatternView::Variant(value),
+                    },
+                    statements: row.statements,
+                    source_map: row.source_map,
+                })
+            },
+            |scene| {
+                let row = scene
+                    .statements
+                    .arm(index)
+                    .map_err(|_| DialogueReadError::Index {
+                        table: "match arm",
+                        index: at_index,
+                    })?;
+                Ok(MatchArmView {
+                    pattern: row.pattern,
+                    statements: row.statements,
+                    source_map: row.source_map,
+                })
+            },
+        )
     }
 }

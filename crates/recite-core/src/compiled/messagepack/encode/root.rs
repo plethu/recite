@@ -1,248 +1,187 @@
-use super::TableRows;
-use super::rows::{owned_choice, owned_line};
+use super::rows::{choice, line, statement};
 use super::tables::*;
 use super::tags::{
-    MsgAssetEncoding, MsgFingerprint, MsgInspectionEncoding, MsgMatchPattern, MsgSchemaFingerprint,
-    MsgStatementKind,
+    MsgAssetEncoding, MsgEffectMode, MsgFingerprint, MsgInspectionEncoding, MsgMatchPattern,
+    MsgSchemaFingerprint, MsgSourceSpan,
+    values::{MsgScalarValue, MsgValue, arguments},
 };
-use crate::compiled::SpeakerIndex;
-use crate::compiled::{CompiledAssetHeader, CompiledDialogue};
-use serde::Serialize;
+use super::{Project, TableRows};
+use crate::compiled::{
+    BlockIndex, ChoiceIndex, EffectIndex, LineIndex, MatchArmIndex, MetadataIndex, SourceFileIndex,
+    SourceMapIndex, SpeakerIndex, StatementIndex, V0_COMPILED_DIALOGUE_FIELDS,
+    views::{
+        CanonicalTable, DialogueReadError, MatchPatternView, MetadataValueView, ReasonValueView,
+        RowSource, SchemaFingerprintView,
+    },
+};
+use serde::{Serialize, ser::SerializeTuple};
 
-pub(in crate::compiled) struct MsgDialogue<'a, T> {
-    rows: &'a T,
+pub(in crate::compiled) struct MsgDialogue<'a> {
+    rows: RowSource<'a>,
     ignore_asset_ids: bool,
 }
 
-impl<'a, T> MsgDialogue<'a, T> {
-    pub(in crate::compiled) fn ignoring_asset_ids(rows: &'a T) -> Self {
+impl<'a> MsgDialogue<'a> {
+    pub(in crate::compiled) fn ignoring_asset_ids(rows: RowSource<'a>) -> Self {
         Self {
             rows,
             ignore_asset_ids: true,
         }
     }
+
+    fn table<T: Serialize>(
+        &self,
+        table: CanonicalTable,
+        project: impl Fn(u32) -> Result<T, DialogueReadError> + Clone,
+    ) -> impl Serialize {
+        TableRows((0..self.rows.count(table)).map(move |index| {
+            Project(
+                u32::try_from(index)
+                    .map_err(|_| DialogueReadError::InvalidRow("canonical table index"))
+                    .and_then(&project),
+            )
+        }))
+    }
 }
 
-impl<'a, T> From<&'a T> for MsgDialogue<'a, T> {
-    fn from(dialogue: &'a T) -> Self {
+impl<'a> From<RowSource<'a>> for MsgDialogue<'a> {
+    fn from(rows: RowSource<'a>) -> Self {
         Self {
-            rows: dialogue,
+            rows,
             ignore_asset_ids: false,
         }
     }
 }
 
-macro_rules! dialogue_fields {
-    ($($name:ident),+ $(,)?) => {
-        pub(in crate::compiled) trait DialogueRows {
-            fn header(&self) -> MsgHeader<'_>;
-            $(fn $name(&self) -> impl Serialize + '_;)+
-        }
-
-        impl<T: DialogueRows> Serialize for MsgDialogue<'_, T> {
-            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-                use serde::ser::SerializeTuple;
-                let mut tuple = serializer.serialize_tuple(crate::compiled::V0_COMPILED_DIALOGUE_FIELDS as usize)?;
-                let mut header = self.rows.header();
-                if self.ignore_asset_ids {
-                    header.5 = "";
-                    header.6 = "";
-                }
-                tuple.serialize_element(&header)?;
-                $(tuple.serialize_element(&self.rows.$name())?;)+
-                tuple.end()
+impl Serialize for MsgDialogue<'_> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use CanonicalTable::*;
+        let rows = self.rows;
+        let header = rows.header();
+        let schema = match header.schema_fingerprint() {
+            SchemaFingerprintView::NoSchema => None,
+            SchemaFingerprintView::Fingerprint { algorithm, digest } => {
+                Some(MsgFingerprint(algorithm, digest))
             }
+        };
+        let header_row = (
+            header.format_version(),
+            header.compiler_compatibility_version(),
+            MsgAssetEncoding(header.primary_encoding()),
+            MsgInspectionEncoding(header.inspection_encoding()),
+            header.compiler_version(),
+            if self.ignore_asset_ids {
+                ""
+            } else {
+                header.asset_id()
+            },
+            if self.ignore_asset_ids {
+                ""
+            } else {
+                header.source_map_id()
+            },
+            MsgSchemaFingerprint(schema),
+        );
+        let mut tuple = serializer.serialize_tuple(V0_COMPILED_DIALOGUE_FIELDS as usize)?;
+        tuple.serialize_element(&header_row)?;
+        tuple.serialize_element(&header.default_block().as_u32())?;
+        tuple.serialize_element(&self.table(Sources, |index| {
+            rows.source(SourceFileIndex::new(index))
+                .map(|row| (row.path, MsgFingerprint(row.algorithm, row.digest)))
+        }))?;
+        tuple.serialize_element(&self.table(Blocks, |index| {
+            rows.block(BlockIndex::new(index)).map(|row| {
+                (
+                    row.id,
+                    row.source_file.as_u32(),
+                    statement_range(row.statements),
+                    metadata_range(row.metadata),
+                    row.default_speaker.map(SpeakerIndex::as_u32),
+                    row.source_map.as_u32(),
+                )
+            })
+        }))?;
+        tuple.serialize_element(&self.table(Statements, |index| {
+            rows.statement(StatementIndex::new(index)).map(statement)
+        }))?;
+        tuple.serialize_element(&self.table(Arms, |index| {
+            rows.match_arm(MatchArmIndex::new(index)).map(|row| {
+                let pattern = match row.pattern {
+                    MatchPatternView::Variant(value) => MsgMatchPattern::Variant(value),
+                    MatchPatternView::Wildcard => MsgMatchPattern::Wildcard,
+                };
+                (
+                    pattern,
+                    statement_range(row.statements),
+                    row.source_map.as_u32(),
+                )
+            })
+        }))?;
+        tuple.serialize_element(
+            &self.table(Lines, |index| rows.line(LineIndex::new(index)).map(line)),
+        )?;
+        tuple.serialize_element(&self.table(Choices, |index| {
+            rows.choice(ChoiceIndex::new(index)).map(choice)
+        }))?;
+        tuple.serialize_element(&self.table(Reasons, |index| {
+            rows.reason(index).map(|row| (row.id, row.template))
+        }))?;
+        tuple.serialize_element(&self.table(Mappings, |index| {
+            rows.mapping(index).map(|row| {
+                let args = TableRows(row.args.serial_rows().map(|binding| {
+                    Project(binding.map(|binding| {
+                        let value = match binding.value {
+                            ReasonValueView::ConditionArg(index) => {
+                                MsgAvailabilityReasonArgValue::ConditionArg(index)
+                            }
+                            ReasonValueView::Literal(value) => {
+                                MsgAvailabilityReasonArgValue::Literal(value.into())
+                            }
+                        };
+                        (binding.name, value)
+                    }))
+                }));
+                (row.function, row.reason, args)
+            })
+        }))?;
+        tuple.serialize_element(&self.table(Speakers, |index| {
+            rows.speaker(SpeakerIndex::new(index)).map(MsgSpeaker)
+        }))?;
+        tuple.serialize_element(&self.table(Metadata, |index| {
+            rows.metadata_entry(MetadataIndex::new(index)).map(|row| {
+                let value = match row.value {
+                    MetadataValueView::Scalar(value) => MsgValue::Scalar(value.into()),
+                    MetadataValueView::Array(values) => MsgValue::Array(TableRows(
+                        values
+                            .serial_rows()
+                            .map(|value| Project(value.map(MsgScalarValue::from))),
+                    )),
+                };
+                (row.key, value, row.source_map.map(SourceMapIndex::as_u32))
+            })
+        }))?;
+        tuple.serialize_element(&self.table(Effects, |index| {
+            rows.effect(EffectIndex::new(index)).map(|row| {
+                (
+                    row.id,
+                    MsgEffectMode(row.mode),
+                    row.function,
+                    arguments(row.args),
+                    row.source_map.as_u32(),
+                )
+            })
+        }))?;
+        tuple.serialize_element(&self.table(Spans, |index| {
+            rows.source_span(SourceMapIndex::new(index)).map(|row| {
+                (
+                    row.source_file.as_u32(),
+                    MsgSourceSpan(row.file, row.start, row.end),
+                )
+            })
+        }))?;
+        for table in [BlockLookup, LineLookup, ChoiceLookup] {
+            tuple.serialize_element(&self.table(table, |index| rows.lookup(table, index)))?;
         }
-    };
-}
-
-dialogue_fields!(
-    default_block,
-    sources,
-    blocks,
-    statements,
-    match_arms,
-    lines,
-    choices,
-    availability_reasons,
-    condition_availability_reasons,
-    speakers,
-    metadata,
-    effects,
-    source_maps,
-    block_lookup,
-    line_lookup,
-    choice_lookup,
-);
-
-impl DialogueRows for CompiledDialogue {
-    fn header(&self) -> MsgHeader<'_> {
-        MsgHeader::from(&self.header)
-    }
-    fn default_block(&self) -> impl Serialize + '_ {
-        self.default_block.as_u32()
-    }
-    fn sources(&self) -> impl Serialize + '_ {
-        TableRows(self.sources.iter().map(MsgSourceFile::from))
-    }
-    fn blocks(&self) -> impl Serialize + '_ {
-        TableRows(self.blocks.iter().map(MsgBlock::from))
-    }
-    fn statements(&self) -> impl Serialize + '_ {
-        TableRows(self.statements.iter().map(owned_statement))
-    }
-    fn match_arms(&self) -> impl Serialize + '_ {
-        TableRows(self.match_arms.iter().map(MsgMatchArm::from))
-    }
-    fn lines(&self) -> impl Serialize + '_ {
-        TableRows(self.lines.iter().map(owned_line))
-    }
-    fn choices(&self) -> impl Serialize + '_ {
-        TableRows(self.choices.iter().map(owned_choice))
-    }
-    fn availability_reasons(&self) -> impl Serialize + '_ {
-        TableRows(
-            self.availability_reasons
-                .iter()
-                .map(MsgAvailabilityReason::from),
-        )
-    }
-    fn condition_availability_reasons(&self) -> impl Serialize + '_ {
-        TableRows(
-            self.condition_availability_reasons
-                .iter()
-                .map(owned_mapping),
-        )
-    }
-    fn speakers(&self) -> impl Serialize + '_ {
-        TableRows(self.speakers.iter().map(MsgSpeaker::from))
-    }
-    fn metadata(&self) -> impl Serialize + '_ {
-        TableRows(self.metadata.iter().map(owned_metadata))
-    }
-    fn effects(&self) -> impl Serialize + '_ {
-        TableRows(self.effects.iter().map(owned_effect))
-    }
-    fn source_maps(&self) -> impl Serialize + '_ {
-        TableRows(self.source_maps.iter().map(MsgSourceMapEntry::from))
-    }
-    fn block_lookup(&self) -> impl Serialize + '_ {
-        TableRows(
-            self.block_lookup
-                .as_slice()
-                .iter()
-                .map(|entry| MsgLookupEntry(entry.id.as_str(), entry.index.as_u32())),
-        )
-    }
-    fn line_lookup(&self) -> impl Serialize + '_ {
-        TableRows(
-            self.line_lookup
-                .as_slice()
-                .iter()
-                .map(|entry| MsgLookupEntry(entry.id.as_str(), entry.index.as_u32())),
-        )
-    }
-    fn choice_lookup(&self) -> impl Serialize + '_ {
-        TableRows(
-            self.choice_lookup
-                .as_slice()
-                .iter()
-                .map(|entry| MsgLookupEntry(entry.id.as_str(), entry.index.as_u32())),
-        )
-    }
-}
-
-#[derive(Serialize)]
-pub(in crate::compiled) struct MsgHeader<'a>(
-    pub(in crate::compiled) u16,
-    pub(in crate::compiled) u16,
-    pub(in crate::compiled) MsgAssetEncoding,
-    pub(in crate::compiled) MsgInspectionEncoding,
-    pub(in crate::compiled) &'a str,
-    pub(in crate::compiled) &'a str,
-    pub(in crate::compiled) &'a str,
-    pub(in crate::compiled) MsgSchemaFingerprint<'a>,
-);
-
-impl<'a> From<&'a CompiledAssetHeader> for MsgHeader<'a> {
-    fn from(header: &'a CompiledAssetHeader) -> Self {
-        Self(
-            header.format_version,
-            header.compiler_compatibility_version,
-            MsgAssetEncoding(header.primary_encoding),
-            MsgInspectionEncoding(header.inspection_encoding),
-            header.compiler_version.as_str(),
-            header.asset_id.as_str(),
-            header.source_map_id.as_str(),
-            MsgSchemaFingerprint::from(&header.schema_fingerprint),
-        )
-    }
-}
-
-#[derive(Serialize)]
-pub(in crate::compiled) struct MsgSourceFile<'a>(
-    pub(in crate::compiled) &'a str,
-    pub(in crate::compiled) MsgFingerprint<'a>,
-);
-
-impl<'a> From<&'a crate::compiled::CompiledSourceFile> for MsgSourceFile<'a> {
-    fn from(source: &'a crate::compiled::CompiledSourceFile) -> Self {
-        Self(
-            source.path.as_str(),
-            MsgFingerprint::from(&source.fingerprint),
-        )
-    }
-}
-
-#[derive(Serialize)]
-pub(in crate::compiled) struct MsgBlock<'a>(
-    pub(in crate::compiled) &'a str,
-    pub(in crate::compiled) u32,
-    pub(in crate::compiled) MsgRange,
-    pub(in crate::compiled) MsgRange,
-    pub(in crate::compiled) Option<u32>,
-    pub(in crate::compiled) u32,
-);
-
-impl<'a> From<&'a crate::compiled::CompiledBlock> for MsgBlock<'a> {
-    fn from(block: &'a crate::compiled::CompiledBlock) -> Self {
-        Self(
-            block.id.as_str(),
-            block.source_file.as_u32(),
-            statement_range(block.statements),
-            metadata_range(block.metadata),
-            block.default_speaker.map(SpeakerIndex::as_u32),
-            block.source_map.as_u32(),
-        )
-    }
-}
-
-#[derive(Serialize)]
-pub(in crate::compiled) struct MsgStatement<K>(
-    pub(in crate::compiled) K,
-    pub(in crate::compiled) u32,
-);
-
-fn owned_statement(statement: &crate::compiled::CompiledStatement) -> impl Serialize + '_ {
-    MsgStatement(
-        MsgStatementKind::from(&statement.kind),
-        statement.source_map.as_u32(),
-    )
-}
-
-#[derive(Serialize)]
-pub(in crate::compiled) struct MsgMatchArm<'a>(
-    pub(in crate::compiled) MsgMatchPattern<'a>,
-    pub(in crate::compiled) MsgRange,
-    pub(in crate::compiled) u32,
-);
-
-impl<'a> From<&'a crate::compiled::CompiledMatchArm> for MsgMatchArm<'a> {
-    fn from(arm: &'a crate::compiled::CompiledMatchArm) -> Self {
-        Self(
-            MsgMatchPattern::from(&arm.pattern),
-            statement_range(arm.statements),
-            arm.source_map.as_u32(),
-        )
+        tuple.end()
     }
 }

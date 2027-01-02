@@ -9,12 +9,10 @@ use super::{
     EnvelopeError,
     availability_reason::AvailabilityReasonError,
     scene::{Scene, SceneError},
+    views::RowSource,
     wire_size,
 };
 
-mod control;
-mod projection;
-mod rows;
 #[cfg(test)]
 mod tests;
 
@@ -53,8 +51,11 @@ impl Scene<'_> {
         &self,
     ) -> Result<ContentFingerprint, CompiledAssetEncodeError> {
         hash_canonical(HASH_BUFFER_CAPACITY, |writer| {
-            rmp_serde::encode::write(writer, &MsgDialogue::ignoring_asset_ids(self))
-                .map_err(|error| CompiledAssetEncodeError::MessagePack(error.to_string()))
+            rmp_serde::encode::write(
+                writer,
+                &MsgDialogue::ignoring_asset_ids(RowSource::flat(self)),
+            )
+            .map_err(|error| CompiledAssetEncodeError::MessagePack(error.to_string()))
         })
     }
 
@@ -62,7 +63,7 @@ impl Scene<'_> {
         &self,
         writer: &mut impl Write,
     ) -> Result<(), CompiledAssetEncodeError> {
-        rmp_serde::encode::write(writer, &MsgDialogue::from(self))
+        rmp_serde::encode::write(writer, &MsgDialogue::from(RowSource::flat(self)))
             .map_err(|error| CompiledAssetEncodeError::MessagePack(error.to_string()))
     }
 

@@ -26,8 +26,7 @@ pub(in crate::compiled) struct MsgSourceSpan<'a>(
 );
 
 pub(in crate::compiled) use control::{MsgChoiceEcho, MsgMatchPattern, MsgStatementKind};
-pub(in crate::compiled) use values::{MsgArgument, MsgScalarValue};
-pub(super) use values::{OwnedExpression, owned_value};
+pub(in crate::compiled) use values::MsgScalarValue;
 
 macro_rules! serialize_tagged {
     ($serializer:expr, $tag:expr, $payload:expr) => {{

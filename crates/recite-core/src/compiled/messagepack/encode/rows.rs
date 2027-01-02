@@ -1,11 +1,21 @@
-use crate::{
-    compiled::CompiledChoice, compiled::CompiledInterpolationBinding,
-    compiled::CompiledInterpolationMode, compiled::CompiledLine, compiled::SpeakerIndex,
+use super::{
+    Project, TableRows,
+    tables::{choice_range, match_arm_range, metadata_range, statement_range},
+    tags::{
+        MsgStatementKind,
+        values::{Call, Expression},
+    },
+};
+use crate::compiled::{
+    CompiledInterpolationMode, SpeakerIndex,
+    views::{
+        ChoiceView, EchoView, InterpolationBindings, LineView, StatementKindView, StatementView,
+    },
 };
 use serde::Serialize;
 
-use super::tags::{MsgChoiceEcho, MsgDivertTarget, OwnedExpression};
-use super::{TableRows, tables::MsgRange};
+use super::tables::MsgRange;
+use super::tags::{MsgChoiceEcho, MsgDivertTarget};
 
 #[derive(Serialize)]
 pub(in crate::compiled) struct MsgLineCurrent<'a, B>(
@@ -43,33 +53,6 @@ impl<B: Serialize> Serialize for MsgLine<'_, B> {
             Self::Current(line) => line.serialize(serializer),
             Self::Legacy(line) => line.serialize(serializer),
         }
-    }
-}
-
-pub(super) fn owned_line(line: &CompiledLine) -> impl Serialize + '_ {
-    match line.interpolation_mode {
-        CompiledInterpolationMode::Current => MsgLine::Current(MsgLineCurrent(
-            line.id.as_str(),
-            line.source_text.as_str(),
-            line.speaker.map(SpeakerIndex::as_u32),
-            super::tables::metadata_range(line.metadata),
-            line.source_map.as_u32(),
-            line.authored_source_text.as_str(),
-            TableRows(
-                line.interpolation_bindings
-                    .iter()
-                    .map(MsgInterpolationBinding::from),
-            ),
-            line.plural_source_text.as_deref(),
-            line.authored_plural_source_text.as_deref(),
-        )),
-        CompiledInterpolationMode::Legacy => MsgLine::Legacy(MsgLineLegacy(
-            line.id.as_str(),
-            line.source_text.as_str(),
-            line.speaker.map(SpeakerIndex::as_u32),
-            super::tables::metadata_range(line.metadata),
-            line.source_map.as_u32(),
-        )),
     }
 }
 
@@ -118,55 +101,6 @@ impl<E: Serialize, B: Serialize> Serialize for MsgChoice<'_, E, B> {
     }
 }
 
-pub(super) fn owned_choice(choice: &CompiledChoice) -> impl Serialize + '_ {
-    let current = || {
-        MsgChoiceCurrent(
-            choice.id.as_str(),
-            choice.source_text.as_str(),
-            super::tables::metadata_range(choice.metadata),
-            choice
-                .availability_requirement
-                .as_ref()
-                .map(OwnedExpression),
-            choice.availability_requirement_source_text.as_deref(),
-            choice
-                .availability_reason_override
-                .as_ref()
-                .map(crate::AvailabilityReasonId::as_str),
-            MsgDivertTarget(choice.target.clone()),
-            MsgChoiceEcho::from(&choice.echo),
-            choice.source_map.as_u32(),
-            choice.authored_source_text.as_str(),
-            TableRows(
-                choice
-                    .interpolation_bindings
-                    .iter()
-                    .map(MsgInterpolationBinding::from),
-            ),
-        )
-    };
-    match choice.interpolation_mode {
-        CompiledInterpolationMode::Current => MsgChoice::Current(current()),
-        CompiledInterpolationMode::Legacy => MsgChoice::Legacy(MsgChoiceLegacy(
-            choice.id.as_str(),
-            choice.source_text.as_str(),
-            super::tables::metadata_range(choice.metadata),
-            choice
-                .availability_requirement
-                .as_ref()
-                .map(OwnedExpression),
-            choice.availability_requirement_source_text.as_deref(),
-            choice
-                .availability_reason_override
-                .as_ref()
-                .map(crate::AvailabilityReasonId::as_str),
-            MsgDivertTarget(choice.target.clone()),
-            MsgChoiceEcho::from(&choice.echo),
-            choice.source_map.as_u32(),
-        )),
-    }
-}
-
 #[derive(Serialize)]
 pub(in crate::compiled) struct MsgInterpolationBinding<'a>(
     pub(in crate::compiled) &'a str,
@@ -174,8 +108,96 @@ pub(in crate::compiled) struct MsgInterpolationBinding<'a>(
     pub(in crate::compiled) &'static str,
 );
 
-impl<'a> From<&'a CompiledInterpolationBinding> for MsgInterpolationBinding<'a> {
-    fn from(binding: &'a CompiledInterpolationBinding) -> Self {
-        Self(&binding.name, &binding.value, binding.value_type.spelling())
+fn bindings<'a>(bindings: InterpolationBindings<'a>) -> impl Serialize + use<'a> {
+    TableRows(bindings.serial_rows().map(|binding| {
+        Project(binding.map(|binding| {
+            MsgInterpolationBinding(binding.name, binding.value, binding.value_type.spelling())
+        }))
+    }))
+}
+
+pub(super) fn line(view: LineView<'_>) -> impl Serialize + '_ {
+    let text = view.interpolation;
+    let speaker = view.speaker.map(SpeakerIndex::as_u32);
+    match text.mode {
+        CompiledInterpolationMode::Current => MsgLine::Current(MsgLineCurrent(
+            view.id,
+            text.singular.decoded,
+            speaker,
+            metadata_range(view.metadata),
+            view.source_map.as_u32(),
+            text.singular.authored,
+            bindings(text.bindings),
+            text.plural_source_text,
+            text.authored_plural_source_text,
+        )),
+        CompiledInterpolationMode::Legacy => MsgLine::Legacy(MsgLineLegacy(
+            view.id,
+            text.singular.decoded,
+            speaker,
+            metadata_range(view.metadata),
+            view.source_map.as_u32(),
+        )),
     }
+}
+
+pub(super) fn choice(view: ChoiceView<'_>) -> impl Serialize + '_ {
+    let condition = view.availability_requirement.map(Expression);
+    let text = view.interpolation;
+    let echo = match view.echo {
+        EchoView::None => MsgChoiceEcho::None,
+        EchoView::SelectedText => MsgChoiceEcho::SelectedText,
+        EchoView::ExplicitLine(id) => MsgChoiceEcho::ExplicitLine(id),
+    };
+    match text.mode {
+        CompiledInterpolationMode::Current => MsgChoice::Current(MsgChoiceCurrent(
+            view.id,
+            text.singular.decoded,
+            metadata_range(view.metadata),
+            condition,
+            view.availability_requirement_source_text,
+            view.availability_reason_override,
+            MsgDivertTarget(view.target),
+            echo,
+            view.source_map.as_u32(),
+            text.singular.authored,
+            bindings(text.bindings),
+        )),
+        CompiledInterpolationMode::Legacy => MsgChoice::Legacy(MsgChoiceLegacy(
+            view.id,
+            text.singular.decoded,
+            metadata_range(view.metadata),
+            condition,
+            view.availability_requirement_source_text,
+            view.availability_reason_override,
+            MsgDivertTarget(view.target),
+            echo,
+            view.source_map.as_u32(),
+        )),
+    }
+}
+
+pub(super) fn statement(view: StatementView<'_>) -> impl Serialize + '_ {
+    let kind = match view.kind {
+        StatementKindView::Line(index) => MsgStatementKind::Line(index.as_u32()),
+        StatementKindView::Prompt { line, choices } => {
+            MsgStatementKind::Prompt(line.map(|line| line.as_u32()), choice_range(choices))
+        }
+        StatementKindView::Divert(target) => MsgStatementKind::Divert(MsgDivertTarget(target)),
+        StatementKindView::If {
+            condition,
+            then_statements,
+            else_statements,
+        } => MsgStatementKind::If(
+            Expression(condition),
+            statement_range(then_statements),
+            statement_range(else_statements),
+        ),
+        StatementKindView::Match { scrutinee, arms } => {
+            MsgStatementKind::Match(Call(scrutinee), match_arm_range(arms))
+        }
+        StatementKindView::Effect(effect) => MsgStatementKind::Effect(effect),
+        StatementKindView::End => MsgStatementKind::End,
+    };
+    (kind, view.source_map.as_u32())
 }

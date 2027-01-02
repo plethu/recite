@@ -322,6 +322,9 @@ fn historical_five_and_seven_field_lines_keep_their_canonical_identity() {
         fs::write(&path, historical).unwrap();
         run(recite().arg("upgrade").arg(&path)).assert_success();
         let bytes = fs::read(&path).unwrap();
+        if mode == CompiledInterpolationMode::Current {
+            assert_eq!(bytes, CONVERTED);
+        }
         let view = FlatDialogue::read(&bytes).unwrap();
         assert_eq!(
             view.content_fingerprint(),
