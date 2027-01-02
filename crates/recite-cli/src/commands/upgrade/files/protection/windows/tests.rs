@@ -2,15 +2,52 @@ use super::*;
 use windows_permissions::{LocalBox, SecurityDescriptor, wrappers::SetSecurityInfo};
 
 #[test]
-fn ordinary_text_can_replace_but_restricted_text_cannot_use_a_broader_stage() {
+fn protected_stage_preserves_the_descriptor_creation_time_and_named_stream() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("scene.recite");
-    std::fs::write(&path, b"old").unwrap();
+    let stream = dir.path().join("scene.recite:notes");
+    fs::write(&path, b"old").unwrap();
+    fs::write(&stream, b"keep this alternate stream").unwrap();
     let source = Source::read(&path).unwrap();
+    let creation_time = source
+        .handle
+        .as_file()
+        .metadata()
+        .unwrap()
+        .created()
+        .unwrap();
+    let access = descriptor(source.handle.as_file()).unwrap();
     let stage = TextStage::prepare(&source).unwrap();
-    let receipt = stage.publish(source, b"ordinary").unwrap();
-    assert!(receipt.still_published(&path));
+    let backup = tempfile::tempdir_in(&dir).unwrap();
+    fs::hard_link(&path, backup.path().join("original")).unwrap();
+    let original = source.snapshot_text().unwrap();
+    let backup = stage
+        .publish(Source::read(&path).unwrap(), b"ordinary", &original, backup)
+        .unwrap();
+    drop(backup);
 
+    let source = Source::read(&path).unwrap();
+    assert_eq!(source.bytes(), b"ordinary");
+    assert_eq!(descriptor(source.handle.as_file()).unwrap(), access);
+    assert_eq!(
+        source
+            .handle
+            .as_file()
+            .metadata()
+            .unwrap()
+            .created()
+            .unwrap(),
+        creation_time
+    );
+    assert_eq!(fs::read(stream).unwrap(), b"keep this alternate stream");
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+}
+
+#[test]
+fn restricted_text_cannot_use_a_broader_stage() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("scene.recite");
+    fs::write(&path, b"old").unwrap();
     const WRITE_DAC: u32 = 0x0004_0000;
     const READ_CONTROL: u32 = 0x0002_0000;
     let mut file = OpenOptions::new()
@@ -40,6 +77,6 @@ fn ordinary_text_can_replace_but_restricted_text_cannot_use_a_broader_stage() {
     drop(file);
     let source = Source::read(&path).unwrap();
     assert!(TextStage::prepare(&source).is_err());
-    assert_eq!(std::fs::read(&path).unwrap(), b"ordinary");
+    assert_eq!(fs::read(&path).unwrap(), b"old");
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
 }

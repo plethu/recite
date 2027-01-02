@@ -148,12 +148,9 @@ impl<'a> Source<'a> {
     #[cfg(not(windows))]
     pub(in crate::commands) fn replace_text(self, bytes: &[u8]) -> Result<Replacement, CliError> {
         #[cfg(target_os = "linux")]
-        return self
-            .replace_linux(bytes, true)
-            .map(Replacement::from_snapshot);
+        return self.replace_linux(bytes, true).map(Replacement);
         #[cfg(not(target_os = "linux"))]
-        self.replace(bytes)
-            .map(|()| Replacement::from_snapshot(None))
+        self.replace(bytes).map(|()| Replacement)
     }
 
     #[cfg(target_os = "linux")]

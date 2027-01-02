@@ -8,7 +8,7 @@ use recite_core::compiled::FlatDialogue;
 
 use super::files::{FileIdentity, Snapshot, Source};
 use super::{UpgradeRefusal, upgrade_bytes};
-use crate::commands::project::upgrade::Plan;
+use crate::commands::project::upgrade::{Plan, TextPublication};
 use crate::error::CliError;
 use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
@@ -73,6 +73,20 @@ impl Batch {
         stderr: &mut dyn Write,
         messages: &Messages,
     ) -> Result<(), CliError> {
+        self.run_with(text, can_compile, dry_run, stderr, messages, |plan| {
+            plan.write()
+        })
+    }
+
+    fn run_with(
+        self,
+        text: Option<&Plan>,
+        can_compile: bool,
+        dry_run: bool,
+        stderr: &mut dyn Write,
+        messages: &Messages,
+        publish_text: impl FnOnce(TextPublication<'_>) -> Result<(), CliError>,
+    ) -> Result<(), CliError> {
         let mut publication = text
             .map(Plan::preflight)
             .transpose()
@@ -113,7 +127,7 @@ impl Batch {
             if let Some(text) = text {
                 if !dry_run && !text.is_empty() {
                     if let Some(plan) = publication {
-                        plan.write().map_err(UpgradeRefusal::for_text)?;
+                        publish_text(plan).map_err(UpgradeRefusal::for_text)?;
                     }
                     committed = true;
                 }

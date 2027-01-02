@@ -11,6 +11,16 @@ use crate::commands::upgrade::{
 };
 use crate::error::CliError;
 
+#[cfg(target_os = "linux")]
+mod rollback;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::commands) enum TextStep {
+    Published,
+    #[cfg(target_os = "linux")]
+    BeforeExchange,
+}
+
 pub(in crate::commands) struct TextPublication<'a>(Vec<Edit<'a>>);
 
 struct Edit<'a> {
@@ -102,35 +112,46 @@ impl<'a> TextPublication<'a> {
     }
 
     pub(in crate::commands) fn write(self) -> Result<(), CliError> {
-        self.write_with(|_| {})
+        self.write_with(|_, _| {})
     }
 
-    fn write_with(mut self, mut after_replace: impl FnMut(&Path)) -> Result<(), CliError> {
+    pub(in crate::commands) fn write_with(
+        mut self,
+        mut step: impl FnMut(TextStep, &Path),
+    ) -> Result<(), CliError> {
         let mut receipts = Vec::with_capacity(self.0.len());
         for index in 0..self.0.len() {
             let error = match self.0[index].replace() {
                 Ok(receipt) => {
                     receipts.push(receipt);
-                    after_replace(&self.0[index].target);
+                    step(TextStep::Published, &self.0[index].target);
                     continue;
                 }
                 Err(error) => error,
             };
-            let unrestored: Vec<_> = self.0[..index]
-                .iter_mut()
-                .zip(&receipts)
-                .rev()
-                .filter_map(|(edit, receipt)| edit.restore(receipt))
-                .collect();
-            return if unrestored.is_empty() {
-                Err(error)
-            } else {
-                Err(CliError::WriteUnrestored {
-                    path: self.0[index].target.clone(),
-                    source: io::Error::other(error),
-                    backups: unrestored,
-                })
+            let mut unrestored = Vec::new();
+            for (edit, receipt) in self.0[..index].iter_mut().zip(&receipts).rev() {
+                edit.restore(receipt, &mut step, &mut unrestored);
+            }
+            if unrestored.is_empty() {
+                return Err(error);
+            }
+            let (path, source) = match error {
+                CliError::WriteUnrestored {
+                    path,
+                    source,
+                    backups,
+                } => {
+                    unrestored.extend(backups);
+                    (path, source)
+                }
+                error => (self.0[index].target.clone(), io::Error::other(error)),
             };
+            return Err(CliError::WriteUnrestored {
+                path,
+                source,
+                backups: unrestored,
+            });
         }
         Ok(())
     }
@@ -148,20 +169,39 @@ impl Edit<'_> {
         #[cfg(not(windows))]
         return source.replace_text(&bytes);
         #[cfg(windows)]
-        self.stage
-            .take()
-            .ok_or_else(|| UpgradeRefusal::Changed.at(&self.target))?
-            .publish(source, &bytes)
+        {
+            let changed = || UpgradeRefusal::Changed.at(&self.target);
+            let stage = self.stage.take().ok_or_else(changed)?;
+            let backup = self.backup.take().ok_or_else(changed)?;
+            self.backup = Some(stage.publish(source, &bytes, &self.original, backup)?);
+            Ok(Replacement)
+        }
     }
 
-    fn restore(&mut self, receipt: &Replacement) -> Option<(PathBuf, PathBuf)> {
-        let dir = self.backup.take()?;
-        if receipt.still_published(&self.target)
-            && fs::rename(dir.path().join("original"), &self.target).is_ok()
+    fn restore(
+        &mut self,
+        receipt: &Replacement,
+        step: &mut impl FnMut(TextStep, &Path),
+        retained: &mut Vec<(PathBuf, PathBuf)>,
+    ) {
+        let Some(dir) = self.backup.take() else {
+            return;
+        };
+        #[cfg(target_os = "linux")]
+        if rollback::exchange(&self.target, &dir, receipt, || {
+            step(TextStep::BeforeExchange, &self.target);
+        }) {
+            return;
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = (receipt, step);
+
+        let dir = dir.keep();
+        retained.push((self.target.clone(), dir.join("original")));
+        let displaced = dir.join("displaced");
+        if !matches!(fs::symlink_metadata(&displaced), Err(error) if error.kind() == io::ErrorKind::NotFound)
         {
-            None
-        } else {
-            Some((self.target.clone(), dir.keep().join("original")))
+            retained.push((self.target.clone(), displaced));
         }
     }
 }
@@ -176,6 +216,3 @@ fn write_error(path: &Path, source: io::Error) -> CliError {
         source,
     }
 }
-
-#[cfg(all(test, target_os = "linux"))]
-mod tests;

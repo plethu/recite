@@ -433,8 +433,13 @@ FILE` writes to a different file in an existing directory. An existing output is
 its bytes already match.
 
 On Windows, project text is written only to a stage whose access controls match the original. If
-they cannot be matched, the upgrade stops before publishing assets. A later failure leaves a
-recovery link when Recite cannot confirm it still owns the installed text.
+they cannot be matched, the upgrade stops before publishing assets. Windows preserves attributes
+such as named streams when publishing from that stage.
+
+If an upgrade fails after publishing text, Linux can restore an earlier file by exchanging it with
+its recovery link and checking the displaced version. If it detects a concurrent save or cannot make
+a safe exchange, it keeps recovery files. Windows and macOS keep recovery links for earlier
+replacements. Compare the current files with the reported recovery files before restoring anything.
 
 For binaries on Windows, in-place replacement preserves the destination file's discretionary ACL.
 The owner SID or mandatory integrity label may change, and the temporary copy inherits directory

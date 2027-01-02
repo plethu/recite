@@ -851,7 +851,7 @@ cli-error-unknown-prompt = runtime emitted an unknown prompt line={$line} choice
 cli-error-read = failed to read {$path}: {$source}
 cli-error-read-dir = failed to read directory {$path}: {$source}
 cli-error-write = failed to write {$path}: {$source}
-cli-error-write-unrestored = failed to write {$path}: {$source}; these files couldn't be put back, so restore them by hand: {$backups}
+cli-error-write-unrestored = failed to write {$path}: {$source}; compare the current files with the retained recovery files before restoring anything: {$backups}
 cli-error-watch = {$message}
 
 lsp-rename-id-reserved = Stable ID `{$id}` contains `{$character}`, which is reserved and never appears in an ID.

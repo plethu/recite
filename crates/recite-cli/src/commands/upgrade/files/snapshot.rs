@@ -1,8 +1,8 @@
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(target_os = "linux")]
 use std::fs::File;
 use std::fs::Metadata;
 use std::hash::{Hash, Hasher};
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(target_os = "linux")]
 use std::io;
 use std::path::Path;
 
@@ -49,38 +49,40 @@ pub(in crate::commands) struct Snapshot {
     access: Option<protection::linux::Access>,
 }
 
-pub(in crate::commands) struct Replacement(Option<Snapshot>);
+#[cfg(not(target_os = "linux"))]
+pub(in crate::commands) struct Replacement;
 
+#[cfg(target_os = "linux")]
+pub(in crate::commands) struct Replacement(pub(super) Option<Snapshot>);
+
+#[cfg(target_os = "linux")]
 impl Replacement {
-    pub(in crate::commands) fn from_snapshot(snapshot: Option<Snapshot>) -> Self {
-        Self(snapshot)
-    }
-
     pub(in crate::commands) fn still_published(&self, path: &Path) -> bool {
-        let Some(expected) = &self.0 else {
-            return false;
-        };
-        Source::read(path).is_ok_and(|source| {
-            source.metadata.modified().ok() == expected.metadata.modified().ok()
-                && source.metadata.permissions() == expected.metadata.permissions()
-                && expected.verify_contents_and_access(&source).is_ok()
-                && source.recheck().is_ok()
-        })
+        self.0
+            .as_ref()
+            .is_some_and(|expected| expected.matches_displaced(path))
     }
 }
 
 impl Snapshot {
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(target_os = "linux")]
     pub(in crate::commands) fn staged(file: &File, bytes: &[u8]) -> io::Result<Self> {
         let handle = Handle::from_file(file.try_clone()?)?;
         Ok(Self {
             identity: FileIdentity::read(&handle),
             metadata: file.metadata()?,
             digest: blake3::hash(bytes),
-            #[cfg(target_os = "linux")]
             access: Some(protection::linux::Access::read(file)?),
-            #[cfg(windows)]
-            dacl: Some(super::protection::windows::descriptor(file)?),
+        })
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    pub(super) fn matches_displaced(&self, path: &Path) -> bool {
+        Source::read(path).is_ok_and(|source| {
+            source.metadata.modified().ok() == self.metadata.modified().ok()
+                && source.metadata.permissions() == self.metadata.permissions()
+                && self.verify_contents_and_access(&source).is_ok()
+                && source.recheck().is_ok()
         })
     }
 

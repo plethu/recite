@@ -82,6 +82,7 @@ rustix = { version = "1.1.6", features = ["fs", "process"] }
 
 [target."cfg(windows)".dependencies]
 windows-permissions = "=0.2.4"
+winsafe = { version = "=0.1.0", features = ["kernel"] }
 
 [dev-dependencies]
 # The stress tests build their projects with the benchmark harness, with or without `bench`.

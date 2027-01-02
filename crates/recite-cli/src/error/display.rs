@@ -214,7 +214,7 @@ impl std::fmt::Display for CliError {
                 backups,
             } => write!(
                 formatter,
-                "failed to write {}: {source}; restore these originals by hand: {}",
+                "failed to write {}: {source}; compare the current files with the retained recovery files before restoring anything: {}",
                 display_path(path),
                 unrestored(backups)
             ),
@@ -233,7 +233,7 @@ impl std::fmt::Display for CliError {
 pub(super) fn unrestored(backups: &[(std::path::PathBuf, std::path::PathBuf)]) -> String {
     backups
         .iter()
-        .map(|(target, backup)| format!("{} from {}", display_path(target), display_path(backup)))
+        .map(|(target, backup)| format!("{} ({})", display_path(backup), display_path(target)))
         .collect::<Vec<_>>()
         .join(", ")
 }

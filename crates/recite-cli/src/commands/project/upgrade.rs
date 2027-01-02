@@ -32,6 +32,8 @@ mod publication;
 mod recordings;
 
 pub(in crate::commands) use publication::TextPublication;
+#[cfg(all(test, target_os = "linux"))]
+pub(in crate::commands) use publication::TextStep;
 
 /// The project's texts keyed as the kernel keys them, with the file each key was read from.
 struct KeyedTexts {
