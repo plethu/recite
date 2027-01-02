@@ -33,6 +33,7 @@ fn shared_projections_agree_for_mixed_rows_and_released_legacy_asset() {
         let a = DialogueRef::from(&owned);
         let b = DialogueRef::from(&flat);
         assert_eq!(a.header(), b.header());
+        assert_eq!(a.source_digest(), b.source_digest());
         assert_eq!(a.default_block(), b.default_block());
         assert_eq!(
             a.content_fingerprint().unwrap(),
@@ -298,4 +299,23 @@ fn scalar_projection_preserves_float_bits() {
         assert_eq!(value.to_bits(), (-0.0_f64).to_bits());
     }
     assert!(std::mem::size_of::<DialogueRef<'_>>() <= 2 * std::mem::size_of::<usize>());
+}
+
+#[test]
+fn source_identity_covers_order_and_each_field() {
+    let mut payload = all_tables();
+    let first = payload.sources[0].clone();
+    let mut second = first.clone();
+    second.path.push_str(".other");
+    payload.sources.push(second);
+    let identity = |payload| DialogueRef::from(&CompiledDialogue::new(payload)).source_digest();
+    let original = identity(payload.clone());
+    payload.sources.reverse();
+    assert_ne!(identity(payload.clone()), original);
+    payload.sources.reverse();
+    payload.sources[1].fingerprint =
+        crate::compiled::canonical_source_fingerprint("different bytes");
+    assert_ne!(identity(payload.clone()), original);
+    payload.sources.pop();
+    assert_ne!(identity(payload), original);
 }

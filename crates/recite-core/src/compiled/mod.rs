@@ -17,7 +17,8 @@ pub use dialogue::CompiledDialogue;
 pub(crate) use fingerprint::canonical_blake3_fingerprint;
 pub use fingerprint::{
     BLAKE3_DIGEST_LEN, ContentFingerprint, FingerprintAlgorithm, FingerprintDigest,
-    SchemaFingerprint, canonical_compiled_dialogue_fingerprint, canonical_source_fingerprint,
+    SchemaFingerprint, SourceDigest, canonical_compiled_dialogue_fingerprint,
+    canonical_source_fingerprint,
 };
 pub use flat::{
     CompiledAssetHeaderView, FlatAssetError, FlatDialogue, encode_compiled_dialogue, views,

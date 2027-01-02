@@ -21,13 +21,8 @@ impl<'a> DialogueRef<'a> {
         let index_usize = index.as_u32() as usize;
         self.0.read(
             |asset| {
-                at(asset.sources.get(index_usize), "source file", index_usize).map(|row| {
-                    SourceFileView {
-                        path: &row.path,
-                        algorithm: row.fingerprint.algorithm().as_str(),
-                        digest: row.fingerprint.digest().as_bytes(),
-                    }
-                })
+                at(asset.sources.get(index_usize), "source file", index_usize)
+                    .map(SourceFileView::from)
             },
             |scene| {
                 at(

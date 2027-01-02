@@ -16,6 +16,27 @@ pub(crate) fn canonical_blake3_fingerprint(bytes: &[u8]) -> ContentFingerprint {
     }
 }
 
+/// Fixed-size identity of the ordered compiled source filenames and fingerprints.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SourceDigest(blake3::Hash);
+
+impl SourceDigest {
+    pub(super) fn from_rows<'a, E>(
+        rows: impl ExactSizeIterator<Item = Result<super::views::SourceFileView<'a>, E>>,
+    ) -> Result<Self, E> {
+        let mut hasher = blake3::Hasher::new_derive_key("Recite compiled source list");
+        hasher.update(&(rows.len() as u64).to_le_bytes());
+        for row in rows {
+            let row = row?;
+            for field in [row.path.as_bytes(), row.algorithm.as_bytes(), row.digest] {
+                hasher.update(&(field.len() as u64).to_le_bytes());
+                hasher.update(field);
+            }
+        }
+        Ok(Self(hasher.finalize()))
+    }
+}
+
 /// Return the canonical full-payload identity of a compiled dialogue.
 ///
 /// The digest covers the exact bytes emitted by the v0 compiled-asset encoder,

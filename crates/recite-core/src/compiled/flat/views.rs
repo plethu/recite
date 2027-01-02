@@ -2,7 +2,7 @@
 
 use crate::compiled::{
     BlockIndex, CompiledAssetEncodeError, CompiledAssetHeaderView, CompiledDialogue,
-    ContentFingerprint, SchemaFingerprint,
+    ContentFingerprint, SourceDigest,
 };
 
 use super::{FlatDialogue, scene::Scene};
@@ -71,19 +71,21 @@ impl<'a> DialogueRef<'a> {
             compiler_version: header.compiler_version.as_str(),
             asset_id: header.asset_id.as_str(),
             source_map_id: header.source_map_id.as_str(),
-            schema_fingerprint: match &header.schema_fingerprint {
-                SchemaFingerprint::NoSchema => SchemaFingerprintView::NoSchema,
-                SchemaFingerprint::Fingerprint(value) => SchemaFingerprintView::Fingerprint {
-                    algorithm: value.algorithm().as_str(),
-                    digest: value.digest().as_bytes(),
-                },
-            },
+            schema_fingerprint: (&header.schema_fingerprint).into(),
             default_block: dialogue.default_block,
         }
     }
 
     pub fn default_block(self) -> BlockIndex {
         self.header().default_block()
+    }
+
+    /// The prepared identity of the ordered source list.
+    pub fn source_digest(self) -> SourceDigest {
+        match self.0 {
+            Storage::Owned(asset) => asset.source_digest,
+            Storage::Flat(asset) => asset.source_digest,
+        }
     }
 
     /// Borrow the cached canonical identity, preparing it on first use for a cold owned asset.

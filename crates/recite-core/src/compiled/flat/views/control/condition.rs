@@ -151,13 +151,12 @@ impl<'a> ConditionRef<'a> {
         use CompiledConditionExpression::{And, Call, Not, Or};
         Ok(match expression {
             Call(call) => ConditionView::Call(CallView::owned(call)),
-            And(items) if !items.is_empty() => ConditionView::And(children(items)),
-            Or(items) if !items.is_empty() => ConditionView::Or(children(items)),
+            And(items) => ConditionView::And(children(items)),
+            Or(items) => ConditionView::Or(children(items)),
             Not(child) => ConditionView::Not(Self(ConditionStorage::Owned {
                 expression: child,
                 depth: depth + 1,
             })),
-            _ => return Err(DialogueReadError::InvalidRow("empty condition group")),
         })
     }
 }

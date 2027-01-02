@@ -44,6 +44,16 @@ pub struct SourceFileView<'a> {
     pub digest: &'a [u8],
 }
 
+impl<'a> From<&'a CompiledSourceFile> for SourceFileView<'a> {
+    fn from(source: &'a CompiledSourceFile) -> Self {
+        Self {
+            path: &source.path,
+            algorithm: source.fingerprint.algorithm().as_str(),
+            digest: source.fingerprint.digest().as_bytes(),
+        }
+    }
+}
+
 #[derive(Debug)]
 pub(super) struct SourceFiles<'a> {
     pool: BodyPool<'a>,

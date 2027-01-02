@@ -3,6 +3,7 @@ use std::sync::{Arc, OnceLock};
 
 use super::{
     CompiledAssetEncodeError, CompiledDialoguePayload, CompiledSourceFile, ContentFingerprint,
+    SourceDigest,
 };
 
 /// Runtime-facing compiled dialogue asset.
@@ -12,6 +13,7 @@ use super::{
 #[derive(Debug)]
 pub struct CompiledDialogue {
     payload: CompiledDialoguePayload,
+    pub(super) source_digest: SourceDigest,
     content_fingerprint: OnceLock<Result<ContentFingerprint, CompiledAssetEncodeError>>,
     shared_sources: OnceLock<Arc<[CompiledSourceFile]>>,
 }
@@ -19,8 +21,14 @@ pub struct CompiledDialogue {
 impl CompiledDialogue {
     #[must_use]
     pub fn new(payload: CompiledDialoguePayload) -> Self {
+        let sources = payload
+            .sources
+            .iter()
+            .map(|source| Ok::<_, std::convert::Infallible>(source.into()));
+        let source_digest = SourceDigest::from_rows(sources).unwrap_or_else(|never| match never {});
         Self {
             payload,
+            source_digest,
             content_fingerprint: OnceLock::new(),
             shared_sources: OnceLock::new(),
         }
@@ -77,7 +85,12 @@ impl CompiledDialogue {
 
 impl Clone for CompiledDialogue {
     fn clone(&self) -> Self {
-        let cloned = Self::new(self.payload.clone());
+        let cloned = Self {
+            payload: self.payload.clone(),
+            source_digest: self.source_digest,
+            content_fingerprint: OnceLock::new(),
+            shared_sources: OnceLock::new(),
+        };
         if let Some(fingerprint) = self.content_fingerprint.get() {
             let _ = cloned.content_fingerprint.set(fingerprint.clone());
         }

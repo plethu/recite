@@ -1,8 +1,9 @@
 use crate::compiled::{
     BlockIndex, COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0,
     CompiledAssetEncodeError, CompiledDialogue, ContentFingerprint, DialogueRef, LineIndex,
-    V0_COMPILED_DIALOGUE_FIELDS, messagepack::messagepack_asset_format_versions,
-    messagepack_array_len, validate_compiled_dialogue,
+    SourceDigest, SourceFileIndex, V0_COMPILED_DIALOGUE_FIELDS,
+    messagepack::messagepack_asset_format_versions, messagepack_array_len,
+    validate_compiled_dialogue,
 };
 
 use super::{
@@ -65,6 +66,7 @@ fn encoding_error(error: SceneError) -> FlatAssetError {
 pub struct FlatDialogue<'a> {
     pub(super) scene: Scene<'a>,
     identity: ContentFingerprint,
+    pub(super) source_digest: SourceDigest,
 }
 
 impl<'a> FlatDialogue<'a> {
@@ -95,7 +97,17 @@ impl<'a> FlatDialogue<'a> {
             _ => FlatAssetError::corrupt(error),
         })?;
         let identity = scene.fingerprint()?;
-        Ok(Self { scene, identity })
+        let sources = scene.source_map.sources();
+        let source_digest = SourceDigest::from_rows((0..sources.len()).map(|index| {
+            sources
+                .get(SourceFileIndex::new(index))
+                .ok_or_else(|| FlatAssetError::corrupt("source row"))
+        }))?;
+        Ok(Self {
+            scene,
+            identity,
+            source_digest,
+        })
     }
 
     /// Read logical header metadata directly from the asset.

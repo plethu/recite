@@ -1,17 +1,16 @@
 use crate::compiled::{
     BlockIndex, BlockLookupEntry, BlockLookupTable, ChoiceIndex, ChoiceLookupEntry,
-    ChoiceLookupTable, CompiledAssetHeader, CompiledBlock, CompiledDialoguePayload, CompiledEffect,
+    ChoiceLookupTable, CompiledBlock, CompiledDialoguePayload, CompiledEffect,
     CompiledMetadataEntry, CompiledSourceFile, CompiledSourceMapEntry, CompiledSpeaker,
     ContentFingerprint, EffectIndex, FingerprintAlgorithm, FingerprintDigest, LineIndex,
-    LineLookupEntry, LineLookupTable, MetadataIndex, SchemaFingerprint, SourceFileIndex,
-    SourceMapIndex, SpeakerIndex,
+    LineLookupEntry, LineLookupTable, MetadataIndex, SourceFileIndex, SourceMapIndex, SpeakerIndex,
 };
 use crate::{ScalarValue, SourceSpan, Value};
 
 use super::{
     FlatAssetError, FlatDialogue, index,
     lookup::Lookup,
-    views::{DialogueRef, MetadataValueView, ScalarView, SchemaFingerprintView},
+    views::{DialogueRef, MetadataValueView, ScalarView},
 };
 
 mod control;
@@ -24,25 +23,8 @@ pub(super) fn payload(asset: &FlatDialogue<'_>) -> Result<CompiledDialoguePayloa
     let dialogue = DialogueRef::from(asset);
     let scene = &asset.scene;
     let header = dialogue.header();
-    let schema_fingerprint = match header.schema_fingerprint {
-        SchemaFingerprintView::NoSchema => SchemaFingerprint::NoSchema,
-        SchemaFingerprintView::Fingerprint { algorithm, digest } => {
-            SchemaFingerprint::Fingerprint(fingerprint(algorithm, digest)?)
-        }
-    };
     Ok(CompiledDialoguePayload {
-        header: CompiledAssetHeader {
-            format_version: header.format_version,
-            compiler_compatibility_version: header.compiler_compatibility_version,
-            primary_encoding: header.primary_encoding,
-            inspection_encoding: header.inspection_encoding,
-            compiler_version: typed(crate::compiled::CompilerVersion::new(
-                header.compiler_version,
-            ))?,
-            asset_id: typed(crate::compiled::CompiledAssetId::new(header.asset_id))?,
-            source_map_id: typed(crate::compiled::SourceMapId::new(header.source_map_id))?,
-            schema_fingerprint,
-        },
+        header: typed(header.to_owned_header())?,
         default_block: header.default_block,
         sources: rows(scene.source_map.sources().len(), |ordinal| {
             let source = typed(dialogue.source(SourceFileIndex::new(ordinal)))?;

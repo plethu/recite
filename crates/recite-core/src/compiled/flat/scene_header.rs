@@ -4,6 +4,10 @@ use crate::compiled::{
     COMPILER_COMPATIBILITY_VERSION_V0, CompiledAssetEncoding, CompiledAssetHeader,
     CompiledInspectionEncoding, SchemaFingerprint,
 };
+use crate::compiled::{
+    CompiledAssetId, CompiledValueError, CompilerVersion, ContentFingerprint, FingerprintAlgorithm,
+    FingerprintDigest, SourceMapId,
+};
 
 #[cfg(test)]
 mod tests;
@@ -32,6 +36,18 @@ pub enum SchemaFingerprintView<'a> {
         algorithm: &'a str,
         digest: &'a [u8],
     },
+}
+
+impl<'a> From<&'a SchemaFingerprint> for SchemaFingerprintView<'a> {
+    fn from(fingerprint: &'a SchemaFingerprint) -> Self {
+        match fingerprint {
+            SchemaFingerprint::NoSchema => Self::NoSchema,
+            SchemaFingerprint::Fingerprint(value) => Self::Fingerprint {
+                algorithm: value.algorithm().as_str(),
+                digest: value.digest().as_bytes(),
+            },
+        }
+    }
 }
 
 /// Borrowed compiler metadata from a compiled asset.
@@ -88,6 +104,29 @@ impl<'a> CompiledAssetHeaderView<'a> {
 
     pub fn schema_fingerprint(&self) -> SchemaFingerprintView<'a> {
         self.schema_fingerprint
+    }
+
+    /// Copy the logical metadata without materializing any dialogue rows.
+    pub fn to_owned_header(&self) -> Result<CompiledAssetHeader, CompiledValueError> {
+        let schema_fingerprint = match self.schema_fingerprint {
+            SchemaFingerprintView::NoSchema => SchemaFingerprint::NoSchema,
+            SchemaFingerprintView::Fingerprint { algorithm, digest } => {
+                SchemaFingerprint::Fingerprint(ContentFingerprint::new(
+                    FingerprintAlgorithm::new(algorithm)?,
+                    FingerprintDigest::new(digest)?,
+                )?)
+            }
+        };
+        Ok(CompiledAssetHeader {
+            format_version: self.format_version,
+            compiler_compatibility_version: self.compiler_compatibility_version,
+            primary_encoding: self.primary_encoding,
+            inspection_encoding: self.inspection_encoding,
+            compiler_version: CompilerVersion::new(self.compiler_version)?,
+            asset_id: CompiledAssetId::new(self.asset_id)?,
+            source_map_id: SourceMapId::new(self.source_map_id)?,
+            schema_fingerprint,
+        })
     }
 
     pub(super) fn read(envelope: &Envelope<'a>) -> Result<Self, SceneHeaderError> {
