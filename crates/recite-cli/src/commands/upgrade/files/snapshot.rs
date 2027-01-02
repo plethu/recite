@@ -1,5 +1,9 @@
+#[cfg(any(windows, target_os = "linux"))]
+use std::fs::File;
 use std::fs::Metadata;
 use std::hash::{Hash, Hasher};
+#[cfg(any(windows, target_os = "linux"))]
+use std::io;
 use std::path::Path;
 
 use same_file::Handle;
@@ -39,11 +43,47 @@ pub(in crate::commands) struct Snapshot {
     identity: FileIdentity,
     metadata: Metadata,
     digest: blake3::Hash,
+    #[cfg(windows)]
+    dacl: Option<std::ffi::OsString>,
     #[cfg(target_os = "linux")]
     access: Option<protection::linux::Access>,
 }
 
+pub(in crate::commands) struct Replacement(Option<Snapshot>);
+
+impl Replacement {
+    pub(in crate::commands) fn from_snapshot(snapshot: Option<Snapshot>) -> Self {
+        Self(snapshot)
+    }
+
+    pub(in crate::commands) fn still_published(&self, path: &Path) -> bool {
+        let Some(expected) = &self.0 else {
+            return false;
+        };
+        Source::read(path).is_ok_and(|source| {
+            source.metadata.modified().ok() == expected.metadata.modified().ok()
+                && source.metadata.permissions() == expected.metadata.permissions()
+                && expected.verify_contents_and_access(&source).is_ok()
+                && source.recheck().is_ok()
+        })
+    }
+}
+
 impl Snapshot {
+    #[cfg(any(windows, target_os = "linux"))]
+    pub(in crate::commands) fn staged(file: &File, bytes: &[u8]) -> io::Result<Self> {
+        let handle = Handle::from_file(file.try_clone()?)?;
+        Ok(Self {
+            identity: FileIdentity::read(&handle),
+            metadata: file.metadata()?,
+            digest: blake3::hash(bytes),
+            #[cfg(target_os = "linux")]
+            access: Some(protection::linux::Access::read(file)?),
+            #[cfg(windows)]
+            dacl: Some(super::protection::windows::descriptor(file)?),
+        })
+    }
+
     pub(in crate::commands) fn identity(&self) -> &FileIdentity {
         &self.identity
     }
@@ -84,11 +124,33 @@ impl Snapshot {
                 .verify(source.handle.as_file())
                 .map_err(|_| UpgradeRefusal::Changed.at(source.path))?;
         }
+        #[cfg(windows)]
+        if let Some(expected) = &self.dacl
+            && super::protection::windows::descriptor(source.handle.as_file())
+                .as_ref()
+                .ok()
+                != Some(expected)
+        {
+            return Err(UpgradeRefusal::Changed.at(source.path));
+        }
         Ok(())
     }
 }
 
 impl Source<'_> {
+    pub(in crate::commands) fn snapshot_text(self) -> Result<Snapshot, CliError> {
+        #[cfg(not(windows))]
+        return self.snapshot(true);
+        #[cfg(windows)]
+        {
+            let access = super::protection::windows::descriptor(self.handle.as_file())
+                .map_err(|_| UpgradeRefusal::Protected.at(self.path))?;
+            let mut snapshot = self.snapshot(true)?;
+            snapshot.dacl = Some(access);
+            Ok(snapshot)
+        }
+    }
+
     pub(in crate::commands) fn snapshot(self, replace: bool) -> Result<Snapshot, CliError> {
         self.recheck()?;
         #[cfg(target_os = "linux")]
@@ -106,6 +168,8 @@ impl Source<'_> {
             identity: FileIdentity::read(&self.handle),
             metadata: self.metadata,
             digest: blake3::hash(&self.bytes),
+            #[cfg(windows)]
+            dacl: None,
             #[cfg(target_os = "linux")]
             access,
         })

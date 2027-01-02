@@ -416,26 +416,30 @@ legacy assets named by the manifest's scenes. It validates current assets and ke
 unchanged. Conversion preserves the original asset's save identity. Run `recite compile` separately
 to build missing assets or pick up edited source.
 
-Before applying changes, Recite creates rollback hard links for the text files it will edit.
-If the filesystem cannot create those links, the upgrade stops before changing any files.
-The dry run skips this step because it writes nothing.
+Before applying changes, Recite creates rollback hard links for the text files it will edit. If the
+filesystem cannot create those links, the upgrade stops before changing any files. The dry run skips
+this step because it writes nothing.
 
 Without a manifest, the command checks only `.recitec` files in the current directory.
 
-Recite can use a matching standalone
-schema TOML when the configured export identifies the same standalone producer and source. Author
-declarations in `schema.toml`. Projects that reference a generated `schema.json` keep that
-reference, and the upgrade refreshes the export when it edits the TOML. Use `--schema-source` to
-select the authoring file explicitly when discovery cannot identify it.
+Recite can use a matching standalone schema TOML when the configured export identifies the same
+standalone producer and source. Author declarations in `schema.toml`. Projects that reference a
+generated `schema.json` keep that reference, and the upgrade refreshes the export when it edits the
+TOML. Use `--schema-source` to select the authoring file explicitly when discovery cannot identify
+it.
 
 Use `recite upgrade FILE.recitec` to convert one file without project discovery. In this mode, `-o
 FILE` writes to a different file in an existing directory. An existing output is accepted only when
 its bytes already match.
 
-On Windows, in-place replacement preserves the destination file's discretionary ACL. The owner SID
-or mandatory integrity label may change, and the temporary copy inherits directory access. For
-assets that rely on those protections, use the explicit file mode with `--output` in a suitably
-protected directory.
+On Windows, project text is written only to a stage whose access controls match the original. If
+they cannot be matched, the upgrade stops before publishing assets. A later failure leaves a
+recovery link when Recite cannot confirm it still owns the installed text.
+
+For binaries on Windows, in-place replacement preserves the destination file's discretionary ACL.
+The owner SID or mandatory integrity label may change, and the temporary copy inherits directory
+access. For assets that rely on those protections, use the explicit file mode with `--output` in a
+suitably protected directory.
 
 | Migration         | Rewrites                                                                                                                                                                                                                                                                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -7,7 +7,7 @@ use tempfile::TempDir;
 use super::files::Change;
 use crate::commands::upgrade::{
     UpgradeRefusal,
-    files::{FileIdentity, Snapshot, Source},
+    files::{FileIdentity, Replacement, Snapshot, Source},
 };
 use crate::error::CliError;
 
@@ -18,6 +18,8 @@ struct Edit<'a> {
     original: Snapshot,
     after: &'a str,
     backup: Option<TempDir>,
+    #[cfg(windows)]
+    stage: Option<crate::commands::upgrade::files::TextStage>,
 }
 
 impl<'a> TextPublication<'a> {
@@ -35,12 +37,14 @@ impl<'a> TextPublication<'a> {
                     return Err(UpgradeRefusal::Changed.at(&target));
                 }
                 source.check_replace(true)?;
-                let original = source.snapshot(true)?;
+                let original = source.snapshot_text()?;
                 Ok(Edit {
                     target,
                     original,
                     after: &change.after,
                     backup: None,
+                    #[cfg(windows)]
+                    stage: None,
                 })
             })
             .collect::<Result<_, CliError>>()?;
@@ -60,13 +64,22 @@ impl<'a> TextPublication<'a> {
             let failed = |source| write_error(target, source);
             let source = Source::read(target)?;
             edit.original.verify(&source)?;
+            #[cfg(not(windows))]
             edit.original.check_stage_access(target)?;
-            let mut staging = tempfile::Builder::new();
-            #[cfg(unix)]
+            #[cfg(windows)]
             {
+                edit.stage = Some(crate::commands::upgrade::files::TextStage::prepare(
+                    &source,
+                )?);
+            }
+            let staging = tempfile::Builder::new();
+            #[cfg(unix)]
+            let staging = {
+                let mut staging = staging;
                 use std::os::unix::fs::PermissionsExt;
                 staging.permissions(fs::Permissions::from_mode(0o700));
-            }
+                staging
+            };
             let dir = staging
                 .tempdir_in(
                     target
@@ -82,37 +95,49 @@ impl<'a> TextPublication<'a> {
             if &FileIdentity::read(&saved) != edit.original.identity() {
                 return Err(UpgradeRefusal::Changed.at(target));
             }
-            edit.original = source.snapshot(true)?;
+            edit.original = source.snapshot_text()?;
             edit.backup = Some(dir);
         }
         Ok(())
     }
 
-    pub(in crate::commands) fn write(mut self) -> Result<(), CliError> {
+    pub(in crate::commands) fn write(self) -> Result<(), CliError> {
+        self.write_with(|_| {})
+    }
+
+    fn write_with(mut self, mut after_replace: impl FnMut(&Path)) -> Result<(), CliError> {
+        let mut receipts = Vec::with_capacity(self.0.len());
         for index in 0..self.0.len() {
-            if let Err(error) = self.0[index].replace() {
-                let unrestored: Vec<_> = self.0[..index]
-                    .iter_mut()
-                    .rev()
-                    .filter_map(Edit::restore)
-                    .collect();
-                return if unrestored.is_empty() {
-                    Err(error)
-                } else {
-                    Err(CliError::WriteUnrestored {
-                        path: self.0[index].target.clone(),
-                        source: io::Error::other(error),
-                        backups: unrestored,
-                    })
-                };
-            }
+            let error = match self.0[index].replace() {
+                Ok(receipt) => {
+                    receipts.push(receipt);
+                    after_replace(&self.0[index].target);
+                    continue;
+                }
+                Err(error) => error,
+            };
+            let unrestored: Vec<_> = self.0[..index]
+                .iter_mut()
+                .zip(&receipts)
+                .rev()
+                .filter_map(|(edit, receipt)| edit.restore(receipt))
+                .collect();
+            return if unrestored.is_empty() {
+                Err(error)
+            } else {
+                Err(CliError::WriteUnrestored {
+                    path: self.0[index].target.clone(),
+                    source: io::Error::other(error),
+                    backups: unrestored,
+                })
+            };
         }
         Ok(())
     }
 }
 
 impl Edit<'_> {
-    fn replace(&self) -> Result<(), CliError> {
+    fn replace(&mut self) -> Result<Replacement, CliError> {
         let source = Source::read(&self.target)?;
         self.original.verify(&source)?;
         let mut bytes = Vec::new();
@@ -120,12 +145,20 @@ impl Edit<'_> {
             bytes.extend_from_slice("\u{feff}".as_bytes());
         }
         bytes.extend_from_slice(self.after.as_bytes());
-        source.replace(&bytes)
+        #[cfg(not(windows))]
+        return source.replace_text(&bytes);
+        #[cfg(windows)]
+        self.stage
+            .take()
+            .ok_or_else(|| UpgradeRefusal::Changed.at(&self.target))?
+            .publish(source, &bytes)
     }
 
-    fn restore(&mut self) -> Option<(PathBuf, PathBuf)> {
+    fn restore(&mut self, receipt: &Replacement) -> Option<(PathBuf, PathBuf)> {
         let dir = self.backup.take()?;
-        if fs::rename(dir.path().join("original"), &self.target).is_ok() {
+        if receipt.still_published(&self.target)
+            && fs::rename(dir.path().join("original"), &self.target).is_ok()
+        {
             None
         } else {
             Some((self.target.clone(), dir.keep().join("original")))
@@ -143,3 +176,6 @@ fn write_error(path: &Path, source: io::Error) -> CliError {
         source,
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests;

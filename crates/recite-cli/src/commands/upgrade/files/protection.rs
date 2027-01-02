@@ -35,3 +35,6 @@ pub(super) fn same_access_metadata(current: &Metadata, baseline: &Metadata) -> b
 pub(super) fn same_access_metadata(_: &Metadata, _: &Metadata) -> bool {
     true
 }
+
+#[cfg(windows)]
+pub(super) mod windows;

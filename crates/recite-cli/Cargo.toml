@@ -89,3 +89,6 @@ workspace = true
 [[test]]
 name = "integration"
 path = "tests/integration.rs"
+
+[target.'cfg(windows)'.dependencies]
+windows-permissions = "=0.2.4"

@@ -11,8 +11,10 @@ use crate::error::CliError;
 mod protection;
 mod snapshot;
 
-pub(in crate::commands) use snapshot::FileIdentity;
+#[cfg(windows)]
+pub(in crate::commands) use protection::windows::TextStage;
 pub(in crate::commands) use snapshot::Snapshot;
+pub(in crate::commands) use snapshot::{FileIdentity, Replacement};
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum Publication {
@@ -140,6 +142,22 @@ impl<'a> Source<'a> {
 
     #[cfg(target_os = "linux")]
     pub(in crate::commands) fn replace(self, bytes: &[u8]) -> Result<(), CliError> {
+        self.replace_linux(bytes, false).map(|_| ())
+    }
+
+    #[cfg(not(windows))]
+    pub(in crate::commands) fn replace_text(self, bytes: &[u8]) -> Result<Replacement, CliError> {
+        #[cfg(target_os = "linux")]
+        return self
+            .replace_linux(bytes, true)
+            .map(Replacement::from_snapshot);
+        #[cfg(not(target_os = "linux"))]
+        self.replace(bytes)
+            .map(|()| Replacement::from_snapshot(None))
+    }
+
+    #[cfg(target_os = "linux")]
+    fn replace_linux(self, bytes: &[u8], record: bool) -> Result<Option<Snapshot>, CliError> {
         let path = self.path;
         let failed = |error| replacement_io(path, error);
         let file = self.handle.as_file();
@@ -150,6 +168,11 @@ impl<'a> Source<'a> {
         let stage = stage_bytes(path, bytes, |file| access.apply(file)).map_err(failed)?;
         self.recheck()?;
         access.verify_replacement(file, &stage).map_err(failed)?;
+        let receipt = if record {
+            Some(Snapshot::staged(stage.as_file(), bytes).map_err(failed)?)
+        } else {
+            None
+        };
         stage
             .persist(path)
             .map_err(|failure| failed(failure.error))?;
@@ -162,7 +185,7 @@ impl<'a> Source<'a> {
         ) {
             let _ = File::from(directory).sync_all();
         }
-        Ok(())
+        Ok(receipt)
     }
 
     #[cfg(not(target_os = "linux"))]

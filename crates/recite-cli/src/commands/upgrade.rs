@@ -100,3 +100,17 @@ fn upgrade_bytes<'a, T>(
         Err(error) => Err(UpgradeRefusal::Flat(error).at(path)),
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+pub(super) fn upgrade_target_for_test(path: &Path) -> Result<(), CliError> {
+    run(
+        &UpgradeArgs {
+            input: Some(path.to_owned()),
+            output: None,
+            dry_run: false,
+            schema_source: None,
+        },
+        &mut Vec::new(),
+        &Messages::load(&crate::i18n::UiLocale::default()).unwrap(),
+    )
+}
