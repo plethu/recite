@@ -10,14 +10,14 @@ use super::super::{
         MatchPatternView, StatementKindView,
     },
 };
-use super::{rows, scalar, typed};
+use super::{rows, typed};
 
 pub(super) fn arguments(args: Arguments<'_>) -> Result<Vec<CompiledArgument>, FlatAssetError> {
     args.iter()
         .map(|arg| {
             Ok(match typed(arg)? {
                 ArgumentView::Identifier(name) => CompiledArgument::Identifier(name.into()),
-                ArgumentView::Value(value) => CompiledArgument::Value(scalar(value)),
+                ArgumentView::Value(value) => CompiledArgument::Value(value.into()),
             })
         })
         .collect()

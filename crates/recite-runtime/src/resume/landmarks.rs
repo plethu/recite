@@ -5,7 +5,7 @@
 
 use std::ops::Range;
 
-use recite_core::compiled::{ChoiceIndex, CompiledStatementKind, LineIndex, StatementIndex};
+use recite_core::compiled::{ChoiceIndex, LineIndex, StatementIndex, views::StatementKindView};
 
 use crate::session_snapshot::{DialogueLandmarkSnapshot, SnapshotCache};
 use crate::traversal::AssetView;
@@ -71,11 +71,14 @@ impl LandmarkSearch {
         view: AssetView<'_>,
         range: Range<u32>,
         saved: &DialogueLandmarkSnapshot,
-    ) -> Candidates {
+    ) -> Result<Candidates, crate::DialogueError> {
         let Self::Indexed(index) = self else {
-            return Candidates::Range(range);
+            return Ok(Candidates::Range(range));
         };
-        let index = index.get_or_insert_with(|| LandmarkIndex::new(view));
+        let index = match index {
+            Some(index) => index,
+            None => index.insert(LandmarkIndex::new(view)?),
+        };
         let mut found = Vec::new();
         let (line, choices) = match saved {
             DialogueLandmarkSnapshot::Line { id } => (Some(id.as_str()), &[][..]),
@@ -83,15 +86,17 @@ impl LandmarkSearch {
                 (line.as_deref(), choices.as_slice())
             }
         };
-        if let Some(row) = line.and_then(|line| view.line_row(line)) {
+        if let Some(row) = line.map(|line| view.line_row(line)).transpose()?.flatten() {
             found.extend(holding(&index.lines, row, &range));
         }
-        for row in choices.iter().filter_map(|choice| view.choice_row(choice)) {
-            found.extend(holding(&index.choices, row, &range));
+        for choice in choices {
+            if let Some(row) = view.choice_row(choice)? {
+                found.extend(holding(&index.choices, row, &range));
+            }
         }
         found.sort_unstable();
         found.dedup();
-        Candidates::Listed(found.into_iter())
+        Ok(Candidates::Listed(found.into_iter()))
     }
 }
 
@@ -110,19 +115,20 @@ fn holding<Row: Copy + Ord>(
 }
 
 impl LandmarkIndex {
-    fn new(view: AssetView<'_>) -> Self {
+    fn new(view: AssetView<'_>) -> Result<Self, crate::DialogueError> {
         let mut lines = Vec::new();
         let mut choices = Vec::new();
-        for (statement, compiled) in (0..).map(StatementIndex::new).zip(view.statements()) {
-            match &compiled.kind {
-                CompiledStatementKind::Line(line) => lines.push((*line, statement)),
-                CompiledStatementKind::Prompt {
+        for (statement, compiled) in (0..).map(StatementIndex::new).zip(view.statements().iter()) {
+            match &compiled?.kind {
+                StatementKindView::Line(line) => lines.push((*line, statement)),
+                StatementKindView::Prompt {
                     line,
                     choices: range,
                 } => {
                     if let Some(line) = line {
                         lines.push((*line, statement));
                     }
+                    view.choices(*range)?;
                     let start = range.start.as_u32();
                     let rows = start..start.saturating_add(range.len);
                     choices.extend(rows.map(|choice| (ChoiceIndex::new(choice), statement)));
@@ -132,6 +138,6 @@ impl LandmarkIndex {
         }
         lines.sort_unstable_by_key(|(line, statement)| (line.as_u32(), statement.as_u32()));
         choices.sort_unstable_by_key(|(choice, statement)| (choice.as_u32(), statement.as_u32()));
-        Self { lines, choices }
+        Ok(Self { lines, choices })
     }
 }

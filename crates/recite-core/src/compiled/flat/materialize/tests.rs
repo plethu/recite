@@ -2,6 +2,7 @@ use crate::compiled::{
     ChoiceRange, CompiledDialogue, CompiledStatementKind, MAX_COMPILED_CONDITION_DEPTH,
     StatementRange, decode_compiled_dialogue_messagepack,
 };
+use crate::{ScalarValue, compiled::views::ScalarView};
 
 use super::super::{
     encode_compiled_dialogue,
@@ -131,9 +132,9 @@ fn shared_projections_agree_for_mixed_rows_and_released_legacy_asset() {
             .zip(b.metadata(range).unwrap().iter())
         {
             let normalize = |value: MetadataValueView<'_>| match value {
-                MetadataValueView::Scalar(value) => Value::Scalar(scalar(value)),
+                MetadataValueView::Scalar(value) => Value::Scalar(value.into()),
                 MetadataValueView::Array(values) => {
-                    Value::Array(values.iter().map(|value| scalar(value.unwrap())).collect())
+                    Value::Array(values.iter().map(|value| value.unwrap().into()).collect())
                 }
             };
             let (owned, flat) = (owned.unwrap(), flat.unwrap());
@@ -304,8 +305,7 @@ fn scalar_projection_preserves_float_bits() {
 #[test]
 fn source_identity_covers_order_and_each_field() {
     let mut payload = all_tables();
-    let first = payload.sources[0].clone();
-    let mut second = first.clone();
+    let mut second = payload.sources[0].clone();
     second.path.push_str(".other");
     payload.sources.push(second);
     let identity = |payload| DialogueRef::from(&CompiledDialogue::new(payload)).source_digest();
@@ -313,9 +313,21 @@ fn source_identity_covers_order_and_each_field() {
     payload.sources.reverse();
     assert_ne!(identity(payload.clone()), original);
     payload.sources.reverse();
-    payload.sources[1].fingerprint =
+    let mut changed_path = payload.clone();
+    changed_path.sources[1].path.push_str(".renamed");
+    assert_ne!(identity(changed_path), original);
+    let mut changed_algorithm = payload.clone();
+    let fingerprint = &mut changed_algorithm.sources[1].fingerprint;
+    *fingerprint = crate::compiled::ContentFingerprint::new(
+        crate::compiled::FingerprintAlgorithm::new("other").unwrap(),
+        fingerprint.digest().clone(),
+    )
+    .unwrap();
+    assert_ne!(identity(changed_algorithm), original);
+    let mut changed_digest = payload.clone();
+    changed_digest.sources[1].fingerprint =
         crate::compiled::canonical_source_fingerprint("different bytes");
-    assert_ne!(identity(payload.clone()), original);
+    assert_ne!(identity(changed_digest), original);
     payload.sources.pop();
     assert_ne!(identity(payload), original);
 }

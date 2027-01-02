@@ -1,8 +1,8 @@
 use recite_core::{
-    LocaleId,
+    ChoiceId, EffectId, LineId, LocaleId, SpeakerId, Value,
     compiled::{
-        CompiledChoice, CompiledChoiceEcho, CompiledEffect, CompiledMetadataEntry, LineIndex,
-        MetadataRange, SpeakerIndex,
+        LineIndex, MetadataRange, SpeakerIndex,
+        views::{Arguments, ChoiceView, EchoView, EffectView, MetadataValueView},
     },
 };
 
@@ -11,6 +11,7 @@ use crate::event::{
     ChoiceAvailability, ChoiceEchoMode, DialogueChoice, DialogueEffectRequest, DialogueLine,
 };
 use crate::locale::{InterpolationValueProvider, LocaleProvider, TextDomain};
+use crate::{ConditionArgument, DialogueArgument};
 
 use super::asset::AssetView;
 use super::trace::DialogueTrace;
@@ -137,42 +138,42 @@ pub(super) fn dialogue_line(
 ) -> Result<DialogueLine, DialogueError> {
     let line = asset.line_at(line_index)?;
     let (text, source_text, plural) = if let (Some(plural), Some(authored_plural)) = (
-        line.plural_source_text.as_deref(),
-        line.authored_plural_source_text.as_deref(),
+        line.interpolation.plural_source_text,
+        line.interpolation.authored_plural_source_text,
     ) {
         super::interpolation::localise_plural_text(
-            line.id.as_str(),
+            line.id,
             super::interpolation::PluralSource {
-                authored_singular: &line.authored_source_text,
+                authored_singular: line.interpolation.singular.authored,
                 authored_plural,
-                decoded_singular: &line.source_text,
+                decoded_singular: line.interpolation.singular.decoded,
                 decoded_plural: plural,
             },
-            &line.interpolation_bindings,
-            line.interpolation_mode,
+            line.interpolation.bindings,
+            line.interpolation.mode,
             locale,
         )
         .map(|(text, source_text, plural)| (text, source_text, Some(plural)))?
     } else {
         let text = super::interpolation::localise_text(
-            line.id.as_str(),
-            &line.authored_source_text,
+            line.id,
+            line.interpolation.singular.authored,
             TextDomain::Line,
-            &line.interpolation_bindings,
-            line.interpolation_mode,
+            line.interpolation.bindings,
+            line.interpolation.mode,
             locale,
         )?;
-        (text, line.source_text.clone(), None)
+        (text, line.interpolation.singular.decoded.to_owned(), None)
     };
 
     Ok(DialogueLine {
-        id: line.id.clone(),
+        id: LineId::new(line.id)?,
         source_text,
         text,
         speaker: line
             .speaker
             .or(default_speaker)
-            .map(|speaker| asset.speaker_at(speaker).map(|speaker| speaker.id.clone()))
+            .map(|speaker| SpeakerId::new(asset.speaker_at(speaker)?).map_err(DialogueError::from))
             .transpose()?,
         metadata: metadata(asset, line.metadata)?,
         plural,
@@ -181,78 +182,83 @@ pub(super) fn dialogue_line(
 
 pub(super) fn dialogue_choice(
     asset: AssetView<'_>,
-    choice: &CompiledChoice,
+    choice: &ChoiceView<'_>,
     availability: ChoiceAvailability,
     locale: LocaleLookup<'_>,
 ) -> Result<DialogueChoice, DialogueError> {
     let text = super::interpolation::localise_text(
-        choice.id.as_str(),
-        &choice.authored_source_text,
+        choice.id,
+        choice.interpolation.singular.authored,
         TextDomain::Choice,
-        &choice.interpolation_bindings,
-        choice.interpolation_mode,
+        choice.interpolation.bindings,
+        choice.interpolation.mode,
         locale,
     )?;
 
     Ok(DialogueChoice {
-        id: choice.id.clone(),
-        source_text: choice.source_text.clone(),
+        id: ChoiceId::new(choice.id)?,
+        source_text: choice.interpolation.singular.decoded.to_owned(),
         text,
         metadata: metadata(asset, choice.metadata)?,
         availability,
-        echo: choice_echo(&choice.echo),
+        echo: choice_echo(choice.echo)?,
     })
 }
 
 pub(crate) fn dialogue_effect_request(
     asset: AssetView<'_>,
-    effect: &CompiledEffect,
+    effect: EffectView<'_>,
 ) -> Result<DialogueEffectRequest, DialogueError> {
     Ok(DialogueEffectRequest {
-        id: effect.id.clone(),
+        id: EffectId::new(effect.id)?,
         mode: effect.mode,
-        function: effect.function.clone(),
-        args: effect.args.iter().map(Into::into).collect(),
-        source_span: asset.source_map_at(effect.source_map)?.span.clone(),
+        function: effect.function.to_owned(),
+        args: arguments(effect.args)?,
+        source_span: asset.source_span(effect.source_map)?,
     })
 }
 
-fn choice_echo(echo: &CompiledChoiceEcho) -> ChoiceEchoMode {
-    match echo {
-        CompiledChoiceEcho::None => ChoiceEchoMode::None,
-        CompiledChoiceEcho::SelectedText => ChoiceEchoMode::SelectedText,
-        CompiledChoiceEcho::ExplicitLine(line_id) => ChoiceEchoMode::ExplicitLine(line_id.clone()),
-    }
+pub(super) fn arguments(args: Arguments<'_>) -> Result<Vec<DialogueArgument>, DialogueError> {
+    args.iter()
+        .map(|arg| Ok(ConditionArgument::from(arg?).into()))
+        .collect()
+}
+
+fn choice_echo(echo: EchoView<'_>) -> Result<ChoiceEchoMode, DialogueError> {
+    Ok(match echo {
+        EchoView::None => ChoiceEchoMode::None,
+        EchoView::SelectedText => ChoiceEchoMode::SelectedText,
+        EchoView::ExplicitLine(line_id) => ChoiceEchoMode::ExplicitLine(LineId::new(line_id)?),
+    })
 }
 
 fn metadata(
     asset: AssetView<'_>,
     range: MetadataRange,
 ) -> Result<Vec<recite_core::MetadataEntry>, DialogueError> {
-    let entries = asset.metadata_entries(range)?;
-    let mut metadata = Vec::with_capacity(entries.len());
-    for entry in entries {
-        metadata.push(metadata_entry(asset, entry)?);
-    }
-    Ok(metadata)
-}
-
-fn metadata_entry(
-    asset: AssetView<'_>,
-    entry: &CompiledMetadataEntry,
-) -> Result<recite_core::MetadataEntry, DialogueError> {
-    Ok(recite_core::MetadataEntry {
-        key: entry.key.clone(),
-        value: entry.value.clone(),
-        source_span: entry
-            .source_map
-            .map(|source_map| {
-                asset
-                    .source_map_at(source_map)
-                    .map(|entry| entry.span.clone())
+    asset
+        .metadata_entries(range)?
+        .iter()
+        .map(|entry| {
+            let entry = entry?;
+            Ok(recite_core::MetadataEntry {
+                key: entry.key.to_owned(),
+                value: match entry.value {
+                    MetadataValueView::Scalar(value) => Value::Scalar(value.into()),
+                    MetadataValueView::Array(values) => Value::Array(
+                        values
+                            .iter()
+                            .map(|value| Ok(value?.into()))
+                            .collect::<Result<_, DialogueError>>()?,
+                    ),
+                },
+                source_span: entry
+                    .source_map
+                    .map(|index| asset.source_span(index))
+                    .transpose()?,
+                key_span: None,
+                value_span: None,
             })
-            .transpose()?,
-        key_span: None,
-        value_span: None,
-    })
+        })
+        .collect()
 }

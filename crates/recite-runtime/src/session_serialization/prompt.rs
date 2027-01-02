@@ -1,6 +1,6 @@
 use recite_core::{
     ChoiceId,
-    compiled::{CompiledStatementKind, StatementIndex, StatementRange},
+    compiled::{StatementIndex, StatementRange, views::StatementKindView},
 };
 
 use crate::session::{PendingPrompt, PendingPromptChoice};
@@ -40,7 +40,7 @@ pub(super) fn restore_pending_prompt(
         "pending prompt statement",
         asset.statement_at(statement_index),
     )?;
-    let CompiledStatementKind::Prompt { choices, .. } = &statement.kind else {
+    let StatementKindView::Prompt { choices, .. } = &statement.kind else {
         return Err(invalid_snapshot(format!(
             "pending prompt statement {} is not a prompt",
             statement_index.as_u32()
@@ -57,8 +57,9 @@ pub(super) fn restore_pending_prompt(
 
     let mut pending_choices = Vec::with_capacity(snapshot.choices.len());
     for (compiled_choice, snapshot_choice) in compiled_choices.iter().zip(&snapshot.choices) {
+        let compiled_choice = compiled_choice.map_err(crate::DialogueError::from)?;
         let choice_id = choice_id(&snapshot_choice.id)?;
-        if compiled_choice.id != choice_id {
+        if compiled_choice.id != choice_id.as_str() {
             return Err(invalid_snapshot(format!(
                 "pending prompt choice `{}` does not match compiled choice `{}`",
                 snapshot_choice.id, compiled_choice.id
@@ -68,16 +69,16 @@ pub(super) fn restore_pending_prompt(
             .map_err(invalid_snapshot_with_source)?;
         pending_choices.push(PendingPromptChoice {
             id: choice_id,
-            target: compiled_choice.target.clone(),
+            target: compiled_choice.target,
             availability,
         });
     }
 
-    let pending_choice_ids = pending_choices
+    if pending_choices
         .iter()
-        .map(|choice| choice.id.clone())
-        .collect::<Vec<_>>();
-    if pending_choice_ids != previous_prompt_choices {
+        .map(|choice| &choice.id)
+        .ne(previous_prompt_choices)
+    {
         return Err(invalid_snapshot(
             "pending prompt choices must match previous prompt choices",
         ));

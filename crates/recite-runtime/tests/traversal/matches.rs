@@ -446,16 +446,40 @@ fn condition_queries_offer_the_match_variants_only_to_enum_conditions() {
             "-> END\n",
         ),
     );
+    let bytes = recite_core::compiled::encode_compiled_dialogue(&asset).unwrap();
+    let flat = recite_core::compiled::FlatDialogue::read(&bytes).unwrap();
     let context = OfferedVariants::default();
-    let mut session = start_scene(&asset, None).expect("starts");
-    next_with_context(&asset, &mut session, &context).expect("ready line");
-    next_with_context(&asset, &mut session, &context).expect("tired line");
-
+    let mut owned = start_scene(&asset, None).unwrap();
+    let borrowed = RefCell::new(start_scene(&flat, None).unwrap());
+    for line in ["c3vt8kq", "w6rm2hd"] {
+        let compared = RefCell::new(None);
+        let owned_event = runtime_next(&asset, &mut owned, &|expected: ConditionQuery<'_>| {
+            let result = runtime_next(
+                &flat,
+                &mut borrowed.borrow_mut(),
+                &|actual: ConditionQuery<'_>| {
+                    assert_eq!(expected, actual);
+                    recite_runtime::DialogueContext::evaluate_condition(&context, actual)
+                },
+            )
+            .unwrap();
+            compared.replace(Some(result));
+            recite_runtime::DialogueContext::evaluate_condition(&context, expected)
+        })
+        .unwrap();
+        assert_eq!(compared.into_inner().as_ref(), Some(&owned_event));
+        assert!(matches!(owned_event, DialogueEvent::Line(event) if event.id.as_str() == line));
+    }
     assert_eq!(
         context.0.take(),
         [
             (Vec::new(), false),
+            (Vec::new(), false),
+            (vec!["tired".to_owned(), "rested".to_owned()], true),
             (vec!["tired".to_owned(), "rested".to_owned()], true),
         ]
     );
 }
+
+#[path = "matches/shared_empty.rs"]
+mod shared_empty;

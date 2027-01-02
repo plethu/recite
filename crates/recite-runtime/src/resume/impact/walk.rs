@@ -5,11 +5,11 @@ use std::mem;
 use std::sync::Arc;
 
 use recite_core::{
-    ChoiceId, SourceSpan,
+    BlockId, ChoiceId, LineId, SourceSpan,
     ast::EffectMode,
     compiled::{
-        BlockIndex, CompiledDialogue, CompiledMatchPattern, CompiledStatementKind,
-        ContentFingerprint, StatementIndex, StatementRange,
+        BlockIndex, CompiledDialogue, ContentFingerprint, StatementIndex, StatementRange,
+        views::{MatchPatternView, StatementKindView},
     },
 };
 
@@ -34,7 +34,6 @@ use super::{SavePointImpact, SavePointKind, SavePointOutcome};
 pub(super) struct Walker<'a> {
     baseline: &'a CompiledDialogue,
     view: AssetView<'a>,
-    candidate: &'a CompiledDialogue,
     candidate_view: AssetView<'a>,
     payload: ContentFingerprint,
     /// The baseline's sources in snapshot form, lent to each point's snapshot in turn, so a save
@@ -60,17 +59,19 @@ impl<'a> Walker<'a> {
     pub(super) fn new(
         baseline: &'a CompiledDialogue,
         view: AssetView<'a>,
-        candidate: &'a CompiledDialogue,
         candidate_view: AssetView<'a>,
         payload: ContentFingerprint,
     ) -> Self {
         Self {
             baseline,
             view,
-            candidate,
             candidate_view,
             payload,
-            sources: baseline.sources.iter().map(source_snapshot).collect(),
+            sources: baseline
+                .sources
+                .iter()
+                .map(|source| source_snapshot(&source.into()))
+                .collect(),
             baseline_cache: SnapshotCache::default(),
             candidate_cache: ResumeCache::for_many_resumes(),
             frames: Vec::new(),
@@ -90,7 +91,7 @@ impl BlockWalk for Walker<'_> {
             index,
             Point {
                 kind: SavePointKind::BlockStart,
-                span: self.view.source_map_at(block.source_map)?.span.clone(),
+                span: self.view.source_span(block.source_map)?,
                 range: block.statements,
                 next: block.statements.start,
                 phase: SessionPhase::Running,
@@ -118,7 +119,7 @@ impl Walker<'_> {
             let index = StatementIndex::new(u32::try_from(position).unwrap_or(u32::MAX));
             let next = StatementIndex::new(index.as_u32() + 1);
             let statement = self.view.statement_at(index)?;
-            let span = self.view.source_map_at(statement.source_map)?.span.clone();
+            let span = self.view.source_span(statement.source_map)?;
             let point = |kind, phase, prompt_choices| Point {
                 kind,
                 span: span.clone(),
@@ -128,8 +129,9 @@ impl Walker<'_> {
                 prompt_choices,
             };
             match &statement.kind {
-                CompiledStatementKind::Line(line) => {
-                    let line = self.view.line_at(*line)?.id.clone();
+                StatementKindView::Line(line) => {
+                    let line =
+                        LineId::new(self.view.line_at(*line)?.id).map_err(DialogueError::from)?;
                     self.classify(
                         block,
                         point(
@@ -139,25 +141,28 @@ impl Walker<'_> {
                         ),
                     )?;
                 }
-                CompiledStatementKind::Prompt { line, choices } => {
+                StatementKindView::Prompt { line, choices } => {
                     let line = line
-                        .map(|line| self.view.line_at(line).map(|line| line.id.clone()))
+                        .map(|line| {
+                            LineId::new(self.view.line_at(line)?.id).map_err(DialogueError::from)
+                        })
                         .transpose()?;
                     let choices = self.view.choices(*choices)?;
-                    let ids = choices
-                        .iter()
-                        .map(|choice| choice.id.clone())
-                        .collect::<Vec<_>>();
+                    let mut ids = Vec::with_capacity(choices.len());
+                    let mut pending_choices = Vec::with_capacity(choices.len());
+                    for choice in choices.iter() {
+                        let choice = choice.map_err(DialogueError::from)?;
+                        let id = ChoiceId::new(choice.id).map_err(DialogueError::from)?;
+                        ids.push(id.clone());
+                        pending_choices.push(PendingPromptChoice {
+                            id,
+                            target: choice.target,
+                            availability: ChoiceAvailability::Available,
+                        });
+                    }
                     let pending = PendingPrompt {
                         statement: index,
-                        choices: choices
-                            .iter()
-                            .map(|choice| PendingPromptChoice {
-                                id: choice.id.clone(),
-                                target: choice.target.clone(),
-                                availability: ChoiceAvailability::Available,
-                            })
-                            .collect(),
+                        choices: pending_choices,
                         reemit_on_next: false,
                     };
                     self.classify(
@@ -175,9 +180,9 @@ impl Walker<'_> {
                     // in this range are unreachable.
                     return Ok(true);
                 }
-                CompiledStatementKind::Effect(effect) => {
+                StatementKindView::Effect(effect) => {
                     let effect = self.view.effect_at(*effect)?;
-                    let function = effect.function.clone();
+                    let function = effect.function.to_owned();
                     match effect.mode {
                         EffectMode::Blocking => {
                             let request = runtime_effect_request_for_trace_counter(
@@ -208,7 +213,7 @@ impl Walker<'_> {
                         EffectMode::Deferred => {}
                     }
                 }
-                CompiledStatementKind::If {
+                StatementKindView::If {
                     then_statements,
                     else_statements,
                     ..
@@ -220,7 +225,7 @@ impl Walker<'_> {
                         return Ok(true);
                     }
                 }
-                CompiledStatementKind::Match { arms, .. } => {
+                StatementKindView::Match { arms, .. } => {
                     // A match always selects an arm, so it leaves when every
                     // arm it can select does. Like traversal, it selects the
                     // first arm for a variant and the first wildcard, so a
@@ -228,12 +233,11 @@ impl Walker<'_> {
                     let mut every_arm_leaves = true;
                     let mut variants = BTreeSet::new();
                     let mut wildcard = false;
-                    for arm in self.view.match_arms(*arms)? {
-                        let first = match &arm.pattern {
-                            CompiledMatchPattern::Variant(variant) => variants.insert(variant),
-                            CompiledMatchPattern::Wildcard => {
-                                !std::mem::replace(&mut wildcard, true)
-                            }
+                    for arm in self.view.match_arms(*arms)?.iter() {
+                        let arm = arm.map_err(DialogueError::from)?;
+                        let first = match arm.pattern {
+                            MatchPatternView::Variant(variant) => variants.insert(variant),
+                            MatchPatternView::Wildcard => !std::mem::replace(&mut wildcard, true),
                         };
                         if first {
                             every_arm_leaves &= self.nested(block, range, next, arm.statements)?;
@@ -244,7 +248,7 @@ impl Walker<'_> {
                     }
                 }
                 // Nothing after a divert or an end in this range can run.
-                CompiledStatementKind::Divert(_) | CompiledStatementKind::End => return Ok(true),
+                StatementKindView::Divert(_) | StatementKindView::End => return Ok(true),
             }
         }
         Ok(false)
@@ -273,8 +277,8 @@ impl Walker<'_> {
     ) -> Result<(), DialogueSessionSnapshotError> {
         let block = self.view.block_at(block_index)?;
         let mut session = DialogueSession::new(
-            &self.baseline.header,
-            self.baseline.shared_sources(),
+            self.baseline.header.clone(),
+            self.view.dialogue().source_digest(),
             block_index,
             block.statements,
             self.payload.clone(),
@@ -288,9 +292,13 @@ impl Walker<'_> {
         session.phase = point.phase;
         session.deferred_effects = Arc::new(Vec::new());
         let sources = mem::take(&mut self.sources);
-        let snapshot = snapshot_with(self.baseline, &session, sources, &mut self.baseline_cache)?;
+        let snapshot = snapshot_with(
+            self.baseline.into(),
+            &session,
+            Some(sources),
+            &mut self.baseline_cache,
+        )?;
         let resumed = resume_in(
-            self.candidate,
             self.candidate_view,
             &snapshot,
             &ResumeOptions::new(),
@@ -307,21 +315,19 @@ impl Walker<'_> {
                 block_available: fallback.block_available,
             },
         };
-        let candidate_block_span = match self.candidate_view.lookup_block(block.id.as_str()) {
+        let candidate_block_span = match self.candidate_view.lookup_block(block.id) {
             Ok(index) => {
                 let candidate_block = self.candidate_view.block_at(index)?;
                 Some(
                     self.candidate_view
-                        .source_map_at(candidate_block.source_map)?
-                        .span
-                        .clone(),
+                        .source_span(candidate_block.source_map)?,
                 )
             }
             Err(DialogueError::UnknownBlock { .. }) => None,
             Err(error) => return Err(error.into()),
         };
         self.points.push(SavePointImpact {
-            block_id: block.id.clone(),
+            block_id: BlockId::new(block.id).map_err(DialogueError::from)?,
             kind: point.kind,
             baseline_span: point.span,
             candidate_block_span,

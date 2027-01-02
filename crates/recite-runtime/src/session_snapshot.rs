@@ -1,8 +1,8 @@
 use recite_core::{
     ChoiceId, LocaleId,
     compiled::{
-        CompiledDialogue, CompiledSourceFile, ContentFingerprint, SchemaFingerprint,
-        StatementIndex, StatementRange,
+        ContentFingerprint, DialogueRef, StatementIndex, StatementRange,
+        views::{SchemaFingerprintView, SourceFileView},
     },
 };
 use serde::{Deserialize, Serialize};
@@ -15,11 +15,11 @@ pub const CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION: u16 = 1;
 mod anchor;
 mod availability_wire;
 mod borrowed;
-mod cache;
 mod conversion;
 mod effect;
 mod error;
 
+pub(crate) use crate::anchor::DigestCache as SnapshotCache;
 pub use anchor::{
     DialogueArgumentSnapshot, DialogueBlockDigestsSnapshot, DialogueBranchSnapshot,
     DialogueEffectModeSnapshot, DialogueEffectRequestSnapshot, DialogueLandmarkSnapshot,
@@ -28,7 +28,6 @@ pub use anchor::{
 };
 pub(crate) use anchor::{block_digests_snapshot, resume_anchor_snapshot};
 pub(crate) use borrowed::SessionSnapshotRef;
-pub(crate) use cache::SnapshotCache;
 pub use conversion::DialogueSessionSnapshotConversionError;
 pub(crate) use conversion::{availability_from_snapshot, availability_snapshot};
 pub(crate) use effect::EffectRequestRef;
@@ -234,20 +233,20 @@ pub enum DialogueSchemaFingerprintSnapshot {
 /// asset. The returned snapshot is intended to be stored by the host save
 /// system. It should be authenticated by that host if users or external
 /// systems can modify saves before restore.
-pub fn snapshot_session(
-    asset: &CompiledDialogue,
+pub fn snapshot_session<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     session: &DialogueSession,
 ) -> Result<DialogueSessionSnapshot, DialogueSessionSnapshotError> {
-    let sources = session.sources.iter().map(source_snapshot).collect();
-    snapshot_with(asset, session, sources, &mut SnapshotCache::default())
+    let asset = asset.into();
+    snapshot_with(asset, session, None, &mut SnapshotCache::default())
 }
 
 /// [`snapshot_session`] with the session's sources already in snapshot form and its block's
 /// digests taken from `cache`.
 pub(crate) fn snapshot_with(
-    asset: &CompiledDialogue,
+    asset: DialogueRef<'_>,
     session: &DialogueSession,
-    sources: Vec<DialogueSessionSourceSnapshot>,
+    sources: Option<Vec<DialogueSessionSourceSnapshot>>,
     cache: &mut SnapshotCache,
 ) -> Result<DialogueSessionSnapshot, DialogueSessionSnapshotError> {
     let borrowed = SessionSnapshotRef::with_cache(asset, session, cache)?;
@@ -261,8 +260,15 @@ pub(crate) fn snapshot_with(
         compiled_payload_fingerprint: content_fingerprint_snapshot(
             &session.compiled_payload_fingerprint,
         ),
-        schema_fingerprint: schema_fingerprint_snapshot(&session.schema_fingerprint),
-        sources,
+        schema_fingerprint: schema_fingerprint_snapshot((&session.schema_fingerprint).into()),
+        sources: match sources {
+            Some(sources) => sources,
+            None => asset
+                .sources()
+                .iter()
+                .map(|source| Ok(source_snapshot(&source?)))
+                .collect::<Result<_, crate::DialogueError>>()?,
+        },
         block_id: borrowed.block_id().to_owned(),
         block_digests: borrowed.block_digests(),
         current_block: session.current_block.as_u32(),
@@ -273,7 +279,7 @@ pub(crate) fn snapshot_with(
             .iter()
             .map(frame_snapshot)
             .collect(),
-        resume_anchor: resume_anchor_snapshot(borrowed.resume_anchor()),
+        resume_anchor: resume_anchor_snapshot(borrowed.resume_anchor())?,
         pending_prompt: match &session.phase {
             SessionPhase::AwaitingChoice(prompt) => Some(pending_prompt_snapshot(prompt)),
             _ => None,
@@ -303,23 +309,21 @@ pub(crate) fn statement_range(snapshot: DialogueSessionRangeSnapshot) -> Stateme
     StatementRange::new(StatementIndex::new(snapshot.start), snapshot.len)
 }
 
-pub(crate) fn source_snapshot(source: &CompiledSourceFile) -> DialogueSessionSourceSnapshot {
+pub(crate) fn source_snapshot(source: &SourceFileView<'_>) -> DialogueSessionSourceSnapshot {
     DialogueSessionSourceSnapshot {
-        path: source.path.clone(),
-        fingerprint: content_fingerprint_snapshot(&source.fingerprint),
+        path: source.path.to_owned(),
+        fingerprint: fingerprint_snapshot(source.algorithm, source.digest),
     }
 }
 
 pub(crate) fn schema_fingerprint_snapshot(
-    fingerprint: &SchemaFingerprint,
+    fingerprint: SchemaFingerprintView<'_>,
 ) -> DialogueSchemaFingerprintSnapshot {
     match fingerprint {
-        SchemaFingerprint::Fingerprint(fingerprint) => {
-            DialogueSchemaFingerprintSnapshot::Fingerprint(content_fingerprint_snapshot(
-                fingerprint,
-            ))
+        SchemaFingerprintView::Fingerprint { algorithm, digest } => {
+            DialogueSchemaFingerprintSnapshot::Fingerprint(fingerprint_snapshot(algorithm, digest))
         }
-        SchemaFingerprint::NoSchema => DialogueSchemaFingerprintSnapshot::NoSchema,
+        SchemaFingerprintView::NoSchema => DialogueSchemaFingerprintSnapshot::NoSchema,
     }
 }
 
@@ -368,9 +372,16 @@ fn range_snapshot(range: StatementRange) -> DialogueSessionRangeSnapshot {
 pub(crate) fn content_fingerprint_snapshot(
     fingerprint: &ContentFingerprint,
 ) -> DialogueContentFingerprintSnapshot {
+    fingerprint_snapshot(
+        fingerprint.algorithm().as_str(),
+        fingerprint.digest().as_bytes(),
+    )
+}
+
+fn fingerprint_snapshot(algorithm: &str, digest: &[u8]) -> DialogueContentFingerprintSnapshot {
     DialogueContentFingerprintSnapshot {
-        algorithm: fingerprint.algorithm().as_str().to_owned(),
-        digest: fingerprint.digest().as_bytes().to_vec(),
+        algorithm: algorithm.to_owned(),
+        digest: digest.to_vec(),
     }
 }
 

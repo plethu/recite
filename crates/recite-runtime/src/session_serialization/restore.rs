@@ -1,4 +1,4 @@
-use recite_core::compiled::{BlockIndex, CompiledDialogue, StatementIndex};
+use recite_core::compiled::{BlockIndex, DialogueRef, StatementIndex};
 
 use crate::DialogueSession;
 use crate::session::SessionPhase;
@@ -20,16 +20,16 @@ use super::stack::{restore_frames, validate_range_stack, validate_statement_poin
 ///
 /// Any change to the compiled payload is rejected. Use
 /// [`crate::resume::resume_session`] to resume against a patched asset.
-pub fn restore_session(
-    asset: &CompiledDialogue,
+pub fn restore_session<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     snapshot: &DialogueSessionSnapshot,
 ) -> Result<DialogueSession, DialogueSessionSnapshotError> {
-    restore_with(asset, snapshot, &mut SnapshotCache::default())
+    restore_with(asset.into(), snapshot, &mut SnapshotCache::default())
 }
 
 /// [`restore_session`], taking what it derives from `asset` from `cache`.
 pub(crate) fn restore_with(
-    asset: &CompiledDialogue,
+    asset: DialogueRef<'_>,
     snapshot: &DialogueSessionSnapshot,
     cache: &mut SnapshotCache,
 ) -> Result<DialogueSession, DialogueSessionSnapshotError> {
@@ -40,7 +40,7 @@ pub(crate) fn restore_with(
     }
 
     let asset_view = AssetView::new(asset)?;
-    let compiled_payload_fingerprint = ensure_snapshot_matches_asset(asset, snapshot, cache)?;
+    let compiled_payload_fingerprint = ensure_snapshot_matches_asset(asset, snapshot)?;
 
     let current_block = BlockIndex::new(snapshot.current_block);
     let block = snapshot_reference("current block", asset_view.block_at(current_block))?;
@@ -89,15 +89,19 @@ pub(crate) fn restore_with(
         _ => return Err(invalid_snapshot("session phase fields conflict")),
     };
 
+    let header = asset
+        .header()
+        .to_owned_header()
+        .map_err(crate::DialogueError::from)?;
     let session = DialogueSession {
-        asset_id: asset.header.asset_id.clone(),
-        format_version: asset.header.format_version,
-        compiler_compatibility_version: asset.header.compiler_compatibility_version,
-        compiler_version: asset.header.compiler_version.clone(),
-        source_map_id: asset.header.source_map_id.clone(),
-        schema_fingerprint: asset.header.schema_fingerprint.clone(),
+        asset_id: header.asset_id,
+        format_version: header.format_version,
+        compiler_compatibility_version: header.compiler_compatibility_version,
+        compiler_version: header.compiler_version,
+        source_map_id: header.source_map_id,
+        schema_fingerprint: header.schema_fingerprint,
         compiled_payload_fingerprint,
-        sources: asset.shared_sources(),
+        source_digest: asset.source_digest(),
         current_block,
         current_range,
         next_statement,
@@ -117,7 +121,7 @@ pub(crate) fn restore_with(
 /// must equal what this session would save, or a later patched restore could
 /// relocate to a different position than the one restored here.
 fn ensure_resume_fields_match(
-    asset: &CompiledDialogue,
+    asset: DialogueRef<'_>,
     session: &DialogueSession,
     snapshot: &DialogueSessionSnapshot,
     cache: &mut SnapshotCache,
@@ -133,7 +137,7 @@ fn ensure_resume_fields_match(
             "saved block digests do not match the current block",
         ));
     }
-    if snapshot.resume_anchor != resume_anchor_snapshot(expected.resume_anchor()) {
+    if snapshot.resume_anchor != resume_anchor_snapshot(expected.resume_anchor())? {
         return Err(invalid_snapshot(
             "saved resume anchor does not match the saved position",
         ));

@@ -3,7 +3,7 @@ use super::{DialogueSession, SessionPhase, StatementFrame};
 use crate::{DialogueContext, DialogueError, DialogueEvent, EffectAck, LocaleResolution};
 use recite_core::{
     ChoiceId, EffectId, LocaleId,
-    compiled::{BlockIndex, CompiledDialogue, StatementIndex, StatementRange},
+    compiled::{BlockIndex, DialogueRef, StatementIndex, StatementRange},
 };
 use std::sync::Arc;
 
@@ -20,18 +20,18 @@ impl SessionTraversal<'_> {
         self.session
     }
 
-    pub fn next_with(
+    pub fn next_with<'a>(
         &mut self,
-        asset: &CompiledDialogue,
+        asset: impl Into<DialogueRef<'a>>,
         context: &dyn DialogueContext,
         resolution: LocaleResolution<'_>,
     ) -> Result<DialogueEvent, DialogueError> {
         crate::next_with(asset, self.session, context, resolution)
     }
 
-    pub fn choose_with(
+    pub fn choose_with<'a>(
         &mut self,
-        asset: &CompiledDialogue,
+        asset: impl Into<DialogueRef<'a>>,
         choice: ChoiceId,
         context: &dyn DialogueContext,
         resolution: LocaleResolution<'_>,
@@ -39,9 +39,9 @@ impl SessionTraversal<'_> {
         crate::choose_with(asset, self.session, choice, context, resolution)
     }
 
-    pub fn recheck_prompt_with(
+    pub fn recheck_prompt_with<'a>(
         &mut self,
-        asset: &CompiledDialogue,
+        asset: impl Into<DialogueRef<'a>>,
         context: &dyn DialogueContext,
         resolution: LocaleResolution<'_>,
     ) -> Result<DialogueEvent, DialogueError> {
@@ -106,7 +106,7 @@ impl Checkpoint {
             source_map_id: _,
             schema_fingerprint: _,
             compiled_payload_fingerprint: _,
-            sources: _,
+            source_digest: _,
             current_block,
             current_range,
             next_statement,

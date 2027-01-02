@@ -1,7 +1,14 @@
-use recite_core::{EffectId, ast::EffectMode, compiled::EffectIndex};
+use recite_core::{
+    EffectId,
+    ast::EffectMode,
+    compiled::{EffectIndex, views::EffectView},
+};
 
 use crate::session::{PendingEffect, SessionPhase};
-use crate::{DialogueError, DialogueEvent, DialogueSession, EffectAck};
+use crate::{
+    ConditionArgument, DialogueEffectRequest, DialogueError, DialogueEvent, DialogueSession,
+    EffectAck,
+};
 
 use super::AssetView;
 use super::flow::next_statement_after;
@@ -60,6 +67,26 @@ pub(super) fn handle_effect(
             Ok(Some(DialogueEvent::Effect(request)))
         }
     }
+}
+
+pub(crate) fn matches_compiled_effect(
+    asset: AssetView<'_>,
+    request: &DialogueEffectRequest,
+    compiled: EffectView<'_>,
+) -> Result<bool, DialogueError> {
+    asset.dialogue().source_span(compiled.source_map)?;
+    if request.mode != compiled.mode
+        || request.function != compiled.function
+        || request.args.len() != compiled.args.len()
+    {
+        return Ok(false);
+    }
+    for (saved, arg) in request.args.iter().zip(compiled.args.iter()) {
+        if ConditionArgument::from(saved) != ConditionArgument::from(arg?) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 fn emit_effect_for_next_trace_event(

@@ -112,3 +112,44 @@ fn cold_fingerprint_does_not_allocate_a_second_asset_buffer()
     assert!(compiled.asset().messagepack.len() > cost.bytes_allocated * 5);
     Ok(())
 }
+
+#[test]
+fn borrowed_first_use_allocations_are_independent_of_unreachable_rows_and_sources()
+-> Result<(), Box<dyn std::error::Error>> {
+    use recite_core::compiled::{
+        CompiledDialogue, FlatDialogue, decode_compiled_dialogue_messagepack,
+        encode_compiled_dialogue,
+    };
+    use recite_runtime::{EmptyDialogueContext, next, start_scene};
+
+    let _guard = allocation_test_guard();
+    let released = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
+    let baseline = decode_compiled_dialogue_messagepack(released)?;
+    let mut with_rows = baseline.clone().into_payload();
+    let last = with_rows.statements.last().expect("end statement").clone();
+    with_rows.statements.extend(std::iter::repeat_n(last, 4096));
+    let mut with_sources = baseline.clone().into_payload();
+    let source = with_sources.sources[0].clone();
+    with_sources.sources.extend((0..1024).map(|ordinal| {
+        let mut source = source.clone();
+        source.path = format!("unreferenced/{ordinal:04}.recite");
+        source
+    }));
+
+    let measure = |asset: &CompiledDialogue| -> Result<_, Box<dyn std::error::Error>> {
+        let bytes = encode_compiled_dialogue(asset)?;
+        let flat = FlatDialogue::read(&bytes)?;
+        let start = stats_alloc::Region::new(GLOBAL);
+        let mut session = start_scene(&flat, None)?;
+        let start_cost = start.change();
+        let first = stats_alloc::Region::new(GLOBAL);
+        let event = next(&flat, &mut session, &EmptyDialogueContext)?;
+        let first_cost = first.change();
+        Ok((start_cost, first_cost, event))
+    };
+    let expected = measure(&baseline)?;
+    for payload in [with_rows, with_sources] {
+        assert_eq!(measure(&CompiledDialogue::new(payload))?, expected);
+    }
+    Ok(())
+}

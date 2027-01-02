@@ -4,12 +4,11 @@
 //! file in the project is edited, so they never enter these digests. Blocks,
 //! lines and choices are referenced by their authored IDs instead.
 
-use recite_core::{
-    Value,
-    compiled::{
-        BlockIndex, CompiledBlock, CompiledChoice, CompiledChoiceEcho, CompiledDivertTarget,
-        CompiledLine, CompiledMatchPattern, CompiledStatementKind, MetadataRange, SpeakerIndex,
-        StatementRange,
+use recite_core::compiled::{
+    BlockIndex, CompiledDivertTarget, MetadataRange, SpeakerIndex, StatementRange,
+    views::{
+        BlockView, ChoiceView, EchoView, LineView, MatchPatternView, MetadataValueView,
+        StatementKindView,
     },
 };
 
@@ -63,7 +62,7 @@ impl DigestCache {
         {
             return Ok(digests);
         }
-        let digests = block_digests(asset, asset.block_at(index)?)?;
+        let digests = block_digests(asset, &asset.block_at(index)?)?;
         self.0 = Some((index, digests));
         Ok(digests)
     }
@@ -71,7 +70,7 @@ impl DigestCache {
 
 fn block_digests(
     asset: AssetView<'_>,
-    block: &CompiledBlock,
+    block: &BlockView<'_>,
 ) -> Result<BlockDigests, DialogueError> {
     let mut writer = BlockWriter {
         asset,
@@ -79,7 +78,7 @@ fn block_digests(
         structure: Encoding::default(),
     };
     writer.structural_tag(b"block");
-    writer.structural_str(block.id.as_str());
+    writer.structural_str(block.id);
     writer.speaker(block.default_speaker)?;
     writer.metadata(block.metadata)?;
     writer.statements(block.statements)?;
@@ -127,13 +126,13 @@ impl BlockWriter<'_> {
         Ok(())
     }
 
-    fn statement(&mut self, kind: &CompiledStatementKind) -> Result<(), DialogueError> {
+    fn statement(&mut self, kind: &StatementKindView<'_>) -> Result<(), DialogueError> {
         match kind {
-            CompiledStatementKind::Line(line) => {
+            StatementKindView::Line(line) => {
                 self.structural_tag(b"line");
                 self.line(self.asset.line_at(*line)?)?;
             }
-            CompiledStatementKind::Prompt { line, choices } => {
+            StatementKindView::Prompt { line, choices } => {
                 self.structural_tag(b"prompt");
                 match line {
                     Some(line) => {
@@ -144,103 +143,104 @@ impl BlockWriter<'_> {
                 }
                 let choices = self.asset.choices(*choices)?;
                 self.structural_u32(u32::try_from(choices.len()).unwrap_or(u32::MAX));
-                for choice in choices {
-                    self.choice(choice)?;
+                for choice in choices.iter() {
+                    self.choice(&choice?)?;
                 }
             }
-            CompiledStatementKind::Divert(target) => {
+            StatementKindView::Divert(target) => {
                 self.structural_tag(b"divert");
                 self.target(target)?;
             }
-            CompiledStatementKind::If {
+            StatementKindView::If {
                 condition,
                 then_statements,
                 else_statements,
             } => {
                 self.structural_tag(b"if");
-                self.structural_digest(&condition_digest(condition));
+                self.structural_digest(&condition_digest(*condition)?);
                 self.statements(*then_statements)?;
                 self.statements(*else_statements)?;
             }
-            CompiledStatementKind::Match { scrutinee, arms } => {
+            StatementKindView::Match { scrutinee, arms } => {
                 self.structural_tag(b"match");
-                self.structural_digest(&call_digest(&scrutinee.function, &scrutinee.args));
+                self.structural_digest(&call_digest(scrutinee.function, scrutinee.args)?);
                 let arms = self.asset.match_arms(*arms)?;
                 self.structural_u32(u32::try_from(arms.len()).unwrap_or(u32::MAX));
-                for arm in arms {
+                for arm in arms.iter() {
+                    let arm = arm?;
                     match &arm.pattern {
-                        CompiledMatchPattern::Variant(variant) => {
+                        MatchPatternView::Variant(variant) => {
                             self.structural_tag(b"variant");
                             self.structural_str(variant);
                         }
-                        CompiledMatchPattern::Wildcard => self.structural_tag(b"wildcard"),
+                        MatchPatternView::Wildcard => self.structural_tag(b"wildcard"),
                     }
                     self.statements(arm.statements)?;
                 }
             }
-            CompiledStatementKind::Effect(effect) => {
+            StatementKindView::Effect(effect) => {
                 let effect = self.asset.effect_at(*effect)?;
                 self.structural_tag(b"effect");
                 // Saved digests hash the source spelling; renaming a mode is a
                 // language change that also invalidates saved block digests.
                 self.structural_tag(effect.mode.as_str().as_bytes());
-                self.structural_str(&effect.function);
-                self.structural_digest(&arguments_digest(&effect.args));
+                self.structural_str(effect.function);
+                self.structural_digest(&arguments_digest(effect.args)?);
             }
-            CompiledStatementKind::End => self.structural_tag(b"end"),
+            StatementKindView::End => self.structural_tag(b"end"),
         }
         Ok(())
     }
 
-    fn line(&mut self, line: &CompiledLine) -> Result<(), DialogueError> {
-        self.structural_str(line.id.as_str());
-        write_str(&mut self.content, &line.source_text);
-        write_optional_str(&mut self.content, line.plural_source_text.as_deref());
-        write_str(&mut self.content, &line.authored_source_text);
+    fn line(&mut self, line: LineView<'_>) -> Result<(), DialogueError> {
+        self.structural_str(line.id);
+        write_str(&mut self.content, line.interpolation.singular.decoded);
+        write_optional_str(&mut self.content, line.interpolation.plural_source_text);
+        write_str(&mut self.content, line.interpolation.singular.authored);
         write_optional_str(
             &mut self.content,
-            line.authored_plural_source_text.as_deref(),
+            line.interpolation.authored_plural_source_text,
         );
-        write_bindings(&mut self.content, &line.interpolation_bindings);
-        write_interpolation_mode(&mut self.content, line.interpolation_mode);
+        write_bindings(&mut self.content, line.interpolation.bindings)?;
+        write_interpolation_mode(&mut self.content, line.interpolation.mode);
         self.speaker(line.speaker)?;
         self.metadata(line.metadata)
     }
 
-    fn choice(&mut self, choice: &CompiledChoice) -> Result<(), DialogueError> {
+    fn choice(&mut self, choice: &ChoiceView<'_>) -> Result<(), DialogueError> {
         self.structural_tag(b"choice");
-        self.structural_str(choice.id.as_str());
-        match &choice.availability_requirement {
+        self.structural_str(choice.id);
+        match choice.availability_requirement {
             Some(requirement) => {
                 self.structural_tag(b"requires");
-                self.structural_digest(&condition_digest(requirement));
+                self.structural_digest(&condition_digest(requirement)?);
             }
             None => self.structural_tag(b"always"),
         }
         match &choice.availability_reason_override {
             Some(reason) => {
                 self.structural_tag(b"reason");
-                self.structural_str(reason.as_str());
+                self.structural_str(reason);
             }
             None => self.structural_tag(b"no-reason"),
         }
         self.target(&choice.target)?;
-        match &choice.echo {
-            CompiledChoiceEcho::None => self.structural_tag(b"echo-none"),
-            CompiledChoiceEcho::SelectedText => self.structural_tag(b"echo-selected"),
-            CompiledChoiceEcho::ExplicitLine(line) => {
+        match choice.echo {
+            EchoView::None => self.structural_tag(b"echo-none"),
+            EchoView::SelectedText => self.structural_tag(b"echo-selected"),
+            EchoView::ExplicitLine(line) => {
                 self.structural_tag(b"echo-line");
-                self.structural_str(line.as_str());
+                self.structural_str(line);
             }
         }
-        write_str(&mut self.content, &choice.source_text);
-        write_str(&mut self.content, &choice.authored_source_text);
+        write_str(&mut self.content, choice.interpolation.singular.decoded);
+        write_str(&mut self.content, choice.interpolation.singular.authored);
         write_optional_str(
             &mut self.content,
-            choice.availability_requirement_source_text.as_deref(),
+            choice.availability_requirement_source_text,
         );
-        write_bindings(&mut self.content, &choice.interpolation_bindings);
-        write_interpolation_mode(&mut self.content, choice.interpolation_mode);
+        write_bindings(&mut self.content, choice.interpolation.bindings)?;
+        write_interpolation_mode(&mut self.content, choice.interpolation.mode);
         self.metadata(choice.metadata)
     }
 
@@ -249,7 +249,7 @@ impl BlockWriter<'_> {
             CompiledDivertTarget::Block(block) => {
                 let block = self.asset.block_at(*block)?;
                 self.structural_tag(b"block");
-                self.structural_str(block.id.as_str());
+                self.structural_str(block.id);
             }
             CompiledDivertTarget::End => self.structural_tag(b"end"),
         }
@@ -261,7 +261,7 @@ impl BlockWriter<'_> {
             Some(speaker) => {
                 let speaker = self.asset.speaker_at(speaker)?;
                 write_tag(&mut self.content, b"speaker");
-                write_str(&mut self.content, speaker.id.as_str());
+                write_str(&mut self.content, speaker);
             }
             None => write_tag(&mut self.content, b"no-speaker"),
         }
@@ -271,18 +271,19 @@ impl BlockWriter<'_> {
     fn metadata(&mut self, range: MetadataRange) -> Result<(), DialogueError> {
         let entries = self.asset.metadata_entries(range)?;
         write_len(&mut self.content, entries.len());
-        for entry in entries {
-            write_str(&mut self.content, &entry.key);
-            match &entry.value {
-                Value::Scalar(value) => {
+        for entry in entries.iter() {
+            let entry = entry?;
+            write_str(&mut self.content, entry.key);
+            match entry.value {
+                MetadataValueView::Scalar(value) => {
                     write_tag(&mut self.content, b"scalar");
                     write_scalar(&mut self.content, value);
                 }
-                Value::Array(values) => {
+                MetadataValueView::Array(values) => {
                     write_tag(&mut self.content, b"array");
                     write_len(&mut self.content, values.len());
-                    for value in values {
-                        write_scalar(&mut self.content, value);
+                    for value in values.iter() {
+                        write_scalar(&mut self.content, value?);
                     }
                 }
             }

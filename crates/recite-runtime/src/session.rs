@@ -3,8 +3,8 @@ use std::sync::Arc;
 use recite_core::{
     ChoiceId, LocaleId,
     compiled::{
-        BlockIndex, CompiledAssetHeader, CompiledAssetId, CompiledDivertTarget, CompiledSourceFile,
-        CompilerVersion, ContentFingerprint, SchemaFingerprint, SourceMapId, StatementIndex,
+        BlockIndex, CompiledAssetHeader, CompiledAssetId, CompiledDivertTarget, CompilerVersion,
+        ContentFingerprint, SchemaFingerprint, SourceDigest, SourceMapId, StatementIndex,
         StatementRange,
     },
 };
@@ -23,8 +23,7 @@ pub struct DialogueSession {
     pub(crate) source_map_id: SourceMapId,
     pub(crate) schema_fingerprint: SchemaFingerprint,
     pub(crate) compiled_payload_fingerprint: ContentFingerprint,
-    // Trial sessions and preview checkpoints share immutable source identity.
-    pub(crate) sources: Arc<[CompiledSourceFile]>,
+    pub(crate) source_digest: SourceDigest,
     pub(crate) current_block: BlockIndex,
     pub(crate) current_range: StatementRange,
     pub(crate) next_statement: StatementIndex,
@@ -49,22 +48,22 @@ pub(crate) enum SessionPhase {
 
 impl DialogueSession {
     pub(crate) fn new(
-        header: &CompiledAssetHeader,
-        sources: Arc<[CompiledSourceFile]>,
+        header: CompiledAssetHeader,
+        source_digest: SourceDigest,
         current_block: BlockIndex,
         current_range: StatementRange,
         compiled_payload_fingerprint: ContentFingerprint,
         options: DialogueSessionOptions,
     ) -> Self {
         Self {
-            asset_id: header.asset_id.clone(),
+            asset_id: header.asset_id,
             format_version: header.format_version,
             compiler_compatibility_version: header.compiler_compatibility_version,
-            compiler_version: header.compiler_version.clone(),
-            source_map_id: header.source_map_id.clone(),
-            schema_fingerprint: header.schema_fingerprint.clone(),
+            compiler_version: header.compiler_version,
+            source_map_id: header.source_map_id,
+            schema_fingerprint: header.schema_fingerprint,
             compiled_payload_fingerprint,
-            sources,
+            source_digest,
             current_block,
             current_range,
             next_statement: current_range.start,

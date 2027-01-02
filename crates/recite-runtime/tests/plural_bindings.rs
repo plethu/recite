@@ -45,11 +45,22 @@ fn plural_asset(source: &str) -> recite_core::compiled::CompiledDialogue {
 fn plural_rendering_only_resolves_bindings_in_the_selected_source_form() {
     let asset = distinct_plural_asset();
 
-    let mut plural_session = start_scene(&asset, None).unwrap();
+    let bytes = recite_core::compiled::encode_compiled_dialogue(&asset).unwrap();
+    let flat = recite_core::compiled::FlatDialogue::read(&bytes).unwrap();
+    for asset in [
+        recite_core::compiled::DialogueRef::from(&asset),
+        (&flat).into(),
+    ] {
+        assert_selected_plural_bindings(asset);
+    }
+}
+
+fn assert_selected_plural_bindings(asset: recite_core::compiled::DialogueRef<'_>) {
+    let mut plural_session = start_scene(asset, None).unwrap();
     let mut plural_values = InterpolationValues::new();
     plural_values.insert("remaining".to_owned(), ScalarValue::from(2_i64));
     let DialogueEvent::Line(line) = next_with(
-        &asset,
+        asset,
         &mut plural_session,
         &EmptyDialogueContext,
         LocaleResolution::new().with_values(&plural_values),
@@ -60,11 +71,11 @@ fn plural_rendering_only_resolves_bindings_in_the_selected_source_form() {
     assert_eq!(line.source_text, "You have {count} letters.");
     assert_eq!(line.text, "You have 2 letters.");
 
-    let mut singular_session = start_scene(&asset, None).unwrap();
+    let mut singular_session = start_scene(asset, None).unwrap();
     let mut singular_values = InterpolationValues::new();
     singular_values.insert("remaining".to_owned(), ScalarValue::from(1_i64));
     let error = next_with(
-        &asset,
+        asset,
         &mut singular_session,
         &EmptyDialogueContext,
         LocaleResolution::new().with_values(&singular_values),
@@ -76,12 +87,12 @@ fn plural_rendering_only_resolves_bindings_in_the_selected_source_form() {
             if name == "name"
     ));
 
-    let mut wrong_type_session = start_scene(&asset, None).unwrap();
+    let mut wrong_type_session = start_scene(asset, None).unwrap();
     let mut wrong_type_values = InterpolationValues::new();
     wrong_type_values.insert("remaining".to_owned(), ScalarValue::from(2_i64));
     wrong_type_values.insert("name".to_owned(), ScalarValue::from(42_i64));
     next_with(
-        &asset,
+        asset,
         &mut wrong_type_session,
         &EmptyDialogueContext,
         LocaleResolution::new().with_values(&wrong_type_values),

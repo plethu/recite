@@ -1,6 +1,9 @@
-use recite_core::{
-    ScalarValue,
-    compiled::{CompiledArgument, CompiledMatchArm, CompiledMatchPattern},
+use recite_core::compiled::{
+    CompiledArgument,
+    views::{
+        ArgumentView, Arguments, DialogueReadError, MatchArmView, MatchPatternView, Rows,
+        ScalarView,
+    },
 };
 
 use crate::DialogueArgument;
@@ -75,22 +78,22 @@ impl DialogueContext for EmptyDialogueContext {
 }
 
 /// Borrowed runtime-facing view of one condition call.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub struct ConditionQuery<'a> {
     function: &'a str,
     arguments: ConditionArguments<'a>,
     result: QueryResult<'a>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 enum QueryResult<'a> {
     Bool,
     /// The arms of the `:case` match the value selects from.
-    Enum(&'a [CompiledMatchArm]),
+    Enum(Rows<'a, MatchArmView<'a>>),
 }
 
 impl<'a> ConditionQuery<'a> {
-    pub(crate) fn boolean(function: &'a str, arguments: &'a [CompiledArgument]) -> Self {
+    pub(crate) fn boolean(function: &'a str, arguments: Arguments<'a>) -> Self {
         Self {
             function,
             arguments: ConditionArguments { arguments },
@@ -100,8 +103,8 @@ impl<'a> ConditionQuery<'a> {
 
     pub(crate) fn enumeration(
         function: &'a str,
-        arguments: &'a [CompiledArgument],
-        arms: &'a [CompiledMatchArm],
+        arguments: Arguments<'a>,
+        arms: Rows<'a, MatchArmView<'a>>,
     ) -> Self {
         Self {
             function,
@@ -130,32 +133,68 @@ impl<'a> ConditionQuery<'a> {
 
     /// Variants the dialogue's `:case` arms name, in source order. Empty for a boolean query.
     pub fn enum_variants(&self) -> impl Iterator<Item = &'a str> + use<'a> {
-        named_variants(self.arms())
+        self.arms().into_iter().flat_map(named_variants)
     }
 
-    /// Whether a `:case _` arm takes any variant [`Self::enum_variants`] does not name. False for
-    /// a boolean query.
+    /// Whether a wildcard arm accepts variants this query does not name.
     #[must_use]
     pub fn accepts_other_variants(&self) -> bool {
-        self.arms()
-            .iter()
-            .any(|arm| arm.pattern == CompiledMatchPattern::Wildcard)
+        self.arms().is_some_and(|arms| {
+            arms.iter()
+                .any(|arm| matches!(query_row(arm).pattern, MatchPatternView::Wildcard))
+        })
     }
 
-    fn arms(&self) -> &'a [CompiledMatchArm] {
+    fn arms(&self) -> Option<Rows<'a, MatchArmView<'a>>> {
         match self.result {
-            QueryResult::Bool => &[],
-            QueryResult::Enum(arms) => arms,
+            QueryResult::Bool => None,
+            QueryResult::Enum(arms) => Some(arms),
         }
     }
 }
 
-/// The variants a match's arms name, which is also what an unhandled value is told it may use.
-pub(crate) fn named_variants(arms: &[CompiledMatchArm]) -> impl Iterator<Item = &str> {
-    arms.iter().filter_map(|arm| match &arm.pattern {
-        CompiledMatchPattern::Variant(variant) => Some(variant.as_str()),
-        CompiledMatchPattern::Wildcard => None,
+impl<'a, 'b> PartialEq<ConditionQuery<'b>> for ConditionQuery<'a> {
+    fn eq(&self, other: &ConditionQuery<'b>) -> bool {
+        self.function == other.function
+            && self.arguments == other.arguments
+            && self.result == other.result
+    }
+}
+
+impl<'a, 'b> PartialEq<QueryResult<'b>> for QueryResult<'a> {
+    fn eq(&self, other: &QueryResult<'b>) -> bool {
+        match (self, other) {
+            (Self::Bool, QueryResult::Bool) => true,
+            (Self::Enum(left), QueryResult::Enum(right)) => {
+                left.len() == right.len()
+                    && left.iter().zip(right.iter()).all(|(left, right)| {
+                        let left = query_row(left);
+                        let right = query_row(right);
+                        left.pattern == right.pattern
+                            && left.statements == right.statements
+                            && left.source_map == right.source_map
+                    })
+            }
+            _ => false,
+        }
+    }
+}
+
+pub(crate) fn named_variants<'a>(
+    arms: Rows<'a, MatchArmView<'a>>,
+) -> impl Iterator<Item = &'a str> {
+    arms.iter().filter_map(|arm| match query_row(arm).pattern {
+        MatchPatternView::Variant(variant) => Some(variant),
+        MatchPatternView::Wildcard => None,
     })
+}
+
+// Queries are constructed only from checked ranges and decoded calls.
+fn query_row<T>(row: Result<T, DialogueReadError>) -> T {
+    match row {
+        Ok(row) => row,
+        Err(error) => unreachable!("invalid row in a checked condition query: {error}"),
+    }
 }
 
 /// Runtime condition result requested from the host context.
@@ -183,9 +222,9 @@ pub enum ConditionExpectedType {
 }
 
 /// Borrowed condition arguments that preserve identifiers separately from strings.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub struct ConditionArguments<'a> {
-    arguments: &'a [CompiledArgument],
+    arguments: Arguments<'a>,
 }
 
 impl<'a> ConditionArguments<'a> {
@@ -200,7 +239,13 @@ impl<'a> ConditionArguments<'a> {
     }
 
     pub fn iter(&self) -> impl Iterator<Item = ConditionArgument<'a>> {
-        self.arguments.iter().map(ConditionArgument::from)
+        (*self).into_iter()
+    }
+}
+
+impl PartialEq for ConditionArguments<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.iter().eq(other.iter())
     }
 }
 
@@ -210,20 +255,32 @@ impl<'a> IntoIterator for ConditionArguments<'a> {
 
     fn into_iter(self) -> Self::IntoIter {
         ConditionArgumentIter {
-            arguments: self.arguments.iter(),
+            arguments: self.arguments,
+            position: 0,
         }
     }
 }
 
 pub struct ConditionArgumentIter<'a> {
-    arguments: std::slice::Iter<'a, CompiledArgument>,
+    arguments: Arguments<'a>,
+    position: usize,
 }
 
 impl<'a> Iterator for ConditionArgumentIter<'a> {
     type Item = ConditionArgument<'a>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        self.arguments.next().map(ConditionArgument::from)
+        if self.position == self.arguments.len() {
+            return None;
+        }
+        let argument = query_row(self.arguments.get(self.position));
+        self.position += 1;
+        Some(argument.into())
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        let remaining = self.arguments.len() - self.position;
+        (remaining, Some(remaining))
     }
 }
 
@@ -266,12 +323,26 @@ impl From<ConditionArgument<'_>> for DialogueArgument {
 
 impl<'a> From<&'a CompiledArgument> for ConditionArgument<'a> {
     fn from(argument: &'a CompiledArgument) -> Self {
+        Self::from(ArgumentView::from(argument))
+    }
+}
+
+impl<'a> From<ArgumentView<'a>> for ConditionArgument<'a> {
+    fn from(argument: ArgumentView<'a>) -> Self {
         match argument {
-            CompiledArgument::Identifier(value) => Self::Identifier(value),
-            CompiledArgument::Value(ScalarValue::String(value)) => Self::String(value),
-            CompiledArgument::Value(ScalarValue::Integer(value)) => Self::Integer(*value),
-            CompiledArgument::Value(ScalarValue::Float(value)) => Self::Float(*value),
-            CompiledArgument::Value(ScalarValue::Boolean(value)) => Self::Boolean(*value),
+            ArgumentView::Identifier(value) => Self::Identifier(value),
+            ArgumentView::Value(value) => value.into(),
+        }
+    }
+}
+
+impl<'a> From<ScalarView<'a>> for ConditionArgument<'a> {
+    fn from(value: ScalarView<'a>) -> Self {
+        match value {
+            ScalarView::String(value) => Self::String(value),
+            ScalarView::Integer(value) => Self::Integer(value),
+            ScalarView::Float(value) => Self::Float(value),
+            ScalarView::Boolean(value) => Self::Boolean(value),
         }
     }
 }

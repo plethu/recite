@@ -109,11 +109,22 @@ fn unavailable_choice_exposes_primary_reason_and_reason_tree() {
         ),
         &schema,
     );
+    let bytes = recite_core::compiled::encode_compiled_dialogue(&asset).unwrap();
+    let flat = recite_core::compiled::FlatDialogue::read(&bytes).unwrap();
+    for asset in [
+        recite_core::compiled::DialogueRef::from(&asset),
+        (&flat).into(),
+    ] {
+        assert_mapped_reasons(asset);
+    }
+}
+
+fn assert_mapped_reasons(asset: recite_core::compiled::DialogueRef<'_>) {
     let context = RecordingContext::default().with("trust_gte", false);
-    let mut session = start_scene(&asset, None).expect("starts");
+    let mut session = start_scene(asset, None).expect("starts");
 
     let DialogueEvent::Prompt { choices, .. } =
-        next_with_context(&asset, &mut session, &context).expect("emits prompt")
+        runtime_next(asset, &mut session, &context).expect("emits prompt")
     else {
         panic!("expected prompt event");
     };
@@ -170,6 +181,23 @@ fn unavailable_choice_exposes_primary_reason_and_reason_tree() {
             source_text: "requires=(trust_gte(hazel, rhea, 3))".to_owned(),
         })
     );
+    let before = session.clone();
+    let failed = RecordingContext::default().failing("trust_gte", "unavailable host");
+    let passing = RecordingContext::default().with("trust_gte", true);
+    assert!(
+        session
+            .try_traverse(|step| {
+                step.recheck_prompt_with(asset, &passing, LocaleResolution::new())?;
+                step.recheck_prompt_with(asset, &failed, LocaleResolution::new())
+            })
+            .is_err()
+    );
+    assert_eq!(session, before);
+    let updated = recite_runtime::recheck_prompt(asset, &mut session, &passing).unwrap();
+    let DialogueEvent::Prompt { choices, .. } = updated else {
+        panic!("expected updated prompt");
+    };
+    assert!(choices[0].availability.is_available());
 }
 
 #[test]

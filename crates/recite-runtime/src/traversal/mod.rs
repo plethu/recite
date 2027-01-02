@@ -23,3 +23,4 @@ pub use self::recheck::{recheck_prompt, recheck_prompt_with};
 pub use self::shown::render_shown_lines;
 pub use self::start::{start_scene, start_scene_with_options};
 pub use self::trace::{DialogueTrace, LocalizedLookupTrace, PluralLineTrace, TraversalStep};
+pub(crate) use effect::matches_compiled_effect;

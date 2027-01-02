@@ -9,7 +9,7 @@ use super::super::{
     scene::Scene,
     views::{DialogueRef, EchoView, InterpolationBindings, MappingView, ReasonValueView},
 };
-use super::{control, present, rows, scalar, typed};
+use super::{control, present, rows, typed};
 
 fn bindings(
     bindings: InterpolationBindings<'_>,
@@ -125,7 +125,7 @@ pub(super) fn mapping_payload(
                     CompiledAvailabilityReasonArgValue::ConditionArg(index)
                 }
                 ReasonValueView::Literal(value) => {
-                    CompiledAvailabilityReasonArgValue::Literal(scalar(value))
+                    CompiledAvailabilityReasonArgValue::Literal(value.into())
                 }
             };
             Ok(CompiledAvailabilityReasonArgBinding {

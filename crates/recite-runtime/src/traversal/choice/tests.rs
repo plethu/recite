@@ -21,8 +21,8 @@ fn unavailable_pending_choice_is_structured_error_without_mutating_session() {
     let asset = compiled_asset();
     let choice_id = ChoiceId::new("locked_choice").expect("valid choice ID");
     let mut session = DialogueSession::new(
-        &asset.header,
-        asset.shared_sources(),
+        asset.header.clone(),
+        recite_core::compiled::DialogueRef::from(&asset).source_digest(),
         BlockIndex::new(0),
         StatementRange::new(StatementIndex::new(0), 0),
         canonical_compiled_dialogue_fingerprint(&asset).expect("valid test fingerprint"),

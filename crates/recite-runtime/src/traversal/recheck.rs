@@ -1,6 +1,6 @@
 //! Re-checking a waiting prompt after the game's state changes.
 
-use recite_core::compiled::{CompiledDialogue, CompiledStatementKind};
+use recite_core::compiled::{DialogueRef, views::StatementKindView};
 
 use crate::context::DialogueContext;
 use crate::event::DialogueEvent;
@@ -17,18 +17,18 @@ use super::{AssetView, malformed};
 /// Call it after the game changes state that a waiting prompt may depend on, such as applying an
 /// immediate effect that arrived with the prompt. The session stays at the prompt, and a re-check
 /// takes no traversal step, so it doesn't change the IDs of later effects.
-pub fn recheck_prompt(
-    asset: &CompiledDialogue,
+pub fn recheck_prompt<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     session: &mut DialogueSession,
     context: &dyn DialogueContext,
 ) -> Result<DialogueEvent, DialogueError> {
-    recheck_prompt_with_locale(asset, session, context, LocaleLookup::source())
+    recheck_prompt_with_locale(asset.into(), session, context, LocaleLookup::source())
 }
 
 /// Re-checks the waiting prompt with explicit locale resolution options, as
 /// [`next_with`](crate::next_with) advances.
-pub fn recheck_prompt_with(
-    asset: &CompiledDialogue,
+pub fn recheck_prompt_with<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     session: &mut DialogueSession,
     context: &dyn DialogueContext,
     locale_resolution: LocaleResolution<'_>,
@@ -36,7 +36,7 @@ pub fn recheck_prompt_with(
     let locale = session.locale().cloned();
 
     recheck_prompt_with_locale(
-        asset,
+        asset.into(),
         session,
         context,
         LocaleLookup::from_resolution(locale.as_ref(), locale_resolution),
@@ -44,7 +44,7 @@ pub fn recheck_prompt_with(
 }
 
 fn recheck_prompt_with_locale(
-    asset: &CompiledDialogue,
+    asset: DialogueRef<'_>,
     session: &mut DialogueSession,
     context: &dyn DialogueContext,
     locale: LocaleLookup<'_>,
@@ -62,7 +62,7 @@ fn recheck_prompt_with_locale(
         SessionPhase::Running => return Err(DialogueError::NoPromptToRecheck),
         SessionPhase::Ended => return Err(DialogueError::SessionEnded),
     };
-    let CompiledStatementKind::Prompt { line, choices } = &asset_view.statement_at(statement)?.kind
+    let StatementKindView::Prompt { line, choices } = &asset_view.statement_at(statement)?.kind
     else {
         return Err(malformed(format!(
             "pending prompt statement {} is not a prompt",

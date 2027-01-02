@@ -5,14 +5,16 @@
 //! compiled rows.
 
 use recite_core::{
-    LineId,
     ast::EffectMode,
     compiled::{
-        ChoiceRange, CompiledChoice, CompiledDivertTarget, CompiledStatementKind, LineIndex,
-        StatementIndex,
+        ChoiceRange, CompiledDivertTarget, LineIndex, StatementIndex,
+        views::{ChoiceView, Rows, StatementKindView},
     },
 };
-use serde::{Serialize, Serializer};
+use serde::{
+    Serialize, Serializer,
+    ser::{Error, SerializeSeq},
+};
 
 use crate::DialogueError;
 use crate::traversal::AssetView;
@@ -32,14 +34,12 @@ pub(crate) enum StatementKey<'a> {
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Landmark<'a> {
     Line {
-        #[serde(serialize_with = "line_id")]
-        id: &'a LineId,
+        id: &'a str,
     },
     Prompt {
-        #[serde(serialize_with = "optional_line_id")]
-        line: Option<&'a LineId>,
+        line: Option<&'a str>,
         #[serde(serialize_with = "choice_ids")]
-        choices: &'a [CompiledChoice],
+        choices: Rows<'a, ChoiceView<'a>>,
     },
 }
 
@@ -75,8 +75,8 @@ pub(crate) fn statement_landmark(
     index: StatementIndex,
 ) -> Result<Option<Landmark<'_>>, DialogueError> {
     Ok(match &asset.statement_at(index)?.kind {
-        CompiledStatementKind::Line(line) => Some(line_landmark(asset, *line)?),
-        CompiledStatementKind::Prompt { line, choices } => {
+        StatementKindView::Line(line) => Some(line_landmark(asset, *line)?),
+        StatementKindView::Prompt { line, choices } => {
             Some(prompt_landmark(asset, *line, *choices)?)
         }
         _ => None,
@@ -85,7 +85,7 @@ pub(crate) fn statement_landmark(
 
 fn line_landmark(asset: AssetView<'_>, line: LineIndex) -> Result<Landmark<'_>, DialogueError> {
     Ok(Landmark::Line {
-        id: &asset.line_at(line)?.id,
+        id: asset.line_at(line)?.id,
     })
 }
 
@@ -96,7 +96,7 @@ fn prompt_landmark(
 ) -> Result<Landmark<'_>, DialogueError> {
     Ok(Landmark::Prompt {
         line: line
-            .map(|line| asset.line_at(line).map(|line| &line.id))
+            .map(|line| asset.line_at(line).map(|line| line.id))
             .transpose()?,
         choices: asset.choices(choices)?,
     })
@@ -108,31 +108,29 @@ pub(crate) fn statement_key(
 ) -> Result<StatementKey<'_>, DialogueError> {
     let statement = asset.statement_at(index)?;
     Ok(match &statement.kind {
-        CompiledStatementKind::Line(line) => StatementKey::Landmark(line_landmark(asset, *line)?),
-        CompiledStatementKind::Prompt { line, choices } => {
+        StatementKindView::Line(line) => StatementKey::Landmark(line_landmark(asset, *line)?),
+        StatementKindView::Prompt { line, choices } => {
             StatementKey::Landmark(prompt_landmark(asset, *line, *choices)?)
         }
-        CompiledStatementKind::Divert(target) => StatementKey::Signature(Signature::Divert {
+        StatementKindView::Divert(target) => StatementKey::Signature(Signature::Divert {
             target: match target {
-                CompiledDivertTarget::Block(block) => Some(asset.block_at(*block)?.id.as_str()),
+                CompiledDivertTarget::Block(block) => Some(asset.block_at(*block)?.id),
                 CompiledDivertTarget::End => None,
             },
         }),
-        CompiledStatementKind::End => StatementKey::Signature(Signature::End),
-        CompiledStatementKind::If { condition, .. } => StatementKey::Signature(Signature::If {
-            condition: condition_digest(condition),
+        StatementKindView::End => StatementKey::Signature(Signature::End),
+        StatementKindView::If { condition, .. } => StatementKey::Signature(Signature::If {
+            condition: condition_digest(*condition)?,
         }),
-        CompiledStatementKind::Match { scrutinee, .. } => {
-            StatementKey::Signature(Signature::Match {
-                scrutinee: call_digest(&scrutinee.function, &scrutinee.args),
-            })
-        }
-        CompiledStatementKind::Effect(effect) => {
+        StatementKindView::Match { scrutinee, .. } => StatementKey::Signature(Signature::Match {
+            scrutinee: call_digest(scrutinee.function, scrutinee.args)?,
+        }),
+        StatementKindView::Effect(effect) => {
             let effect = asset.effect_at(*effect)?;
             StatementKey::Signature(Signature::Effect {
                 mode: effect.mode,
-                function: &effect.function,
-                arguments: arguments_digest(&effect.args),
+                function: effect.function,
+                arguments: arguments_digest(effect.args)?,
             })
         }
     })
@@ -155,27 +153,15 @@ fn effect_mode<S: Serializer>(mode: &EffectMode, serializer: S) -> Result<S::Ok,
     serializer.serialize_unit_variant("DialogueEffectModeSnapshot", index, mode.as_str())
 }
 
-#[expect(
-    clippy::trivially_copy_pass_by_ref,
-    reason = "serde's serialize_with hands the field over by reference"
-)]
-fn line_id<S: Serializer>(id: &&LineId, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.serialize_str(id.as_str())
-}
-
-#[expect(
-    clippy::trivially_copy_pass_by_ref,
-    reason = "serde's serialize_with hands the field over by reference"
-)]
-fn optional_line_id<S: Serializer>(id: &Option<&LineId>, serializer: S) -> Result<S::Ok, S::Error> {
-    id.map(LineId::as_str).serialize(serializer)
-}
-
 fn choice_ids<S: Serializer>(
-    choices: &&[CompiledChoice],
+    choices: &Rows<'_, ChoiceView<'_>>,
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
-    serializer.collect_seq(choices.iter().map(|choice| choice.id.as_str()))
+    let mut entries = serializer.serialize_seq(Some(choices.len()))?;
+    for choice in choices.iter() {
+        entries.serialize_element(choice.map_err(S::Error::custom)?.id)?;
+    }
+    entries.end()
 }
 
 fn digest<S: Serializer>(digest: &Digest, serializer: S) -> Result<S::Ok, S::Error> {

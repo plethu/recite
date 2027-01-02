@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use recite_core::{
     BlockId, ChoiceId,
-    compiled::{BlockIndex, CompiledAssetHeader, CompiledDialogue},
+    compiled::{BlockIndex, CompiledAssetHeaderView, DialogueRef},
 };
 
 use crate::anchor::BlockDigests;
@@ -32,8 +32,8 @@ use super::outcome::{
 ///
 /// See [`resume_session`]. Undecodable bytes and unsupported snapshot formats
 /// are errors, not fallbacks.
-pub fn resume_session_messagepack(
-    asset: &CompiledDialogue,
+pub fn resume_session_messagepack<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     bytes: &[u8],
     options: &ResumeOptions,
 ) -> Result<SessionResume, DialogueSessionSnapshotError> {
@@ -50,8 +50,8 @@ pub fn resume_session_messagepack(
 /// IDs; otherwise the result is a [`ResumeFallback`] carrying the saved
 /// effects. Errors are reserved for unsupported or malformed snapshots and for
 /// an asset with a different asset ID.
-pub fn resume_session(
-    asset: &CompiledDialogue,
+pub fn resume_session<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     snapshot: DialogueSessionSnapshot,
     options: &ResumeOptions,
 ) -> Result<SessionResume, DialogueSessionSnapshotError> {
@@ -61,48 +61,48 @@ pub fn resume_session(
         });
     }
     let view = AssetView::new(asset)?;
-    let header = &asset.header;
-    if snapshot.asset_id != header.asset_id.as_str() {
+    let header = view.header();
+    if snapshot.asset_id != header.asset_id() {
         return Err(DialogueError::AssetMismatch {
             expected_asset_id: snapshot.asset_id,
-            actual_asset_id: header.asset_id.as_str().to_owned(),
+            actual_asset_id: header.asset_id().to_owned(),
             expected_format_version: snapshot.asset_format_version,
-            actual_format_version: header.format_version,
+            actual_format_version: header.format_version(),
             expected_compiler_compatibility_version: snapshot.asset_compiler_compatibility_version,
-            actual_compiler_compatibility_version: header.compiler_compatibility_version,
+            actual_compiler_compatibility_version: header.compiler_compatibility_version(),
         }
         .into());
     }
-    resume_in(asset, view, &snapshot, options, &mut ResumeCache::default())
+    resume_in(view, &snapshot, options, &mut ResumeCache::default())
 }
 
 pub(super) fn ensure_same_asset_id(
-    expected: &CompiledAssetHeader,
-    actual: &CompiledAssetHeader,
+    expected: CompiledAssetHeaderView<'_>,
+    actual: CompiledAssetHeaderView<'_>,
 ) -> Result<(), DialogueError> {
-    if expected.asset_id == actual.asset_id {
+    if expected.asset_id() == actual.asset_id() {
         return Ok(());
     }
     Err(DialogueError::AssetMismatch {
-        expected_asset_id: expected.asset_id.as_str().to_owned(),
-        actual_asset_id: actual.asset_id.as_str().to_owned(),
-        expected_format_version: expected.format_version,
-        actual_format_version: actual.format_version,
-        expected_compiler_compatibility_version: expected.compiler_compatibility_version,
-        actual_compiler_compatibility_version: actual.compiler_compatibility_version,
+        expected_asset_id: expected.asset_id().to_owned(),
+        actual_asset_id: actual.asset_id().to_owned(),
+        expected_format_version: expected.format_version(),
+        actual_format_version: actual.format_version(),
+        expected_compiler_compatibility_version: expected.compiler_compatibility_version(),
+        actual_compiler_compatibility_version: actual.compiler_compatibility_version(),
     })
 }
 
 /// [`resume_session`] for a snapshot already known to be in the current format and to name
 /// `asset`'s ID, taking what it derives from `asset` from `cache`.
 pub(crate) fn resume_in(
-    asset: &CompiledDialogue,
     view: AssetView<'_>,
     snapshot: &DialogueSessionSnapshot,
     options: &ResumeOptions,
     cache: &mut ResumeCache,
 ) -> Result<SessionResume, DialogueSessionSnapshotError> {
-    let header = &asset.header;
+    let asset = view.dialogue();
+    let header = view.header();
     let payload =
         asset
             .content_fingerprint()
@@ -137,14 +137,14 @@ pub(crate) fn resume_in(
     let block = view.block_at(block_index)?;
     let level = change_level(
         &snapshot.block_digests,
-        cache.snapshot.digests(view, block_index)?,
+        cache.snapshot.get(view, block_index)?,
     );
     // Any structural change, such as a choice's requirement or target, means
     // saved prompt availability may no longer hold.
     let structure_unchanged = level <= ResumeLevel::TextEdited;
     let position = match locate_session(
         view,
-        block,
+        &block,
         snapshot,
         structure_unchanged,
         &mut cache.landmarks,
@@ -167,18 +167,19 @@ pub(crate) fn resume_in(
         block_id: saved.block_id.clone(),
         prompt: position.prompt,
         schema_changed: snapshot.schema_fingerprint
-            != schema_fingerprint_snapshot(&header.schema_fingerprint),
-        compiler_changed: snapshot.compiler_version != header.compiler_version.as_str(),
+            != schema_fingerprint_snapshot(header.schema_fingerprint()),
+        compiler_changed: snapshot.compiler_version != header.compiler_version(),
     };
+    let header = header.to_owned_header().map_err(DialogueError::from)?;
     let session = DialogueSession {
-        asset_id: header.asset_id.clone(),
+        asset_id: header.asset_id,
         format_version: header.format_version,
         compiler_compatibility_version: header.compiler_compatibility_version,
-        compiler_version: header.compiler_version.clone(),
-        source_map_id: header.source_map_id.clone(),
-        schema_fingerprint: header.schema_fingerprint.clone(),
+        compiler_version: header.compiler_version,
+        source_map_id: header.source_map_id,
+        schema_fingerprint: header.schema_fingerprint,
         compiled_payload_fingerprint: payload.clone(),
-        sources: asset.shared_sources(),
+        source_digest: asset.source_digest(),
         current_block: block_index,
         current_range: position.current_range,
         next_statement: position.next_statement,

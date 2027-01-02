@@ -1,9 +1,9 @@
 use recite_core::ast::EffectMode;
-use recite_core::compiled::{CompiledStatementKind, StatementIndex, StatementRange};
+use recite_core::compiled::{StatementIndex, StatementRange, views::StatementKindView};
 
 use crate::session::PendingEffect;
 use crate::session_snapshot::{DialogueSessionPendingEffectSnapshot, DialogueSessionSnapshotError};
-use crate::traversal::{AssetView, dialogue_effect_request};
+use crate::traversal::{AssetView, matches_compiled_effect};
 
 use super::pending_position::validate_pending_statement_position;
 use super::references::{invalid_snapshot, invalid_snapshot_with_source, snapshot_reference};
@@ -44,7 +44,7 @@ pub(super) fn restore_pending_effect(
         "pending effect statement",
         asset.statement_at(statement_index),
     )?;
-    let CompiledStatementKind::Effect(effect_index) = &statement.kind else {
+    let StatementKindView::Effect(effect_index) = &statement.kind else {
         return Err(invalid_snapshot(format!(
             "pending effect statement {} is not an effect",
             statement_index.as_u32()
@@ -62,11 +62,7 @@ pub(super) fn restore_pending_effect(
     // patch may have moved; what it asks for must still be this effect.
     let saved =
         effect_request_from_snapshot(&snapshot.request).map_err(invalid_snapshot_with_source)?;
-    let compiled = dialogue_effect_request(asset, effect)?;
-    if saved.mode != compiled.mode
-        || saved.function != compiled.function
-        || saved.args != compiled.args
-    {
+    if !matches_compiled_effect(asset, &saved, effect)? {
         return Err(invalid_snapshot(format!(
             "pending effect request `{}` differs from its compiled effect",
             saved.id

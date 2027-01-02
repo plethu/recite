@@ -10,11 +10,11 @@ use recite_core::ast::EffectMode;
 use serde::{Deserialize, Serialize};
 
 use super::DialogueContentFingerprintSnapshot;
-use crate::DialogueArgument;
 use crate::anchor::{
     BlockDigests, Branch, DIGEST_ALGORITHM, Digest, Landmark, PositionAnchor, ResumeAnchor,
     Signature,
 };
+use crate::{DialogueArgument, DialogueError};
 
 /// Content and structure digests of the block a session was saved in.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -211,25 +211,31 @@ fn digest_snapshot(digest: &Digest) -> DialogueContentFingerprintSnapshot {
     }
 }
 
-pub(crate) fn resume_anchor_snapshot(anchor: &ResumeAnchor<'_>) -> DialogueResumeAnchorSnapshot {
-    DialogueResumeAnchorSnapshot {
+pub(crate) fn resume_anchor_snapshot(
+    anchor: &ResumeAnchor<'_>,
+) -> Result<DialogueResumeAnchorSnapshot, DialogueError> {
+    Ok(DialogueResumeAnchorSnapshot {
         frames: anchor
             .frames
             .iter()
-            .map(|frame| DialogueResumeFrameSnapshot {
-                position: position_anchor_snapshot(&frame.position),
-                branch: branch_snapshot(frame.branch),
+            .map(|frame| {
+                Ok(DialogueResumeFrameSnapshot {
+                    position: position_anchor_snapshot(&frame.position)?,
+                    branch: branch_snapshot(frame.branch),
+                })
             })
-            .collect(),
-        position: position_anchor_snapshot(&anchor.position),
-    }
+            .collect::<Result<_, DialogueError>>()?,
+        position: position_anchor_snapshot(&anchor.position)?,
+    })
 }
 
-fn position_anchor_snapshot(anchor: &PositionAnchor<'_>) -> DialoguePositionAnchorSnapshot {
-    DialoguePositionAnchorSnapshot {
-        landmark: anchor.landmark.map(landmark_snapshot),
+fn position_anchor_snapshot(
+    anchor: &PositionAnchor<'_>,
+) -> Result<DialoguePositionAnchorSnapshot, DialogueError> {
+    Ok(DialoguePositionAnchorSnapshot {
+        landmark: anchor.landmark.map(landmark_snapshot).transpose()?,
         trail: anchor.trail.iter().map(signature_snapshot).collect(),
-    }
+    })
 }
 
 fn branch_snapshot(branch: Branch<'_>) -> DialogueBranchSnapshot {
@@ -246,19 +252,17 @@ fn branch_snapshot(branch: Branch<'_>) -> DialogueBranchSnapshot {
     }
 }
 
-fn landmark_snapshot(landmark: Landmark<'_>) -> DialogueLandmarkSnapshot {
-    match landmark {
-        Landmark::Line { id } => DialogueLandmarkSnapshot::Line {
-            id: id.as_str().to_owned(),
-        },
+fn landmark_snapshot(landmark: Landmark<'_>) -> Result<DialogueLandmarkSnapshot, DialogueError> {
+    Ok(match landmark {
+        Landmark::Line { id } => DialogueLandmarkSnapshot::Line { id: id.to_owned() },
         Landmark::Prompt { line, choices } => DialogueLandmarkSnapshot::Prompt {
-            line: line.map(|line| line.as_str().to_owned()),
+            line: line.map(str::to_owned),
             choices: choices
                 .iter()
-                .map(|choice| choice.id.as_str().to_owned())
-                .collect(),
+                .map(|choice| Ok(choice?.id.to_owned()))
+                .collect::<Result<_, DialogueError>>()?,
         },
-    }
+    })
 }
 
 fn signature_snapshot(signature: &Signature<'_>) -> DialogueStatementSignatureSnapshot {

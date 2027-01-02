@@ -1,7 +1,7 @@
 //! Describe a session position through authored IDs and statement signatures.
 
 use recite_core::compiled::{
-    CompiledMatchPattern, CompiledStatementKind, StatementIndex, StatementRange,
+    StatementIndex, StatementRange, views::MatchPatternView, views::StatementKindView,
 };
 use serde::Serialize;
 
@@ -109,7 +109,7 @@ fn branch(
         .map(StatementIndex::new)
         .ok_or_else(|| malformed("continuation frame resumes before statement zero".to_owned()))?;
     match &asset.statement_at(branch_statement)?.kind {
-        CompiledStatementKind::If {
+        StatementKindView::If {
             then_statements,
             else_statements,
             ..
@@ -124,24 +124,30 @@ fn branch(
                 ))
             }
         }
-        CompiledStatementKind::Match { arms, .. } => {
+        StatementKindView::Match { arms, .. } => {
             let arms = asset.match_arms(*arms)?;
-            let Some(position) = arms.iter().position(|arm| arm.statements == child) else {
-                return Err(malformed(
-                    "continuation frame does not enter an arm of its `match`".to_owned(),
-                ));
-            };
-            let pattern = &arms[position].pattern;
-            let occurrence = arms[..position]
+            let (position, pattern) = arms
                 .iter()
-                .filter(|arm| arm.pattern == *pattern)
-                .count();
+                .enumerate()
+                .find_map(|(position, arm)| match arm {
+                    Ok(arm) if arm.statements == child => Some(Ok((position, arm.pattern))),
+                    Ok(_) => None,
+                    Err(error) => Some(Err(error)),
+                })
+                .transpose()?
+                .ok_or_else(|| {
+                    malformed("continuation frame does not enter an arm of its `match`".to_owned())
+                })?;
+            let mut occurrence = 0;
+            for arm in arms.iter().take(position) {
+                occurrence += u32::from(arm?.pattern == pattern);
+            }
             Ok(Branch::Arm {
                 variant: match pattern {
-                    CompiledMatchPattern::Variant(variant) => Some(variant.as_str()),
-                    CompiledMatchPattern::Wildcard => None,
+                    MatchPatternView::Variant(variant) => Some(variant),
+                    MatchPatternView::Wildcard => None,
                 },
-                occurrence: u32::try_from(occurrence).unwrap_or(u32::MAX),
+                occurrence,
             })
         }
         _ => Err(malformed(

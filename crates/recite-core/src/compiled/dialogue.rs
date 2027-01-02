@@ -24,8 +24,8 @@ impl CompiledDialogue {
         let sources = payload
             .sources
             .iter()
-            .map(|source| Ok::<_, std::convert::Infallible>(source.into()));
-        let source_digest = SourceDigest::from_rows(sources).unwrap_or_else(|never| match never {});
+            .map(|source| Ok::<_, !>(source.into()));
+        let Ok(source_digest) = SourceDigest::from_rows(sources);
         Self {
             payload,
             source_digest,

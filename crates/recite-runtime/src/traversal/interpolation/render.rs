@@ -1,6 +1,9 @@
 use std::collections::BTreeMap;
 
-use recite_core::{ScalarValue, compiled::CompiledInterpolationBinding};
+use recite_core::{
+    ScalarValue,
+    compiled::views::{InterpolationBindingView, InterpolationBindings},
+};
 
 use crate::DialogueError;
 use crate::locale::InterpolationValueProvider;
@@ -59,12 +62,13 @@ pub(in crate::traversal) fn render_template<T: AsRef<str>>(
 
 pub(in crate::traversal) fn render_bound_template(
     template: &str,
-    bindings: &[CompiledInterpolationBinding],
+    bindings: InterpolationBindings<'_>,
     values: Option<&dyn InterpolationValueProvider>,
 ) -> Result<String, DialogueError> {
     let mut resolved = BTreeMap::new();
-    for binding in bindings {
-        resolved.insert(binding.name.as_str(), bound_text(binding, values, None)?);
+    for binding in bindings.iter() {
+        let binding = binding?;
+        resolved.insert(binding.name, bound_text(binding, values, None)?);
     }
     render_template(template, |name| Ok(resolved.get(name).map(String::as_str)))
 }
@@ -73,7 +77,7 @@ pub(in crate::traversal) fn render_bound_template(
 /// count or another placeholder.
 pub(super) fn render_selected_bound_template(
     template: &str,
-    bindings: &[CompiledInterpolationBinding],
+    bindings: InterpolationBindings<'_>,
     values: Option<&dyn InterpolationValueProvider>,
     resolved_count: Option<ResolvedCount<'_>>,
 ) -> Result<String, DialogueError> {
@@ -82,17 +86,17 @@ pub(super) fn render_selected_bound_template(
         if let Some((_, text)) = resolved.iter().find(|(seen, _)| *seen == name) {
             return Ok(Some(text.clone()));
         }
-        let Some(binding) = bindings.iter().find(|binding| binding.name == name) else {
+        let Some(binding) = find_binding(bindings, name)? else {
             return Ok(None);
         };
         let text = bound_text(binding, values, resolved_count)?;
-        resolved.push((binding.name.as_str(), text.clone()));
+        resolved.push((binding.name, text.clone()));
         Ok(Some(text))
     })
 }
 
 fn bound_text(
-    binding: &CompiledInterpolationBinding,
+    binding: InterpolationBindingView<'_>,
     values: Option<&dyn InterpolationValueProvider>,
     resolved_count: Option<ResolvedCount<'_>>,
 ) -> Result<String, DialogueError> {
@@ -103,17 +107,17 @@ fn bound_text(
     }
     let Some(values) = values else {
         return Err(DialogueError::MissingInterpolationValue {
-            name: binding.value.clone(),
+            name: binding.value.to_owned(),
         });
     };
     let value = values
-        .lookup_value(&binding.value)
+        .lookup_value(binding.value)
         .map_err(|error| DialogueError::InterpolationValueFailed {
-            name: binding.value.clone(),
+            name: binding.value.to_owned(),
             reason: error.reason().to_owned(),
         })?
         .ok_or_else(|| DialogueError::MissingInterpolationValue {
-            name: binding.value.clone(),
+            name: binding.value.to_owned(),
         })?;
     Ok(scalar_text(value))
 }
@@ -134,4 +138,17 @@ fn scalar_text(value: ScalarValue) -> String {
         ScalarValue::Float(value) => value.to_string(),
         ScalarValue::Boolean(value) => value.to_string(),
     }
+}
+
+pub(super) fn find_binding<'a>(
+    bindings: InterpolationBindings<'a>,
+    name: &str,
+) -> Result<Option<InterpolationBindingView<'a>>, DialogueError> {
+    for binding in bindings.iter() {
+        let binding = binding?;
+        if binding.name == name {
+            return Ok(Some(binding));
+        }
+    }
+    Ok(None)
 }

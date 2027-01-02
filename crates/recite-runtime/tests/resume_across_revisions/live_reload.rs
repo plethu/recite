@@ -1,9 +1,10 @@
 //! Running sessions moved onto patched revisions without going through a save.
 
+use recite_core::compiled::{DialogueRef, FlatDialogue, encode_compiled_dialogue};
 use recite_runtime::{
     DialogueError, DialogueEvent, EffectAck, acknowledge_effect, next,
     resume::{ResumeLevel, ResumeOptions, SessionResume, reload_session, resume_session},
-    snapshot::snapshot_session,
+    snapshot::{decode_session_messagepack, encode_session_messagepack, snapshot_session},
 };
 
 use super::support::*;
@@ -94,4 +95,67 @@ fn a_restored_effect_still_waiting_to_be_asked_for_survives_a_reload() {
         step(&patched, &mut session),
         DialogueEvent::Effect(_)
     ));
+}
+
+#[test]
+fn flat_sessions_preserve_wire_anchors_and_continuations() {
+    let owned = compile(BASE);
+    let bytes = encode_compiled_dialogue(&owned).unwrap();
+    let flat = FlatDialogue::read(&bytes).unwrap();
+    for point in ALL_POINTS {
+        let owned_session = drive(&owned, point);
+        let flat_session = drive(&flat, point);
+        assert_eq!(flat_session, owned_session, "{point:?}");
+        let owned_save = encode_session_messagepack(&owned, &owned_session).unwrap();
+        assert_eq!(
+            encode_session_messagepack(&flat, &flat_session).unwrap(),
+            owned_save,
+            "{point:?}"
+        );
+
+        let mut restored_owned = decode_session_messagepack(&owned, &owned_save).unwrap();
+        let mut restored_flat = decode_session_messagepack(&flat, &owned_save).unwrap();
+        assert_eq!(restored_flat, restored_owned, "{point:?}");
+        assert_eq!(
+            play_out(&flat, &mut restored_flat),
+            play_out(&owned, &mut restored_owned)
+        );
+    }
+}
+
+#[test]
+fn mixed_reload_matches_owned_with_pending_state_and_removed_blocks() {
+    let base = compile(BASE);
+    let base_bytes = encode_compiled_dialogue(&base).unwrap();
+    let flat_base = FlatDialogue::read(&base_bytes).unwrap();
+    let edited = edited("    After grant.\n", "    After the map.\n");
+    let removed = compile(":: replaced default\n> @l_replaced\n  Replaced.\n-> END\n");
+    let options = ResumeOptions::new();
+    for rebuilt in [&base, &edited, &removed] {
+        let rebuilt_bytes = encode_compiled_dialogue(rebuilt).unwrap();
+        let flat_rebuilt = FlatDialogue::read(&rebuilt_bytes).unwrap();
+        for point in [
+            SavePoint::PendingPrompt,
+            SavePoint::PendingGrant,
+            SavePoint::InsideMatch,
+        ] {
+            let session = drive(&flat_base, point);
+            let before = session.clone();
+            let expected = reload_session(&base, &session, rebuilt, &options).unwrap();
+            for (current, target) in [
+                (DialogueRef::from(&base), DialogueRef::from(&flat_rebuilt)),
+                (DialogueRef::from(&flat_base), DialogueRef::from(rebuilt)),
+                (
+                    DialogueRef::from(&flat_base),
+                    DialogueRef::from(&flat_rebuilt),
+                ),
+            ] {
+                assert_eq!(
+                    reload_session(current, &session, target, &options).unwrap(),
+                    expected
+                );
+            }
+            assert_eq!(session, before);
+        }
+    }
 }

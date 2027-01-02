@@ -5,12 +5,12 @@ use crate::compiled::{
     ContentFingerprint, EffectIndex, FingerprintAlgorithm, FingerprintDigest, LineIndex,
     LineLookupEntry, LineLookupTable, MetadataIndex, SourceFileIndex, SourceMapIndex, SpeakerIndex,
 };
-use crate::{ScalarValue, SourceSpan, Value};
+use crate::{SourceSpan, Value};
 
 use super::{
     FlatAssetError, FlatDialogue, index,
     lookup::Lookup,
-    views::{DialogueRef, MetadataValueView, ScalarView},
+    views::{DialogueRef, MetadataValueView},
 };
 
 mod control;
@@ -59,11 +59,11 @@ pub(super) fn payload(asset: &FlatDialogue<'_>) -> Result<CompiledDialoguePayloa
         metadata: rows(scene.metadata.len(), |ordinal| {
             let entry = typed(dialogue.metadata_entry(MetadataIndex::new(ordinal)))?;
             let value = match entry.value {
-                MetadataValueView::Scalar(value) => Value::Scalar(scalar(value)),
+                MetadataValueView::Scalar(value) => Value::Scalar(value.into()),
                 MetadataValueView::Array(values) => Value::Array(
                     values
                         .iter()
-                        .map(|value| typed(value).map(scalar))
+                        .map(|value| typed(value).map(Into::into))
                         .collect::<Result<_, _>>()?,
                 ),
             };
@@ -157,13 +157,4 @@ fn typed<T, E: std::fmt::Debug>(result: Result<T, E>) -> Result<T, FlatAssetErro
 
 fn present<T>(value: Option<T>, row: &'static str) -> Result<T, FlatAssetError> {
     value.ok_or_else(|| FlatAssetError::corrupt(row))
-}
-
-fn scalar(value: ScalarView<'_>) -> ScalarValue {
-    match value {
-        ScalarView::String(value) => ScalarValue::String(value.into()),
-        ScalarView::Integer(value) => ScalarValue::Integer(value),
-        ScalarView::Float(value) => ScalarValue::Float(value),
-        ScalarView::Boolean(value) => ScalarValue::Boolean(value),
-    }
 }

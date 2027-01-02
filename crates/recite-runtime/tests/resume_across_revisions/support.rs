@@ -4,7 +4,8 @@ use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
     ChoiceId, EffectId,
     compiled::{
-        CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint, SourceMapId,
+        CompiledAssetId, CompiledDialogue, CompilerVersion, DialogueRef, SchemaFingerprint,
+        SourceMapId,
     },
 };
 use recite_runtime::{
@@ -126,12 +127,16 @@ pub(super) fn edited(from: &str, to: &str) -> CompiledDialogue {
     compile(&BASE.replacen(from, to, 1))
 }
 
-pub(super) fn step(asset: &CompiledDialogue, session: &mut DialogueSession) -> DialogueEvent {
+pub(super) fn step<'a>(
+    asset: impl Into<DialogueRef<'a>>,
+    session: &mut DialogueSession,
+) -> DialogueEvent {
     next(asset, session, &context).expect("advances")
 }
 
 /// Drives a fresh session on `asset` to `point`.
-pub(super) fn drive(asset: &CompiledDialogue, point: SavePoint) -> DialogueSession {
+pub(super) fn drive<'a>(asset: impl Into<DialogueRef<'a>>, point: SavePoint) -> DialogueSession {
+    let asset = asset.into();
     let mut session = start_scene(asset, None).expect("starts");
     let until_line = |session: &mut DialogueSession, id: &str| loop {
         match step(asset, session) {
@@ -226,10 +231,11 @@ pub(super) fn fallback(outcome: SessionResume) -> ResumeFallback {
 /// acknowledging every blocking effect. Effect request IDs carry a
 /// traversal counter that differs between saved and fresh sessions, so it is
 /// removed before comparison.
-pub(super) fn play_out(
-    asset: &CompiledDialogue,
+pub(super) fn play_out<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     session: &mut DialogueSession,
 ) -> Vec<DialogueEvent> {
+    let asset = asset.into();
     let mut events = Vec::new();
     for _ in 0..64 {
         let event = match next(asset, session, &context) {

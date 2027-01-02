@@ -1,6 +1,6 @@
 //! Structured results of resuming a saved session against a compiled asset.
 
-use recite_core::{BlockId, ChoiceId, LineId, LocaleId, compiled::CompiledDialogue};
+use recite_core::{BlockId, ChoiceId, LineId, LocaleId, compiled::DialogueRef};
 
 use crate::{
     DialogueEffectRequest, DialogueError, DialogueSession, DialogueSessionOptions,
@@ -139,9 +139,9 @@ impl ResumeFallback {
     /// Starts a new session at the start of the saved block, in the saved
     /// locale. Deferred effects are not carried over: the host already holds
     /// them in this fallback, and replaying the block would collect them again.
-    pub fn restart_block(
+    pub fn restart_block<'a>(
         &self,
-        asset: &CompiledDialogue,
+        asset: impl Into<DialogueRef<'a>>,
     ) -> Result<DialogueSession, DialogueError> {
         let mut options = DialogueSessionOptions::new();
         if let Some(locale) = &self.locale {

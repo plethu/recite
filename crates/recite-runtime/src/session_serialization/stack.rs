@@ -1,4 +1,4 @@
-use recite_core::compiled::{CompiledStatementKind, StatementIndex, StatementRange};
+use recite_core::compiled::{StatementIndex, StatementRange, views::StatementKindView};
 
 use crate::session::StatementFrame;
 use crate::session_snapshot::{
@@ -83,7 +83,7 @@ fn validate_child_range(
 
     let statement = asset.statement_at(StatementIndex::new(branch_statement))?;
     match &statement.kind {
-        CompiledStatementKind::If {
+        StatementKindView::If {
             then_statements,
             else_statements,
             ..
@@ -96,18 +96,15 @@ fn validate_child_range(
 
             Ok(())
         }
-        CompiledStatementKind::Match { arms, .. } => {
-            if asset
-                .match_arms(*arms)?
-                .iter()
-                .any(|arm| arm.statements == child_range)
-            {
-                Ok(())
-            } else {
-                Err(invalid_snapshot(
-                    "active child range is not selected by its continuation frame",
-                ))
+        StatementKindView::Match { arms, .. } => {
+            for arm in asset.match_arms(*arms)?.iter() {
+                if arm.map_err(crate::DialogueError::from)?.statements == child_range {
+                    return Ok(());
+                }
             }
+            Err(invalid_snapshot(
+                "active child range is not selected by its continuation frame",
+            ))
         }
         _ => Err(invalid_snapshot(
             "continuation frame does not resume after a branching statement",

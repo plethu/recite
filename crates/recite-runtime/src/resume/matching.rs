@@ -8,11 +8,12 @@ use crate::session_snapshot::{
 /// Whether this statement is the saved landmark. A prompt matches when it
 /// keeps its saved prompt line or any saved choice, so adding, removing or
 /// rewording choices still finds it.
-pub(super) fn landmark_matches(landmark: Landmark<'_>, saved: &DialogueLandmarkSnapshot) -> bool {
+pub(super) fn landmark_matches(
+    landmark: Landmark<'_>,
+    saved: &DialogueLandmarkSnapshot,
+) -> Result<bool, crate::DialogueError> {
     match (landmark, saved) {
-        (Landmark::Line { id }, DialogueLandmarkSnapshot::Line { id: saved }) => {
-            id.as_str() == saved
-        }
+        (Landmark::Line { id }, DialogueLandmarkSnapshot::Line { id: saved }) => Ok(id == saved),
         (
             Landmark::Prompt { line, choices },
             DialogueLandmarkSnapshot::Prompt {
@@ -20,18 +21,18 @@ pub(super) fn landmark_matches(landmark: Landmark<'_>, saved: &DialogueLandmarkS
                 choices: saved_choices,
             },
         ) => {
-            let same_line = matches!(
-                (line, saved_line.as_deref()),
-                (Some(line), Some(saved)) if line.as_str() == saved
-            );
-            same_line
-                || choices.iter().any(|choice| {
-                    saved_choices
-                        .iter()
-                        .any(|saved| saved == choice.id.as_str())
-                })
+            if matches!((line, saved_line.as_deref()), (Some(line), Some(saved)) if line == saved) {
+                return Ok(true);
+            }
+            for choice in choices.iter() {
+                let choice = choice?;
+                if saved_choices.iter().any(|saved| saved == choice.id) {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
         }
-        _ => false,
+        _ => Ok(false),
     }
 }
 
@@ -49,7 +50,7 @@ pub(super) fn landmark_changed_kind(
             },
         )
         | (Landmark::Prompt { line: Some(id), .. }, DialogueLandmarkSnapshot::Line { id: saved }) => {
-            id.as_str() == saved
+            id == saved
         }
         _ => false,
     }

@@ -1,9 +1,15 @@
 //! Encode borrowed session rows without materializing an owned save snapshot.
 use recite_core::{
     ChoiceId,
-    compiled::{BlockIndex, CompiledDialogue, CompiledSourceFile, StatementIndex},
+    compiled::{
+        BlockIndex, DialogueRef, StatementIndex,
+        views::{Rows, SourceFileView},
+    },
 };
-use serde::{Serialize, Serializer};
+use serde::{
+    Serialize, Serializer,
+    ser::{Error, SerializeSeq},
+};
 
 use super::{
     CURRENT_SESSION_SNAPSHOT_FORMAT_VERSION, DialogueBlockDigestsSnapshot,
@@ -33,7 +39,7 @@ pub(crate) struct SessionSnapshotRef<'a> {
     compiled_payload_fingerprint: DialogueContentFingerprintSnapshot,
     schema_fingerprint: DialogueSchemaFingerprintSnapshot,
     #[serde(serialize_with = "sources")]
-    sources: &'a [CompiledSourceFile],
+    sources: Rows<'a, SourceFileView<'a>>,
     block_id: &'a str,
     #[serde(serialize_with = "digests")]
     block_digests: BlockDigests,
@@ -60,7 +66,7 @@ impl<'a> SessionSnapshotRef<'a> {
     /// Projects a session that runs against `asset`. Stable IDs and digests
     /// come from the asset, so it must be the session's own asset.
     pub(crate) fn new(
-        asset: &'a CompiledDialogue,
+        asset: DialogueRef<'a>,
         session: &'a DialogueSession,
     ) -> Result<Self, DialogueError> {
         Self::with_cache(asset, session, &mut SnapshotCache::default())
@@ -68,7 +74,7 @@ impl<'a> SessionSnapshotRef<'a> {
 
     /// [`Self::new`], taking the block's digests from `cache`.
     pub(crate) fn with_cache(
-        asset: &'a CompiledDialogue,
+        asset: DialogueRef<'a>,
         session: &'a DialogueSession,
         cache: &mut SnapshotCache,
     ) -> Result<Self, DialogueError> {
@@ -85,10 +91,10 @@ impl<'a> SessionSnapshotRef<'a> {
             compiled_payload_fingerprint: content_fingerprint_snapshot(
                 &session.compiled_payload_fingerprint,
             ),
-            schema_fingerprint: schema_fingerprint_snapshot(&session.schema_fingerprint),
-            sources: &session.sources,
-            block_id: block.id.as_str(),
-            block_digests: cache.digests(view, session.current_block)?,
+            schema_fingerprint: schema_fingerprint_snapshot((&session.schema_fingerprint).into()),
+            sources: asset.sources(),
+            block_id: block.id,
+            block_digests: cache.get(view, session.current_block)?,
             current_block: session.current_block.into(),
             current_range: range_snapshot(session.current_range),
             next_statement: session.next_statement.into(),
@@ -179,16 +185,21 @@ struct FingerprintRef<'a> {
 }
 
 fn sources<S: Serializer>(
-    sources: &[CompiledSourceFile],
+    sources: &Rows<'_, SourceFileView<'_>>,
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
-    serializer.collect_seq(sources.iter().map(|source| SourceRef {
-        path: &source.path,
-        fingerprint: FingerprintRef {
-            algorithm: source.fingerprint.algorithm().as_str(),
-            digest: source.fingerprint.digest().as_bytes(),
-        },
-    }))
+    let mut entries = serializer.serialize_seq(Some(sources.len()))?;
+    for source in sources.iter() {
+        let source = source.map_err(S::Error::custom)?;
+        entries.serialize_element(&SourceRef {
+            path: source.path,
+            fingerprint: FingerprintRef {
+                algorithm: source.algorithm,
+                digest: source.digest,
+            },
+        })?;
+    }
+    entries.end()
 }
 
 #[derive(Serialize)]

@@ -153,10 +153,7 @@ sequence!(
     CompiledArgument,
     argument::Arguments<'a>,
     "argument",
-    |arg| match arg {
-        CompiledArgument::Identifier(value) => ArgumentView::Identifier(value),
-        CompiledArgument::Value(value) => ArgumentView::Value(scalar(value)),
-    }
+    ArgumentView::from
 );
 sequence!(
     Scalars,
@@ -204,5 +201,31 @@ pub(super) fn scalar(value: &ScalarValue) -> ScalarView<'_> {
         ScalarValue::Integer(value) => ScalarView::Integer(*value),
         ScalarValue::Float(value) => ScalarView::Float(*value),
         ScalarValue::Boolean(value) => ScalarView::Boolean(*value),
+    }
+}
+
+impl<'a> From<&'a CompiledArgument> for ArgumentView<'a> {
+    fn from(arg: &'a CompiledArgument) -> Self {
+        match arg {
+            CompiledArgument::Identifier(value) => Self::Identifier(value),
+            CompiledArgument::Value(value) => Self::Value(scalar(value)),
+        }
+    }
+}
+
+impl<'a> From<&'a [CompiledInterpolationBinding]> for InterpolationBindings<'a> {
+    fn from(bindings: &'a [CompiledInterpolationBinding]) -> Self {
+        Self::owned(bindings)
+    }
+}
+
+impl From<ScalarView<'_>> for ScalarValue {
+    fn from(value: ScalarView<'_>) -> Self {
+        match value {
+            ScalarView::String(value) => Self::String(value.to_owned()),
+            ScalarView::Integer(value) => Self::Integer(value),
+            ScalarView::Float(value) => Self::Float(value),
+            ScalarView::Boolean(value) => Self::Boolean(value),
+        }
     }
 }

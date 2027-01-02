@@ -1,6 +1,7 @@
 use recite_core::compiled::{
-    BranchArm, CompiledDialogue, CompiledDivertTarget, CompiledMatchArm, CompiledMatchPattern,
-    CompiledStatementKind, MatchArmIndex, StatementIndex, StatementRange,
+    BranchArm, CompiledDivertTarget, DialogueRef, MatchArmIndex, StatementIndex, StatementRange,
+    views::StatementKindView,
+    views::{MatchArmView, MatchPatternView, Rows},
 };
 
 use crate::context::{DialogueContext, named_variants};
@@ -18,20 +19,20 @@ use super::{AssetView, malformed};
 
 const MAX_INTERNAL_STEPS: usize = 10_000;
 
-pub fn next(
-    asset: &CompiledDialogue,
+pub fn next<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     session: &mut DialogueSession,
     context: &dyn DialogueContext,
 ) -> Result<DialogueEvent, DialogueError> {
-    next_with_locale(asset, session, context, LocaleLookup::source())
+    next_with_locale(asset.into(), session, context, LocaleLookup::source())
 }
 
 /// Advances traversal with explicit locale resolution options.
 ///
 /// Use [`LocaleResolution::new`] for source-text output, or attach a locale
 /// provider and optional variant to resolve text against the session locale.
-pub fn next_with(
-    asset: &CompiledDialogue,
+pub fn next_with<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     session: &mut DialogueSession,
     context: &dyn DialogueContext,
     locale_resolution: LocaleResolution<'_>,
@@ -39,7 +40,7 @@ pub fn next_with(
     let locale = session.locale().cloned();
 
     next_with_locale(
-        asset,
+        asset.into(),
         session,
         context,
         LocaleLookup::from_resolution(locale.as_ref(), locale_resolution),
@@ -47,7 +48,7 @@ pub fn next_with(
 }
 
 pub(super) fn next_with_locale(
-    asset: &CompiledDialogue,
+    asset: DialogueRef<'_>,
     session: &mut DialogueSession,
     context: &dyn DialogueContext,
     locale: LocaleLookup<'_>,
@@ -110,7 +111,7 @@ pub(super) fn next_with_locale(
 
         let statement = asset_view.statement_at(session.next_statement)?;
         match &statement.kind {
-            CompiledStatementKind::Line(line) => {
+            StatementKindView::Line(line) => {
                 let event = DialogueEvent::Line(dialogue_line(
                     asset_view,
                     *line,
@@ -120,7 +121,7 @@ pub(super) fn next_with_locale(
                 session.next_statement = next_statement_after(session.next_statement)?;
                 return session.emit(event);
             }
-            CompiledStatementKind::Prompt { line, choices } => {
+            StatementKindView::Prompt { line, choices } => {
                 let choice_range = *choices;
                 if choice_range.is_empty() {
                     return Err(malformed(format!(
@@ -153,21 +154,21 @@ pub(super) fn next_with_locale(
                     choices: prompt_choices.events,
                 });
             }
-            CompiledStatementKind::Divert(target) => match target {
+            StatementKindView::Divert(target) => match target {
                 CompiledDivertTarget::Block(block_index) => {
                     enter_block(asset_view, session, *block_index, locale.trace)?;
                 }
                 CompiledDivertTarget::End => return finish_scene(session),
             },
-            CompiledStatementKind::End => {
+            StatementKindView::End => {
                 return finish_scene(session);
             }
-            CompiledStatementKind::If {
+            StatementKindView::If {
                 condition,
                 then_statements,
                 else_statements,
             } => {
-                let condition_is_true = evaluate_condition(context, condition)?;
+                let condition_is_true = evaluate_condition(context, *condition)?;
                 let (arm, selected_range) = if condition_is_true {
                     (BranchArm::Then, *then_statements)
                 } else {
@@ -177,16 +178,16 @@ pub(super) fn next_with_locale(
                 let continuation = next_statement_after(session.next_statement)?;
                 enter_statement_range(asset_view, session, selected_range, continuation)?;
             }
-            CompiledStatementKind::Match { scrutinee, arms } => {
+            StatementKindView::Match { scrutinee, arms } => {
                 let arm_rows = asset_view.match_arms(*arms)?;
-                let variant = evaluate_enum_condition(context, scrutinee, arm_rows)?;
+                let variant = evaluate_enum_condition(context, *scrutinee, arm_rows)?;
                 let (arm, selected_range) =
-                    select_match_arm(arms.start, arm_rows, &scrutinee.function, variant)?;
+                    select_match_arm(arms.start, arm_rows, scrutinee.function, variant)?;
                 record_branch(locale, session.next_statement, BranchArm::Match(arm));
                 let continuation = next_statement_after(session.next_statement)?;
                 enter_statement_range(asset_view, session, selected_range, continuation)?;
             }
-            CompiledStatementKind::Effect(effect_index) => {
+            StatementKindView::Effect(effect_index) => {
                 if let Some(event) = handle_effect(asset_view, session, *effect_index)? {
                     return session.emit(event);
                 }
@@ -209,8 +210,7 @@ fn represent_prompt(
     locale: LocaleLookup<'_>,
 ) -> Result<DialogueEvent, DialogueError> {
     let block = asset.block_at(session.current_block)?;
-    let CompiledStatementKind::Prompt { line, choices } =
-        &asset.statement_at(prompt.statement)?.kind
+    let StatementKindView::Prompt { line, choices } = &asset.statement_at(prompt.statement)?.kind
     else {
         return Err(malformed(format!(
             "pending prompt statement {} is not a prompt",
@@ -223,16 +223,23 @@ fn represent_prompt(
     let compiled = asset.choices(*choices)?;
     // ast-grep-ignore: hot-path-allocation -- a resumed prompt's choice events are the host's to keep.
     let mut events = Vec::with_capacity(prompt.choices.len());
-    for pending in &prompt.choices {
-        let Some(choice) = compiled.iter().find(|choice| choice.id == pending.id) else {
-            return Err(malformed(format!(
+    for (index, pending) in prompt.choices.iter().enumerate() {
+        let missing = || {
+            malformed(format!(
                 "pending prompt choice `{}` is not in its compiled prompt",
                 pending.id
-            )));
+            ))
         };
+        if index >= compiled.len() {
+            return Err(missing());
+        }
+        let choice = compiled.get(index)?;
+        if choice.id != pending.id.as_str() {
+            return Err(missing());
+        }
         events.push(dialogue_choice(
             asset,
-            choice,
+            &choice,
             pending.availability.clone(),
             locale,
         )?);
@@ -249,23 +256,24 @@ fn record_branch(locale: LocaleLookup<'_>, statement: StatementIndex, arm: Branc
     }
 }
 
-fn select_match_arm(
+fn select_match_arm<'a>(
     first: MatchArmIndex,
-    arms: &[CompiledMatchArm],
+    arms: Rows<'a, MatchArmView<'a>>,
     function: &str,
     variant: String,
 ) -> Result<(MatchArmIndex, StatementRange), DialogueError> {
     let mut wildcard_range = None;
 
-    for (index, arm) in (first.as_u32()..).map(MatchArmIndex::new).zip(arms) {
+    for (index, arm) in (first.as_u32()..).map(MatchArmIndex::new).zip(arms.iter()) {
+        let arm = arm?;
         match &arm.pattern {
-            CompiledMatchPattern::Variant(value) if *value == variant => {
+            MatchPatternView::Variant(value) if *value == variant => {
                 return Ok((index, arm.statements));
             }
-            CompiledMatchPattern::Wildcard if wildcard_range.is_none() => {
+            MatchPatternView::Wildcard if wildcard_range.is_none() => {
                 wildcard_range = Some((index, arm.statements));
             }
-            CompiledMatchPattern::Variant(_) | CompiledMatchPattern::Wildcard => {}
+            MatchPatternView::Variant(_) | MatchPatternView::Wildcard => {}
         }
     }
 

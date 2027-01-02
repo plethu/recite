@@ -148,7 +148,7 @@ pub fn analyze_save_impact_until(
 ) -> Result<Option<SaveImpactReport>, DialogueSessionSnapshotError> {
     let baseline_view = AssetView::new(baseline)?;
     let candidate_view = AssetView::new(candidate)?;
-    ensure_same_asset_id(&baseline.header, &candidate.header)?;
+    ensure_same_asset_id(baseline_view.header(), candidate_view.header())?;
     let payload = baseline
         .content_fingerprint()
         .map_err(|error| DialogueError::MalformedCompiledAsset {
@@ -156,15 +156,7 @@ pub fn analyze_save_impact_until(
         })?
         .clone();
     let identical = candidate.content_fingerprint().ok() == Some(&payload);
-    let walker = || {
-        Walker::new(
-            baseline,
-            baseline_view,
-            candidate,
-            candidate_view,
-            payload.clone(),
-        )
-    };
+    let walker = || Walker::new(baseline, baseline_view, candidate_view, payload.clone());
     let blocks = baseline.blocks.len();
     let Some(points) = claims::points(blocks, claims::available_workers(), walker, stop)? else {
         return Ok(None);

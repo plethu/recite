@@ -1,4 +1,4 @@
-use recite_core::compiled::{CompiledDialogue, messagepack_array_len, messagepack_u16};
+use recite_core::compiled::{DialogueRef, messagepack_array_len, messagepack_u16};
 use serde::Deserialize;
 use std::io::Cursor;
 
@@ -11,11 +11,11 @@ use crate::session_snapshot::{
 use super::restore::restore_session;
 
 /// Encodes a session running against `asset` as MessagePack save bytes.
-pub fn encode_session_messagepack(
-    asset: &CompiledDialogue,
+pub fn encode_session_messagepack<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     session: &DialogueSession,
 ) -> Result<Vec<u8>, DialogueSessionSnapshotError> {
-    rmp_serde::to_vec(&SessionSnapshotRef::new(asset, session)?).map_err(|error| {
+    rmp_serde::to_vec(&SessionSnapshotRef::new(asset.into(), session)?).map_err(|error| {
         DialogueSessionSnapshotError::EncodeFailed {
             reason: error.to_string(),
         }
@@ -29,8 +29,8 @@ pub fn encode_session_messagepack(
 /// blocking-effect shape, and compiled deferred effect references. It does not
 /// prove the bytes were produced by a previous traversal; authenticate save
 /// data at the host layer when tamper resistance matters.
-pub fn decode_session_messagepack(
-    asset: &CompiledDialogue,
+pub fn decode_session_messagepack<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     bytes: &[u8],
 ) -> Result<DialogueSession, DialogueSessionSnapshotError> {
     restore_session(asset, &decode_session_snapshot_messagepack(bytes)?)

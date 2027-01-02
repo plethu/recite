@@ -1,20 +1,23 @@
 //! Find a saved position again in a patched asset.
 
 use recite_core::compiled::{
-    CompiledBlock, CompiledMatchPattern, CompiledStatementKind, StatementIndex, StatementRange,
+    StatementIndex, StatementRange,
+    views::{BlockView, ChoiceView, MatchPatternView, Rows, StatementKindView},
 };
 
 use crate::anchor::{StatementKey, statement_key, statement_landmark};
 use crate::session::{
     PendingEffect, PendingPrompt, PendingPromptChoice, SessionPhase, StatementFrame,
 };
-use crate::session_serialization::references::{invalid_snapshot, invalid_snapshot_with_source};
+use crate::session_serialization::references::{
+    choice_id, invalid_snapshot, invalid_snapshot_with_source,
+};
 use crate::session_snapshot::{
     DialogueBranchSnapshot, DialogueEffectModeSnapshot, DialogueLandmarkSnapshot,
     DialoguePositionAnchorSnapshot, DialogueSessionSnapshot, DialogueSessionSnapshotError,
     DialogueStatementSignatureSnapshot, availability_from_snapshot, effect_request_from_snapshot,
 };
-use crate::traversal::{AssetView, dialogue_effect_request};
+use crate::traversal::{AssetView, matches_compiled_effect};
 
 use super::landmarks::LandmarkSearch;
 use super::matching::{landmark_changed_kind, landmark_matches, signature_matches};
@@ -33,7 +36,7 @@ pub(super) struct LocatedPosition {
 /// inner one is a structured fallback reason.
 pub(super) fn locate_session(
     view: AssetView<'_>,
-    block: &CompiledBlock,
+    block: &BlockView<'_>,
     snapshot: &DialogueSessionSnapshot,
     structure_unchanged: bool,
     search: &mut LandmarkSearch,
@@ -102,8 +105,7 @@ pub(super) fn locate_session(
             ));
         }
         let statement = previous(next)?;
-        let CompiledStatementKind::Prompt { choices, .. } = &view.statement_at(statement)?.kind
-        else {
+        let StatementKindView::Prompt { choices, .. } = &view.statement_at(statement)?.kind else {
             return Err(invalid_snapshot("relocated pending prompt is not a prompt"));
         };
         if pending.choices.is_empty() {
@@ -119,27 +121,20 @@ pub(super) fn locate_session(
             })
             .collect::<Result<Vec<_>, _>>()?;
         let compiled = view.choices(*choices)?;
-        let same_choices = compiled.len() == pending.choices.len()
-            && compiled
-                .iter()
-                .zip(&pending.choices)
-                .all(|(compiled, saved)| compiled.id.as_str() == saved.id);
-        if structure_unchanged && !same_choices {
-            // Choice IDs are part of the structure, so they cannot differ.
-            return Err(invalid_snapshot(
-                "pending prompt choices do not match the compiled prompt",
-            ));
-        }
         if structure_unchanged {
+            ensure_kept_choices(compiled, &pending.choices)?;
             let choices = compiled
                 .iter()
                 .zip(availability)
-                .map(|(compiled, availability)| PendingPromptChoice {
-                    id: compiled.id.clone(),
-                    target: compiled.target.clone(),
-                    availability,
+                .map(|(compiled, availability)| {
+                    let compiled = compiled.map_err(crate::DialogueError::from)?;
+                    Ok(PendingPromptChoice {
+                        id: choice_id(compiled.id)?,
+                        target: compiled.target,
+                        availability,
+                    })
                 })
-                .collect();
+                .collect::<Result<_, DialogueSessionSnapshotError>>()?;
             (
                 next,
                 SessionPhase::AwaitingChoice(PendingPrompt {
@@ -170,16 +165,12 @@ pub(super) fn locate_session(
         // The trail matched the compiled effect's signature; the saved request
         // must still ask for that effect, as exact restore requires.
         let statement = previous(next)?;
-        let CompiledStatementKind::Effect(effect) = &view.statement_at(statement)?.kind else {
+        let StatementKindView::Effect(effect) = &view.statement_at(statement)?.kind else {
             return Err(invalid_snapshot(
                 "relocated pending effect is not an effect",
             ));
         };
-        let compiled = dialogue_effect_request(view, view.effect_at(*effect)?)?;
-        if request.mode != compiled.mode
-            || request.function != compiled.function
-            || request.args != compiled.args
-        {
+        if !matches_compiled_effect(view, &request, view.effect_at(*effect)?)? {
             return Err(invalid_snapshot(format!(
                 "pending effect request `{}` differs from its compiled effect",
                 request.id
@@ -221,12 +212,12 @@ fn locate(
         Some(saved) => {
             let mut found = None;
             let mut changed_kind = false;
-            for index in search.candidates(view, start..end, saved) {
+            for index in search.candidates(view, start..end, saved)? {
                 let Some(landmark) = statement_landmark(view, index)? else {
                     continue;
                 };
                 changed_kind |= landmark_changed_kind(landmark, saved);
-                if landmark_matches(landmark, saved) {
+                if landmark_matches(landmark, saved)? {
                     if found.is_some() {
                         return Ok(Err(ResumeFallbackReason::LandmarkAmbiguous {
                             landmark: landmark_from_snapshot(saved)?,
@@ -241,7 +232,7 @@ fn locate(
                     let landmark = landmark_from_snapshot(saved)?;
                     // A line that became a prompt, or the reverse, is still
                     // here; it did not move, but it no longer locates the save.
-                    return Ok(Err(if changed_kind || !landmark_exists(view, saved) {
+                    return Ok(Err(if changed_kind || !landmark_exists(view, saved)? {
                         ResumeFallbackReason::LandmarkRemoved { landmark }
                     } else {
                         ResumeFallbackReason::LandmarkMoved { landmark }
@@ -302,7 +293,7 @@ fn select_branch(
 ) -> Result<Option<StatementRange>, DialogueSessionSnapshotError> {
     Ok(match (&view.statement_at(statement)?.kind, branch) {
         (
-            CompiledStatementKind::If {
+            StatementKindView::If {
                 then_statements, ..
             },
             DialogueBranchSnapshot::Then,
@@ -310,37 +301,72 @@ fn select_branch(
         // An `if` without `else` compiles an empty else range. No save is
         // ever inside an empty range, so it means the branch was removed.
         (
-            CompiledStatementKind::If {
+            StatementKindView::If {
                 else_statements, ..
             },
             DialogueBranchSnapshot::Else,
         ) => (else_statements.len > 0).then_some(*else_statements),
         (
-            CompiledStatementKind::Match { arms, .. },
+            StatementKindView::Match { arms, .. },
             DialogueBranchSnapshot::Arm {
                 variant,
                 occurrence,
             },
-        ) => view
-            .match_arms(*arms)?
-            .iter()
-            .filter(|arm| match (&arm.pattern, variant) {
-                (CompiledMatchPattern::Variant(compiled), Some(saved)) => compiled == saved,
-                (CompiledMatchPattern::Wildcard, None) => true,
-                _ => false,
-            })
-            .nth(*occurrence as usize)
-            .map(|arm| arm.statements),
+        ) => {
+            let mut remaining = *occurrence;
+            for arm in view.match_arms(*arms)?.iter() {
+                let arm = arm.map_err(crate::DialogueError::from)?;
+                let name = match arm.pattern {
+                    MatchPatternView::Variant(value) => Some(value),
+                    MatchPatternView::Wildcard => None,
+                };
+                if name == variant.as_deref() {
+                    if remaining == 0 {
+                        return Ok(Some(arm.statements));
+                    }
+                    remaining -= 1;
+                }
+            }
+            None
+        }
         _ => None,
     })
 }
 
-fn landmark_exists(view: AssetView<'_>, saved: &DialogueLandmarkSnapshot) -> bool {
+fn ensure_kept_choices<'a>(
+    compiled: Rows<'a, ChoiceView<'a>>,
+    saved: &[crate::session_snapshot::DialogueSessionPendingChoiceSnapshot],
+) -> Result<(), DialogueSessionSnapshotError> {
+    let mismatch = || invalid_snapshot("pending prompt choices do not match the compiled prompt");
+    if compiled.len() != saved.len() {
+        return Err(mismatch());
+    }
+    for (choice, saved) in compiled.iter().zip(saved) {
+        if choice.map_err(crate::DialogueError::from)?.id != saved.id {
+            return Err(mismatch());
+        }
+    }
+    Ok(())
+}
+
+fn landmark_exists(
+    view: AssetView<'_>,
+    saved: &DialogueLandmarkSnapshot,
+) -> Result<bool, crate::DialogueError> {
     match saved {
-        DialogueLandmarkSnapshot::Line { id } => view.has_line(id),
+        DialogueLandmarkSnapshot::Line { id } => Ok(view.line_row(id)?.is_some()),
         DialogueLandmarkSnapshot::Prompt { line, choices } => {
-            line.as_deref().is_some_and(|line| view.has_line(line))
-                || choices.iter().any(|choice| view.has_choice(choice))
+            if let Some(line) = line
+                && view.line_row(line)?.is_some()
+            {
+                return Ok(true);
+            }
+            for choice in choices {
+                if view.choice_row(choice)?.is_some() {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
         }
     }
 }

@@ -1,15 +1,17 @@
 //! Canonical byte encoding of compiled rows for revision-independent digests.
 
 use recite_core::{
-    ScalarValue,
     ast::InterpolationType,
     compiled::{
-        CompiledArgument, CompiledConditionExpression, CompiledInterpolationBinding,
         CompiledInterpolationMode,
+        views::{
+            ArgumentView, Arguments, ConditionRef, ConditionView, InterpolationBindings, ScalarView,
+        },
     },
 };
 
 use super::Digest;
+use crate::DialogueError;
 
 /// Hashes in blocks this long, because the hasher is slow over a few bytes at a time.
 const BUFFERED: usize = 1024;
@@ -51,98 +53,114 @@ impl Encoding {
     }
 }
 
-pub(crate) fn condition_digest(condition: &CompiledConditionExpression) -> Digest {
+pub(crate) fn condition_digest(condition: ConditionRef<'_>) -> Result<Digest, DialogueError> {
     let mut encoding = Encoding::default();
-    write_condition(&mut encoding, condition);
-    encoding.digest()
+    write_condition(&mut encoding, condition)?;
+    Ok(encoding.digest())
 }
 
-pub(crate) fn call_digest(function: &str, arguments: &[CompiledArgument]) -> Digest {
+pub(crate) fn call_digest(
+    function: &str,
+    arguments: Arguments<'_>,
+) -> Result<Digest, DialogueError> {
     let mut encoding = Encoding::default();
-    write_call(&mut encoding, function, arguments);
-    encoding.digest()
+    write_call(&mut encoding, function, arguments)?;
+    Ok(encoding.digest())
 }
 
-pub(crate) fn arguments_digest(arguments: &[CompiledArgument]) -> Digest {
+pub(crate) fn arguments_digest(arguments: Arguments<'_>) -> Result<Digest, DialogueError> {
     let mut encoding = Encoding::default();
-    write_arguments(&mut encoding, arguments);
-    encoding.digest()
+    write_arguments(&mut encoding, arguments)?;
+    Ok(encoding.digest())
 }
 
-pub(super) fn write_condition(encoding: &mut Encoding, condition: &CompiledConditionExpression) {
-    match condition {
-        CompiledConditionExpression::Call(call) => {
+fn write_condition(
+    encoding: &mut Encoding,
+    condition: ConditionRef<'_>,
+) -> Result<(), DialogueError> {
+    match condition.view()? {
+        ConditionView::Call(call) => {
             write_tag(encoding, b"call");
-            write_call(encoding, &call.function, &call.args);
+            write_call(encoding, call.function, call.args)?;
         }
-        CompiledConditionExpression::And(terms) => {
+        ConditionView::And(terms) => {
             write_tag(encoding, b"and");
             write_len(encoding, terms.len());
             for term in terms {
-                write_condition(encoding, term);
+                write_condition(encoding, term)?;
             }
         }
-        CompiledConditionExpression::Or(terms) => {
+        ConditionView::Or(terms) => {
             write_tag(encoding, b"or");
             write_len(encoding, terms.len());
             for term in terms {
-                write_condition(encoding, term);
+                write_condition(encoding, term)?;
             }
         }
-        CompiledConditionExpression::Not(term) => {
+        ConditionView::Not(term) => {
             write_tag(encoding, b"not");
-            write_condition(encoding, term);
+            write_condition(encoding, term)?;
         }
     }
+    Ok(())
 }
 
-pub(super) fn write_call(encoding: &mut Encoding, function: &str, arguments: &[CompiledArgument]) {
+fn write_call(
+    encoding: &mut Encoding,
+    function: &str,
+    arguments: Arguments<'_>,
+) -> Result<(), DialogueError> {
     write_str(encoding, function);
-    write_arguments(encoding, arguments);
+    write_arguments(encoding, arguments)
 }
 
-pub(super) fn write_arguments(encoding: &mut Encoding, arguments: &[CompiledArgument]) {
+fn write_arguments(encoding: &mut Encoding, arguments: Arguments<'_>) -> Result<(), DialogueError> {
     write_len(encoding, arguments.len());
-    for argument in arguments {
-        match argument {
-            CompiledArgument::Identifier(identifier) => {
+    for argument in arguments.iter() {
+        match argument? {
+            ArgumentView::Identifier(identifier) => {
                 write_tag(encoding, b"identifier");
                 write_str(encoding, identifier);
             }
-            CompiledArgument::Value(value) => {
+            ArgumentView::Value(value) => {
                 write_tag(encoding, b"value");
                 write_scalar(encoding, value);
             }
         }
     }
+    Ok(())
 }
 
-pub(super) fn write_scalar(encoding: &mut Encoding, value: &ScalarValue) {
+pub(super) fn write_scalar(encoding: &mut Encoding, value: ScalarView<'_>) {
     match value {
-        ScalarValue::String(value) => {
+        ScalarView::String(value) => {
             write_tag(encoding, b"string");
             write_str(encoding, value);
         }
-        ScalarValue::Integer(value) => {
+        ScalarView::Integer(value) => {
             write_tag(encoding, b"integer");
             encoding.update(&value.to_le_bytes());
         }
-        ScalarValue::Float(value) => {
+        ScalarView::Float(value) => {
             write_tag(encoding, b"float");
             encoding.update(&value.to_bits().to_le_bytes());
         }
-        ScalarValue::Boolean(value) => {
+        ScalarView::Boolean(value) => {
             write_tag(encoding, b"boolean");
-            encoding.update(&[u8::from(*value)]);
+            encoding.update(&[u8::from(value)]);
         }
     }
 }
 
-pub(super) fn write_bindings(encoding: &mut Encoding, bindings: &[CompiledInterpolationBinding]) {
+pub(super) fn write_bindings(
+    encoding: &mut Encoding,
+    bindings: InterpolationBindings<'_>,
+) -> Result<(), DialogueError> {
     write_len(encoding, bindings.len());
-    for binding in bindings {
-        write_str(encoding, &binding.name);
-        write_str(encoding, &binding.value);
+    for binding in bindings.iter() {
+        let binding = binding?;
+        write_str(encoding, binding.name);
+        write_str(encoding, binding.value);
         write_tag(
             encoding,
             match binding.value_type {
@@ -153,6 +171,7 @@ pub(super) fn write_bindings(encoding: &mut Encoding, bindings: &[CompiledInterp
             },
         );
     }
+    Ok(())
 }
 
 pub(super) fn write_interpolation_mode(encoding: &mut Encoding, mode: CompiledInterpolationMode) {

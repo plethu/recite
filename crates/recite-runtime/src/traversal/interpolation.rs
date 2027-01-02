@@ -1,7 +1,10 @@
 use recite_core::{
     ScalarValue,
     ast::{InterpolationType, PLURAL_COUNT_BINDING},
-    compiled::{CompiledInterpolationBinding, CompiledInterpolationMode},
+    compiled::{
+        CompiledInterpolationMode,
+        views::{InterpolationBindingView, InterpolationBindings},
+    },
     po::{PluralArm, PluralSources},
 };
 
@@ -20,7 +23,7 @@ pub(super) fn localise_text(
     id: &str,
     authored_source_text: &str,
     domain: TextDomain,
-    bindings: &[CompiledInterpolationBinding],
+    bindings: InterpolationBindings<'_>,
     mode: CompiledInterpolationMode,
     locale: LocaleLookup<'_>,
 ) -> Result<String, DialogueError> {
@@ -62,27 +65,26 @@ pub(super) fn localise_text(
 pub(super) fn localise_plural_text(
     id: &str,
     source: PluralSource<'_>,
-    bindings: &[CompiledInterpolationBinding],
+    bindings: InterpolationBindings<'_>,
     mode: CompiledInterpolationMode,
     locale: LocaleLookup<'_>,
 ) -> Result<(String, String, DialoguePlural), DialogueError> {
-    let count_binding = bindings
-        .iter()
-        .find(|binding| binding.name == PLURAL_COUNT_BINDING)
-        .ok_or_else(|| DialogueError::InvalidPluralCount {
+    let count_binding = render::find_binding(bindings, PLURAL_COUNT_BINDING)?.ok_or_else(|| {
+        DialogueError::InvalidPluralCount {
             name: PLURAL_COUNT_BINDING.to_owned(),
             reason: "plural line has no count binding".to_owned(),
-        })?;
+        }
+    })?;
     if count_binding.value_type != InterpolationType::Integer {
         return Err(DialogueError::InvalidPluralCount {
-            name: count_binding.value.clone(),
+            name: count_binding.value.to_owned(),
             reason: "expected int binding".to_owned(),
         });
     }
     let count = resolve_count(count_binding, locale.values)?;
     if count < 0 {
         return Err(DialogueError::InvalidPluralCount {
-            name: count_binding.value.clone(),
+            name: count_binding.value.to_owned(),
             reason: "count must be non-negative".to_owned(),
         });
     }
@@ -216,8 +218,8 @@ pub(super) fn localise_plural_text(
             bindings,
             locale.values,
             Some(ResolvedCount {
-                binding_name: &count_binding.name,
-                value_name: &count_binding.value,
+                binding_name: count_binding.name,
+                value_name: count_binding.value,
                 value: count,
             }),
         )?,
@@ -257,27 +259,27 @@ pub(super) struct PluralSource<'a> {
 }
 
 fn resolve_count(
-    binding: &CompiledInterpolationBinding,
+    binding: InterpolationBindingView<'_>,
     values: Option<&dyn InterpolationValueProvider>,
 ) -> Result<i64, DialogueError> {
     let Some(values) = values else {
         return Err(DialogueError::MissingInterpolationValue {
-            name: binding.value.clone(),
+            name: binding.value.to_owned(),
         });
     };
     let value = values
-        .lookup_value(&binding.value)
+        .lookup_value(binding.value)
         .map_err(|error| DialogueError::InterpolationValueFailed {
-            name: binding.value.clone(),
+            name: binding.value.to_owned(),
             reason: error.reason().to_owned(),
         })?
         .ok_or_else(|| DialogueError::MissingInterpolationValue {
-            name: binding.value.clone(),
+            name: binding.value.to_owned(),
         })?;
     match value {
         ScalarValue::Integer(value) => Ok(value),
         value => Err(DialogueError::InvalidPluralCount {
-            name: binding.value.clone(),
+            name: binding.value.to_owned(),
             reason: format!("expected int, got {}", value_kind(&value)),
         }),
     }

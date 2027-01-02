@@ -1,10 +1,9 @@
-use recite_core::compiled::{
-    CompiledArgument, CompiledAvailabilityReasonArgValue, CompiledConditionCall,
-    CompiledConditionExpression,
+use recite_core::compiled::views::{
+    Arguments, CallView, ConditionChildren, ConditionRef, ConditionView, ReasonValueView,
 };
 
 use crate::DialogueError;
-use crate::context::{ConditionExpectedType, ConditionQuery, ConditionValue, DialogueContext};
+use crate::context::{ConditionArgument, DialogueContext};
 use crate::event::{
     ChoiceAvailability, ChoiceAvailabilityReason, ChoiceAvailabilityReasonArg,
     ChoiceAvailabilityReasonOrigin, ChoiceAvailabilityReasonTree, DialogueArgument,
@@ -23,9 +22,9 @@ enum AvailabilityGroup {
 
 pub(super) fn choice_availability(
     asset: AssetView<'_>,
-    requirement: Option<&CompiledConditionExpression>,
+    requirement: Option<ConditionRef<'_>>,
     requirement_source_text: Option<&str>,
-    primary_reason_override: Option<&recite_core::AvailabilityReasonId>,
+    primary_reason_override: Option<&str>,
     context: &dyn DialogueContext,
     locale: LocaleLookup<'_>,
 ) -> Result<ChoiceAvailability, DialogueError> {
@@ -38,7 +37,6 @@ pub(super) fn choice_availability(
         context,
         requirement,
         requirement_source_text,
-        0,
         locale,
     )?;
     if is_available {
@@ -65,46 +63,36 @@ pub(super) fn choice_availability(
 fn evaluate_availability_expression(
     asset: AssetView<'_>,
     context: &dyn DialogueContext,
-    expression: &CompiledConditionExpression,
+    expression: ConditionRef<'_>,
     requirement_source_text: Option<&str>,
-    depth: usize,
     locale: LocaleLookup<'_>,
 ) -> Result<(bool, Option<ChoiceAvailabilityReasonTree>), DialogueError> {
-    if depth > recite_core::compiled::MAX_COMPILED_CONDITION_DEPTH {
-        return Err(DialogueError::ConditionDepthLimitExceeded {
-            limit: recite_core::compiled::MAX_COMPILED_CONDITION_DEPTH,
-        });
-    }
-
-    match expression {
-        CompiledConditionExpression::Call(call) => {
+    match expression.view()? {
+        ConditionView::Call(call) => {
             evaluate_availability_call(asset, context, call, requirement_source_text, locale)
         }
-        CompiledConditionExpression::And(expressions) => evaluate_availability_group(
+        ConditionView::And(expressions) => evaluate_availability_group(
             asset,
             context,
             expressions,
             requirement_source_text,
-            depth,
             locale,
             AvailabilityGroup::All,
         ),
-        CompiledConditionExpression::Or(expressions) => evaluate_availability_group(
+        ConditionView::Or(expressions) => evaluate_availability_group(
             asset,
             context,
             expressions,
             requirement_source_text,
-            depth,
             locale,
             AvailabilityGroup::Any,
         ),
-        CompiledConditionExpression::Not(expression) => {
+        ConditionView::Not(expression) => {
             let (child_available, _) = evaluate_availability_expression(
                 asset,
                 context,
                 expression,
                 requirement_source_text,
-                depth + 1,
                 locale,
             )?;
             Ok((!child_available, None))
@@ -115,13 +103,12 @@ fn evaluate_availability_expression(
 fn evaluate_availability_group(
     asset: AssetView<'_>,
     context: &dyn DialogueContext,
-    expressions: &[CompiledConditionExpression],
+    expressions: ConditionChildren<'_>,
     requirement_source_text: Option<&str>,
-    depth: usize,
     locale: LocaleLookup<'_>,
     group: AvailabilityGroup,
 ) -> Result<(bool, Option<ChoiceAvailabilityReasonTree>), DialogueError> {
-    if expressions.is_empty() {
+    if expressions.len() == 0 {
         let operator = match group {
             AvailabilityGroup::All => "and",
             AvailabilityGroup::Any => "or",
@@ -139,7 +126,6 @@ fn evaluate_availability_group(
             context,
             expression,
             requirement_source_text,
-            depth + 1,
             locale,
         )?;
         if !is_available {
@@ -163,28 +149,11 @@ fn evaluate_availability_group(
 fn evaluate_availability_call(
     asset: AssetView<'_>,
     context: &dyn DialogueContext,
-    call: &CompiledConditionCall,
+    call: CallView<'_>,
     requirement_source_text: Option<&str>,
     locale: LocaleLookup<'_>,
 ) -> Result<(bool, Option<ChoiceAvailabilityReasonTree>), DialogueError> {
-    let is_available = match context
-        .evaluate_condition(ConditionQuery::boolean(&call.function, &call.args))
-        .map_err(|error| DialogueError::ConditionEvaluationFailed {
-            function: call.function.clone(),
-            reason: error.reason().to_owned(),
-            kind: error.kind(),
-        })? {
-        ConditionValue::Bool(value) => value,
-        value => {
-            return Err(DialogueError::ConditionResultTypeMismatch {
-                function: call.function.clone(),
-                expected: ConditionExpectedType::Bool,
-                actual: value.kind(),
-            });
-        }
-    };
-
-    if is_available {
+    if super::condition::evaluate_condition_call(context, call)? {
         return Ok((true, None));
     }
 
@@ -201,29 +170,30 @@ fn evaluate_availability_call(
 
 fn reason_for_call(
     asset: AssetView<'_>,
-    call: &CompiledConditionCall,
+    call: CallView<'_>,
     locale: LocaleLookup<'_>,
 ) -> Result<Option<ChoiceAvailabilityReason>, DialogueError> {
-    let Some(mapping) = asset.condition_availability_reason(&call.function) else {
+    let Some(mapping) = asset.condition_availability_reason(call.function) else {
         return Ok(None);
     };
     let args = mapping
         .args
         .iter()
         .map(|binding| {
+            let binding = binding?;
             Ok(ChoiceAvailabilityReasonArg {
-                name: binding.name.clone(),
+                name: binding.name.to_owned(),
                 value: reason_arg_value(&binding.value, call)?,
             })
         })
         .collect::<Result<Vec<_>, DialogueError>>()?;
     reason_for_id_with_args(
         asset,
-        &mapping.reason,
+        mapping.reason,
         locale,
         Some(ChoiceAvailabilityReasonOrigin::ConditionCall {
-            function: call.function.clone(),
-            args: call.args.iter().map(Into::into).collect(),
+            function: call.function.to_owned(),
+            args: super::output::arguments(call.args)?,
         }),
         args,
     )
@@ -231,31 +201,29 @@ fn reason_for_call(
 
 fn reason_for_id(
     asset: AssetView<'_>,
-    reason_id: &recite_core::AvailabilityReasonId,
+    reason_id: &str,
     locale: LocaleLookup<'_>,
     origin: Option<ChoiceAvailabilityReasonOrigin>,
 ) -> Result<Option<ChoiceAvailabilityReason>, DialogueError> {
-    reason_for_id_with_args(asset, reason_id, locale, origin, std::iter::empty())
+    reason_for_id_with_args(asset, reason_id, locale, origin, Vec::new())
 }
 
 fn reason_for_id_with_args(
     asset: AssetView<'_>,
-    reason_id: &recite_core::AvailabilityReasonId,
+    reason_id: &str,
     locale: LocaleLookup<'_>,
     origin: Option<ChoiceAvailabilityReasonOrigin>,
-    args: impl IntoIterator<Item = ChoiceAvailabilityReasonArg>,
+    args: Vec<ChoiceAvailabilityReasonArg>,
 ) -> Result<Option<ChoiceAvailabilityReason>, DialogueError> {
     let Some(reason) = asset.availability_reason(reason_id) else {
         return Err(malformed(format!(
             "availability reason `{reason_id}` is not in compiled availability reason table"
         )));
     };
-    let args = args.into_iter().collect::<Vec<_>>();
-    let authored_source_text = reason.template.clone();
+    let authored_source_text = reason.template;
     // ast-grep-ignore: traversal-core-helpers — the event hands this copy to the host; decoding adds one scan
-    let source_text = recite_core::decode_interpolation_text(&authored_source_text);
-    let localized_template =
-        localise_reason_template(reason.id.as_str(), &authored_source_text, locale)?;
+    let source_text = recite_core::decode_interpolation_text(authored_source_text);
+    let localized_template = localise_reason_template(reason.id, authored_source_text, locale)?;
     let text = super::interpolation::render_template(&localized_template, |name| {
         Ok(args
             .iter()
@@ -263,7 +231,7 @@ fn reason_for_id_with_args(
             .map(|arg| availability_value_text(&arg.value)))
     })?;
     Ok(Some(ChoiceAvailabilityReason {
-        id: reason.id.clone(),
+        id: recite_core::AvailabilityReasonId::new(reason.id)?,
         source_text,
         text,
         origin,
@@ -272,26 +240,26 @@ fn reason_for_id_with_args(
 }
 
 fn reason_arg_value(
-    value: &CompiledAvailabilityReasonArgValue,
-    call: &CompiledConditionCall,
+    value: &ReasonValueView<'_>,
+    call: CallView<'_>,
 ) -> Result<DialogueArgument, DialogueError> {
     match value {
-        CompiledAvailabilityReasonArgValue::ConditionArg(index) => {
-            condition_argument_value(*index, &call.args)
-        }
-        CompiledAvailabilityReasonArgValue::Literal(value) => Ok(value.into()),
+        ReasonValueView::ConditionArg(index) => condition_argument_value(*index, call.args),
+        ReasonValueView::Literal(value) => Ok(ConditionArgument::from(*value).into()),
     }
 }
 
 fn condition_argument_value(
     index: u32,
-    args: &[CompiledArgument],
+    args: Arguments<'_>,
 ) -> Result<DialogueArgument, DialogueError> {
-    args.get(index as usize).map(Into::into).ok_or_else(|| {
-        malformed(format!(
-            "availability reason condition argument index {index} is out of range"
-        ))
-    })
+    args.get(index as usize)
+        .map(|arg| ConditionArgument::from(arg).into())
+        .map_err(|_| {
+            malformed(format!(
+                "availability reason condition argument index {index} is out of range"
+            ))
+        })
 }
 
 fn localise_reason_template(

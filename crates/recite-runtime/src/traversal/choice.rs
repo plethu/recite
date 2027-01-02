@@ -1,6 +1,6 @@
 use recite_core::{
     ChoiceId,
-    compiled::{ChoiceRange, CompiledDialogue, CompiledDivertTarget},
+    compiled::{ChoiceRange, CompiledDivertTarget, DialogueRef},
 };
 
 use crate::context::DialogueContext;
@@ -14,21 +14,27 @@ use super::availability::choice_availability;
 use super::flow::{enter_block, finish_scene};
 use super::output::{LocaleLookup, LocaleResolution, dialogue_choice};
 
-pub fn choose(
-    asset: &CompiledDialogue,
+pub fn choose<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     session: &mut DialogueSession,
     choice_id: ChoiceId,
     context: &dyn DialogueContext,
 ) -> Result<DialogueEvent, DialogueError> {
-    choose_with_locale(asset, session, choice_id, context, LocaleLookup::source())
+    choose_with_locale(
+        asset.into(),
+        session,
+        choice_id,
+        context,
+        LocaleLookup::source(),
+    )
 }
 
 /// Selects a pending choice with explicit locale resolution options.
 ///
 /// Use [`LocaleResolution::new`] for source-text output, or attach a locale
 /// provider and optional variant to resolve text against the session locale.
-pub fn choose_with(
-    asset: &CompiledDialogue,
+pub fn choose_with<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     session: &mut DialogueSession,
     choice_id: ChoiceId,
     context: &dyn DialogueContext,
@@ -37,7 +43,7 @@ pub fn choose_with(
     let locale = session.locale().cloned();
 
     choose_with_locale(
-        asset,
+        asset.into(),
         session,
         choice_id,
         context,
@@ -46,7 +52,7 @@ pub fn choose_with(
 }
 
 fn choose_with_locale(
-    asset: &CompiledDialogue,
+    asset: DialogueRef<'_>,
     session: &mut DialogueSession,
     choice_id: ChoiceId,
     context: &dyn DialogueContext,
@@ -114,25 +120,26 @@ pub(super) fn prompt_choices(
     // ast-grep-ignore: hot-path-allocation -- the session keeps the pending prompt to resume it.
     let mut pending = Vec::with_capacity(choices.len());
 
-    for choice in choices {
+    for choice in choices.iter() {
+        let choice = choice?;
         let availability = choice_availability(
             asset,
-            choice.availability_requirement.as_ref(),
-            choice.availability_requirement_source_text.as_deref(),
-            choice.availability_reason_override.as_ref(),
+            choice.availability_requirement,
+            choice.availability_requirement_source_text,
+            choice.availability_reason_override,
             context,
             locale,
         )?;
 
         events.push(dialogue_choice(
             asset,
-            choice,
+            &choice,
             availability.clone(),
             locale,
         )?);
         pending.push(PendingPromptChoice {
-            id: choice.id.clone(),
-            target: choice.target.clone(),
+            id: ChoiceId::new(choice.id)?,
+            target: choice.target,
             availability,
         });
     }

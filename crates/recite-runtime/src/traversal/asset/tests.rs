@@ -1,6 +1,6 @@
 use recite_core::compiled::{
-    BlockLookupEntry, BlockLookupTable, FlatDialogue, decode_compiled_dialogue_messagepack,
-    encode_compiled_dialogue,
+    BlockLookupEntry, BlockLookupTable, CompiledDialogue, FlatDialogue,
+    decode_compiled_dialogue_messagepack, encode_compiled_dialogue,
 };
 
 use super::*;
