@@ -174,7 +174,7 @@ impl<'a> CompiledAssetHeaderView<'a> {
 }
 
 pub(super) struct EncodedSceneHeader<'a> {
-    record: [u8; RECORD_LEN],
+    header_bytes: [u8; RECORD_LEN],
     digest: &'a [u8],
     pub(super) header_strings: String,
 }
@@ -202,8 +202,8 @@ impl<'a> EncodedSceneHeader<'a> {
             header.source_map_id.as_str(),
             algorithm,
         ];
-        let mut record = [0; RECORD_LEN];
-        let (words, _) = record.as_chunks_mut::<4>();
+        let mut header_bytes = [0; RECORD_LEN];
+        let (words, _) = header_bytes.as_chunks_mut::<4>();
         let (fixed, lengths) = words.split_at_mut(4);
         for (word, value) in
             fixed
@@ -226,14 +226,14 @@ impl<'a> EncodedSceneHeader<'a> {
             header_strings.push_str(value);
         }
         Ok(Self {
-            record,
+            header_bytes,
             digest,
             header_strings,
         })
     }
 
     pub(super) fn tables(&self) -> [&[u8]; 2] {
-        [&self.record, self.digest]
+        [&self.header_bytes, self.digest]
     }
 }
 

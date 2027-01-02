@@ -9,7 +9,7 @@ use crate::{
     compiled::{
         CompiledAssetEncoding, CompiledChoiceEcho, CompiledDivertTarget,
         CompiledInspectionEncoding, CompiledMatchPattern, CompiledStatementKind,
-        ContentFingerprint, LineIndex, SchemaFingerprint,
+        ContentFingerprint, EffectIndex, LineIndex, SchemaFingerprint,
     },
 };
 use serde::{Serialize, ser::SerializeTuple};
@@ -20,7 +20,7 @@ pub(in crate::compiled) enum MsgStatementKind<E, C> {
     Divert(MsgDivertTarget),
     If(E, MsgRange, MsgRange),
     Match(C, MsgRange),
-    Effect(u32),
+    Effect(EffectIndex),
     End,
 }
 
@@ -70,7 +70,7 @@ impl<'a> From<&'a CompiledStatementKind> for MsgStatementKind<OwnedExpression<'a
             CompiledStatementKind::Match { scrutinee, arms } => {
                 Self::Match(OwnedCall(scrutinee), match_arm_range(*arms))
             }
-            CompiledStatementKind::Effect(index) => Self::Effect(index.as_u32()),
+            CompiledStatementKind::Effect(index) => Self::Effect(*index),
             CompiledStatementKind::End => Self::End,
         }
     }
@@ -173,7 +173,9 @@ impl<E: Serialize, C: Serialize> Serialize for MsgStatementKind<E, C> {
             Self::Match(call, arms) => {
                 serialize_tagged!(serializer, V0_STATEMENT_TAG_MATCH, (call, arms))
             }
-            Self::Effect(effect) => serialize_tagged!(serializer, V0_STATEMENT_TAG_EFFECT, effect),
+            Self::Effect(effect) => {
+                serialize_tagged!(serializer, V0_STATEMENT_TAG_EFFECT, effect.as_u32())
+            }
             Self::End => serialize_tagged!(serializer, V0_STATEMENT_TAG_END, Option::<u8>::None),
         }
     }

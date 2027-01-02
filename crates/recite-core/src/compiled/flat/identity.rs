@@ -33,9 +33,9 @@ pub(super) fn expansion_limit(file_len: usize) -> usize {
 
 // A zero tail gives densely shared paths and reason IDs enough physical bytes
 // to fund canonical expansion. It is outside the envelope and the identity.
-fn required_file_len(ordinary: usize, expanded: usize) -> Result<usize, EnvelopeError> {
-    let ordinary = wire_size(ordinary)?;
-    let expanded = wire_size(expanded)?;
+fn required_file_len(ordinary_len: usize, expanded_len: usize) -> Result<usize, EnvelopeError> {
+    let ordinary = wire_size(ordinary_len)?;
+    let expanded = wire_size(expanded_len)?;
     let required = if expanded <= EXPANSION_FLOOR {
         ordinary
     } else {
@@ -57,13 +57,13 @@ impl Scene<'_> {
             .map_err(|error| CompiledAssetEncodeError::MessagePack(error.to_string()))
     }
 
-    pub(super) fn required_file_len(&self, ordinary: usize) -> Result<usize, SceneError> {
+    pub(super) fn required_file_len(&self, ordinary_len: usize) -> Result<usize, SceneError> {
         let ceiling = usize::try_from(u32::MAX).unwrap_or(usize::MAX);
         let expanded = self.check_expansion(ceiling).map_err(|error| match error {
             SceneError::ExpansionLimit { .. } => SceneError::ExpansionSize,
             error => error,
         })?;
-        Ok(required_file_len(ordinary, expanded)?)
+        Ok(required_file_len(ordinary_len, expanded)?)
     }
 
     pub(super) fn check_expansion(&self, limit: usize) -> Result<usize, SceneError> {

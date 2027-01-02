@@ -122,7 +122,7 @@ pub(super) fn statement<'s, 'a>(
             };
             MsgStatementKind::Match(Call(forest, call), match_arm_range(arms))
         }
-        StatementKind::Effect(effect) => MsgStatementKind::Effect(effect.as_u32()),
+        StatementKind::Effect(effect) => MsgStatementKind::Effect(effect),
         StatementKind::End => MsgStatementKind::End,
     };
     Ok(MsgStatement(kind, view.source_map.as_u32()))
@@ -135,5 +135,8 @@ fn expression<'s, 'a>(
     let RootView::Expression(node) = forest.root(root)? else {
         return Err(ConditionError::Root);
     };
-    Ok(Expression { forest, node })
+    Ok(Expression {
+        forest,
+        node: super::control::ConditionNodeIndex(node),
+    })
 }

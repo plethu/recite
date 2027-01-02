@@ -191,7 +191,7 @@ fn rejects_unknown_flags_versions_and_hostile_string_extents() -> Result<(), Com
     let header = header(SchemaFingerprint::NoSchema, "a", "b")?;
     let encoded = encode(&header);
     assert_eq!(
-        encoded.record,
+        encoded.header_bytes,
         [
             0, 0, 0, 0, // format
             0, 0, 0, 0, // compiler compatibility
@@ -215,7 +215,7 @@ fn rejects_unknown_flags_versions_and_hostile_string_extents() -> Result<(), Com
         (24, 2, SceneHeaderError::Strings),
         (28, u32::MAX, SceneHeaderError::Strings),
     ] {
-        let mut record = encoded.record;
+        let mut record = encoded.header_bytes;
         set_word(&mut record, offset, value);
         let bytes = pack(widths, &[&record, b""], &encoded.header_strings);
         assert_eq!(
@@ -245,7 +245,7 @@ fn rejects_empty_and_whitespace_only_required_strings() -> Result<(), CompiledVa
         for invalid in ["", " \u{2003}\t"] {
             let mut values = ["v", "a", "b"];
             values[field] = invalid;
-            let mut record = encoded.record;
+            let mut record = encoded.header_bytes;
             for (offset, value) in [16, 20, 24].into_iter().zip(values) {
                 let Ok(len) = u32::try_from(value.len()) else {
                     panic!("fixture string is too long");
@@ -276,7 +276,7 @@ fn rejects_inconsistent_schema_presence_and_invalid_fingerprints() -> Result<(),
         (1, "blake3", &[0; BLAKE3_DIGEST_LEN - 1][..]),
         (1, "blake3", &[0; BLAKE3_DIGEST_LEN + 1][..]),
     ] {
-        let mut record = encoded.record;
+        let mut record = encoded.header_bytes;
         set_word(&mut record, 8, flags);
         let Ok(len) = u32::try_from(algorithm.len()) else {
             panic!("fixture algorithm is too long");

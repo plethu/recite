@@ -35,14 +35,14 @@ pub(super) struct LookupRows<'a> {
 impl<'a> Lookup<'a> {
     pub(super) fn read<'row>(
         envelope: &Envelope<'a>,
-        ordinal: usize,
+        table_index: usize,
         target_count: u32,
         remaining: &mut StringBudget,
         target_id: impl Fn(u32) -> Option<&'row str>,
     ) -> Result<Self, LookupError> {
         let mut budget = *remaining;
-        let lookup =
-            LookupRows::read(envelope, ordinal, target_count, &mut budget)?.validate(target_id)?;
+        let lookup = LookupRows::read(envelope, table_index, target_count, &mut budget)?
+            .validate(target_id)?;
         *remaining = budget;
         Ok(lookup)
     }
@@ -74,11 +74,11 @@ impl<'a> Lookup<'a> {
 impl<'a> LookupRows<'a> {
     pub(super) fn read(
         envelope: &Envelope<'a>,
-        ordinal: usize,
+        table_index: usize,
         target_count: u32,
         remaining: &mut StringBudget,
     ) -> Result<Self, LookupError> {
-        let table = envelope.table(ordinal).ok_or(LookupError::Table)?;
+        let table = envelope.table(table_index).ok_or(LookupError::Table)?;
         if table.row_width != LOOKUP_WIDTH {
             return Err(LookupError::Table);
         }

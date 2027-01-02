@@ -63,7 +63,7 @@ fn an_unassignable_group_cannot_fall_back_to_the_staging_group() {
     let stage = tempfile::NamedTempFile::new().unwrap();
     let mut expected = Access::read(stage.as_file()).unwrap();
     let original_group = expected.group;
-    let different_group = if original_group == 65534 {
+    let different_group = if original_group.as_raw() == 65534 {
         65533
     } else {
         65534
@@ -72,9 +72,9 @@ fn an_unassignable_group_cannot_fall_back_to_the_staging_group() {
     if fchown(stage.as_file(), None, Some(Gid::from_raw(different_group))).is_ok() {
         return;
     }
-    expected.group = different_group;
+    expected.group = Gid::from_raw(different_group);
     assert!(expected.apply(stage.as_file()).is_err());
     let metadata = stage.as_file().metadata().unwrap();
-    assert_eq!(metadata.gid(), original_group);
+    assert_eq!(metadata.gid(), original_group.as_raw());
     assert_eq!(metadata.len(), 0);
 }

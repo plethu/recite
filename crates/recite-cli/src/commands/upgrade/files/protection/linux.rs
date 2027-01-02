@@ -12,8 +12,8 @@ const LABEL: &str = "security.selinux";
 
 #[derive(Debug, Eq, PartialEq)]
 pub(in super::super) struct Access {
-    owner: u32,
-    group: u32,
+    owner: Uid,
+    group: Gid,
     mode: u32,
     acl: Option<Vec<u8>>,
     label: Option<Vec<u8>>,
@@ -23,8 +23,8 @@ impl Access {
     pub(in super::super) fn read(file: &File) -> io::Result<Self> {
         let metadata = file.metadata()?;
         Ok(Self {
-            owner: metadata.uid(),
-            group: metadata.gid(),
+            owner: Uid::from_raw(metadata.uid()),
+            group: Gid::from_raw(metadata.gid()),
             mode: metadata.mode() & 0o7777,
             acl: attribute(file, ACL)?,
             label: attribute(file, LABEL)?,
@@ -34,8 +34,8 @@ impl Access {
     pub(in super::super) fn apply(&self, stage: &File) -> io::Result<()> {
         stage.set_permissions(Permissions::from_mode(0o000))?;
         let metadata = stage.metadata()?;
-        let owner = (self.owner != metadata.uid()).then(|| Uid::from_raw(self.owner));
-        let group = (self.group != metadata.gid()).then(|| Gid::from_raw(self.group));
+        let owner = (self.owner.as_raw() != metadata.uid()).then_some(self.owner);
+        let group = (self.group.as_raw() != metadata.gid()).then_some(self.group);
         if owner.is_some() || group.is_some() {
             fchown(stage, owner, group)?;
         }

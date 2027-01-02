@@ -44,12 +44,18 @@ pub(super) fn arguments<'a>(args: &Arguments<'a>) -> impl Serialize + use<'a> {
 #[derive(Clone, Copy)]
 pub(super) struct Expression<'s, 'a> {
     pub(super) forest: &'s Conditions<'a>,
-    pub(super) node: u32,
+    pub(super) node: ConditionNodeIndex,
 }
+
+#[derive(Clone, Copy)]
+pub(super) struct ConditionNodeIndex(pub(super) u32);
 
 impl Expression<'_, '_> {
     fn children<'a>(self, children: Children<'a>) -> impl Serialize {
-        TableRows(children.map(move |node| Self { node, ..self }))
+        TableRows(children.map(move |node| Self {
+            node: ConditionNodeIndex(node),
+            ..self
+        }))
     }
 }
 
@@ -57,13 +63,16 @@ impl Serialize for Expression<'_, '_> {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let node = self
             .forest
-            .node(self.node)
+            .node(self.node.0)
             .map_err(|error| serde::ser::Error::custom(format_args!("{error:?}")))?;
         let expression = match node {
             NodeView::Call(call) => Condition::Call(Call(self.forest, call)),
             NodeView::And(children) => Condition::And(self.children(children)),
             NodeView::Or(children) => Condition::Or(self.children(children)),
-            NodeView::Not(node) => Condition::Not(Self { node, ..*self }),
+            NodeView::Not(node) => Condition::Not(Self {
+                node: ConditionNodeIndex(node),
+                ..*self
+            }),
         };
         expression.serialize(serializer)
     }

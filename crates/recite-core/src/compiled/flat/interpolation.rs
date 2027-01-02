@@ -192,10 +192,10 @@ impl<'a> InterpolationRows<'a> {
         })
     }
 
-    fn descriptor(&self, ordinal: usize) -> Result<(InterpolationView<'a>, Range<usize>)> {
+    fn descriptor(&self, row_index: usize) -> Result<(InterpolationView<'a>, Range<usize>)> {
         let row = self
             .descriptors
-            .get(ordinal)
+            .get(row_index)
             .ok_or(InterpolationError::Table)?;
         let flags = required_word(row, 0)?;
         let mode = match flags {

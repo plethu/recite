@@ -146,8 +146,8 @@ impl<'a> Envelope<'a> {
         Ok((envelope, tail))
     }
 
-    pub(super) fn table(&self, ordinal: usize) -> Option<Table<'a>> {
-        let entry = DirectoryEntry::read(self.directory.get(ordinal)?)?;
+    pub(super) fn table(&self, table_index: usize) -> Option<Table<'a>> {
+        let entry = DirectoryEntry::read(self.directory.get(table_index)?)?;
         let rows = file_range(self.bytes, entry.offset, entry.end().ok()?)?;
         Some(Table {
             rows,
@@ -314,8 +314,8 @@ fn index(value: u32) -> Result<usize, EnvelopeError> {
     usize::try_from(value).map_err(|_| EnvelopeError::Size)
 }
 
-fn wire_size(value: usize) -> Result<u32, EnvelopeError> {
-    u32::try_from(value).map_err(|_| EnvelopeError::Size)
+fn wire_size(byte_count: usize) -> Result<u32, EnvelopeError> {
+    u32::try_from(byte_count).map_err(|_| EnvelopeError::Size)
 }
 
 fn add_size(left: u32, right: u32) -> Result<u32, EnvelopeError> {

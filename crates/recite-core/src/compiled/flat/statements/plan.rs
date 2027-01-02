@@ -81,13 +81,13 @@ fn claim(
 #[derive(Clone, Copy, Default)]
 struct Event {
     count: i64,
-    owners: u32,
+    owner_mask: u32,
 }
 
 impl Event {
-    fn apply(&mut self, count: i64, owner: u32) -> Result<()> {
+    fn apply(&mut self, count: i64, owner_mask: u32) -> Result<()> {
         self.count = self.count.checked_add(count).ok_or(StatementError::Owner)?;
-        self.owners ^= owner;
+        self.owner_mask ^= owner_mask;
         Ok(())
     }
 }
@@ -117,11 +117,11 @@ fn plan_arms(
     let mut owners = filled(dialogue.match_arms.len(), None)?;
     for ((arm, event), owner) in dialogue.match_arms.iter().zip(events).zip(&mut owners) {
         super::visit_owner();
-        active.apply(event.count, event.owners)?;
+        active.apply(event.count, event.owner_mask)?;
         if !arm.statements.is_empty() {
             match active.count {
                 0 => {}
-                1 => *owner = Some(StatementIndex::new(active.owners)),
+                1 => *owner = Some(StatementIndex::new(active.owner_mask)),
                 _ => return Err(StatementError::Owner),
             }
         }
