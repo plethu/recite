@@ -7,12 +7,18 @@ use recite_core::{
         ChoiceIndex, ChoiceRange, CompiledAssetHeader, CompiledAvailabilityReason, CompiledChoice,
         CompiledConditionAvailabilityReason, CompiledDialogue, CompiledEffect, CompiledLine,
         CompiledMatchArm, CompiledMetadataEntry, CompiledSourceMapEntry, CompiledStatement,
-        CompiledValueError, EffectIndex, LineIndex, MatchArmIndex, MatchArmRange, MetadataIndex,
-        MetadataRange, SourceMapIndex, SpeakerIndex, StatementIndex, StatementRange, TableRange,
+        CompiledValueError, DialogueRef, EffectIndex, LineIndex, MatchArmIndex, MatchArmRange,
+        MetadataIndex, MetadataRange, SourceMapIndex, SpeakerIndex, StatementIndex, StatementRange,
+        TableRange,
     },
 };
 
+use recite_core::compiled::views::DialogueReadError;
+
 use crate::{AssetContentDifference, DialogueError, DialogueSession};
+
+#[cfg(test)]
+mod tests;
 
 #[derive(Clone, Copy)]
 pub(crate) struct AssetView<'a> {
@@ -90,26 +96,7 @@ impl<'a> AssetView<'a> {
     }
 
     pub(crate) fn lookup_block(self, block: &str) -> Result<BlockIndex, DialogueError> {
-        let block_index = self
-            .asset
-            .block_lookup
-            .as_slice()
-            .binary_search_by(|entry| entry.id.as_str().cmp(block))
-            .map(|index| self.asset.block_lookup.as_slice()[index].index)
-            .map_err(|_| DialogueError::UnknownBlock {
-                block: block.to_owned(),
-            })?;
-        let resolved_block = self.block_at(block_index)?;
-
-        if resolved_block.id.as_str() != block {
-            return Err(malformed(format!(
-                "block lookup entry `{block}` points to block `{}` at index {}",
-                resolved_block.id,
-                block_index.as_u32()
-            )));
-        }
-
-        Ok(block_index)
+        lookup_block(self.asset.into(), block)
     }
 
     pub(crate) fn block_at(
@@ -278,6 +265,25 @@ impl<'a> AssetView<'a> {
             range,
             StatementIndex::as_u32,
         )
+    }
+}
+
+fn lookup_block(asset: DialogueRef<'_>, block: &str) -> Result<BlockIndex, DialogueError> {
+    match asset.block_index(block) {
+        Ok(Some(index)) => Ok(index),
+        Ok(None) => Err(DialogueError::UnknownBlock {
+            block: block.to_owned(),
+        }),
+        Err(DialogueReadError::LookupMismatch { index, .. }) => {
+            let resolved = asset
+                .block(BlockIndex::new(index))
+                .map_err(|error| malformed(error.to_string()))?;
+            Err(malformed(format!(
+                "block lookup entry `{block}` points to block `{}` at index {index}",
+                resolved.id
+            )))
+        }
+        Err(error) => Err(malformed(error.to_string())),
     }
 }
 

@@ -1,0 +1,38 @@
+use recite_core::compiled::{
+    BlockLookupEntry, BlockLookupTable, FlatDialogue, decode_compiled_dialogue_messagepack,
+    encode_compiled_dialogue,
+};
+
+use super::*;
+
+#[test]
+fn runtime_block_resolution_reads_owned_and_flat_assets() {
+    let legacy = include_bytes!("../../../../../tests/support/literal_brackets_0_3_1.recitec");
+    let owned = decode_compiled_dialogue_messagepack(legacy).unwrap();
+    let encoded = encode_compiled_dialogue(&owned).unwrap();
+    let flat = FlatDialogue::read(&encoded).unwrap();
+    let id = owned.blocks[0].id.as_str();
+    let expected = AssetView::new(&owned).unwrap().lookup_block(id).unwrap();
+
+    assert_eq!(lookup_block((&flat).into(), id).unwrap(), expected);
+    assert!(matches!(
+        lookup_block((&flat).into(), "missing"),
+        Err(DialogueError::UnknownBlock { .. })
+    ));
+
+    let mut malformed = owned.into_payload();
+    let id = malformed.blocks[0].id.clone();
+    malformed.block_lookup = BlockLookupTable::new(vec![BlockLookupEntry {
+        id: id.clone(),
+        index: BlockIndex::new(u32::MAX),
+    }])
+    .unwrap();
+    let malformed = CompiledDialogue::new(malformed);
+    let error = AssetView::new(&malformed)
+        .unwrap()
+        .lookup_block(id.as_str())
+        .unwrap_err();
+    assert!(
+        matches!(error, DialogueError::MalformedCompiledAsset { reason } if reason == "block index 4294967295 is out of range")
+    );
+}
