@@ -167,15 +167,9 @@ pub(super) fn encode_into<'a>(
     pool_offset: u32,
     rows: &mut RowWriter<'_>,
 ) -> Result<(), EnvelopeError> {
-    let initial_len = pool.len();
-    let result = entries.try_for_each(|(id, target)| {
+    entries.try_for_each(|(id, target)| {
         rows.extend_from_slice(&append_body_string(pool, pool_offset, id)?)?;
         rows.extend_from_slice(&target.to_le_bytes())?;
         Ok(())
-    });
-    if result.is_err() {
-        pool.truncate(initial_len);
-    }
-    result?;
-    Ok(())
+    })
 }

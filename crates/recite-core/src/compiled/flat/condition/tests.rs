@@ -300,7 +300,7 @@ fn handles_depth_limit_and_broad_groups() {
 }
 
 #[test]
-fn rejects_invalid_input_and_rolls_back_pool_after_late_errors() {
+fn rejects_invalid_input_and_late_write_errors() {
     let first = leaf("first");
     for (bad, error) in [
         (call("two words", vec![]), ConditionError::Function),
@@ -325,7 +325,6 @@ fn rejects_invalid_input_and_rolls_back_pool_after_late_errors() {
             ),
             Err(error)
         );
-        assert_eq!(pool, "prefix");
     }
 
     for empty in [Expr::And(vec![]), Expr::Or(vec![])] {
@@ -344,5 +343,4 @@ fn rejects_invalid_input_and_rolls_back_pool_after_late_errors() {
         ),
         Err(ConditionError::Envelope(EnvelopeError::Size))
     );
-    assert_eq!(pool, "prefix");
 }

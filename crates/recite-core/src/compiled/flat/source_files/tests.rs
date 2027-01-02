@@ -210,7 +210,7 @@ fn rejects_empty_paths_and_invalid_fingerprints() -> Result<(), Box<dyn Error>> 
 }
 
 #[test]
-fn checks_length_arithmetic_and_rolls_back_pool_on_error() -> Result<(), Box<dyn Error>> {
+fn rejects_overflowing_lengths_and_invalid_sources() -> Result<(), Box<dyn Error>> {
     assert_eq!(
         table_lengths(u32::MAX / FILE_WIDTH + 1, [].into_iter()),
         Err(EnvelopeError::Size)
@@ -225,6 +225,5 @@ fn checks_length_arithmetic_and_rolls_back_pool_on_error() -> Result<(), Box<dyn
         encode(&sources, &mut pool, u32::MAX - 4),
         Err(SourceFilesError::Envelope(EnvelopeError::Size))
     );
-    assert_eq!(pool, "pre");
     Ok(())
 }

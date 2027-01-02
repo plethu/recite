@@ -64,9 +64,8 @@ pub(in super::super) fn encode_into(
         push(statements, owner.words())?;
     }
 
-    let initial_len = pool.len();
     let mut nonempty = 0;
-    let result = dialogue
+    dialogue
         .match_arms
         .iter()
         .zip(owners.arms)
@@ -92,12 +91,7 @@ pub(in super::super) fn encode_into(
                 ],
             )?;
             Ok::<_, StatementError>(())
-        });
-    if result.is_err() {
-        pool.truncate(initial_len);
-    }
-    result?;
-    Ok(())
+        })
 }
 
 fn statement_words(

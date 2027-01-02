@@ -42,50 +42,43 @@ pub(in super::super) fn encode_into(
     pool_offset: u32,
     tables: &mut [RowWriter<'_>; 3],
 ) -> Result<()> {
-    let original_len = pool.len();
-    let result = (|| {
-        let mut writer = Writer {
-            tables,
-            pool,
-            pool_offset,
-            next_binding: 0,
+    let mut writer = Writer {
+        tables,
+        pool,
+        pool_offset,
+        next_binding: 0,
+    };
+    for line in lines {
+        let plural = match (
+            line.plural_source_text.as_deref(),
+            line.authored_plural_source_text.as_deref(),
+        ) {
+            (None, None) => None,
+            (Some(decoded), Some(authored)) => Some(TextPair { decoded, authored }),
+            _ => return Err(InterpolationError::Plural),
         };
-        for line in lines {
-            let plural = match (
-                line.plural_source_text.as_deref(),
-                line.authored_plural_source_text.as_deref(),
-            ) {
-                (None, None) => None,
-                (Some(decoded), Some(authored)) => Some(TextPair { decoded, authored }),
-                _ => return Err(InterpolationError::Plural),
-            };
-            writer.row(&Input {
-                mode: line.interpolation_mode,
-                singular: TextPair {
-                    decoded: &line.source_text,
-                    authored: &line.authored_source_text,
-                },
-                plural,
-                bindings: &line.interpolation_bindings,
-            })?;
-        }
-        for choice in choices {
-            writer.row(&Input {
-                mode: choice.interpolation_mode,
-                singular: TextPair {
-                    decoded: &choice.source_text,
-                    authored: &choice.authored_source_text,
-                },
-                plural: None,
-                bindings: &choice.interpolation_bindings,
-            })?;
-        }
-        Ok(())
-    })();
-    if result.is_err() {
-        pool.truncate(original_len);
+        writer.row(&Input {
+            mode: line.interpolation_mode,
+            singular: TextPair {
+                decoded: &line.source_text,
+                authored: &line.authored_source_text,
+            },
+            plural,
+            bindings: &line.interpolation_bindings,
+        })?;
     }
-    result
+    for choice in choices {
+        writer.row(&Input {
+            mode: choice.interpolation_mode,
+            singular: TextPair {
+                decoded: &choice.source_text,
+                authored: &choice.authored_source_text,
+            },
+            plural: None,
+            bindings: &choice.interpolation_bindings,
+        })?;
+    }
+    Ok(())
 }
 
 struct Input<'a> {

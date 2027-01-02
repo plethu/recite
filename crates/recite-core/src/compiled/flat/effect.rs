@@ -246,36 +246,28 @@ pub(super) fn encode_into(
         sorted.extend_from_slice(&ordinal.to_le_bytes())?;
     }
 
-    let initial_len = pool.len();
-    let result = (|| {
-        let mut start = 0;
-        for effect in effects {
-            let id = effect.id.as_str();
-            validate_fields(id, &effect.function, effect.source_map, source_map_count)?;
-            let count = wire_size(effect.args.len())?;
-            let mode = match effect.mode {
-                EffectMode::Deferred => DEFERRED,
-                EffectMode::Immediate => IMMEDIATE,
-                EffectMode::Blocking => BLOCKING,
-            };
-            rows.extend_from_slice(&append_body_string(pool, pool_offset, id)?)?;
-            rows.extend_from_slice(&mode.to_le_bytes())?;
-            rows.extend_from_slice(&append_body_string(pool, pool_offset, &effect.function)?)?;
-            for word in [start, count, effect.source_map.as_u32()] {
-                rows.extend_from_slice(&word.to_le_bytes())?;
-            }
-            start = add_size(start, count)?;
-            for argument in &effect.args {
-                args.extend_from_slice(
-                    &argument::encode(argument, pool, pool_offset)
-                        .map_err(EffectError::Argument)?,
-                )?;
-            }
+    let mut start = 0;
+    for effect in effects {
+        let id = effect.id.as_str();
+        validate_fields(id, &effect.function, effect.source_map, source_map_count)?;
+        let count = wire_size(effect.args.len())?;
+        let mode = match effect.mode {
+            EffectMode::Deferred => DEFERRED,
+            EffectMode::Immediate => IMMEDIATE,
+            EffectMode::Blocking => BLOCKING,
+        };
+        rows.extend_from_slice(&append_body_string(pool, pool_offset, id)?)?;
+        rows.extend_from_slice(&mode.to_le_bytes())?;
+        rows.extend_from_slice(&append_body_string(pool, pool_offset, &effect.function)?)?;
+        for word in [start, count, effect.source_map.as_u32()] {
+            rows.extend_from_slice(&word.to_le_bytes())?;
         }
-        Ok(())
-    })();
-    if result.is_err() {
-        pool.truncate(initial_len);
+        start = add_size(start, count)?;
+        for argument in &effect.args {
+            args.extend_from_slice(
+                &argument::encode(argument, pool, pool_offset).map_err(EffectError::Argument)?,
+            )?;
+        }
     }
-    result
+    Ok(())
 }

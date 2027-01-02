@@ -159,11 +159,10 @@ fn charges_keys_and_scalar_strings_to_one_body_pool_budget() {
 }
 
 #[test]
-fn writer_rejects_bad_values_and_rolls_back_body_pool() {
+fn writer_rejects_bad_values() {
     let valid = entry("key", ScalarValue::from("text"));
     let mut invalid_source = entry("source", ScalarValue::Boolean(true));
     invalid_source.source_map = Some(SourceMapIndex::new(u32::MAX));
-    let mut pool = String::from("prior");
     for (invalid, error) in [
         (entry("", ScalarValue::Boolean(true)), MetadataError::Key),
         (invalid_source, MetadataError::SourceMap),
@@ -173,17 +172,20 @@ fn writer_rejects_bad_values_and_rolls_back_body_pool() {
         ),
     ] {
         assert_eq!(
-            encode(&[valid.clone(), invalid], u32::MAX, &mut pool, 0),
+            encode(
+                &[valid.clone(), invalid],
+                u32::MAX,
+                &mut String::from("prior"),
+                0
+            ),
             Err(error)
         );
-        assert_eq!(pool, "prior");
     }
     let offset = u32::MAX - 8;
     assert_eq!(
-        encode(&[valid], 0, &mut pool, offset),
+        encode(&[valid], 0, &mut String::from("prior"), offset),
         Err(MetadataError::Scalar(ScalarError::Envelope(
             EnvelopeError::Size
         )))
     );
-    assert_eq!(pool, "prior");
 }

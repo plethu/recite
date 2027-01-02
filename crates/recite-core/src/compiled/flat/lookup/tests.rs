@@ -237,7 +237,6 @@ fn checks_body_string_bounds_and_utf8_boundaries() -> Result<(), Box<dyn Error>>
         encode([("a", 0), ("bc", 1)].into_iter(), &mut pool, u32::MAX - 1),
         Err(EnvelopeError::Size)
     );
-    assert_eq!(pool, "");
     Ok(())
 }
 

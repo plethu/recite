@@ -44,32 +44,24 @@ pub(in super::super) fn encode_into(
     pool_offset: u32,
     tables: &mut [RowWriter<'_>; 2],
 ) -> Result<()> {
-    let initial_len = pool.len();
-    let result: Result<()> = (|| {
-        let [line_table, choice_table] = tables;
-        let mut writer = Writer { pool, pool_offset };
-        for line in lines {
-            writer.common(line_table, line.id.as_str(), line.metadata, line.source_map)?;
-            let speaker = line.speaker.map(|speaker| speaker.as_u32());
-            push_words(line_table, [encode_index(speaker)?])?;
-        }
-        let mut next_root = 0;
-        for choice in choices {
-            let root = if choice.availability_requirement.is_some() {
-                let root = next_root;
-                next_root = add_size(next_root, 1)?;
-                Some(root)
-            } else {
-                None
-            };
-            writer.choice(choice_table, choice, encode_index(root)?)?;
-        }
-        Ok(())
-    })();
-    if result.is_err() {
-        pool.truncate(initial_len);
+    let [line_table, choice_table] = tables;
+    let mut writer = Writer { pool, pool_offset };
+    for line in lines {
+        writer.common(line_table, line.id.as_str(), line.metadata, line.source_map)?;
+        let speaker = line.speaker.map(|speaker| speaker.as_u32());
+        push_words(line_table, [encode_index(speaker)?])?;
     }
-    result?;
+    let mut next_root = 0;
+    for choice in choices {
+        let root = if choice.availability_requirement.is_some() {
+            let root = next_root;
+            next_root = add_size(next_root, 1)?;
+            Some(root)
+        } else {
+            None
+        };
+        writer.choice(choice_table, choice, encode_index(root)?)?;
+    }
     Ok(())
 }
 

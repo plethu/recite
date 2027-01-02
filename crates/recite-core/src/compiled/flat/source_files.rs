@@ -266,12 +266,8 @@ pub(super) fn encode_into(
         sorted.extend_from_slice(&u32::to_le_bytes(ordinal))?;
     }
 
-    let initial_len = pool.len();
     for source in sources {
-        if let Err(error) = append_file(files, digests, source, pool, pool_offset) {
-            pool.truncate(initial_len);
-            return Err(error.into());
-        }
+        append_file(files, digests, source, pool, pool_offset)?;
     }
     Ok(())
 }

@@ -344,7 +344,7 @@ fn shared_budget_charges_aliased_source_text_for_each_choice() {
 }
 
 #[test]
-fn encode_rolls_back_pool_on_reserved_index_and_offset_overflow() {
+fn encode_rejects_reserved_index_and_offset_overflow() {
     let mut payload = text_payload();
     let mut pool = String::from("prefix");
     payload.lines[1].speaker = Some(SpeakerIndex::new(u32::MAX));
@@ -352,14 +352,12 @@ fn encode_rolls_back_pool_on_reserved_index_and_offset_overflow() {
         encode(&payload.lines, &payload.choices, &mut pool, 30),
         Err(Error::Table)
     );
-    assert_eq!(pool, "prefix");
 
     payload.lines[1].speaker = None;
     assert_eq!(
         encode(&payload.lines, &payload.choices, &mut pool, u32::MAX - 10),
         Err(Error::Envelope(EnvelopeError::Size)),
     );
-    assert_eq!(pool, "prefix");
 }
 
 #[test]

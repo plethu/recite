@@ -79,7 +79,6 @@ pub(in super::super) fn encode_into(
     pool_offset: u32,
     tables: &mut [RowWriter<'_>; 4],
 ) -> Result<(), ConditionError> {
-    let initial_len = pool.len();
     let [root_rows, node_rows, call_rows, arg_rows] = tables;
     let mut writer = Writer {
         root_rows,
@@ -90,10 +89,7 @@ pub(in super::super) fn encode_into(
         pool_offset,
     };
     for &root in roots {
-        if let Err(error) = writer.root(root) {
-            writer.pool.truncate(initial_len);
-            return Err(error);
-        }
+        writer.root(root)?;
     }
     Ok(())
 }

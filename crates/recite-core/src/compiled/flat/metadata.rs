@@ -262,36 +262,28 @@ pub(super) fn encode_into(
     tables: &mut [RowWriter<'_>; 2],
 ) -> Result<(), MetadataError> {
     let [metadata, scalar_rows] = tables;
-    let initial_len = pool.len();
-    let result = (|| {
-        let mut start = 0;
-        for entry in entries {
-            if entry.key.is_empty() {
-                return Err(MetadataError::Key);
-            }
-            validate_source_map(entry.source_map, source_map_count)?;
-            let source_map = entry
-                .source_map
-                .map_or(NO_SOURCE_MAP, SourceMapIndex::as_u32);
-            let (tag, values) = value_parts(&entry.value);
-            let count = wire_size(values.len())?;
-            metadata.extend_from_slice(&append_body_string(pool, pool_offset, &entry.key)?)?;
-            for word in [source_map, tag, start, count] {
-                metadata.extend_from_slice(&word.to_le_bytes())?;
-            }
-            for value in values {
-                scalar_rows.extend_from_slice(
-                    &scalar::encode(value, pool, pool_offset).map_err(MetadataError::Scalar)?,
-                )?;
-            }
-            start = add_size(start, count)?;
+    let mut start = 0;
+    for entry in entries {
+        if entry.key.is_empty() {
+            return Err(MetadataError::Key);
         }
-        Ok(())
-    })();
-    if result.is_err() {
-        pool.truncate(initial_len);
+        validate_source_map(entry.source_map, source_map_count)?;
+        let source_map = entry
+            .source_map
+            .map_or(NO_SOURCE_MAP, SourceMapIndex::as_u32);
+        let (tag, values) = value_parts(&entry.value);
+        let count = wire_size(values.len())?;
+        metadata.extend_from_slice(&append_body_string(pool, pool_offset, &entry.key)?)?;
+        for word in [source_map, tag, start, count] {
+            metadata.extend_from_slice(&word.to_le_bytes())?;
+        }
+        for value in values {
+            scalar_rows.extend_from_slice(
+                &scalar::encode(value, pool, pool_offset).map_err(MetadataError::Scalar)?,
+            )?;
+        }
+        start = add_size(start, count)?;
     }
-    result?;
     Ok(())
 }
 

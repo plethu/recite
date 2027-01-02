@@ -64,73 +64,58 @@ pub(in super::super) fn encode_into(
         mapping_lookup,
     ] = tables;
 
-    let initial_len = pool.len();
-    let result = (|| {
-        for reason in reasons {
-            validate_template(&reason.template)?;
-            reason_rows.extend_from_slice(&append_body_string(
-                pool,
-                pool_offset,
-                reason.id.as_str(),
-            )?)?;
-            reason_rows.extend_from_slice(&append_body_string(
-                pool,
-                pool_offset,
-                &reason.template,
-            )?)?;
-        }
-
-        let mut start = 0;
-        for mapping in mappings {
-            if mapping.function.is_empty() {
-                return Err(AvailabilityReasonError::Function);
-            }
-            let entry = reason_order
-                .binary_search_by_key(&mapping.reason.as_str(), |&(id, _)| id)
-                .map_err(|_| AvailabilityReasonError::ReasonReference)?;
-            let target = reason_order[entry].1;
-            let count = wire_size(mapping.args.len())?;
-            mapping_rows.extend_from_slice(&append_body_string(
-                pool,
-                pool_offset,
-                &mapping.function,
-            )?)?;
-            for word in [target, start, count] {
-                mapping_rows.extend_from_slice(&word.to_le_bytes())?;
-            }
-            start = add_size(start, count)?;
-            for arg in &mapping.args {
-                if arg.name.is_empty() {
-                    return Err(AvailabilityReasonError::ArgumentName);
-                }
-                binding_rows.extend_from_slice(&append_body_string(
-                    pool,
-                    pool_offset,
-                    &arg.name,
-                )?)?;
-                match &arg.value {
-                    CompiledAvailabilityReasonArgValue::ConditionArg(ordinal) => {
-                        for word in [CONDITION_ARG, *ordinal, 0] {
-                            binding_rows.extend_from_slice(&word.to_le_bytes())?;
-                        }
-                    }
-                    CompiledAvailabilityReasonArgValue::Literal(value) => {
-                        binding_rows.extend_from_slice(
-                            &scalar::encode(value, pool, pool_offset)
-                                .map_err(AvailabilityReasonError::Scalar)?,
-                        )?;
-                    }
-                }
-            }
-        }
-        lookup::encode_into(reason_order.into_iter(), pool, pool_offset, reason_lookup)?;
-        lookup::encode_into(mapping_order.into_iter(), pool, pool_offset, mapping_lookup)?;
-        Ok(())
-    })();
-    if result.is_err() {
-        pool.truncate(initial_len);
+    for reason in reasons {
+        validate_template(&reason.template)?;
+        reason_rows.extend_from_slice(&append_body_string(
+            pool,
+            pool_offset,
+            reason.id.as_str(),
+        )?)?;
+        reason_rows.extend_from_slice(&append_body_string(pool, pool_offset, &reason.template)?)?;
     }
-    result
+
+    let mut start = 0;
+    for mapping in mappings {
+        if mapping.function.is_empty() {
+            return Err(AvailabilityReasonError::Function);
+        }
+        let entry = reason_order
+            .binary_search_by_key(&mapping.reason.as_str(), |&(id, _)| id)
+            .map_err(|_| AvailabilityReasonError::ReasonReference)?;
+        let target = reason_order[entry].1;
+        let count = wire_size(mapping.args.len())?;
+        mapping_rows.extend_from_slice(&append_body_string(
+            pool,
+            pool_offset,
+            &mapping.function,
+        )?)?;
+        for word in [target, start, count] {
+            mapping_rows.extend_from_slice(&word.to_le_bytes())?;
+        }
+        start = add_size(start, count)?;
+        for arg in &mapping.args {
+            if arg.name.is_empty() {
+                return Err(AvailabilityReasonError::ArgumentName);
+            }
+            binding_rows.extend_from_slice(&append_body_string(pool, pool_offset, &arg.name)?)?;
+            match &arg.value {
+                CompiledAvailabilityReasonArgValue::ConditionArg(ordinal) => {
+                    for word in [CONDITION_ARG, *ordinal, 0] {
+                        binding_rows.extend_from_slice(&word.to_le_bytes())?;
+                    }
+                }
+                CompiledAvailabilityReasonArgValue::Literal(value) => {
+                    binding_rows.extend_from_slice(
+                        &scalar::encode(value, pool, pool_offset)
+                            .map_err(AvailabilityReasonError::Scalar)?,
+                    )?;
+                }
+            }
+        }
+    }
+    lookup::encode_into(reason_order.into_iter(), pool, pool_offset, reason_lookup)?;
+    lookup::encode_into(mapping_order.into_iter(), pool, pool_offset, mapping_lookup)?;
+    Ok(())
 }
 
 fn sorted_entries<'a>(

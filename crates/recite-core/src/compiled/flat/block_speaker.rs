@@ -262,45 +262,33 @@ pub(super) fn encode_into(
     tables: &mut [RowWriter<'_>; 2],
 ) -> Result<(), EnvelopeError> {
     let [block_rows, speaker_rows] = tables;
-    let initial_len = pool.len();
-    let result = (|| {
-        for block in blocks {
-            let speaker = match block.default_speaker {
-                Some(speaker) if speaker.as_u32() == NO_SPEAKER => {
-                    return Err(EnvelopeError::Table);
-                }
-                Some(speaker) => speaker.as_u32(),
-                None => NO_SPEAKER,
-            };
-            block_rows.extend_from_slice(&append_body_string(
-                pool,
-                pool_offset,
-                block.id.as_str(),
-            )?)?;
-            for value in [
-                block.source_file.as_u32(),
-                block.statements.start.as_u32(),
-                block.statements.len,
-                block.metadata.start.as_u32(),
-                block.metadata.len,
-                speaker,
-                block.source_map.as_u32(),
-            ] {
-                block_rows.extend_from_slice(&value.to_le_bytes())?;
+    for block in blocks {
+        let speaker = match block.default_speaker {
+            Some(speaker) if speaker.as_u32() == NO_SPEAKER => {
+                return Err(EnvelopeError::Table);
             }
+            Some(speaker) => speaker.as_u32(),
+            None => NO_SPEAKER,
+        };
+        block_rows.extend_from_slice(&append_body_string(pool, pool_offset, block.id.as_str())?)?;
+        for value in [
+            block.source_file.as_u32(),
+            block.statements.start.as_u32(),
+            block.statements.len,
+            block.metadata.start.as_u32(),
+            block.metadata.len,
+            speaker,
+            block.source_map.as_u32(),
+        ] {
+            block_rows.extend_from_slice(&value.to_le_bytes())?;
         }
-        for speaker in speakers {
-            speaker_rows.extend_from_slice(&append_body_string(
-                pool,
-                pool_offset,
-                speaker.id.as_str(),
-            )?)?;
-        }
-        Ok(())
-    })();
-    if result.is_err() {
-        pool.truncate(initial_len);
     }
-    result?;
+    for speaker in speakers {
+        speaker_rows.extend_from_slice(&append_body_string(
+            pool,
+            pool_offset,
+            speaker.id.as_str(),
+        )?)?;
+    }
     Ok(())
 }

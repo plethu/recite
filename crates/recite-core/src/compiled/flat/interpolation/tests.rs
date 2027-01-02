@@ -306,12 +306,11 @@ fn rejects_wrong_row_counts_and_aliases_over_the_shared_budget() {
 }
 
 #[test]
-fn writer_rejects_invalid_rows_and_rolls_back_the_pool() {
+fn writer_rejects_invalid_rows() {
     let (lines, choices) = fixture();
     let mut pool = PREFIX.to_owned();
     let reject = |lines: &[CompiledLine], choices: &[CompiledChoice], pool: &mut String, error| {
         assert_eq!(encode(lines, choices, pool, 0).unwrap_err(), error);
-        assert_eq!(pool, PREFIX);
     };
 
     let mut bad = lines.clone();
