@@ -100,32 +100,11 @@ cargo fetch --locked --manifest-path "$repo_root/Cargo.toml"
 harness=(tools/recite-perf crates/recite-benchmarks crates/recite-fixturegen fixtures
   crates/recite-lsp/src/bench_support/driver.rs
   crates/recite-compiler/src/bench_support.rs)
-# On a pre-flat control, stage the same cases through its own compiler output
-# and loader. Keep those codec-facing harness files from the control itself.
-control_codec=()
-if ! grep -q 'pub fn asset_bytes(' "$control/crates/recite-compiler/src/compile/api.rs"; then
-  control_codec=(
-    crates/recite-compiler/src/bench_support.rs
-    crates/recite-benchmarks/examples/compiler_allocations.rs
-    crates/recite-benchmarks/src/memory_profiles
-    crates/recite-benchmarks/src/report/fixture.rs
-    crates/recite-benchmarks/src/report/project_root.rs
-    crates/recite-benchmarks/src/runtime.rs
-    crates/recite-benchmarks/src/runtime_allocations/mod.rs
-    tools/recite-perf/benches/support/import_project.rs
-    tools/recite-perf/benches/support/mod.rs
-    tools/recite-perf/benches/support/project_build.rs
-    tools/recite-perf/benches/workflows.rs
-  )
-fi
 for path in "${harness[@]}"; do
   rm -rf "${control:?}/$path"
   mkdir -p "$control/$(dirname "$path")"
   cp -R "$repo_root/$path" "$control/$path"
 done
-if ((${#control_codec[@]})); then
-  git archive "$base" -- "${control_codec[@]}" | tar -x -C "$control"
-fi
 cargo build --locked --release -p recite-perf
 checker="${CARGO_TARGET_DIR:-$repo_root/target}/release/recite-perf"
 # Cases the control is too old to run are measured on the candidate alone.

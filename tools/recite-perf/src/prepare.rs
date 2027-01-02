@@ -4,6 +4,7 @@ use std::path::Path;
 
 use toml_edit::{Array, DocumentMut, Item};
 
+mod asset_codec;
 mod constructors;
 mod later_cases;
 mod listed_choices;
@@ -38,6 +39,7 @@ pub(super) fn workspace(
             current["workspace"]["dependencies"]["toml_edit"].clone();
     }
     fs::write(control.join("Cargo.toml"), manifest.to_string())?;
+    asset_codec::adapt(control)?;
     adapt_lsp_driver(control)?;
     adapt_completion_workload(control)?;
     adapt_session_snapshots(control)?;

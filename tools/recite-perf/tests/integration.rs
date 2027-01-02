@@ -6,6 +6,8 @@ mod decode_heap;
 mod new_cases;
 #[path = "prepare.rs"]
 mod prepare;
+#[path = "prepare_asset_codec.rs"]
+mod prepare_asset_codec;
 #[path = "prepare_constructors.rs"]
 mod prepare_constructors;
 #[path = "prepare_later_cases.rs"]

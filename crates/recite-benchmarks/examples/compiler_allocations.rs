@@ -8,6 +8,7 @@ use recite_benchmarks::BenchmarkFixture;
 use recite_benchmarks::compiler::CompilerProject;
 use recite_benchmarks::project::BenchmarkProject;
 use recite_benchmarks::runtime_allocations::RuntimeAllocationStats;
+use recite_core::compiled::FlatDialogue;
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 
 #[global_allocator]
@@ -35,7 +36,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 asset.inspection_json.as_bytes(),
             )?;
         }
-        let identity = asset.dialogue.content_fingerprint().map_err(Clone::clone)?;
+        let flat = FlatDialogue::read(&asset.bytes)?;
+        let identity = flat.content_fingerprint();
         let asset_hash = blake3::Hash::from_slice(identity.digest().as_bytes())?;
         operations.push(serde_json::json!({
             "fixture": fixture.as_str(),
