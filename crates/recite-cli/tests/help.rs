@@ -52,6 +52,11 @@ fn help_covers_issue_25_commands_and_options() {
     project.assert_stdout_contains("recite.project.toml");
     project.assert_stdout_contains("compiled assets are fresh");
 
+    let project_help = run(recite().args(["project", "--help"]));
+    project_help
+        .assert_success()
+        .assert_stdout_contains("validate");
+    assert!(!stdout(&project_help).contains("upgrade"));
     run(recite().args(["project", "upgrade"])).assert_failure();
 
     let upgrade = run(recite().args(["upgrade", "--help"]));
