@@ -30,7 +30,7 @@ fn arm(start: u32, len: u32) -> CompiledMatchArm {
 }
 
 #[test]
-fn shared_empty_intervals_cost_one_lookup_per_match() {
+fn shared_empty_intervals_switch_to_bounded_successor_lookups() {
     const COUNT: u32 = 8192;
     let count = COUNT as usize;
     let mut statements = vec![matched(0, COUNT); count];
@@ -38,7 +38,7 @@ fn shared_empty_intervals_cost_one_lookup_per_match() {
     let mut arms = vec![arm(0, 0); count];
     let mut visits = 0;
     validate(&[], &statements, &arms, || visits += 1).unwrap();
-    assert_eq!(visits, 2 * count);
+    assert_eq!(visits, 3 * count - 1);
 
     arms[count - 1] = arm(COUNT, 1);
     visits = 0;
@@ -48,7 +48,7 @@ fn shared_empty_intervals_cost_one_lookup_per_match() {
             .to_string()
             .contains("statement 8192 belongs to more than one statement range")
     );
-    assert_eq!(visits, count + 4);
+    assert_eq!(visits, 2 * count + 2);
 }
 
 #[test]
@@ -62,7 +62,7 @@ fn disjoint_nonempty_intervals_visit_each_claim_once() {
     let arms: Vec<_> = (0..COUNT).map(|ordinal| arm(COUNT + ordinal, 1)).collect();
     let mut visits = 0;
     validate(&[], &statements, &arms, || visits += 1).unwrap();
-    assert_eq!(visits, 3 * count);
+    assert_eq!(visits, count);
 }
 
 #[test]
@@ -84,4 +84,13 @@ fn skips_empty_backward_bodies_but_keeps_forwardness_and_claim_order() {
         panic!("empty match probed arms")
     })
     .unwrap();
+}
+
+#[test]
+fn switching_mid_range_does_not_claim_an_unreferenced_arm() {
+    let statements = [matched(0, 2), matched(0, 2), matched(0, 2)];
+    let arms = [arm(0, 0), arm(0, 0), arm(0, 1)];
+    let mut visits = 0;
+    validate(&[], &statements, &arms, || visits += 1).unwrap();
+    assert_eq!(visits, 8);
 }

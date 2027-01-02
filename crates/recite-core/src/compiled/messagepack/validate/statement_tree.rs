@@ -40,6 +40,9 @@ pub(super) fn validate(
     for block in blocks {
         claim(None, block.statements)?;
     }
+    // Disjoint ranges can walk directly. Repeated empty bodies can spend this
+    // budget only once before the successor table skips them.
+    let mut direct_budget = match_arms.len();
     let mut nonempty = None;
     for (index, statement) in (0..).zip(statements) {
         let parent = StatementIndex::new(index);
@@ -53,16 +56,23 @@ pub(super) fn validate(
                 claim(Some(parent), *else_statements)?;
             }
             CompiledStatementKind::Match { arms, .. } if !arms.is_empty() => {
-                let next =
-                    nonempty.get_or_insert_with(|| next_nonempty(match_arms, &mut visit_arm));
-                let start = arms.start.as_u32() as usize;
-                let end = start + arms.len as usize;
-                visit_arm();
-                let mut ordinal = next[start];
+                let mut ordinal = arms.start.as_u32() as usize;
+                let end = ordinal + arms.len as usize;
                 while ordinal < end {
+                    if direct_budget > 0 {
+                        direct_budget -= 1;
+                    } else {
+                        let next = nonempty
+                            .get_or_insert_with(|| next_nonempty(match_arms, &mut visit_arm));
+                        visit_arm();
+                        ordinal = next[ordinal];
+                        if ordinal >= end {
+                            break;
+                        }
+                    }
                     visit_arm();
                     claim(Some(parent), match_arms[ordinal].statements)?;
-                    ordinal = next.get(ordinal + 1).copied().unwrap_or(match_arms.len());
+                    ordinal += 1;
                 }
             }
             _ => {}
