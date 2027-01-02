@@ -170,6 +170,34 @@ fn read_only_asset_is_refused_in_place_but_can_be_copied() {
     fs::set_permissions(input, original).unwrap();
 }
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn dry_run_checks_directory_access_for_both_publication_paths() {
+    use std::os::unix::fs::PermissionsExt;
+
+    if rustix::process::geteuid().is_root() {
+        return;
+    }
+    let temp = tempdir().unwrap();
+    let root = temp.path();
+    let input = root.join("old.recitec");
+    let output = root.join("new.recitec");
+    fs::write(&input, RELEASED).unwrap();
+    fs::set_permissions(root, fs::Permissions::from_mode(0o500)).unwrap();
+    let upgrade = || {
+        let mut command = recite();
+        command.arg("upgrade").arg(&input).arg("--dry-run");
+        command
+    };
+    let in_place = run(&mut upgrade());
+    let separate = run(upgrade().arg("-o").arg(&output));
+    fs::set_permissions(root, fs::Permissions::from_mode(0o700)).unwrap();
+    in_place.assert_failure();
+    separate.assert_failure();
+    assert_eq!(fs::read(input).unwrap(), RELEASED);
+    assert!(!output.exists());
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn replacement_keeps_the_file_acl_and_does_not_inherit_the_directory_acl() {

@@ -70,16 +70,7 @@ impl<'a> Source<'a> {
             }
             return Err(UpgradeRefusal::OutputConflict.at(path));
         }
-        let parent = parent(path);
-        if !fs::metadata(parent)
-            .map_err(|error| write_error(parent, error))?
-            .is_dir()
-        {
-            return Err(write_error(
-                parent,
-                io::Error::from(io::ErrorKind::NotADirectory),
-            ));
-        }
+        check_staging_directory(parent(path))?;
         Ok(Publication::Create)
     }
 
@@ -113,6 +104,7 @@ impl<'a> Source<'a> {
         {
             return Err(UpgradeRefusal::Protected.at(self.path));
         }
+        check_staging_directory(parent(self.path))?;
         let handle = open_file(self.path, true)
             .and_then(Handle::from_file)
             .map_err(|error| replacement_io(self.path, error))?;
@@ -271,6 +263,25 @@ fn at_eof(reader: &mut File) -> io::Result<bool> {
         Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => Ok(true),
         Err(error) => Err(error),
     }
+}
+
+fn check_staging_directory(directory: &Path) -> Result<(), CliError> {
+    let failed = |error| write_error(directory, error);
+    if !fs::metadata(directory).map_err(failed)?.is_dir() {
+        return Err(failed(io::ErrorKind::NotADirectory.into()));
+    }
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    {
+        use rustix::fs::{Access, AtFlags, CWD, accessat};
+        accessat(
+            CWD,
+            directory,
+            Access::WRITE_OK | Access::EXEC_OK,
+            AtFlags::EACCESS,
+        )
+        .map_err(|error| failed(error.into()))?;
+    }
+    Ok(())
 }
 
 fn parent(path: &Path) -> &Path {
