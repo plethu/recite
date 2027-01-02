@@ -230,9 +230,10 @@ fn v0_shared_empty_arms_keep_ranges_ordinals_and_identity() {
     assert_eq!(owned.match_arms, input.match_arms);
     assert_eq!(owned.statements, input.statements);
     let bytes = scene::encode(&owned).unwrap();
-    let (scene, fingerprint) = Scene::read_with_identity(&bytes, usize::MAX).unwrap();
+    let scene = Scene::read(&bytes).unwrap();
+    let fingerprint = scene.fingerprint().unwrap();
     let mut canonical = Vec::new();
-    scene.write_canonical(usize::MAX, &mut canonical).unwrap();
+    scene.write_canonical(&mut canonical).unwrap();
     assert_eq!(
         canonical,
         encode_compiled_dialogue_messagepack(&owned).unwrap()
@@ -344,16 +345,13 @@ fn count_owner_visits<T>(work: impl FnOnce() -> T) -> (T, usize) {
     struct Reset;
     impl Drop for Reset {
         fn drop(&mut self) {
-            super::OWNER_VISITS.with(|visits| visits.set(None));
+            OWNER_VISITS.with(|visits| visits.set(None));
         }
     }
-    super::OWNER_VISITS.with(|visits| assert_eq!(visits.replace(Some(0)), None));
+    OWNER_VISITS.with(|visits| assert_eq!(visits.replace(Some(0)), None));
     let _reset = Reset;
     let result = work();
-    (
-        result,
-        super::OWNER_VISITS.with(|visits| visits.get().unwrap()),
-    )
+    (result, OWNER_VISITS.with(|visits| visits.get().unwrap()))
 }
 
 #[test]
@@ -454,4 +452,16 @@ fn every_variant_reference_is_budgeted_including_unowned_arms() {
         .bytes
         .copy_within(start + 4..start + 12, start + 4 * ARM_LEN + 4);
     reject(&asset, &dialogue, Error::StringBudget);
+}
+
+thread_local! {
+    static OWNER_VISITS: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
+pub(super) fn visit_owner() {
+    OWNER_VISITS.with(|visits| {
+        if let Some(count) = visits.get() {
+            visits.set(Some(count + 1));
+        }
+    });
 }

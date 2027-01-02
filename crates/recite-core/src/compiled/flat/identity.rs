@@ -6,8 +6,8 @@ use crate::compiled::{
 };
 
 use super::{
+    availability_reason::AvailabilityReasonError,
     scene::{Scene, SceneError},
-    source_map::SourceMapError,
 };
 
 mod control;
@@ -18,67 +18,46 @@ mod tests;
 
 const HASH_BUFFER_CAPACITY: usize = 8 * 1024;
 
-#[derive(Debug, Eq, PartialEq)]
-pub(super) enum IdentityError {
-    Scene(SceneError),
-    SourceMap(SourceMapError),
-    Mapping,
-    ExpansionBudget,
-    MessagePack(CompiledAssetEncodeError),
+pub(super) fn expansion_limit(file_len: usize) -> usize {
+    let floor = usize::try_from(1u32 << 20).unwrap_or(usize::MAX);
+    let ceiling = usize::try_from(u32::MAX).unwrap_or(usize::MAX);
+    file_len.saturating_mul(32).max(floor).min(ceiling)
 }
 
-impl From<CompiledAssetEncodeError> for IdentityError {
-    fn from(error: CompiledAssetEncodeError) -> Self {
-        Self::MessagePack(error)
-    }
-}
-
-impl<'a> Scene<'a> {
-    pub(super) fn read_with_identity(
-        bytes: &'a [u8],
-        expansion_budget: usize,
-    ) -> Result<(Self, ContentFingerprint), IdentityError> {
-        let scene = Self::read(bytes).map_err(IdentityError::Scene)?;
-        scene.check_expansion(expansion_budget)?;
-        let identity =
-            hash_canonical(HASH_BUFFER_CAPACITY, |writer| scene.write_validated(writer))?;
-        Ok((scene, identity))
+impl Scene<'_> {
+    pub(super) fn fingerprint(&self) -> Result<ContentFingerprint, CompiledAssetEncodeError> {
+        hash_canonical(HASH_BUFFER_CAPACITY, |writer| self.write_canonical(writer))
     }
 
     pub(super) fn write_canonical(
         &self,
-        expansion_budget: usize,
         writer: &mut impl Write,
-    ) -> Result<(), IdentityError> {
-        self.check_expansion(expansion_budget)?;
-        self.write_validated(writer)
-    }
-
-    fn write_validated(&self, writer: &mut impl Write) -> Result<(), IdentityError> {
+    ) -> Result<(), CompiledAssetEncodeError> {
         rmp_serde::encode::write(writer, &MsgDialogue(self))
-            .map_err(|error| CompiledAssetEncodeError::MessagePack(error.to_string()).into())
+            .map_err(|error| CompiledAssetEncodeError::MessagePack(error.to_string()))
     }
 
-    fn check_expansion(&self, mut remaining: usize) -> Result<(), IdentityError> {
+    pub(super) fn check_expansion(&self, limit: usize) -> Result<usize, SceneError> {
+        let mut remaining = limit;
         for ordinal in 0..self.source_map.len() {
             let span = self
                 .source_map
                 .get(SourceMapIndex::new(ordinal))
-                .map_err(IdentityError::SourceMap)?;
-            charge(span.file, &mut remaining)?;
+                .map_err(SceneError::SourceMap)?;
+            charge(span.file, &mut remaining).ok_or(SceneError::ExpansionLimit { limit })?;
         }
         for ordinal in 0..self.reasons.mapping_count() {
             let mapping = self
                 .reasons
                 .get_mapping(ordinal)
-                .ok_or(IdentityError::Mapping)?;
-            charge(mapping.reason, &mut remaining)?;
+                .ok_or(SceneError::Reasons(AvailabilityReasonError::Table))?;
+            charge(mapping.reason, &mut remaining).ok_or(SceneError::ExpansionLimit { limit })?;
         }
-        Ok(())
+        Ok(limit - remaining)
     }
 }
 
-fn charge(value: &str, remaining: &mut usize) -> Result<(), IdentityError> {
+fn charge(value: &str, remaining: &mut usize) -> Option<()> {
     let len = value.len();
     let prefix = match len {
         0..=31 => 1,
@@ -88,7 +67,6 @@ fn charge(value: &str, remaining: &mut usize) -> Result<(), IdentityError> {
     };
     *remaining = len
         .checked_add(prefix)
-        .and_then(|size| remaining.checked_sub(size))
-        .ok_or(IdentityError::ExpansionBudget)?;
-    Ok(())
+        .and_then(|size| remaining.checked_sub(size))?;
+    Some(())
 }

@@ -4,14 +4,13 @@ pub const MAX_COMPILED_CONDITION_DEPTH: usize = 128;
 mod calls;
 mod dialogue;
 mod fingerprint;
+mod flat;
 mod header;
 mod lookup;
 mod messagepack;
 mod rows;
 mod source_paths;
 mod table;
-#[cfg(test)]
-mod tests;
 mod wire;
 
 pub use dialogue::CompiledDialogue;
@@ -20,6 +19,7 @@ pub use fingerprint::{
     BLAKE3_DIGEST_LEN, ContentFingerprint, FingerprintAlgorithm, FingerprintDigest,
     SchemaFingerprint, canonical_compiled_dialogue_fingerprint, canonical_source_fingerprint,
 };
+pub use flat::{CompiledAssetHeaderView, FlatAssetError, FlatDialogue, encode_compiled_dialogue};
 pub use header::{
     COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0, CompiledAssetEncoding,
     CompiledAssetHeader, CompiledAssetId, CompiledInspectionEncoding, CompilerVersion, SourceMapId,

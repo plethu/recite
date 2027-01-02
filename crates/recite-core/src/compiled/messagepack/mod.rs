@@ -10,7 +10,7 @@ use super::{
     CompiledDialogue, CompiledValueError,
 };
 
-use probe::messagepack_asset_format_versions;
+pub(super) use probe::messagepack_asset_format_versions;
 use validate::{ValidationMode, validate_dialogue};
 use wire::{MsgDialogue, MsgHeader};
 

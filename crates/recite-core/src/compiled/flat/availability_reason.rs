@@ -59,7 +59,6 @@ impl From<EnvelopeError> for AvailabilityReasonError {
 pub(super) struct AvailabilityReasons<'a> {
     rows: Rows<'a>,
     reason_lookup: Lookup<'a>,
-    mapping_lookup: Lookup<'a>,
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -170,14 +169,13 @@ impl<'a> AvailabilityReasons<'a> {
         let reason_lookup = reason_lookup
             .validate(|ordinal| rows.key(&rows.reasons, ordinal))
             .map_err(AvailabilityReasonError::Lookup)?;
-        let mapping_lookup = mapping_lookup
+        mapping_lookup
             .validate(|ordinal| rows.key(&rows.mappings, ordinal))
             .map_err(AvailabilityReasonError::Lookup)?;
         *remaining = budget;
         Ok(Self {
             rows,
             reason_lookup,
-            mapping_lookup,
         })
     }
 
@@ -199,10 +197,6 @@ impl<'a> AvailabilityReasons<'a> {
 
     pub(super) fn get_mapping(&self, ordinal: u32) -> Option<MappingView<'a>> {
         self.rows.mapping(ordinal).ok()
-    }
-
-    pub(super) fn find_mapping(&self, function: &str) -> Option<MappingView<'a>> {
-        self.get_mapping(self.mapping_lookup.find(function)?)
     }
 }
 

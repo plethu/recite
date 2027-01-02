@@ -7,8 +7,8 @@ use crate::compiled::{
 
 use super::super::{Table, word, write};
 use super::{
-    BLAKE3_DIGEST_LEN, BlockIndex, CompiledAssetHeader, EncodedSceneHeader, Envelope,
-    SCENE_HEADER_WIDTHS, SceneHeaderError, SceneHeaderView, SchemaFingerprint,
+    BLAKE3_DIGEST_LEN, BlockIndex, CompiledAssetHeader, CompiledAssetHeaderView,
+    EncodedSceneHeader, Envelope, SCENE_HEADER_WIDTHS, SceneHeaderError, SchemaFingerprint,
     SchemaFingerprintView,
 };
 
@@ -91,7 +91,7 @@ fn roundtrips_logical_v0_headers_and_borrows_strings_and_digest() -> Result<(), 
                 digest: fingerprint.digest().as_bytes(),
             },
         };
-        let expected = SceneHeaderView {
+        let expected = CompiledAssetHeaderView {
             format_version: header.format_version,
             compiler_compatibility_version: header.compiler_compatibility_version,
             primary_encoding: header.primary_encoding,
@@ -102,7 +102,7 @@ fn roundtrips_logical_v0_headers_and_borrows_strings_and_digest() -> Result<(), 
             schema_fingerprint,
             default_block: DEFAULT_BLOCK,
         };
-        let view = SceneHeaderView::read(&envelope);
+        let view = CompiledAssetHeaderView::read(&envelope);
         assert_eq!(view, Ok(expected));
         let Ok(view) = view else {
             panic!("failed to read scene header: {view:?}");
@@ -179,7 +179,7 @@ fn rejects_missing_tables_and_invalid_widths_or_header_row_counts() -> Result<()
     ] {
         let bytes = pack(widths, tables, &encoded.header_strings);
         assert_eq!(
-            SceneHeaderView::read(&envelope(&bytes, widths)),
+            CompiledAssetHeaderView::read(&envelope(&bytes, widths)),
             Err(SceneHeaderError::Table)
         );
     }
@@ -219,7 +219,7 @@ fn rejects_unknown_flags_versions_and_hostile_string_extents() -> Result<(), Com
         set_word(&mut record, offset, value);
         let bytes = pack(widths, &[&record, b""], &encoded.header_strings);
         assert_eq!(
-            SceneHeaderView::read(&envelope(&bytes, widths)),
+            CompiledAssetHeaderView::read(&envelope(&bytes, widths)),
             Err(error),
             "field at byte {offset} with value {value}",
         );
@@ -230,7 +230,7 @@ fn rejects_unknown_flags_versions_and_hostile_string_extents() -> Result<(), Com
     ] {
         let bytes = pack(widths, &encoded.tables(), suffix);
         assert_eq!(
-            SceneHeaderView::read(&envelope(&bytes, widths)),
+            CompiledAssetHeaderView::read(&envelope(&bytes, widths)),
             Err(SceneHeaderError::Strings)
         );
     }
@@ -254,7 +254,7 @@ fn rejects_empty_and_whitespace_only_required_strings() -> Result<(), CompiledVa
             }
             let bytes = pack(&SCENE_HEADER_WIDTHS, &[&record, b""], &values.concat());
             assert_eq!(
-                SceneHeaderView::read(&envelope(&bytes, &SCENE_HEADER_WIDTHS)),
+                CompiledAssetHeaderView::read(&envelope(&bytes, &SCENE_HEADER_WIDTHS)),
                 Err(SceneHeaderError::Strings),
             );
         }
@@ -285,7 +285,7 @@ fn rejects_inconsistent_schema_presence_and_invalid_fingerprints() -> Result<(),
         let suffix = [&encoded.header_strings, algorithm].concat();
         let bytes = pack(&SCENE_HEADER_WIDTHS, &[&record, digest], &suffix);
         assert_eq!(
-            SceneHeaderView::read(&envelope(&bytes, &SCENE_HEADER_WIDTHS)),
+            CompiledAssetHeaderView::read(&envelope(&bytes, &SCENE_HEADER_WIDTHS)),
             Err(SceneHeaderError::Fingerprint),
             "flags {flags}, algorithm {algorithm:?}, digest length {}",
             digest.len(),

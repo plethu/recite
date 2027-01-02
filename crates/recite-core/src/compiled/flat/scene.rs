@@ -4,13 +4,14 @@ use super::condition::{ConditionError, Conditions};
 use super::effect::{EffectError, Effects};
 use super::interpolation::InterpolationError;
 use super::metadata::{MetadataError, MetadataRows};
-use super::scene_header::{SceneHeaderError, SceneHeaderView};
+use super::scene_header::{CompiledAssetHeaderView, SceneHeaderError};
 use super::source_files::SourceFilesError;
 use super::source_map::{SourceMap, SourceMapError};
 use super::statements::{StatementError, StatementRows};
 use super::text_rows::{LineChoiceRows, TextRowError};
 use super::{Envelope, EnvelopeError, block_speaker, statements, text_rows};
 
+use super::identity::expansion_limit;
 use super::schema::WIDTHS;
 
 mod encode;
@@ -33,6 +34,7 @@ pub(super) enum SceneError {
     Interpolation(InterpolationError),
     Text(TextRowError),
     Statements(StatementError),
+    ExpansionLimit { limit: usize },
 }
 
 impl From<EnvelopeError> for SceneError {
@@ -43,7 +45,7 @@ impl From<EnvelopeError> for SceneError {
 
 #[derive(Debug)]
 pub(super) struct Scene<'a> {
-    pub(super) header: SceneHeaderView<'a>,
+    pub(super) header: CompiledAssetHeaderView<'a>,
     pub(super) source_map: SourceMap<'a>,
     pub(super) metadata: MetadataRows<'a>,
     pub(super) effects: Effects<'a>,
@@ -58,11 +60,13 @@ impl<'a> Scene<'a> {
     pub(super) fn read(bytes: &'a [u8]) -> Result<Self, SceneError> {
         let envelope = Envelope::read(bytes, &WIDTHS)?;
         let mut remaining = envelope.body_strings.len();
-        Self::read_tables(&envelope, &mut remaining)
+        let scene = Self::read_tables(&envelope, &mut remaining)?;
+        scene.check_expansion(expansion_limit(bytes.len()))?;
+        Ok(scene)
     }
 
     fn read_tables(envelope: &Envelope<'a>, remaining: &mut usize) -> Result<Self, SceneError> {
-        let header = SceneHeaderView::read(envelope).map_err(SceneError::Header)?;
+        let header = CompiledAssetHeaderView::read(envelope).map_err(SceneError::Header)?;
         let source_map = SourceMap::read(envelope, remaining).map_err(SceneError::SourceMap)?;
         let metadata = MetadataRows::read(envelope, remaining).map_err(SceneError::Metadata)?;
         let effects = Effects::read(envelope, remaining).map_err(SceneError::Effects)?;

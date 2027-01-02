@@ -1,5 +1,5 @@
 use super::super::tests::packing::{schema_prefix, table_start};
-use super::super::{scene_header::SceneHeaderView, source_map::SourceMap};
+use super::super::{scene_header::CompiledAssetHeaderView, source_map::SourceMap};
 use std::{error::Error, fmt::Debug, ptr};
 
 use crate::compiled::{
@@ -300,7 +300,7 @@ fn writer_checks_sizes_and_rolls_back_pool_on_failure() -> Result<(), Box<dyn Er
 }
 
 fn read_rows<'a>(envelope: &Envelope<'a>) -> Result<BlockSpeakerRows<'a>, BlockSpeakerError> {
-    let header = SceneHeaderView::read(envelope).unwrap();
+    let header = CompiledAssetHeaderView::read(envelope).unwrap();
     let mut remaining = envelope.body_strings.len();
     let source_map = SourceMap::read(envelope, &mut remaining).unwrap();
     BlockSpeakerRows::read(envelope, COUNTS, &header, &source_map, &mut remaining)

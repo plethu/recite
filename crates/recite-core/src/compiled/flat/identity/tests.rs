@@ -12,33 +12,39 @@ use crate::{
     compiled::{
         CompiledArgument, CompiledAvailabilityReason, CompiledAvailabilityReasonArgBinding,
         CompiledAvailabilityReasonArgValue, CompiledConditionExpression, CompiledDialogue,
-        CompiledDialoguePayload, CompiledStatementKind, LineIndex, SourceFileIndex, SourceMapIndex,
-        StatementIndex, canonical_compiled_dialogue_fingerprint,
-        decode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack,
+        CompiledStatementKind, LineIndex, SourceFileIndex, SourceMapIndex, StatementIndex,
+        canonical_compiled_dialogue_fingerprint, decode_compiled_dialogue_messagepack,
+        encode_compiled_dialogue_messagepack,
     },
 };
 
 use super::super::tests::packing::set_row_word as set;
+use super::super::{FlatAssetError, FlatDialogue, encode_compiled_dialogue};
 use super::super::{
     availability_reason::REASON_TABLE,
     scene::{SceneError, encode},
     source_files::SOURCE_MAP_TABLE,
-    tests::fixture::{all_tables, call},
+    tests::fixture::{all_tables, call, repeated_rows, string_bytes},
 };
-use super::{IdentityError, Scene, charge};
+use super::{Scene, charge, expansion_limit};
 
 #[global_allocator]
 static ALLOCATOR: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
 fn assert_identity(owned: &CompiledDialogue) {
-    let flat = encode(owned).unwrap();
+    let flat = encode_compiled_dialogue(owned).unwrap();
     let expected_fingerprint = canonical_compiled_dialogue_fingerprint(owned).unwrap();
     let canonical = encode_compiled_dialogue_messagepack(owned).unwrap();
-    let (scene, fingerprint) = Scene::read_with_identity(&flat, usize::MAX).unwrap();
+    let view = FlatDialogue::read(&flat).unwrap();
+    let materialized = view.materialize_dialogue().unwrap();
+    assert_eq!(&materialized, owned);
+    assert_eq!(encode_compiled_dialogue(&materialized).unwrap(), flat);
+    let fingerprint = view.content_fingerprint();
+    let scene = Scene::read(&flat).unwrap();
     let mut bytes = Vec::new();
-    scene.write_canonical(usize::MAX, &mut bytes).unwrap();
+    scene.write_canonical(&mut bytes).unwrap();
     assert_eq!(bytes, canonical);
-    assert_eq!(fingerprint, expected_fingerprint);
+    assert_eq!(fingerprint, &expected_fingerprint);
     assert_eq!(
         fingerprint.digest().as_bytes(),
         blake3::hash(&canonical).as_bytes()
@@ -162,29 +168,9 @@ fn expansion_charges_the_exact_messagepack_string_width() {
         charge(&value, &mut exact).unwrap();
         assert_eq!(exact, 0);
         let mut short = encoded.len() - 1;
-        assert_eq!(
-            charge(&value, &mut short),
-            Err(IdentityError::ExpansionBudget)
-        );
+        assert_eq!(charge(&value, &mut short), None);
         assert_eq!(short, encoded.len() - 1);
     }
-}
-
-fn repeated_rows(count: usize) -> CompiledDialoguePayload {
-    let mut payload = all_tables();
-    let span = payload.source_maps[1].clone();
-    payload.source_maps.resize(count, span);
-    let mapping = payload.condition_availability_reasons[0].clone();
-    for ordinal in 1..count {
-        let mut mapping = mapping.clone();
-        mapping.function = format!("has_key_{ordinal}");
-        payload.condition_availability_reasons.push(mapping);
-    }
-    payload
-}
-
-fn string_bytes(value: &str) -> usize {
-    rmp_serde::to_vec(value).unwrap().len()
 }
 
 #[test]
@@ -225,18 +211,16 @@ fn crafted_filename_and_reason_expansion_fail_before_the_first_write() {
         let scene = Scene::read(&crafted).unwrap();
         let mut sink = CountWrites::default();
         assert_eq!(
-            scene.write_canonical(exact - 1, &mut sink),
-            Err(IdentityError::ExpansionBudget)
+            write_at_limit(&scene, exact - 1, &mut sink),
+            Err(SceneError::ExpansionLimit { limit: exact - 1 })
         );
         assert_eq!(sink.total, 0);
         assert_eq!(sink.writes, 0);
-        assert!(matches!(
-            Scene::read_with_identity(&crafted, exact - 1),
-            Err(IdentityError::ExpansionBudget)
-        ));
-        let (scene, fingerprint) = Scene::read_with_identity(&crafted, exact).unwrap();
+        assert_eq!(scene.check_expansion(exact).unwrap(), exact);
+        let view = FlatDialogue::read(&crafted).unwrap();
+        let fingerprint = view.content_fingerprint();
         let mut canonical = Vec::new();
-        scene.write_canonical(exact, &mut canonical).unwrap();
+        write_at_limit(&scene, exact, &mut canonical).unwrap();
         assert_eq!(
             canonical,
             encode_compiled_dialogue_messagepack(&owned).unwrap()
@@ -248,15 +232,23 @@ fn crafted_filename_and_reason_expansion_fail_before_the_first_write() {
     }
 }
 
+fn write_at_limit(
+    scene: &Scene<'_>,
+    limit: usize,
+    writer: &mut impl Write,
+) -> Result<(), SceneError> {
+    scene.check_expansion(limit)?;
+    scene.write_canonical(writer).unwrap();
+    Ok(())
+}
+
 #[test]
 fn unsupported_features_fail_before_identity() {
     let mut bytes = encode(&CompiledDialogue::new(all_tables())).unwrap();
     bytes[12] = 1;
     assert!(matches!(
-        Scene::read_with_identity(&bytes, 0),
-        Err(IdentityError::Scene(SceneError::Envelope(
-            super::super::EnvelopeError::Features
-        )))
+        FlatDialogue::read(&bytes),
+        Err(FlatAssetError::UnsupportedFormat)
     ));
 }
 
@@ -326,16 +318,28 @@ fn load_stream_hash_and_first_access_have_fixed_allocation_cost() {
 
         let streaming = Region::new(ALLOCATOR);
         let mut sink = CountWrites::default();
-        scene.write_canonical(usize::MAX, &mut sink).unwrap();
+        scene.write_canonical(&mut sink).unwrap();
         assert_eq!(streaming.change().allocations, 0);
         assert_eq!(streaming.change().reallocations, 0);
         assert_eq!(sink.total, canonical_len);
         assert!(sink.largest <= 64);
 
         let hashing = Region::new(ALLOCATOR);
-        let (_, fingerprint) = Scene::read_with_identity(&flat, usize::MAX).unwrap();
+        let asset = FlatDialogue::read(&flat).unwrap();
         let cost = hashing.change();
-        assert_eq!(&fingerprint, owned.content_fingerprint().unwrap());
+        let first_access = Region::new(ALLOCATOR);
+        let source = asset.line_source_text(LineIndex::new(0)).unwrap();
+        assert!(std::ptr::eq(source, line.interpolation.singular.decoded));
+        assert_eq!(
+            asset.block_index("door"),
+            Some(asset.header().default_block())
+        );
+        assert_eq!(first_access.change().allocations, 0);
+        assert_eq!(first_access.change().reallocations, 0);
+        assert_eq!(
+            asset.content_fingerprint(),
+            owned.content_fingerprint().unwrap()
+        );
         assert_eq!(cost.reallocations, 0);
         assert!(cost.allocations <= 3);
         assert!(cost.bytes_allocated <= 8 * 1024 + 64);
@@ -355,12 +359,19 @@ fn released_asset_keeps_canonical_bytes_and_identity_after_conversion() {
     ));
     let legacy = decode_compiled_dialogue_messagepack(released).unwrap();
     let flat = encode(&legacy).unwrap();
-    let (scene, identity) = Scene::read_with_identity(&flat, flat.len()).unwrap();
+    let scene = Scene::read(&flat).unwrap();
+    let identity = FlatDialogue::read(&flat).unwrap();
+    let limit = expansion_limit(flat.len());
+    let expanded = scene.check_expansion(limit).unwrap();
+    eprintln!(
+        "released: flat={} expansion={expanded} limit={limit}",
+        flat.len()
+    );
     let mut canonical = Vec::new();
-    scene.write_canonical(flat.len(), &mut canonical).unwrap();
+    scene.write_canonical(&mut canonical).unwrap();
     assert_eq!(canonical.as_slice(), released);
     assert_eq!(
-        identity.digest().as_bytes(),
+        identity.content_fingerprint().digest().as_bytes(),
         blake3::hash(released).as_bytes()
     );
 }

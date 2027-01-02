@@ -112,14 +112,9 @@ impl<'a> StatementRows<'a> {
         )
     }
 }
-thread_local! {
-    static OWNER_VISITS: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
-}
-
 fn visit_owner() {
-    OWNER_VISITS.with(|visits| {
-        if let Some(count) = visits.get() {
-            visits.set(Some(count + 1));
-        }
-    });
+    cfg_select! {
+        test => tests::visit_owner(),
+        _ => {},
+    }
 }

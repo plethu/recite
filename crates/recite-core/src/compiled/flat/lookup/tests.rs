@@ -8,7 +8,7 @@ use crate::compiled::{
 };
 use crate::{BlockId, ChoiceId, LineId};
 
-use super::super::scene_header::{EncodedSceneHeader, SceneHeaderView};
+use super::super::scene_header::{CompiledAssetHeaderView, EncodedSceneHeader};
 use super::super::{body_pool_offset, write};
 use super::{
     BLOCK_LOOKUP_TABLE, CHOICE_LOOKUP_TABLE, Envelope, EnvelopeError, LINE_LOOKUP_TABLE,
@@ -141,7 +141,7 @@ fn reads_scene_header_and_searches_borrowed_sorted_lookup_tables() -> Result<(),
 fn assert_borrowed_lookups(bytes: &[u8]) {
     let envelope = read_envelope(bytes);
     assert_eq!(
-        SceneHeaderView::read(&envelope).map(|header| header.asset_id),
+        CompiledAssetHeaderView::read(&envelope).map(|header| header.asset_id),
         Ok("scène")
     );
     let Ok(blocks) = read_lookup(&envelope, BLOCK_LOOKUP_TABLE, 1, |_| Some("entrée")) else {

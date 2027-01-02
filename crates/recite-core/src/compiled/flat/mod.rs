@@ -1,6 +1,7 @@
 use std::str;
 
 mod argument;
+mod asset;
 mod availability_reason;
 mod block_speaker;
 mod condition;
@@ -8,6 +9,7 @@ mod effect;
 mod identity;
 mod interpolation;
 mod lookup;
+mod materialize;
 mod metadata;
 mod scalar;
 mod scene;
@@ -18,6 +20,9 @@ mod source_map;
 mod statements;
 mod strings;
 mod text_rows;
+
+pub use asset::{FlatAssetError, FlatDialogue, encode_compiled_dialogue};
+pub use scene_header::CompiledAssetHeaderView;
 
 #[cfg(test)]
 mod tests;

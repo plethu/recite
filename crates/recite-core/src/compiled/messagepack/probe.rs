@@ -1,4 +1,4 @@
-pub(super) fn messagepack_asset_format_versions(bytes: &[u8]) -> Option<(u16, u16)> {
+pub(in crate::compiled) fn messagepack_asset_format_versions(bytes: &[u8]) -> Option<(u16, u16)> {
     let (item_count, mut offset) = messagepack_array_len(bytes)?;
     if item_count == 0 {
         return None;

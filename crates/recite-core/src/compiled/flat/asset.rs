@@ -1,0 +1,120 @@
+use crate::compiled::{
+    BlockIndex, COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0,
+    CompiledAssetEncodeError, CompiledDialogue, ContentFingerprint, LineIndex,
+    V0_COMPILED_DIALOGUE_FIELDS, messagepack::messagepack_asset_format_versions,
+    messagepack_array_len, validate_compiled_dialogue,
+};
+
+use super::{
+    EnvelopeError, MAGIC, materialize,
+    scene::{self, Scene, SceneError},
+    scene_header::CompiledAssetHeaderView,
+};
+
+/// A failure at the flat compiled asset boundary.
+#[derive(Debug, thiserror::Error, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum FlatAssetError {
+    #[error(
+        "legacy MessagePack asset; convert this .recitec with a Recite version that supports legacy asset upgrades"
+    )]
+    LegacyMessagePack,
+    #[error(
+        "unsupported compiled asset format; use a compatible Recite build or upgrade the asset"
+    )]
+    UnsupportedFormat,
+    #[error("corrupt flat compiled asset ({0})")]
+    CorruptFlat(String),
+    #[error("canonical string expansion exceeds the {limit}-byte limit")]
+    ExpansionLimit { limit: usize },
+    #[error("cannot encode flat compiled asset ({0})")]
+    Encoding(String),
+    #[error(transparent)]
+    InvalidDialogue(#[from] CompiledAssetEncodeError),
+    #[error("cannot allocate materialized compiled asset tables")]
+    MaterializeAllocation,
+}
+
+impl FlatAssetError {
+    pub(super) fn corrupt(reason: impl std::fmt::Debug) -> Self {
+        Self::CorruptFlat(format!("{reason:?}"))
+    }
+}
+
+/// Encode a validated dialogue in the current flat compiled asset format.
+pub fn encode_compiled_dialogue(dialogue: &CompiledDialogue) -> Result<Vec<u8>, FlatAssetError> {
+    validate_compiled_dialogue(dialogue)?;
+    scene::encode(dialogue).map_err(|error| match error {
+        SceneError::ExpansionLimit { limit } => FlatAssetError::ExpansionLimit { limit },
+        _ => FlatAssetError::Encoding(format!("{error:?}")),
+    })
+}
+
+/// A validated compiled asset borrowing the original flat bytes.
+#[derive(Debug)]
+pub struct FlatDialogue<'a> {
+    scene: Scene<'a>,
+    identity: ContentFingerprint,
+}
+
+impl<'a> FlatDialogue<'a> {
+    /// Validate a flat asset and compute its canonical logical identity.
+    pub fn read(bytes: &'a [u8]) -> Result<Self, FlatAssetError> {
+        if !bytes.starts_with(MAGIC) && !MAGIC.starts_with(bytes) {
+            let legacy = messagepack_array_len(bytes)
+                .is_some_and(|(count, _)| count == u32::from(V0_COMPILED_DIALOGUE_FIELDS))
+                && messagepack_asset_format_versions(bytes)
+                    == Some((
+                        COMPILED_ASSET_FORMAT_VERSION_V0,
+                        COMPILER_COMPATIBILITY_VERSION_V0,
+                    ));
+            return Err(if legacy {
+                FlatAssetError::LegacyMessagePack
+            } else {
+                FlatAssetError::UnsupportedFormat
+            });
+        }
+        let scene = Scene::read(bytes).map_err(|error| match error {
+            SceneError::Envelope(EnvelopeError::Version | EnvelopeError::Features) => {
+                FlatAssetError::UnsupportedFormat
+            }
+            SceneError::ExpansionLimit { limit } => FlatAssetError::ExpansionLimit { limit },
+            _ => FlatAssetError::corrupt(error),
+        })?;
+        let identity = scene.fingerprint()?;
+        Ok(Self { scene, identity })
+    }
+
+    /// Read logical header metadata directly from the asset.
+    pub fn header(&self) -> &CompiledAssetHeaderView<'a> {
+        &self.scene.header
+    }
+
+    /// The canonical logical identity used by saves.
+    pub fn content_fingerprint(&self) -> &ContentFingerprint {
+        &self.identity
+    }
+
+    /// Resolve a block identifier through the asset's sorted lookup table.
+    pub fn block_index(&self, id: &str) -> Option<BlockIndex> {
+        self.scene.blocks.block_lookup.find(id).map(BlockIndex::new)
+    }
+
+    /// Borrow a line's decoded source text by its table index.
+    pub fn line_source_text(&self, index: LineIndex) -> Option<&'a str> {
+        self.scene
+            .text
+            .line(index)
+            .map(|line| line.interpolation.singular.decoded)
+    }
+
+    /// Explicitly reconstruct the owned dialogue and retain its verified identity.
+    pub fn materialize_dialogue(&self) -> Result<CompiledDialogue, FlatAssetError> {
+        let dialogue = CompiledDialogue::new(materialize::payload(&self.scene)?);
+        dialogue.cache_content_fingerprint(Ok(self.identity.clone()));
+        Ok(dialogue)
+    }
+}
+
+#[cfg(test)]
+mod tests;

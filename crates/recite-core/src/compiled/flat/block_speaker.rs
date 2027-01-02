@@ -4,7 +4,7 @@ use crate::compiled::{
 };
 
 use super::lookup::{BLOCK_LOOKUP_TABLE, Lookup, LookupError};
-use super::scene_header::SceneHeaderView;
+use super::scene_header::CompiledAssetHeaderView;
 use super::source_files::SOURCE_MAP_TABLE;
 use super::source_map::SourceMap;
 use super::strings::{BodyPool, append_body_string, charge_string};
@@ -66,7 +66,7 @@ impl<'a> BlockSpeakerRows<'a> {
     pub(super) fn read(
         envelope: &Envelope<'a>,
         counts: RowCounts,
-        header: &SceneHeaderView<'a>,
+        header: &CompiledAssetHeaderView<'a>,
         source_map: &SourceMap<'a>,
         remaining: &mut usize,
     ) -> Result<Self, BlockSpeakerError> {

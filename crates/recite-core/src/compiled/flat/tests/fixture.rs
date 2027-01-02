@@ -292,3 +292,20 @@ pub(in super::super) fn all_tables() -> CompiledDialoguePayload {
         .push(CompiledArgument::Identifier("door".into()));
     payload
 }
+
+pub(in super::super) fn repeated_rows(count: usize) -> CompiledDialoguePayload {
+    let mut payload = all_tables();
+    let span = payload.source_maps[1].clone();
+    payload.source_maps.resize(count, span);
+    let mapping = payload.condition_availability_reasons[0].clone();
+    for ordinal in 1..count {
+        let mut mapping = mapping.clone();
+        mapping.function = format!("has_key_{ordinal}");
+        payload.condition_availability_reasons.push(mapping);
+    }
+    payload
+}
+
+pub(in super::super) fn string_bytes(value: &str) -> usize {
+    rmp_serde::to_vec(value).unwrap().len()
+}

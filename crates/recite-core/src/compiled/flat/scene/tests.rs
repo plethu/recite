@@ -232,7 +232,7 @@ fn all_32_tables_match_v0_and_borrow_from_the_input() {
             .eq([Ok(ArgumentView::Value(ScalarView::String("handle")))])
     );
     let reason = scene.reasons.find_reason("missing").unwrap();
-    let mapping = scene.reasons.find_mapping("has_key").unwrap();
+    let mapping = scene.reasons.get_mapping(0).unwrap();
     assert_eq!(reason.template, owned.availability_reasons[0].template);
     assert!(std::ptr::eq(mapping.reason, reason.id));
     let binding = mapping.args.iter().next().unwrap().unwrap();

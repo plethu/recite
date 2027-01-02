@@ -34,8 +34,9 @@ pub(super) enum SchemaFingerprintView<'a> {
     },
 }
 
+/// Borrowed compiler metadata from a validated compiled asset.
 #[derive(Debug, Eq, PartialEq)]
-pub(super) struct SceneHeaderView<'a> {
+pub struct CompiledAssetHeaderView<'a> {
     pub(super) format_version: u16,
     pub(super) compiler_compatibility_version: u16,
     pub(super) primary_encoding: CompiledAssetEncoding,
@@ -48,7 +49,27 @@ pub(super) struct SceneHeaderView<'a> {
     pub(super) default_block: BlockIndex,
 }
 
-impl<'a> SceneHeaderView<'a> {
+impl<'a> CompiledAssetHeaderView<'a> {
+    /// Stable asset identifier used when restoring saved dialogue.
+    pub fn asset_id(&self) -> &'a str {
+        self.asset_id
+    }
+
+    /// Stable source-map identifier.
+    pub fn source_map_id(&self) -> &'a str {
+        self.source_map_id
+    }
+
+    /// Version of the compiler that produced the asset's logical content.
+    pub fn compiler_version(&self) -> &'a str {
+        self.compiler_version
+    }
+
+    /// The asset's validated default block.
+    pub fn default_block(&self) -> BlockIndex {
+        self.default_block
+    }
+
     pub(super) fn read(envelope: &Envelope<'a>) -> Result<Self, SceneHeaderError> {
         let header = envelope
             .table(HEADER_TABLE)

@@ -117,10 +117,6 @@ fn borrows_reasons_and_ordered_bindings_in_input_order() {
 
     let first = view.get_mapping(0).unwrap();
     assert_eq!((first.function, first.reason), ("条件 ?!", "  a  "));
-    assert_eq!(
-        view.find_mapping("条件 ?!").unwrap().function,
-        first.function
-    );
     let bindings: Vec<_> = first.args.iter().collect::<Result<_, _>>().unwrap();
     let expected = [
         ("  ", ReasonValueView::ConditionArg(u32::MAX)),
@@ -154,14 +150,12 @@ fn borrows_reasons_and_ordered_bindings_in_input_order() {
     }
     assert!(ptr::eq(first.reason, view.get_reason(1).unwrap().id));
 
-    let second = view.find_mapping(" ").unwrap();
+    let second = view.get_mapping(1).unwrap();
     assert_eq!(
         (second.function, second.reason, second.args.iter().len()),
         (" ", "鍵", 0)
     );
-    assert_eq!(view.get_mapping(1).unwrap().function, second.function);
     assert!(view.get_mapping(2).is_none());
-    assert!(view.find_mapping("missing").is_none());
 }
 
 #[test]
@@ -173,7 +167,6 @@ fn accepts_empty_tables() {
     assert!(view.get_reason(0).is_none());
     assert!(view.get_mapping(0).is_none());
     assert!(view.find_reason("").is_none());
-    assert!(view.find_mapping("").is_none());
 }
 
 #[test]
