@@ -459,6 +459,17 @@ fn condition_queries_offer_the_match_variants_only_to_enum_conditions() {
                 &mut borrowed.borrow_mut(),
                 &|actual: ConditionQuery<'_>| {
                     assert_eq!(expected, actual);
+                    let debug = format!("{actual:?}");
+                    assert!(!debug.contains("Rested."));
+                    assert_eq!(debug, format!("{expected:?}"));
+                    assert_eq!(
+                        format!("{:?}", actual.arguments()),
+                        format!("{:?}", expected.arguments())
+                    );
+                    if actual.expected_type() == ConditionExpectedType::Enum {
+                        assert!(debug.contains("rested"));
+                        assert!(debug.contains("thread"));
+                    }
                     recite_runtime::DialogueContext::evaluate_condition(&context, actual)
                 },
             )
