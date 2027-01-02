@@ -78,6 +78,9 @@ pub(in crate::traversal) fn render_bound_template(
     bindings: InterpolationBindings<'_>,
     values: Option<&dyn InterpolationValueProvider>,
 ) -> Result<String, DialogueError> {
+    if bindings.is_empty() {
+        return render_template(template, |_| Ok(None::<&str>));
+    }
     let mut bindings = bindings.iter();
     let Some(first) = bindings.next().transpose()? else {
         return render_template(template, |_| Ok(None::<&str>));

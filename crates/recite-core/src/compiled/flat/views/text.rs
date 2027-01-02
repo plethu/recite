@@ -4,7 +4,7 @@ use crate::compiled::{
 };
 
 use super::{
-    ConditionRef, DialogueRef, EchoView, InterpolationBindings, Read, Rows, TextPair, at,
+    ConditionRef, DialogueRef, EchoView, InterpolationBindings, Read, Rows, TextPair, at, ordinal,
     sequence::bounds,
 };
 
@@ -95,14 +95,29 @@ impl<'a> DialogueRef<'a> {
 
     #[inline]
     pub fn choices(self, range: ChoiceRange) -> Read<Rows<'a, ChoiceView<'a>>> {
-        let len = self.choice_count();
-        let window = bounds("choices", len, range, ChoiceIndex::as_u32)?;
+        let window = self.choice_window(range)?;
         Ok(Rows::new(self, "choice", window, |asset, index| {
             asset.choice(ChoiceIndex::new(index))
         }))
     }
 
     #[inline]
+    fn choice_window(self, range: ChoiceRange) -> Read<std::ops::Range<usize>> {
+        bounds("choices", self.choice_count(), range, ChoiceIndex::as_u32)
+    }
+
+    /// Iterate choice projections in table order.
+    #[inline]
+    pub fn iter_choices(
+        self,
+        range: ChoiceRange,
+    ) -> Read<impl ExactSizeIterator<Item = Read<ChoiceView<'a>>> + DoubleEndedIterator> {
+        Ok(self
+            .choice_window(range)?
+            .map(move |index| self.choice(ChoiceIndex::new(ordinal(index, "choice")?))))
+    }
+
+    #[inline(always)]
     pub fn choice(self, index: ChoiceIndex) -> Read<ChoiceView<'a>> {
         let ordinal = index.as_u32() as usize;
         self.0.read(

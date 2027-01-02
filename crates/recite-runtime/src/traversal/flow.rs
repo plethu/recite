@@ -20,21 +20,18 @@ pub(super) fn finish_scene(session: &mut DialogueSession) -> Result<DialogueEven
 }
 
 pub(super) fn enter_block(
-    asset: AssetView<'_>,
     session: &mut DialogueSession,
     block_index: BlockIndex,
+    statements: StatementRange,
     trace: Option<&DialogueTrace>,
-) -> Result<(), DialogueError> {
-    let block = asset.block_at(block_index)?;
+) {
     session.current_block = block_index;
-    session.current_range = block.statements;
-    session.next_statement = block.statements.start;
+    session.current_range = statements;
+    session.next_statement = statements.start;
     session.continuation_stack.clear();
     if let Some(trace) = trace {
         trace.record_step(TraversalStep::EnteredBlock(block_index));
     }
-
-    Ok(())
 }
 
 pub(super) fn enter_statement_range(

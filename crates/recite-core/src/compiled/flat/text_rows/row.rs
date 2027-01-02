@@ -114,7 +114,7 @@ impl<'a> Rows<'a> {
         })
     }
 
-    #[inline]
+    #[inline(always)]
     pub(super) fn choice<const VALIDATE: bool>(&self, ordinal: u32) -> Result<ChoiceView<'a>> {
         let row = self
             .choices

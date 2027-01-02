@@ -1,5 +1,6 @@
 use crate::compiled::{
     BlockIndex, ChoiceIndex, LineIndex, SourceFileIndex, SourceMapIndex, SpeakerIndex,
+    StatementRange,
 };
 
 use super::{
@@ -67,6 +68,16 @@ impl<'a> DialogueRef<'a> {
                         index: index_usize,
                     })
             },
+        )
+    }
+
+    /// Read the statement range recorded by a block.
+    #[inline]
+    pub fn block_statements(self, block: BlockIndex) -> Read<StatementRange> {
+        let ordinal = block.as_u32() as usize;
+        self.0.read(
+            |asset| at(asset.blocks.get(ordinal), "block", ordinal).map(|row| row.statements),
+            |scene| at(scene.blocks.block_statements(block), "block", ordinal),
         )
     }
 

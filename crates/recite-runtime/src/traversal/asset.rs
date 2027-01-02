@@ -195,13 +195,12 @@ impl<'a> AssetView<'a> {
         Ok(self.asset.metadata(range)?)
     }
 
+    #[inline]
     pub(crate) fn statement_range(
         self,
         range: StatementRange,
     ) -> Result<Range<usize>, DialogueError> {
-        let rows = self.asset.statements_in(range)?;
-        let start = range.start.as_u32() as usize;
-        Ok(start..start + rows.len())
+        Ok(self.asset.statement_range(range)?)
     }
 }
 

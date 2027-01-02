@@ -85,20 +85,21 @@ fn choose_with_locale(
         });
     }
 
-    let target = choice.target.clone();
-    if let CompiledDivertTarget::Block(block_index) = target {
-        asset_view.block_at(block_index)?;
-    }
+    let destination = match choice.target {
+        CompiledDivertTarget::Block(block) => {
+            Some((block, asset_view.dialogue().block_statements(block)?))
+        }
+        CompiledDivertTarget::End => None,
+    };
 
     session.phase = SessionPhase::Running;
     session.selected_choice_history.push(choice_id);
 
-    match target {
-        CompiledDivertTarget::Block(block_index) => {
-            enter_block(asset_view, session, block_index, locale.trace)?;
-            next_in_asset(asset_view, session, context, locale)
-        }
-        CompiledDivertTarget::End => finish_scene(session),
+    if let Some((block, statements)) = destination {
+        enter_block(session, block, statements, locale.trace);
+        next_in_asset(asset_view, session, context, locale)
+    } else {
+        finish_scene(session)
     }
 }
 
@@ -113,13 +114,13 @@ pub(super) fn prompt_choices(
     context: &dyn DialogueContext,
     locale: LocaleLookup<'_>,
 ) -> Result<PromptChoices, DialogueError> {
-    let choices = asset.choices(range)?;
+    let choices = asset.dialogue().iter_choices(range)?;
     // ast-grep-ignore: hot-path-allocation -- the prompt's choice events are the host's to keep.
     let mut events = Vec::with_capacity(choices.len());
     // ast-grep-ignore: hot-path-allocation -- the session keeps the pending prompt to resume it.
     let mut pending = Vec::with_capacity(choices.len());
 
-    for choice in choices.iter() {
+    for choice in choices {
         let choice = choice?;
         let availability = choice_availability(
             asset,

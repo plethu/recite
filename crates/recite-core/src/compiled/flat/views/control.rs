@@ -80,27 +80,40 @@ impl<'a> DialogueRef<'a> {
         )
     }
 
-    pub fn statements(self) -> Rows<'a, StatementView<'a>> {
-        let len = self.0.read(
+    #[inline]
+    fn statement_count(self) -> usize {
+        self.0.read(
             |asset| asset.statements.len(),
             |scene| scene.statements.statement_count() as usize,
-        );
-        Rows::new(self, "statement", 0..len, |asset, index| {
-            asset.statement(StatementIndex::new(index))
-        })
+        )
+    }
+
+    pub fn statements(self) -> Rows<'a, StatementView<'a>> {
+        Rows::new(
+            self,
+            "statement",
+            0..self.statement_count(),
+            |asset, index| asset.statement(StatementIndex::new(index)),
+        )
     }
 
     #[inline]
     pub fn statements_in(self, range: StatementRange) -> Read<Rows<'a, StatementView<'a>>> {
-        let window = bounds(
-            "statements",
-            self.statements().len(),
-            range,
-            StatementIndex::as_u32,
-        )?;
+        let window = self.statement_range(range)?;
         Ok(Rows::new(self, "statement", window, |asset, index| {
             asset.statement(StatementIndex::new(index))
         }))
+    }
+
+    /// Check a statement range against this dialogue's table.
+    #[inline]
+    pub fn statement_range(self, range: StatementRange) -> Read<std::ops::Range<usize>> {
+        bounds(
+            "statements",
+            self.statement_count(),
+            range,
+            StatementIndex::as_u32,
+        )
     }
 
     #[inline]

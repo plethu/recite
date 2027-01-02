@@ -194,7 +194,7 @@ impl<'a> InterpolationRows<'a> {
         })
     }
 
-    #[inline]
+    #[inline(always)]
     fn descriptor<const VALIDATE: bool>(
         &self,
         row_index: usize,

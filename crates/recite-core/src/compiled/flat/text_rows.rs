@@ -131,6 +131,7 @@ impl<'a> LineChoiceRows<'a> {
         self.rows.line::<false>(index.as_u32()).ok()
     }
 
+    #[inline(always)]
     pub(super) fn choice(&self, index: ChoiceIndex) -> Option<ChoiceView<'a>> {
         self.rows.choice::<false>(index.as_u32()).ok()
     }

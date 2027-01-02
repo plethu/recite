@@ -144,15 +144,14 @@ pub(super) fn next_in_asset(
                     .map(|line| dialogue_line(asset_view, line, default_speaker, locale))
                     .transpose()?;
                 let prompt_choices = prompt_choices(asset_view, choice_range, context, locale)?;
-                // ast-grep-ignore: hot-path-allocation -- the session keeps the prompt's choice ids.
-                let choice_ids = prompt_choices
-                    .events
-                    .iter()
-                    .map(|choice| choice.id.clone())
-                    .collect();
                 let prompt_statement = session.next_statement;
                 session.next_statement = next_statement_after(session.next_statement)?;
-                session.previous_prompt_choices = choice_ids;
+                let choice_ids = prompt_choices.events.iter().map(|choice| choice.id.clone());
+                session.previous_prompt_choices.clear();
+                if session.previous_prompt_choices.capacity() > choice_ids.len().saturating_mul(2) {
+                    session.previous_prompt_choices.shrink_to_fit();
+                }
+                session.previous_prompt_choices.extend(choice_ids);
                 session.phase = SessionPhase::AwaitingChoice(PendingPrompt {
                     statement: prompt_statement,
                     choices: prompt_choices.pending,
@@ -166,7 +165,8 @@ pub(super) fn next_in_asset(
             }
             StatementKindView::Divert(target) => match target {
                 CompiledDivertTarget::Block(block_index) => {
-                    enter_block(asset_view, session, *block_index, locale.trace)?;
+                    let statements = asset_view.dialogue().block_statements(*block_index)?;
+                    enter_block(session, *block_index, statements, locale.trace);
                 }
                 CompiledDivertTarget::End => return finish_scene(session),
             },

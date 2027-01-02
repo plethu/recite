@@ -212,6 +212,17 @@ impl<'a> BlockSpeakerRows<'a> {
     }
 
     #[inline]
+    pub(super) fn block_statements(&self, block: BlockIndex) -> Option<StatementRange> {
+        let row = self
+            .blocks
+            .fixed_row::<{ BLOCK_WIDTH as usize }>(block.as_u32())?;
+        Some(StatementRange::new(
+            StatementIndex::new(word(row, 12)?),
+            word(row, 16)?,
+        ))
+    }
+
+    #[inline]
     pub(super) fn default_speaker(&self, block: BlockIndex) -> Option<Option<SpeakerIndex>> {
         let row = self
             .blocks
