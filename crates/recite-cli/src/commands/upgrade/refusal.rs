@@ -24,7 +24,7 @@ pub(crate) enum UpgradeRefusal {
 }
 
 impl UpgradeRefusal {
-    pub(super) fn at(self, path: &Path) -> CliError {
+    pub(in crate::commands) fn at(self, path: &Path) -> CliError {
         CliError::AssetUpgrade {
             path: path.to_owned(),
             refusal: self,

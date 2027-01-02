@@ -356,7 +356,7 @@ pub(super) const EXPLANATIONS: &[DiagnosticExplanation] = &[
         &[
             "Reordering the schema's parameters would swap them, and the dialogue would still compile.",
         ],
-        &["Name the arguments, or run `recite project upgrade` to add the names."],
+        &["Name the arguments, or run `recite upgrade` to add the names."],
     ),
     DiagnosticExplanation::new(
         "RECITE_VALIDATE061",

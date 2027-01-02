@@ -64,7 +64,7 @@ fn every_command_that_reads_the_project_reports_a_source_it_could_not_read() {
         &["id", "rename", "ffee6p8", "renamed"],
         &["block", "rename", "start", "renamed"],
         &["project", "validate"],
-        &["project", "upgrade"],
+        &["upgrade"],
         &["export", "--to", "script"],
         &["stats"],
     ] {
@@ -155,7 +155,7 @@ fn commands_that_run_the_projects_fixtures_report_one_they_could_not_reach() {
 
     for arguments in [
         &["project", "validate"][..],
-        &["project", "upgrade"],
+        &["upgrade"],
         &["coverage"],
         &["id", "rename", "ffee6p8", "renamed"],
         &["block", "rename", "start", "renamed"],

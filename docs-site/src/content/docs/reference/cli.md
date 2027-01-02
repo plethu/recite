@@ -37,12 +37,12 @@ install `recite` with `bench`, run `cargo install recite --features bench`.
 Inside a project, commands read the nearest `recite.project.toml` automatically (explicit flags
 always override defaults):
 
-| Commands                                                                                                                     | Default input                                                                              | Uses `[project].schema` | Default start block         |
-| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------- | --------------------------- |
-| `validate`, `compile`, `extract`                                                                                             | Project source roots (minus `[discovery].excludes`)                                        | Yes                     | —                           |
-| `id check`, `id assign`, `prose check`                                                                                       | Project source roots (minus `[discovery].excludes`)                                        | —                       | —                           |
-| `project validate`, `project upgrade`, `watch`, `bench`, `schema check`, `schema bindings`, `catalog`, `recording`, `report` | Current directory's project                                                                | From manifest           | —                           |
-| `run`, `trace`, `coverage`, `play`                                                                                           | The scene's asset (every scene's for `coverage`; the project, built in memory, for `play`) | —                       | Block of the matching scene |
+| Commands                                                                                                             | Default input                                                                              | Uses `[project].schema` | Default start block         |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------- | --------------------------- |
+| `validate`, `compile`, `extract`                                                                                     | Project source roots (minus `[discovery].excludes`)                                        | Yes                     | —                           |
+| `id check`, `id assign`, `prose check`                                                                               | Project source roots (minus `[discovery].excludes`)                                        | —                       | —                           |
+| `project validate`, `upgrade`, `watch`, `bench`, `schema check`, `schema bindings`, `catalog`, `recording`, `report` | Current directory's project                                                                | From manifest           | —                           |
+| `run`, `trace`, `coverage`, `play`                                                                                   | The scene's asset (every scene's for `coverage`; the project, built in memory, for `play`) | —                       | Block of the matching scene |
 
 Cross-file targets such as `src/objects.recite::objects` always resolve from the project root, so
 `recite validate .`, `recite validate src`, and `recite validate src/arrival.recite` agree.
@@ -131,6 +131,13 @@ files.
 
 ### `recite schema export --schema <SCHEMA> --output <OUTPUT>`
 
+Keep the standalone schema in `schema.toml`. If your project references a generated JSON manifest,
+export it to `schema.json` and keep that path in `[project].schema`.
+
+```sh
+recite schema export --schema schema.toml --output schema.json
+```
+
 Validates a standalone schema TOML or manifest JSON and writes canonical manifest JSON (replacing
 `--output` only after validation; refuses in-place overwrite). Pass paired `--producer-kind <KIND>
 --producer-id <STABLE-ID>` flags for engine schema producers, and `--format structured` for NDJSON
@@ -157,27 +164,9 @@ and [JavaScript](/adapters/javascript/#effects-and-conditions).
 Compiles validated source into a deterministic flat `.recitec` asset. Identical inputs and compile
 options produce byte-identical output.
 
-### `recite upgrade [--dry-run] [--schema-source <TOML>]`
+### [Upgrade the current project](#upgrading-recite)
 
-Run this from the project root or one of its subdirectories. Recite finds the nearest
-`recite.project.toml`, plans the [project migrations](#upgrading-recite), and converts the legacy
-assets named by the manifest's scenes. It validates current assets and keeps their bytes unchanged.
-It leaves missing assets for a separate `recite compile`, which is also how you build edited source.
-Conversion preserves the original asset's save identity.
-
-Without a manifest, the command checks only `.recitec` files in the current directory. Use
-`--dry-run` to see the planned changes without writing files. Recite can use a matching standalone
-schema TOML beside the configured JSON, or one directory above a `generated` export. Use
-`--schema-source` when you need to select the TOML explicitly.
-
-Use `recite upgrade FILE.recitec` to convert one file without project discovery. In this mode, `-o
-FILE` writes to a different file in an existing directory. An existing output is accepted only when
-its bytes already match.
-
-On Windows, in-place replacement preserves the destination file's discretionary ACL. The owner SID
-or mandatory integrity label may change, and the temporary copy inherits directory access. For
-assets that rely on those protections, use the explicit file mode with `--output` in a suitably
-protected directory.
+Run `recite upgrade` to migrate project sources and convert legacy compiled assets.
 
 ### `recite project validate [--fresh] [PROJECT_ROOT]`
 
@@ -404,8 +393,8 @@ recite validate dialogue/
 recite fmt --check dialogue/
 recite id check dialogue/ --since v1.2.0
 recite prose check dialogue/
-recite validate dialogue/ --only metadata --schema schema/recite.schema.json
-recite compile dialogue/ -o build/scenes.recitec --schema schema/recite.schema.json
+recite validate dialogue/ --only metadata --schema schema.json
+recite compile dialogue/ -o build/scenes.recitec --schema schema.json
 recite project validate --fresh .
 recite save impact --since v1.2.0 --check .
 recite catalog status --check
@@ -415,22 +404,34 @@ recite coverage build/scenes.recitec --block main --require tests/coverage.toml
 
 ## Upgrading Recite
 
-### `recite project upgrade [--schema-source <TOML>] [--dry-run] [PROJECT_ROOT]`
+From anywhere in the project, preview the plan and then apply it.
 
-This form runs the project migrations without converting compiled assets. It rewrites a project's
-dialogue and fixtures for Recite's breaking changes, and updates the translation catalogue entries
-for the lines it rewrites. It also updates your Rust code for Recite's API changes. Each breaking
-change has a migration that finds the old syntax itself, so a project doesn't need to record which
-release it was written for, and running the command again changes nothing. Nothing is written until
-every migration has worked out its changes. `--dry-run` lists the lines that would change without
-writing them. A project with errors is refused, unless a migration removes them.
+```sh
+recite upgrade --dry-run
+recite upgrade
+```
 
-Some migrations need new schema declarations. Pass `--schema-source` with the standalone TOML file
-the project's schema is exported from, and the upgrade adds the declarations to that file and
-exports the schema again. Without `--schema-source`, lines that need a new declaration keep the old
-syntax. A migration also leaves a line alone when it can't rewrite it without changing what it
-means. Either way the line is listed with the reason, and the command still exits 0. Recorded and
-approved voice lines stay current.
+Run this from the project root or one of its subdirectories. Recite finds the nearest
+`recite.project.toml`, plans the project migrations, and converts the legacy assets named by the
+manifest's scenes. It validates current assets and keeps their bytes unchanged. It leaves missing
+assets for a separate `recite compile`, which is also how you build edited source. Conversion
+preserves the original asset's save identity.
+
+Without a manifest, the command checks only `.recitec` files in the current directory. Use
+`--dry-run` to see the planned changes without writing files. Recite can use a matching standalone
+schema TOML when the configured export identifies the same standalone producer and source. Author
+declarations in `schema.toml`. Projects that reference a generated `schema.json` keep that
+reference, and the upgrade refreshes the export when it edits the TOML. Use `--schema-source` to
+select the authoring file explicitly when discovery cannot identify it.
+
+Use `recite upgrade FILE.recitec` to convert one file without project discovery. In this mode, `-o
+FILE` writes to a different file in an existing directory. An existing output is accepted only when
+its bytes already match.
+
+On Windows, in-place replacement preserves the destination file's discretionary ACL. The owner SID
+or mandatory integrity label may change, and the temporary copy inherits directory access. For
+assets that rely on those protections, use the explicit file mode with `--output` in a suitably
+protected directory.
 
 | Migration         | Rewrites                                                                                                                                                                                                                                                                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

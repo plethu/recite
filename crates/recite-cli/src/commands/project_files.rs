@@ -39,6 +39,7 @@ pub(super) struct ProjectFiles {
     pub(super) root: PathBuf,
     pub(super) schema: Option<ProjectSchema>,
     /// Where the schema the manifest names was read from.
+    pub(super) schema_text: Option<String>,
     pub(super) schema_path: Option<PathBuf>,
     pub(super) documents: Vec<(String, String)>,
     pub(super) direction: Vec<String>,
@@ -96,6 +97,7 @@ impl ProjectFiles {
         let check = report
             .check()
             .map_err(|source| CliError::ProjectSchema { source })?;
+        let schema_text = check.schema_text().map(str::to_owned);
         let schema_path = check.schema_path().map(Path::to_owned);
         let (schema, mut diagnostics) = check.into_parts();
         let schema = match schema {
@@ -164,6 +166,7 @@ impl ProjectFiles {
             root,
             schema,
             schema_path,
+            schema_text,
             documents,
             direction,
             source_language,

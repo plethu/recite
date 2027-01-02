@@ -37,8 +37,8 @@ versions before 1.0.
   formatter keeps the spelling you chose.
 - You can name condition and effect arguments, as in `transfer(from=bay_two, to=bay_four)`. Passing
   two arguments of the same type without names now warns, because reordering the schema would swap
-  them without an error. The dialogue still compiles, and `recite project upgrade` adds the names.
-  Editors complete them as you type.
+  them without an error. The dialogue still compiles, and `recite upgrade` adds the names. Editors
+  complete them as you type.
 - Speakers, conditions, effects and other names in a schema can now be in any script. Dialogue could
   already be in any language, but writers had to switch to unaccented Latin letters to name things
   in their own game. The same name can be typed in ways that look alike but don't match, so errors
@@ -49,7 +49,7 @@ versions before 1.0.
 - A backslash before `[` stops a bracketed word such as `\[sic\]` from being read as a markup tag.
   The game receives both backslashes as written.
 - Choices and single-form lines keep `plural` as game metadata. If a two-form line already uses that
-  key as metadata, `recite project upgrade` keeps its `bind=` fields and tells you why.
+  key as metadata, `recite upgrade` keeps its `bind=` fields and tells you why.
 - Blocks, speakers, metadata keys and enum values with names such as `l'été` or `1st` now get a
   warning. They still work, but 0.4.0 won't accept them, because it uses one rule for every name.
 - Writer and commands such as `recite export` now show warnings about a project's settings and
@@ -106,8 +106,8 @@ versions before 1.0.
   `coverage` and `report` then start it at that scene's start block. A fixture that names no scene
   still runs from every scene's start block, with a warning when the project has more than one. The
   scene becomes required in 0.4.0: a fixture written for one scene rarely fits another, and running
-  each fixture once keeps reports quick on large projects. `recite project upgrade` adds `scene` to
-  each fixture that runs in only one scene.
+  each fixture once keeps reports quick on large projects. `recite upgrade` adds `scene` to each
+  fixture that runs in only one scene.
 - Fixtures now list the choices to take in play order, as `choices` under `[dialogue]`:
 
   ```toml
@@ -119,8 +119,7 @@ versions before 1.0.
   This replaces the `[choices]` table keyed by line or block ID. It couldn't tell apart two prompts
   in one block, and a hub meant counting visits yourself. The new list reads like the conversation.
   A run now fails if the next choice isn't on offer, or if any are left over at the end. `recite
-  project upgrade` converts existing fixtures. The old table still works, with a warning, until
-  0.4.0.
+  upgrade` converts existing fixtures. The old table still works, with a warning, until 0.4.0.
 - `recite play --record tests/bounty.toml` saves what you choose as a fixture once the scene ends.
   If the fixture already exists, it plays what it can and asks you for the rest.
 - When a Writer preview ends, you can save what you chose as a fixture.
@@ -194,8 +193,8 @@ versions before 1.0.
   - `PreviewConditionResult::from_answer` and the conversion from `&ConditionAnswer` are removed,
     because the two are now the same type.
 
-  Run `recite project upgrade` to apply these changes to your Rust code. `ConditionAnswer` is
-  deprecated and will be removed in 0.4.0.
+  Run `recite upgrade` to apply these changes to your Rust code. `ConditionAnswer` is deprecated and
+  will be removed in 0.4.0.
 - The Writer Flatpak bundle is back.
 - Editors that use the language server now colour `@id`s and the names your schema declares, even
   without Recite's syntax highlighting, so a misspelled speaker or effect stays plain. A line that
@@ -228,9 +227,9 @@ versions before 1.0.
   or the input. Before, the runtime rejected a mismatched type and stopped the scene. The declared
   type doesn't change how a value prints, so that check protected nothing. A plural line's count
   still has to be a whole number, because it determines which plural form to show.
-- `recite project upgrade` is a new command that rewrites a project for Recite's breaking changes.
-  Each breaking change has a migration that finds the old syntax itself. Projects don't need to
-  record which release they were written for, and running the command again changes nothing. Every
+- `recite upgrade` is a new command that rewrites a project for Recite's breaking changes. Each
+  breaking change has a migration that finds the old syntax itself. Projects don't need to record
+  which release they were written for, and running the command again changes nothing. Every
   migration finishes planning before anything is written. Pass `--dry-run` to list the lines that
   would change. The first migration, `inputs`, rewrites lines and choices that use
   `bind=(name:type=$value)`. It replaces `{name}` with `{value}`, sets a plural line's count to

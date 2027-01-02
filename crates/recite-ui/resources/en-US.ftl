@@ -647,10 +647,10 @@ cli-help-arg-upgrade-asset-dry-run = Plan and validate the upgrade without writi
 cli-asset-upgrade-unchanged = Already current {$path}
 cli-asset-upgrade-planned = Would write flat asset {$path}
 cli-asset-upgrade-written = Wrote flat asset {$path}
-cli-asset-upgrade-missing = No compiled asset at {$path}. Run recite compile separately to build it.
+cli-asset-upgrade-missing = No compiled asset at {$path}.
 cli-asset-upgrade-no-changes = No upgrade changes needed.
 cli-asset-upgrade-no-candidates = No Recite project or .recitec files found in this folder.
-cli-asset-upgrade-compile-separately = Run recite compile separately when ready to build the changed project sources. Converted assets keep their original save identity.
+cli-asset-upgrade-compile-separately = Run recite compile separately to build missing or out-of-date assets. Converted assets keep their original save identity.
 cli-asset-upgrade-partial = Some changes were already applied. Resolve the reported error and run recite upgrade again.
 cli-asset-upgrade-outside-project = {$path} is outside the project folder. Use recite upgrade FILE.recitec to convert it explicitly.
 cli-asset-upgrade-size = {$path} exceeds the compiled asset size limit for this platform or format. Split the source project into smaller assets if available.
@@ -668,9 +668,7 @@ cli-asset-upgrade-flat = Could not validate or encode flat asset {$path} ({$reas
 cli-asset-upgrade-legacy = Could not decode legacy asset {$path} ({$reason})
 cli-asset-upgrade-identity = Could not verify the save identity of {$path} ({$reason})
 
-cli-help-command-project-upgrade = Rewrite a project and its Rust code for Recite's breaking changes
 cli-help-arg-upgrade-schema-source = Standalone TOML file the project's schema is exported from; the upgrade adds the declarations it needs there
-cli-help-arg-upgrade-dry-run = List the changes without writing them
 cli-upgrade-moved = moved { $count ->
         [one] { $count } line or choice
        *[other] { $count } lines and choices
@@ -687,7 +685,6 @@ cli-upgrade-would-name = would name the arguments of { $count ->
         [one] { $count } condition or effect
        *[other] { $count } conditions and effects
     }
-cli-upgrade-nothing = nothing to upgrade; the project is current
 cli-upgrade-declared = declared input `{$name}` as {$type} in {$schema}
 cli-upgrade-would-declare = would declare input `{$name}` as {$type} in {$schema}
 cli-upgrade-disagreement = `{$name}` was bound as {$types}; check that {$type} is right
@@ -701,7 +698,7 @@ cli-upgrade-would-change = would change {$file}
 cli-upgrade-changed = changed {$file}
 cli-upgrade-fixture-scene-ambiguous = {$fixture} could run in more than one scene ({$scenes}); add `scene` under `[dialogue]` to choose one
 cli-upgrade-fixture-scene-none = {$fixture} reaches a prompt with no matching choice in every scene; add `scene` under `[dialogue]` to set its scene
-cli-upgrade-fixture-scene-unchecked = Skipped {$fixture} because the dialogue has errors; fix them and run `recite project upgrade` again
+cli-upgrade-fixture-scene-unchecked = Skipped {$fixture} because the dialogue has errors; fix them and run `recite upgrade` again
 cli-upgrade-fixture-unreadable = Skipped {$fixture} because it cannot be read: {$reason}
 cli-upgrade-fixture-choices-keyed = {$fixture} still uses the old [choices] table because it doesn't play to END: {$reason}. Run `recite play --record {$fixture}` to finish it
 cli-upgrade-fixture-choices-no-scene = {$fixture} still uses the old [choices] table because recite.project.toml has no scene to play it in
@@ -828,8 +825,8 @@ cli-error-schema-fresh-no-schema = recite.project.toml declares no [project].sch
 cli-error-schema-fresh-no-producer = no recite.producer.toml registers a schema producer here; pass --expected and --actual to compare two exports
 cli-error-schema-producer = the schema producer could not export a schema: {$detail}
 cli-warning-schema-differs = warning: --schema {$given} is not the project schema {$declared}; checking against {$given}
-cli-warning-fixture-scene-unnamed = warning: {$fixture} names no scene and runs from every scene's start block; add `scene` under `[dialogue]` or run `recite project upgrade` before it becomes required in 0.4.0
-cli-warning-fixture-choices-keyed = warning: {$fixture} uses the old [choices] table, which 0.4.0 removes; run `recite project upgrade` to list its choices in play order under `[dialogue]`
+cli-warning-fixture-scene-unnamed = warning: {$fixture} names no scene and runs from every scene's start block; add `scene` under `[dialogue]` or run `recite upgrade` before it becomes required in 0.4.0
+cli-warning-fixture-choices-keyed = warning: {$fixture} uses the old [choices] table, which 0.4.0 removes; run `recite upgrade` to list its choices in play order under `[dialogue]`
 cli-error-output-overwrites-input = refusing to overwrite input {$input} with output {$output}
 cli-error-blocking-effect = blocking effect `{$effect}` requires [effects].auto_ack_blocking = true in the fixture
 cli-error-bench-json = failed to read or write benchmark JSON: {$error}

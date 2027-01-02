@@ -1,13 +1,12 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use recite_core::compiled::FlatDialogue;
 
-use super::files::{Snapshot, Source, check_staging_directory};
+use super::files::{FileIdentity, Snapshot, Source};
 use super::{UpgradeRefusal, upgrade_bytes};
 use crate::commands::project::upgrade::Plan;
 use crate::error::CliError;
@@ -18,7 +17,7 @@ pub(super) struct Batch {
     root: PathBuf,
     assets: Vec<Asset>,
     missing: Vec<PathBuf>,
-    pub(super) stale: bool,
+    stale: bool,
 }
 
 struct Asset {
@@ -69,14 +68,17 @@ impl Batch {
     pub(super) fn run(
         self,
         text: Option<&Plan>,
+        can_compile: bool,
         dry_run: bool,
         stderr: &mut dyn Write,
         messages: &Messages,
     ) -> Result<(), CliError> {
-        let text_targets = text.map(Plan::preflight).transpose()?.unwrap_or_default();
-        self.check_aliases(&text_targets)?;
-        drop(text_targets);
+        let mut publication = text.map(Plan::preflight).transpose()?;
+        self.check_aliases(publication.iter().flat_map(|plan| plan.targets()))?;
         if !dry_run {
+            if let Some(plan) = &mut publication {
+                plan.prepare()?;
+            }
             for asset in self.assets.iter().filter(|asset| asset.convert) {
                 asset.original.check_stage_access(&asset.path)?;
             }
@@ -107,11 +109,12 @@ impl Batch {
             }
             if let Some(text) = text {
                 if !dry_run && !text.is_empty() {
-                    text.preflight()?;
-                    text.write()?;
+                    if let Some(plan) = publication {
+                        plan.write()?;
+                    }
                     committed = true;
                 }
-                let report = text.report(dry_run, false, stderr, messages);
+                let report = text.report(dry_run, stderr, messages);
                 reported |= if committed {
                     report.unwrap_or_default()
                 } else {
@@ -128,12 +131,17 @@ impl Batch {
                         relative(&self.root, path),
                     )?;
                 }
-                if self.stale || text.is_some_and(Plan::changes_build_inputs) {
+                if can_compile
+                    && (!self.missing.is_empty()
+                        || self.stale
+                        || text.is_some_and(Plan::changes_build_inputs))
+                {
                     writeln!(
                         stderr,
                         "{}",
                         messages.text(MsgId::CliAssetUpgradeCompileSeparately)
                     )?;
+                    reported = true;
                 }
                 if !reported && self.missing.is_empty() {
                     writeln!(stderr, "{}", messages.text(MsgId::CliAssetUpgradeNoChanges))?;
@@ -151,30 +159,21 @@ impl Batch {
         result
     }
 
-    fn check_aliases(&self, text_targets: &[(PathBuf, same_file::Handle)]) -> Result<(), CliError> {
+    fn check_aliases<'a>(
+        &'a self,
+        text_targets: impl Iterator<Item = (&'a PathBuf, &'a FileIdentity)>,
+    ) -> Result<(), CliError> {
         let binaries = self
             .assets
             .iter()
-            .map(|asset| (&asset.path, asset.original.handle()));
-        let mut seen = BTreeMap::<_, Vec<(&PathBuf, &same_file::Handle)>>::new();
-        for (path, handle) in
-            binaries.chain(text_targets.iter().map(|(path, handle)| (path, handle)))
-        {
-            // Handle equality still identifies aliases when two identity hashes collide.
-            let mut hash = DefaultHasher::new();
-            handle.hash(&mut hash);
-            let candidates = seen.entry(hash.finish()).or_default();
-            if let Some(&(previous, _)) = candidates.iter().find(|&&(_, seen)| seen == handle) {
+            .map(|asset| (&asset.path, asset.original.identity()));
+        let mut seen = BTreeMap::new();
+        for (path, identity) in binaries.chain(text_targets) {
+            if let Some(previous) = seen.insert(identity, path) {
                 return Err(CliError::OutputOverwritesInput {
                     output: path.clone(),
                     input: previous.clone(),
                 });
-            }
-            candidates.push((path, handle));
-        }
-        for (path, _) in text_targets {
-            if let Some(parent) = path.parent() {
-                check_staging_directory(parent)?;
             }
         }
         Ok(())
@@ -185,8 +184,6 @@ impl Asset {
     fn replace(self) -> Result<PathBuf, CliError> {
         let source = Source::read(&self.path)?;
         self.original.verify(&source)?;
-        // On Windows the handle recorded during planning must also close before replacement.
-        drop(self.original);
         let (bytes, ()) = upgrade_bytes(source.bytes(), &self.path, |_| ())?;
         let Cow::Owned(bytes) = bytes else {
             return Err(UpgradeRefusal::Changed.at(&self.path));
@@ -214,7 +211,7 @@ fn target(root: &Path, path: PathBuf) -> Result<PathBuf, CliError> {
 }
 
 fn relative<'a>(root: &Path, path: &'a Path) -> &'a Path {
-    path.strip_prefix(root).unwrap_or(path)
+    path.trim_prefix(root)
 }
 
 pub(super) fn notice(
@@ -230,3 +227,6 @@ pub(super) fn notice(
     )?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

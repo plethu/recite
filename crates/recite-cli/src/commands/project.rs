@@ -1,4 +1,4 @@
-//! `project validate`, optionally only for compiled-asset freshness, and `project upgrade`.
+//! `project validate`, optionally only for compiled-asset freshness.
 
 use std::io::Write;
 use std::path::Path;
@@ -25,7 +25,6 @@ pub(super) fn run(
             };
             project_check(&args.project_root, validate, stderr, messages)
         }
-        ProjectCommand::Upgrade(args) => upgrade::run(&args, stderr, messages),
     }
 }
 

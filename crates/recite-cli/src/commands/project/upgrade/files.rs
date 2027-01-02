@@ -1,6 +1,5 @@
 //! The files an upgrade changes: listed as line diffs on a dry run, otherwise written together.
 
-use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
@@ -14,16 +13,16 @@ use super::{KeyedTexts, recordings};
 use crate::commands::project_files::ProjectFiles;
 use crate::diagnostics::report_diagnostics;
 use crate::error::CliError;
-use crate::fs::{display_path, write_staged_together};
+use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
 
 /// One file whose text the upgrade changes.
 pub(super) struct Change {
-    path: PathBuf,
+    pub(super) path: PathBuf,
     /// The path as the report shows it: relative to the project where it lies inside it.
     shown: String,
-    before: String,
-    after: String,
+    pub(super) before: String,
+    pub(super) after: String,
 }
 
 impl Change {
@@ -47,14 +46,13 @@ pub(super) fn changes(
     project: &ProjectFiles,
     upgrade: &ProjectUpgrade,
     before: &KeyedTexts,
-    schema_source: Option<&Path>,
+    schema_source: Option<(&Path, String)>,
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<Vec<Change>, CliError> {
     let mut changes = Vec::new();
     let shown = |path: &Path| display_path(path.trim_prefix(&project.root));
-    if let (Some(path), Some(source)) = (schema_source, &upgrade.schema_source) {
-        let old = read(path)?;
+    if let (Some((path, old)), Some(source)) = (schema_source, &upgrade.schema_source) {
         let new = source.source_text();
         if old != new {
             changes.push(Change {
@@ -68,7 +66,10 @@ pub(super) fn changes(
                 changes.push(Change {
                     path: schema_path.clone(),
                     shown: shown(schema_path),
-                    before: read(schema_path)?,
+                    before: project.schema_text.clone().ok_or_else(|| CliError::Read {
+                        path: schema_path.clone(),
+                        source: io::Error::other("missing loaded schema text"),
+                    })?,
                     after: exported,
                 });
             }
@@ -103,45 +104,6 @@ pub(super) fn changes(
         });
     }
     Ok(changes)
-}
-
-/// Check the originals without staging text or creating directories.
-pub(super) fn preflight(changes: &[Change]) -> Result<Vec<(PathBuf, same_file::Handle)>, CliError> {
-    changes
-        .iter()
-        .map(|change| {
-            let path = &change.path;
-            let write_error = |source| CliError::Write {
-                path: path.clone(),
-                source,
-            };
-            let target = fs::canonicalize(path).map_err(write_error)?;
-            let metadata = fs::metadata(&target).map_err(write_error)?;
-            if !metadata.is_file() || metadata.permissions().readonly() {
-                return Err(write_error(io::ErrorKind::PermissionDenied.into()));
-            }
-            if read(&target)? != change.before {
-                return Err(write_error(io::Error::other(
-                    "file changed after upgrade planning",
-                )));
-            }
-            let handle = fs::OpenOptions::new()
-                .read(true)
-                .write(true)
-                .open(&target)
-                .map_err(write_error)?;
-            let handle = same_file::Handle::from_file(handle).map_err(write_error)?;
-            Ok((target, handle))
-        })
-        .collect()
-}
-
-pub(super) fn write(changes: &[Change]) -> Result<(), CliError> {
-    let files = changes
-        .iter()
-        .map(|change| (change.path.as_path(), change.after.as_str()))
-        .collect::<Vec<_>>();
-    write_staged_together(&files)
 }
 
 /// Names each changed file and, on a dry run, the lines that change in it.
@@ -179,13 +141,6 @@ pub(super) fn report(
         }
     }
     Ok(())
-}
-
-fn read(path: &Path) -> Result<String, CliError> {
-    recite_core::read_text(path).map_err(|source| CliError::Read {
-        path: path.to_owned(),
-        source,
-    })
 }
 
 /// The manifest JSON for the declared schema, kept under the producer the project's schema names.

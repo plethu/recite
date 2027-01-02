@@ -1,5 +1,5 @@
 #![cfg(test)]
-//! `recite project upgrade` carries the game's Rust code across renames in Recite's API.
+//! `recite upgrade` carries the game's Rust code across renames in Recite's API.
 
 use std::fs;
 
@@ -39,8 +39,8 @@ fn read(temp: &TempDir, relative: &str) -> String {
 fn upgraded(text: &str) -> String {
     let temp = game(&[("Cargo.toml", PACKAGE), ("src/main.rs", text)]);
     recite()
-        .current_dir(temp.path())
-        .args(["project", "upgrade", "dialogue"])
+        .current_dir(temp.path().join("dialogue"))
+        .args(["upgrade"])
         .assert_success();
     read(&temp, "src/main.rs")
 }
@@ -82,8 +82,8 @@ fn every_crate_in_the_workspace_is_upgraded_and_a_second_run_changes_nothing() {
         ("vendored/recite/lib.rs", old),
     ]);
     recite()
-        .current_dir(temp.path())
-        .args(["project", "upgrade", "--dry-run", "dialogue"])
+        .current_dir(temp.path().join("dialogue"))
+        .args(["upgrade", "--dry-run"])
         .assert_success()
         .assert_stderr(&format!(
             "would change ../game/src/build/mod.rs\n     1 - {old}     1 + {new}\
@@ -93,8 +93,8 @@ fn every_crate_in_the_workspace_is_upgraded_and_a_second_run_changes_nothing() {
 
     let upgrade = || {
         recite()
-            .current_dir(temp.path())
-            .args(["project", "upgrade", "dialogue"])
+            .current_dir(temp.path().join("dialogue"))
+            .args(["upgrade"])
             .assert_success()
     };
     upgrade().assert_stderr("changed ../game/src/build/mod.rs\nchanged ../tool/src/main.rs\n");
@@ -104,7 +104,7 @@ fn every_crate_in_the_workspace_is_upgraded_and_a_second_run_changes_nothing() {
     for kept in ["out/generated.rs", "vendored/recite/lib.rs"] {
         assert_eq!(read(&temp, kept), old);
     }
-    upgrade().assert_stderr("nothing to upgrade; the project is current\n");
+    upgrade().assert_stderr("No upgrade changes needed.\n");
 }
 
 #[test]
@@ -120,8 +120,8 @@ fn a_type_the_game_declares_under_an_old_name_is_left_alone() {
         ("src/uses_recites.rs", uses_recites),
     ]);
     recite()
-        .current_dir(temp.path())
-        .args(["project", "upgrade", "dialogue"])
+        .current_dir(temp.path().join("dialogue"))
+        .args(["upgrade"])
         .assert_success()
         .assert_stderr("changed ../src/uses_recites.rs\n");
     assert_eq!(read(&temp, "src/own.rs"), own);
@@ -215,8 +215,8 @@ fn names_reached_by_a_glob_or_a_full_path_are_renamed() {
         ("src/uses_own.rs", own),
     ]);
     recite()
-        .current_dir(temp.path())
-        .args(["project", "upgrade", "dialogue"])
+        .current_dir(temp.path().join("dialogue"))
+        .args(["upgrade"])
         .assert_success()
         .assert_stderr("changed ../src/glob.rs\nchanged ../src/path.rs\n");
     assert_eq!(

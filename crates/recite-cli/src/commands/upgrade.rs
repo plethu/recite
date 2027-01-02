@@ -9,7 +9,7 @@ use crate::error::CliError;
 use crate::i18n::{Messages, MsgId};
 
 mod batch;
-mod files;
+pub(super) mod files;
 mod project;
 mod refusal;
 mod v0;

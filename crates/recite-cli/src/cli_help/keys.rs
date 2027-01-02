@@ -47,8 +47,6 @@ fn legacy_key(path: &str, id: &str) -> Option<MsgId> {
         ("play", "catalog") => MsgId::CliHelpArgDialogueCatalog,
         ("play", "locale") => MsgId::CliHelpArgDialogueLocale,
         ("play", "target") => MsgId::CliHelpArgAssetPlay,
-        ("project-upgrade", "dry-run") => MsgId::CliHelpArgUpgradeDryRun,
-        ("project-upgrade", "schema-source") => MsgId::CliHelpArgUpgradeSchemaSource,
         ("project-validate", "fresh") => MsgId::CliHelpArgProjectFresh,
         ("prose-check", "fix") => MsgId::CliHelpArgProseFix,
         ("prose-check", "dry-run") => MsgId::CliHelpArgProseDryRun,

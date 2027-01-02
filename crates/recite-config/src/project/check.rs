@@ -34,6 +34,7 @@ pub struct ProjectCheck {
     schema: DeclaredSchema,
     schema_file: Option<(DocumentKey, PathBuf)>,
     diagnostics: Vec<Diagnostic>,
+    schema_text: Option<String>,
 }
 
 impl ProjectCheck {
@@ -52,6 +53,11 @@ impl ProjectCheck {
     #[must_use]
     pub fn schema_path(&self) -> Option<&Path> {
         self.schema_file.as_ref().map(|(_, path)| path.as_path())
+    }
+
+    #[must_use]
+    pub fn schema_text(&self) -> Option<&str> {
+        self.schema_text.as_deref()
     }
 
     #[must_use]
@@ -93,16 +99,16 @@ impl ProjectDiscoveryReport {
             .iter()
             .map(DiscoveryDiagnostic::as_core_diagnostic)
             .collect();
-        let (schema, schema_file) = match manifest.load_schema()? {
-            None => (DeclaredSchema::Absent, None),
+        let (schema, schema_file, schema_text) = match manifest.load_schema()? {
+            None => (DeclaredSchema::Absent, None, None),
             Some(loaded) => {
                 let file = (loaded.key().clone(), loaded.path().to_owned());
-                let report = loaded.into_report();
+                let (report, text) = loaded.into_parts();
                 diagnostics.extend(report.diagnostics);
                 let schema = report.schema.map_or(DeclaredSchema::Invalid, |schema| {
                     DeclaredSchema::Loaded(Box::new(schema))
                 });
-                (schema, Some(file))
+                (schema, Some(file), Some(text))
             }
         };
         diagnostics.extend(validate_project_manifest_source(
@@ -112,6 +118,7 @@ impl ProjectDiscoveryReport {
         Ok(ProjectCheck {
             schema,
             schema_file,
+            schema_text,
             diagnostics,
         })
     }

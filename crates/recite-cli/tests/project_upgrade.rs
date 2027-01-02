@@ -1,5 +1,5 @@
 #![cfg(test)]
-//! `recite project upgrade` carries a whole project across Recite's breaking changes.
+//! `recite upgrade` carries a whole project across Recite's breaking changes.
 
 use std::fs;
 
@@ -68,7 +68,7 @@ fn a_schema_source_receives_the_inputs_and_the_project_still_validates() {
     let temp = project();
     recite()
         .current_dir(temp.path())
-        .args(["project", "upgrade", "--schema-source", "schema/inn.toml"])
+        .args(["upgrade", "--schema-source", "schema/inn.toml"])
         .assert_success()
         .assert_stderr(concat!(
             "declared input `letters` as int in schema/inn.toml\n",
@@ -94,17 +94,22 @@ fn a_schema_source_receives_the_inputs_and_the_project_still_validates() {
         .assert_success();
     recite()
         .current_dir(temp.path())
-        .args(["project", "upgrade"])
+        .args(["upgrade"])
         .assert_success()
-        .assert_stderr("nothing to upgrade; the project is current\n");
+        .assert_stderr("No upgrade changes needed.\n");
 }
 
 #[test]
 fn without_a_schema_source_lines_needing_new_inputs_keep_bind() {
     let temp = project();
+    fs::rename(
+        temp.path().join("schema/inn.toml"),
+        temp.path().join("schema/custom.toml"),
+    )
+    .unwrap();
     recite()
         .current_dir(temp.path())
-        .args(["project", "upgrade", "--dry-run"])
+        .args(["upgrade", "--dry-run"])
         .assert_success()
         .assert_stderr(concat!(
             "would move 1 line or choice to the game's inputs\n",
@@ -136,7 +141,7 @@ fn a_schema_source_that_does_not_export_the_project_schema_is_refused() {
     );
     recite()
         .current_dir(temp.path())
-        .args(["project", "upgrade", "--schema-source", "schema/other.toml"])
+        .args(["upgrade", "--schema-source", "schema/other.toml"])
         .output()
         .expect("run recite")
         .assert_failure()
@@ -154,7 +159,7 @@ fn a_schema_source_for_a_project_without_a_schema_is_refused() {
     write_file(temp.path(), "schema/inn.toml", SCHEMA_SOURCE);
     recite()
         .current_dir(temp.path())
-        .args(["project", "upgrade", "--schema-source", "schema/inn.toml"])
+        .args(["upgrade", "--schema-source", "schema/inn.toml"])
         .output()
         .expect("run recite")
         .assert_failure()
@@ -233,7 +238,7 @@ fn recorded_lines_stay_recorded_through_the_upgrade() {
 
     recite()
         .current_dir(root)
-        .args(["project", "upgrade", "--schema-source", "schema/inn.toml"])
+        .args(["upgrade", "--schema-source", "schema/inn.toml"])
         .assert_success()
         .assert_stderr_contains("changed recording/source.toml\n");
     assert_eq!(
@@ -268,13 +273,7 @@ fn a_language_with_two_catalogues_keeps_its_recordings_through_the_upgrade() {
 
     let preview = recite()
         .current_dir(root)
-        .args([
-            "project",
-            "upgrade",
-            "--dry-run",
-            "--schema-source",
-            "schema/inn.toml",
-        ])
+        .args(["upgrade", "--dry-run", "--schema-source", "schema/inn.toml"])
         .assert_success();
     let preview = String::from_utf8(preview.stderr).expect("utf-8");
     assert_eq!(
@@ -285,7 +284,7 @@ fn a_language_with_two_catalogues_keeps_its_recordings_through_the_upgrade() {
 
     recite()
         .current_dir(root)
-        .args(["project", "upgrade", "--schema-source", "schema/inn.toml"])
+        .args(["upgrade", "--schema-source", "schema/inn.toml"])
         .assert_success();
     assert_eq!(
         read(&temp, "dialogue/inn.recite"),
@@ -316,7 +315,7 @@ fn a_schema_source_the_upgrade_cannot_edit_is_reported_and_nothing_changes() {
         .assert_success();
     recite()
         .current_dir(temp.path())
-        .args(["project", "upgrade", "--schema-source", "schema/inn.toml"])
+        .args(["upgrade", "--schema-source", "schema/inn.toml"])
         .output()
         .expect("run recite")
         .assert_failure()
@@ -382,9 +381,7 @@ fn each_fixture_gets_the_one_scene_it_runs_in() {
     write_file(temp.path(), "tests/named.toml", named);
     write_file(temp.path(), "tests/broken.toml", "[choices\n");
 
-    let upgraded = run(recite()
-        .current_dir(temp.path())
-        .args(["project", "upgrade"]));
+    let upgraded = run(recite().current_dir(temp.path()).args(["upgrade"]));
     upgraded.assert_success();
     upgraded.assert_stderr_contains("changed tests/ferry.toml");
     upgraded.assert_stderr_contains(
@@ -426,9 +423,7 @@ fn fixtures_in_a_project_without_scenes_are_left_alone() {
     let fixture = "[choices]\nharbour = \"board\"\n";
     write_file(temp.path(), "tests/ferry.toml", fixture);
 
-    let upgraded = run(recite()
-        .current_dir(temp.path())
-        .args(["project", "upgrade"]));
+    let upgraded = run(recite().current_dir(temp.path()).args(["upgrade"]));
     upgraded.assert_success();
     upgraded.assert_stderr_contains(
         "tests/ferry.toml still uses the old [choices] table because recite.project.toml has no scene",
@@ -451,7 +446,7 @@ fn a_fixture_in_a_one_scene_project_gets_that_scene() {
         format!("{described}\n[dialogue]\nscene = \"start\"\nchoices = [\"order_stew\"]\n");
     for ending in ["\n", "\r\n"] {
         fs::write(&fixture, earlier.replace('\n', ending)).expect("the earlier starter fixture");
-        run(recite().current_dir(&project).args(["project", "upgrade"])).assert_success();
+        run(recite().current_dir(&project).args(["upgrade"])).assert_success();
         assert_eq!(
             fs::read_to_string(&fixture).expect("fixture"),
             upgraded.replace('\n', ending)

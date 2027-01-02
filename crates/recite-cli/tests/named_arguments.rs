@@ -45,7 +45,7 @@ fn a_call_that_relies_on_argument_order_warns_without_failing() {
         );
     }
 
-    let upgraded = run(recite().current_dir(&root).args(["project", "upgrade"]));
+    let upgraded = run(recite().current_dir(&root).args(["upgrade"]));
     assert!(upgraded.status.success());
     upgraded.assert_stderr_contains("named the arguments of 1 condition or effect");
     assert_eq!(fs::read_to_string(&scene).expect("read scene"), source);

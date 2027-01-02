@@ -13,7 +13,7 @@ use crate::support::{OutputExt, recite, run};
 
 #[cfg(target_os = "linux")]
 #[path = "../src/tests/linux_acl.rs"]
-mod linux_acl;
+pub(super) mod linux_acl;
 
 const RELEASED: &[u8] = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
 const SAVE: &[u8] = include_bytes!("../../../tests/support/literal_brackets_0_3_1.save.bin");

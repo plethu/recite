@@ -22,7 +22,7 @@ pub(crate) use export::ProjectExportError;
 pub(crate) use fixture_supply::{FixtureSupplyError, reply_failure_text};
 pub(crate) use import_input::ImportInputError;
 
-/// Why `project upgrade` refused a `--schema-source`.
+/// Why `recite upgrade` refused a `--schema-source`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum SchemaSourceRefusal {
     /// The project names no schema, so its lines need no declarations.

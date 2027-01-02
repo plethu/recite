@@ -8,6 +8,9 @@ use tempfile::{TempDir, tempdir};
 
 use crate::support::{OutputExt, recite, run, write_file, write_project_manifest, write_recite};
 
+#[path = "upgrade_auto/schema.rs"]
+mod schema;
+
 const LEGACY: &[u8] = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
 const SCHEMA_INPUT: &str = "schema_version = 1\n\n[producer]\nid = \"inn\"\n";
 const SOURCE: &str =
@@ -184,27 +187,6 @@ fn a_later_malformed_or_protected_asset_blocks_the_whole_plan() {
 }
 
 #[test]
-fn two_matching_schema_candidates_hold_changes_until_a_source_is_named() {
-    let (temp, schema) = project("", false);
-    let root = temp.path();
-    write_file(root, "schema/inn.toml", SCHEMA_INPUT);
-    let script = root.join("dialogue/inn.recite");
-    let before = fs::read(&script).unwrap();
-    run(recite().current_dir(root).arg("upgrade"))
-        .assert_success()
-        .assert_stderr_contains("keeps `bind=`");
-    assert_eq!(fs::read(&script).unwrap(), before);
-    run(recite()
-        .current_dir(root)
-        .arg("upgrade")
-        .arg("--schema-source")
-        .arg(schema))
-    .assert_success()
-    .assert_stderr_contains("declared input `player_name`");
-    assert!(!fs::read_to_string(script).unwrap().contains("bind="));
-}
-
-#[test]
 fn a_folder_scan_does_not_follow_a_manifest_error_or_convert_an_alias_twice() {
     let temp = tempdir().unwrap();
     let root = temp.path();
@@ -249,22 +231,6 @@ fn missing_manifest_in_a_clean_folder_reports_no_candidates() {
 }
 
 #[test]
-fn a_game_generated_schema_is_not_edited_via_a_matching_toml() {
-    let (temp, schema) = project("", false);
-    let root = temp.path();
-    let json = root.join("schema/inn.schema.json");
-    let exported = fs::read_to_string(&json)
-        .unwrap()
-        .replace("\"standalone\"", "\"godot\"");
-    fs::write(&json, &exported).unwrap();
-    run(recite().current_dir(root).arg("upgrade"))
-        .assert_success()
-        .assert_stderr_contains("keeps `bind=`");
-    assert_eq!(fs::read_to_string(json).unwrap(), exported);
-    assert_eq!(fs::read_to_string(root.join(schema)).unwrap(), SCHEMA_INPUT);
-}
-
-#[test]
 fn an_incomplete_nearest_project_does_not_upgrade_a_local_binary() {
     let temp = tempdir().unwrap();
     let root = temp.path();
@@ -296,18 +262,6 @@ fn a_dangling_manifest_or_binary_link_is_refused_before_conversion() {
 }
 
 #[test]
-fn a_conventional_schema_name_does_not_override_a_fingerprint_mismatch() {
-    let (temp, schema) = project("", false);
-    let root = temp.path();
-    let mismatched = format!("{SCHEMA_INPUT}\n[inputs.unrelated]\ntype = \"bool\"\n");
-    fs::write(root.join(&schema), &mismatched).unwrap();
-    run(recite().current_dir(root).arg("upgrade"))
-        .assert_success()
-        .assert_stderr_contains("keeps `bind=`");
-    assert_eq!(fs::read_to_string(root.join(schema)).unwrap(), mismatched);
-}
-
-#[test]
 fn a_parent_directory_target_requires_explicit_file_mode() {
     let temp = tempdir().unwrap();
     let root = temp.path().join("project");
@@ -324,4 +278,27 @@ fn a_parent_directory_target_requires_explicit_file_mode() {
     assert_eq!(fs::read(&outside).unwrap(), LEGACY);
     run(recite().current_dir(&root).arg("upgrade").arg(&outside)).assert_success();
     FlatDialogue::read(&fs::read(outside).unwrap()).unwrap();
+}
+
+#[cfg(target_os = "linux")]
+use crate::upgrade_asset::linux_acl;
+
+#[cfg(target_os = "linux")]
+#[test]
+fn source_replacement_preserves_named_acl_and_owning_group_access() {
+    use rustix::fs::{XattrFlags, getxattr, setxattr};
+    let (temp, _) = project("", false);
+    let path = temp.path().join("dialogue/inn.recite");
+    let user = if rustix::process::geteuid().as_raw() == 65534 {
+        65533
+    } else {
+        65534
+    };
+    let acl = linux_acl::acl(0, user, 4);
+    setxattr(&path, "system.posix_acl_access", &acl, XattrFlags::empty()).unwrap();
+    run(recite().current_dir(temp.path()).arg("upgrade")).assert_success();
+    let mut bytes = [0; 128];
+    let len = getxattr(&path, "system.posix_acl_access", &mut bytes[..]).unwrap();
+    assert_eq!(&bytes[..len], acl);
+    assert!(!fs::read_to_string(path).unwrap().contains("bind="));
 }

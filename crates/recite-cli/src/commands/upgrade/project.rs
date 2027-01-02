@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use recite_config::{ProjectDiscoveryError, ProjectDiscoveryReport, discover_project};
 use recite_core::compiled::{
-    ContentFingerprint, DialogueRef, FlatDialogue, canonical_source_fingerprint,
+    ContentFingerprint, DialogueRef, FlatDialogue, SchemaFingerprint, canonical_source_fingerprint,
     project_source_candidates,
 };
 use recite_core::schema::SchemaSource;
@@ -50,9 +50,13 @@ fn project(
     messages: &Messages,
 ) -> Result<(), CliError> {
     let project = ProjectFiles::from_report(discovery, &[], stderr, messages)?;
-    let schema_source = schema_source
-        .map(Path::to_owned)
-        .or_else(|| discover_schema(&project));
+    let schema_source = match schema_source {
+        Some(path) => Some((
+            path.to_owned(),
+            upgrade::schema_source(path, project.schema.as_ref(), stderr, messages)?,
+        )),
+        None => discover_schema(&project),
+    };
     let text = upgrade::plan_files(&project, discovery, schema_source, stderr, messages)?;
     let fingerprints: BTreeMap<_, _> = project
         .documents
@@ -68,10 +72,24 @@ fn project(
         .scenes
         .iter()
         .map(|scene| resolve_project_path(&project.root, &scene.asset));
+    let schema = project
+        .schema
+        .as_ref()
+        .map_or(SchemaFingerprint::NoSchema, |schema| {
+            schema.canonical_fingerprint()
+        });
     let batch = Batch::plan(&project.root, assets, |asset, path| {
-        stale(asset, path, &project.root, &fingerprints)
+        !fingerprints.is_empty()
+            && (asset.header().schema_fingerprint() != (&schema).into()
+                || stale(asset, path, &project.root, &fingerprints))
     })?;
-    batch.run(Some(&text), dry_run, stderr, messages)
+    batch.run(
+        Some(&text),
+        !fingerprints.is_empty() && !project.scenes.is_empty(),
+        dry_run,
+        stderr,
+        messages,
+    )
 }
 
 fn binary_folder(
@@ -102,7 +120,7 @@ fn binary_folder(
         )?;
         return Ok(());
     }
-    Batch::plan(directory, candidates, |_, _| false)?.run(None, dry_run, stderr, messages)
+    Batch::plan(directory, candidates, |_, _| false)?.run(None, false, dry_run, stderr, messages)
 }
 
 fn stale(
@@ -126,20 +144,26 @@ fn stale(
         })
 }
 
-fn discover_schema(project: &ProjectFiles) -> Option<PathBuf> {
+fn discover_schema(project: &ProjectFiles) -> Option<(PathBuf, SchemaSource)> {
     let schema = project.schema.as_ref()?;
-    if schema
-        .producer_metadata
+    let meta = schema.producer_metadata.as_ref()?;
+    let producer = meta
+        .producer
         .as_ref()
-        .and_then(|metadata| metadata.producer.as_ref())
-        .is_some_and(|producer| producer.kind() != "standalone")
-    {
+        .filter(|id| id.kind() == "standalone")?;
+    let mut fingerprints = meta
+        .producer_fingerprints
+        .iter()
+        .filter(|entry| entry.kind == producer.kind() && entry.id == producer.id());
+    let expected = fingerprints.next()?;
+    if fingerprints.next().is_some() {
         return None;
     }
     let json = project.schema_path.as_ref()?;
     let actual = local_file(json, &project.root)?;
     let directory = actual.parent()?;
-    let name = actual.file_name()?.to_str()?.strip_suffix(".schema.json")?;
+    let stem = actual.file_stem()?.to_str()?;
+    let name = stem.trim_suffix(".schema");
     let directories = std::iter::once(directory).chain(
         directory
             .ends_with("generated")
@@ -147,26 +171,29 @@ fn discover_schema(project: &ProjectFiles) -> Option<PathBuf> {
             .flatten(),
     );
     let fingerprint = schema.canonical_fingerprint();
-    let matching = directories
+    let mut matching = directories
         .flat_map(|dir| {
             [
+                dir.join(format!("{stem}.toml")),
                 dir.join(format!("{name}.toml")),
-                dir.join(format!("{name}.schema.toml")),
             ]
         })
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
         .filter_map(|candidate| {
             let path = local_file(&candidate, &project.root)?;
             let text = recite_core::read_text(&path).ok()?;
             let (source, _) = SchemaSource::load_str(display_path(&path), &text)
                 .into_result()
                 .ok()?;
-            (source.schema_fingerprint() == fingerprint).then_some(path)
+            let actual = source.schema().producer_metadata.as_ref()?;
+            (source.schema_fingerprint() == fingerprint
+                && actual.producer.as_ref() == Some(producer)
+                && actual.producer_fingerprints.contains(expected))
+            .then_some((path, source))
         })
         .collect::<Vec<_>>();
-    match matching.as_slice() {
-        [only] => Some(only.clone()),
-        _ => None,
-    }
+    (matching.len() == 1).then(|| matching.pop()).flatten()
 }
 
 fn local_file(path: &Path, root: &Path) -> Option<PathBuf> {

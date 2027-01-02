@@ -56,6 +56,7 @@ pub struct LoadedProjectSchema {
     key: DocumentKey,
     path: PathBuf,
     report: SchemaLoadReport,
+    text: String,
 }
 
 impl LoadedProjectSchema {
@@ -64,6 +65,9 @@ impl LoadedProjectSchema {
     }
     pub fn path(&self) -> &std::path::Path {
         &self.path
+    }
+    pub(super) fn into_parts(self) -> (SchemaLoadReport, String) {
+        (self.report, self.text)
     }
     pub fn into_report(self) -> SchemaLoadReport {
         self.report
@@ -141,6 +145,11 @@ impl ProjectManifest {
             source,
         })?;
         let report = load_schema_manifest_str(declared.to_string_lossy().replace('\\', "/"), &text);
-        Ok(Some(LoadedProjectSchema { key, path, report }))
+        Ok(Some(LoadedProjectSchema {
+            key,
+            path,
+            report,
+            text,
+        }))
     }
 }

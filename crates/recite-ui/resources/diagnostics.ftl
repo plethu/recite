@@ -151,7 +151,7 @@ diagnostic-validate-058 = `{$function}` needs a value for `{$name}`
 diagnostic-validate-059 = `{$function}` can't use named arguments without a schema
 diagnostic-validate-059-help = set `schema` in recite.project.toml, pass `--schema`, or write the arguments in order without names
 diagnostic-validate-060 = `{$function}` takes more than one {$type_ref}, and this call relies on their order
-diagnostic-validate-060-help = name the arguments, starting with `{$name}=`; `recite project upgrade` adds the names
+diagnostic-validate-060-help = name the arguments, starting with `{$name}=`; `recite upgrade` adds the names
 diagnostic-validate-061 = Recite 0.4.0 won't accept the name `{$name}`, because of the '{$character}'
 diagnostic-validate-061-help = start with a letter or `_`, then use letters, digits, `_`, `.` or `-`, in any script
 diagnostic-validate-061-not-normalized = Recite 0.4.0 won't accept the name `{$name}`, because it is stored in an unusual form
@@ -1226,7 +1226,7 @@ diagnostic-validate-059-cause-001 = The project has no schema, or the command wa
 diagnostic-validate-059-remediation-001 = Set `schema` in recite.project.toml, pass `--schema`, or write the arguments in order without names.
 diagnostic-validate-060-meaning = Two arguments of the same type are given without names.
 diagnostic-validate-060-cause-001 = Reordering the schema's parameters would swap them, and the dialogue would still compile.
-diagnostic-validate-060-remediation-001 = Name the arguments, or run `recite project upgrade` to add the names.
+diagnostic-validate-060-remediation-001 = Name the arguments, or run `recite upgrade` to add the names.
 
 # RECITE_VALIDATE061
 diagnostic-validate-061-meaning = This name works now, and Recite 0.4.0 won't accept it.

@@ -124,7 +124,7 @@ fn commands_that_read_a_whole_project_show_its_schema_warning_too() {
         (&["stats"], 2),
         (&["catalog", "status"], 2),
         (&["recording", "status"], 2),
-        (&["project", "upgrade", "--dry-run"], 1),
+        (&["upgrade", "--dry-run"], 1),
     ] {
         assert_eq!(warnings(temp.path(), arguments), shown, "{arguments:?}");
     }

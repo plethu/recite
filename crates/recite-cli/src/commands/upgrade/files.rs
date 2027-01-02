@@ -11,7 +11,8 @@ use crate::error::CliError;
 mod protection;
 mod snapshot;
 
-pub(super) use snapshot::Snapshot;
+pub(in crate::commands) use snapshot::FileIdentity;
+pub(in crate::commands) use snapshot::Snapshot;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum Publication {
@@ -20,7 +21,7 @@ pub(super) enum Publication {
     Replace,
 }
 
-pub(super) struct Source<'a> {
+pub(in crate::commands) struct Source<'a> {
     path: &'a Path,
     handle: Handle,
     metadata: Metadata,
@@ -28,7 +29,7 @@ pub(super) struct Source<'a> {
 }
 
 impl<'a> Source<'a> {
-    pub(super) fn read(path: &'a Path) -> Result<Self, CliError> {
+    pub(in crate::commands) fn read(path: &'a Path) -> Result<Self, CliError> {
         Self::read_if_present(path)?
             .ok_or_else(|| read_error(path, io::Error::from(io::ErrorKind::NotFound)))
     }
@@ -59,7 +60,7 @@ impl<'a> Source<'a> {
         }))
     }
 
-    pub(super) fn bytes(&self) -> &[u8] {
+    pub(in crate::commands) fn bytes(&self) -> &[u8] {
         &self.bytes
     }
 
@@ -104,7 +105,7 @@ impl<'a> Source<'a> {
         *handle == self.handle && same_metadata(metadata, &self.metadata)
     }
 
-    pub(super) fn check_replace(&self, dry_run: bool) -> Result<(), CliError> {
+    pub(in crate::commands) fn check_replace(&self, dry_run: bool) -> Result<(), CliError> {
         if self.metadata.permissions().readonly() {
             return Err(UpgradeRefusal::Protected.at(self.path));
         }
@@ -138,7 +139,7 @@ impl<'a> Source<'a> {
     }
 
     #[cfg(target_os = "linux")]
-    pub(super) fn replace(self, bytes: &[u8]) -> Result<(), CliError> {
+    pub(in crate::commands) fn replace(self, bytes: &[u8]) -> Result<(), CliError> {
         let path = self.path;
         let failed = |error| replacement_io(path, error);
         let file = self.handle.as_file();
@@ -165,7 +166,7 @@ impl<'a> Source<'a> {
     }
 
     #[cfg(not(target_os = "linux"))]
-    pub(super) fn replace(self, bytes: &[u8]) -> Result<(), CliError> {
+    pub(in crate::commands) fn replace(self, bytes: &[u8]) -> Result<(), CliError> {
         let path = self.path;
         let mut refusal = None;
         let result = safe_text_file::replace(path, bytes, || {

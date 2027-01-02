@@ -181,9 +181,7 @@ fn a_keyed_fixture_that_loops_is_finished_as_the_upgrade_says() {
             "[choices]\ngate = \"wait\"\n",
         ),
     );
-    let upgrade = run(recite()
-        .current_dir(temp.path())
-        .args(["project", "upgrade"]));
+    let upgrade = run(recite().current_dir(temp.path()).args(["upgrade"]));
     upgrade.assert_stderr_contains("Run `recite play --record tests/gate.toml` to finish it");
 
     record(temp.path(), "unlock\n\nasleep\n").assert_success();

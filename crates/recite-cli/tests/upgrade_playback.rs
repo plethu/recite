@@ -59,7 +59,7 @@ fn upgrade_preserves_plural_metadata_and_literal_brackets_in_playback() {
     for flags in [&["--dry-run"][..], &[], &[]] {
         recite()
             .current_dir(root)
-            .args(["project", "upgrade"])
+            .args(["upgrade"])
             .args(flags)
             .assert_success();
         assert_eq!(fs::read_to_string(&scene).expect("source"), source);
@@ -81,7 +81,7 @@ fn upgrade_explains_why_a_plural_line_keeps_its_binding() {
     );
     let scene = write_recite(root, "dialogue/door.recite", source);
     for _ in 0..2 {
-        let output = run(recite().current_dir(root).args(["project", "upgrade"]));
+        let output = run(recite().current_dir(root).args(["upgrade"]));
         output.assert_success();
         output.assert_stderr_contains(
             "dialogue/door.recite:2 keeps `bind=` because the game already uses `plural` as metadata",

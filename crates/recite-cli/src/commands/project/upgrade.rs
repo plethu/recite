@@ -1,4 +1,4 @@
-//! `project upgrade`: carrying a project across Recite's breaking changes.
+//! `recite upgrade`: carrying a project across Recite's breaking changes.
 //!
 //! The authoring kernel plans every migration, so sources and catalogues change exactly as an
 //! editor would change them, and nothing is written until all of them have planned. Declarations a
@@ -18,7 +18,6 @@ use recite_core::DocumentKey;
 use recite_core::schema::{ProjectSchema, SchemaSource, SchemaSourceEditError};
 
 use super::super::project_files::ProjectFiles;
-use crate::args::ProjectUpgradeArgs;
 use crate::diagnostics::{report_diagnostics, report_note};
 use crate::error::{CliError, SchemaSourceRefusal};
 use crate::fs::display_path;
@@ -29,7 +28,10 @@ mod files;
 mod fixtures;
 mod host_rust;
 mod inputs;
+mod publication;
 mod recordings;
+
+pub(in crate::commands) use publication::TextPublication;
 
 /// The project's texts keyed as the kernel keys them, with the file each key was read from.
 struct KeyedTexts {
@@ -44,28 +46,6 @@ struct Report<'a> {
     schema_source: Option<&'a Path>,
 }
 
-pub(super) fn run(
-    args: &ProjectUpgradeArgs,
-    stderr: &mut dyn Write,
-    messages: &Messages,
-) -> Result<(), CliError> {
-    let discovery = recite_config::discover_project(&args.project_root)
-        .map_err(|source| CliError::ProjectDiscovery { source })?;
-    let project = ProjectFiles::from_report(&discovery, &[], stderr, messages)?;
-    let plan = plan_files(
-        &project,
-        &discovery,
-        args.schema_source.clone(),
-        stderr,
-        messages,
-    )?;
-    if !args.dry_run {
-        plan.write()?;
-    }
-    plan.report(args.dry_run, true, stderr, messages)
-        .map(|_| ())
-}
-
 pub(in crate::commands) struct Plan {
     changes: Vec<files::Change>,
     outcomes: Vec<MigrationOutcome>,
@@ -77,23 +57,26 @@ pub(in crate::commands) struct Plan {
 pub(in crate::commands) fn plan_files(
     project: &ProjectFiles,
     discovery: &ProjectDiscoveryReport,
-    schema_path: Option<PathBuf>,
+    editable: Option<(PathBuf, SchemaSource)>,
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<Plan, CliError> {
-    let schema = match schema_path.as_deref() {
-        Some(path) => UpgradeSchema::Editable(Box::new(schema_source(
-            path,
-            project.schema.as_ref(),
-            stderr,
-            messages,
-        )?)),
-        None => project
-            .schema
-            .clone()
-            .map_or(UpgradeSchema::None, |schema| {
-                UpgradeSchema::ReadOnly(Box::new(schema))
-            }),
+    let (schema_path, before_toml, schema) = match editable {
+        Some((path, source)) => (
+            Some(path),
+            Some(source.source_text()),
+            UpgradeSchema::Editable(Box::new(source)),
+        ),
+        None => (
+            None,
+            None,
+            project
+                .schema
+                .clone()
+                .map_or(UpgradeSchema::None, |schema| {
+                    UpgradeSchema::ReadOnly(Box::new(schema))
+                }),
+        ),
     };
     let keyed = keyed_texts(project)?;
     let upgrade = match upgrade_project(keyed.texts.clone(), schema) {
@@ -104,7 +87,7 @@ pub(in crate::commands) fn plan_files(
         project,
         &upgrade,
         &keyed,
-        schema_path.as_deref(),
+        schema_path.as_deref().zip(before_toml),
         stderr,
         messages,
     )?;
@@ -135,20 +118,13 @@ impl Plan {
         self.changes.is_empty()
     }
 
-    pub(in crate::commands) fn preflight(
-        &self,
-    ) -> Result<Vec<(PathBuf, same_file::Handle)>, CliError> {
-        files::preflight(&self.changes)
-    }
-
-    pub(in crate::commands) fn write(&self) -> Result<(), CliError> {
-        files::write(&self.changes)
+    pub(in crate::commands) fn preflight(&self) -> Result<TextPublication<'_>, CliError> {
+        TextPublication::plan(&self.changes)
     }
 
     pub(in crate::commands) fn report(
         &self,
         dry_run: bool,
-        report_empty: bool,
         stderr: &mut dyn Write,
         messages: &Messages,
     ) -> Result<bool, CliError> {
@@ -168,16 +144,13 @@ impl Plan {
             };
         }
         reported |= fixtures::report(&self.notes, stderr, messages)?;
-        if report_empty && !reported && self.is_empty() {
-            writeln!(stderr, "{}", messages.text(MsgId::CliUpgradeNothing))?;
-        }
         files::report(&self.changes, dry_run, stderr, messages)?;
         Ok(reported || !self.is_empty())
     }
 }
 
 /// The source TOML, once its export is shown to be the schema the project names.
-fn schema_source(
+pub(in crate::commands) fn schema_source(
     path: &Path,
     project_schema: Option<&ProjectSchema>,
     stderr: &mut dyn Write,
@@ -258,3 +231,6 @@ fn refusal(
     }
     Ok(CliError::Diagnostics)
 }
+
+#[cfg(test)]
+mod tests;
