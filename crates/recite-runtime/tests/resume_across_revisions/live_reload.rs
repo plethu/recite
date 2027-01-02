@@ -159,3 +159,35 @@ fn mixed_reload_matches_owned_with_pending_state_and_removed_blocks() {
         }
     }
 }
+
+#[test]
+fn mixed_reload_rejects_a_different_asset_without_disturbing_the_pending_effect() {
+    use recite_core::compiled::{CompiledAssetId, CompiledDialogue};
+
+    let base = compile(BASE);
+    let mut changed = base.clone().into_payload();
+    changed.header.asset_id = CompiledAssetId::new("other.recitec").unwrap();
+    let other = CompiledDialogue::new(changed);
+    let base_bytes = encode_compiled_dialogue(&base).unwrap();
+    let other_bytes = encode_compiled_dialogue(&other).unwrap();
+    let flat_base = FlatDialogue::read(&base_bytes).unwrap();
+    let flat_other = FlatDialogue::read(&other_bytes).unwrap();
+    let session = drive(&base, SavePoint::PendingGrant);
+    let before = session.clone();
+    let options = ResumeOptions::new();
+    let expected = reload_session(&base, &session, &other, &options).unwrap_err();
+    for (current, target) in [
+        (DialogueRef::from(&base), DialogueRef::from(&flat_other)),
+        (DialogueRef::from(&flat_base), DialogueRef::from(&other)),
+        (
+            DialogueRef::from(&flat_base),
+            DialogueRef::from(&flat_other),
+        ),
+    ] {
+        assert_eq!(
+            reload_session(current, &session, target, &options).unwrap_err(),
+            expected
+        );
+        assert_eq!(session, before);
+    }
+}
