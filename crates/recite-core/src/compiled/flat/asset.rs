@@ -27,6 +27,10 @@ pub enum FlatAssetError {
     CorruptFlat(String),
     #[error("canonical string expansion exceeds the {limit}-byte limit")]
     ExpansionLimit { limit: usize },
+    #[error(
+        "compiled asset exceeds the flat format's 32-bit size limit. Split the source project into smaller assets before compiling"
+    )]
+    AssetTooLarge,
     #[error("cannot encode flat compiled asset ({0})")]
     Encoding(String),
     #[error(transparent)]
@@ -42,12 +46,20 @@ impl FlatAssetError {
 }
 
 /// Encode a validated dialogue in the current flat compiled asset format.
+///
+/// Table byte lengths and file offsets must fit in 32 bits. A smaller legacy
+/// file can exceed this limit when its values become fixed-width rows.
 pub fn encode_compiled_dialogue(dialogue: &CompiledDialogue) -> Result<Vec<u8>, FlatAssetError> {
     validate_compiled_dialogue(dialogue)?;
-    scene::encode(dialogue).map_err(|error| match error {
+    scene::encode(dialogue).map_err(encoding_error)
+}
+
+fn encoding_error(error: SceneError) -> FlatAssetError {
+    match error {
+        error if error.exceeds_wire_size() => FlatAssetError::AssetTooLarge,
         SceneError::ExpansionLimit { limit } => FlatAssetError::ExpansionLimit { limit },
         _ => FlatAssetError::Encoding(format!("{error:?}")),
-    })
+    }
 }
 
 /// A validated compiled asset borrowing the original flat bytes.

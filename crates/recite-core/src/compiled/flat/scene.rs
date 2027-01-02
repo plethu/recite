@@ -37,6 +37,37 @@ pub(super) enum SceneError {
     ExpansionLimit { limit: usize },
 }
 
+impl SceneError {
+    pub(super) fn exceeds_wire_size(self) -> bool {
+        use super::{argument::ArgumentError, scalar::ScalarError};
+        use EnvelopeError::Size;
+
+        match self {
+            Self::Envelope(Size)
+            | Self::Header(SceneHeaderError::Size)
+            | Self::Sources(SourceFilesError::Envelope(Size))
+            | Self::SourceMap(SourceMapError::Envelope(Size))
+            | Self::Metadata(MetadataError::Envelope(Size))
+            | Self::Reasons(AvailabilityReasonError::Envelope(Size))
+            | Self::Effects(EffectError::Envelope(Size))
+            | Self::Conditions(ConditionError::Envelope(Size))
+            | Self::Interpolation(InterpolationError::Envelope(Size))
+            | Self::Text(TextRowError::Envelope(Size))
+            | Self::Statements(StatementError::Envelope(Size)) => true,
+            Self::Metadata(MetadataError::Scalar(error))
+            | Self::Reasons(AvailabilityReasonError::Scalar(error)) => {
+                error == ScalarError::Envelope(Size)
+            }
+            Self::Effects(EffectError::Argument(error))
+            | Self::Conditions(ConditionError::Argument(error)) => matches!(
+                error,
+                ArgumentError::Envelope(Size) | ArgumentError::Scalar(ScalarError::Envelope(Size))
+            ),
+            _ => false,
+        }
+    }
+}
+
 impl From<EnvelopeError> for SceneError {
     fn from(error: EnvelopeError) -> Self {
         Self::Envelope(error)

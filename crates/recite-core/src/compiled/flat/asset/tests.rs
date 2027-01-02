@@ -140,3 +140,17 @@ fn assert_view_contract<'short, 'bytes: 'short>(view: &'short FlatDialogue<'byte
     );
     assert_eq!(shortened.block_index("missing"), None);
 }
+
+#[test]
+fn oversized_flat_tables_report_the_wire_limit_without_allocating() {
+    use super::super::{row_bytes, scalar::SCALAR_WIDTH};
+
+    let last = u32::MAX / SCALAR_WIDTH;
+    assert!(row_bytes(last, SCALAR_WIDTH).is_ok());
+    let error = row_bytes(last + 1, SCALAR_WIDTH).unwrap_err();
+    assert_eq!(encoding_error(error.into()), FlatAssetError::AssetTooLarge);
+    assert!(matches!(
+        encoding_error(EnvelopeError::Allocation.into()),
+        FlatAssetError::Encoding(_)
+    ));
+}
