@@ -37,19 +37,6 @@ pub(in super::super) fn table_byte_lengths(statements: usize, arms: usize) -> Re
 }
 
 use super::super::EnvelopeError;
-#[cfg(test)]
-pub(in super::super) fn encode(
-    dialogue: &CompiledDialogue,
-    consumed_roots: u32,
-    pool: &mut String,
-    pool_offset: u32,
-) -> Result<[Vec<u8>; 2]> {
-    super::super::row_writer::test_rows(
-        table_byte_lengths(dialogue.statements.len(), dialogue.match_arms.len())?,
-        |rows| encode_into(dialogue, consumed_roots, pool, pool_offset, rows),
-    )
-}
-
 pub(in super::super) fn encode_into(
     dialogue: &CompiledDialogue,
     consumed_roots: u32,

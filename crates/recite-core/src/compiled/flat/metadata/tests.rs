@@ -1,12 +1,14 @@
+use crate::compiled::flat::tests::encode::encode_metadata as encode;
+use crate::compiled::flat::tests::packing::body_pool_offset;
 use std::ptr;
 
 use super::super::source_map::SOURCE_MAP_WIDTH;
 use super::super::tests::packing::{schema_prefix, table_start};
-use super::super::{body_pool_offset, word, write};
+use super::super::{word, write};
 use super::{
     CompiledMetadataEntry, Envelope, EnvelopeError, METADATA_SCALARS_TABLE, METADATA_TABLE,
     METADATA_WIDTH, MetadataError, MetadataIndex, MetadataRows, MetadataValueView, SCALAR_WIDTH,
-    SOURCE_MAP_TABLE, ScalarError, ScalarValue, ScalarView, SourceMapIndex, Value, encode,
+    SOURCE_MAP_TABLE, ScalarError, ScalarValue, ScalarView, SourceMapIndex, Value,
     table_byte_lengths,
 };
 

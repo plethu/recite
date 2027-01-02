@@ -268,18 +268,6 @@ pub(super) fn checked_range(start: u32, len: u32, count: u32) -> Option<std::ops
     (end <= count).then_some(start..end)
 }
 
-#[cfg(test)]
-pub(super) fn body_pool_offset(
-    row_widths: &[u32],
-    table_byte_lengths: &[usize],
-) -> Result<u32, EnvelopeError> {
-    layout(
-        row_widths,
-        table_byte_lengths.iter().copied(),
-        &mut [DirectoryEntry::default(); MAX_TABLES],
-    )
-}
-
 fn layout(
     row_widths: &[u32],
     table_byte_lengths: impl ExactSizeIterator<Item = usize>,

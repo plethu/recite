@@ -94,14 +94,19 @@ impl<'a> Rows<'a> {
         self.string(self.choices.row(ordinal)?, 0).ok()
     }
 
-    pub(super) fn line(&self, ordinal: u32) -> Result<LineView<'a>> {
+    #[inline]
+    pub(super) fn line<const VALIDATE: bool>(&self, ordinal: u32) -> Result<LineView<'a>> {
         let row = self
             .lines
             .fixed_row::<{ TEXT_ROW_WIDTHS[0] as usize }>(ordinal)
             .ok_or(TextRowError::Table)?;
         let [offset, len, start, count, source_map, speaker] = words(row)?;
         Ok(LineView {
-            id: self.pool.get(offset, len).ok_or(TextRowError::String)?,
+            id: if VALIDATE {
+                self.pool.get(offset, len).ok_or(TextRowError::String)?
+            } else {
+                self.pool.validated(offset, len)
+            },
             interpolation: self.interpolation.get(ordinal).ok_or(TextRowError::Table)?,
             speaker: optional_index(speaker).map(SpeakerIndex::new),
             metadata: MetadataRange::new(MetadataIndex::new(start), count),
@@ -109,6 +114,7 @@ impl<'a> Rows<'a> {
         })
     }
 
+    #[inline]
     pub(super) fn choice(&self, ordinal: u32) -> Result<ChoiceView<'a>> {
         let row = self.choices.row(ordinal).ok_or(TextRowError::Table)?;
         let interpolation = add_size(self.lines.row_count, ordinal)?;

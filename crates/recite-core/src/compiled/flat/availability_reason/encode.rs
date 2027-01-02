@@ -40,18 +40,6 @@ pub(in super::super) fn table_byte_lengths(
     Ok(lengths)
 }
 
-#[cfg(test)]
-pub(in super::super) fn encode(
-    reasons: &[CompiledAvailabilityReason],
-    mappings: &[CompiledConditionAvailabilityReason],
-    pool: &mut String,
-    pool_offset: u32,
-) -> Result<[Vec<u8>; 5], AvailabilityReasonError> {
-    super::super::row_writer::test_rows(table_byte_lengths(reasons, mappings)?, |rows| {
-        encode_into(reasons, mappings, pool, pool_offset, rows)
-    })
-}
-
 pub(in super::super) fn encode_into(
     reasons: &[CompiledAvailabilityReason],
     mappings: &[CompiledConditionAvailabilityReason],

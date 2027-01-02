@@ -73,17 +73,6 @@ impl Sizes {
     }
 }
 
-#[cfg(test)]
-pub(in super::super) fn encode(
-    roots: &[Root<'_>],
-    pool: &mut String,
-    pool_offset: u32,
-) -> Result<[Vec<u8>; 4], ConditionError> {
-    super::super::row_writer::test_rows(table_byte_lengths(roots)?, |rows| {
-        encode_into(roots, pool, pool_offset, rows)
-    })
-}
-
 pub(in super::super) fn encode_into(
     roots: &[Root<'_>],
     pool: &mut String,

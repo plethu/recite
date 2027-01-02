@@ -1,11 +1,14 @@
-use super::super::super::schema::{place, place_rows};
+use super::super::super::schema::place;
 use super::super::super::strings::StringBudget;
 use crate::compiled::CompiledDialogue;
+use crate::compiled::flat::tests::encode::encode_condition;
+use crate::compiled::flat::tests::encode::encode_statements as encode;
+use crate::compiled::flat::tests::packing::{body_pool_offset, place_rows};
 
 use super::super::super::tests::packing::{schema_prefix, write_fixture};
-use super::super::super::{Envelope, body_pool_offset, condition, text_rows, wire_size};
+use super::super::super::{Envelope, condition, text_rows, wire_size};
 use super::super::{
-    ARM_TABLE, ReferencedCounts, STATEMENT_TABLE, StatementRows, condition_roots, encode,
+    ARM_TABLE, ReferencedCounts, STATEMENT_TABLE, StatementRows, condition_roots,
     table_byte_lengths,
 };
 
@@ -45,7 +48,7 @@ impl Asset {
         );
         let offset = body_pool_offset(&SCHEMA, &lengths).unwrap();
         let mut pool = String::new();
-        let condition_rows = condition::encode(roots, &mut pool, offset).unwrap();
+        let condition_rows = encode_condition(roots, &mut pool, offset).unwrap();
         let prefix = pool.len();
         let rows = encode(dialogue, consumed, &mut pool, offset).unwrap();
         let mut tables: [&[u8]; SCHEMA.len()] = [&[]; SCHEMA.len()];

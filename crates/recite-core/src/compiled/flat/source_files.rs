@@ -116,6 +116,7 @@ impl<'a> SourceFiles<'a> {
         self.row(source)?.view(self.pool, self.digests)
     }
 
+    #[inline]
     pub(super) fn path(&self, source: SourceFileIndex) -> Option<&'a str> {
         let row = self
             .files
@@ -123,8 +124,10 @@ impl<'a> SourceFiles<'a> {
         let [offset, len] = row.first_chunk::<8>()?.as_chunks::<4>().0 else {
             return None;
         };
-        self.pool
-            .get(u32::from_le_bytes(*offset), u32::from_le_bytes(*len))
+        Some(
+            self.pool
+                .validated(u32::from_le_bytes(*offset), u32::from_le_bytes(*len)),
+        )
     }
 
     fn row(&self, source: SourceFileIndex) -> Option<FileRow> {
@@ -235,17 +238,6 @@ fn table_lengths(
     let sorted = index(row_bytes(count, INDEX_WIDTH)?)?;
     let digest_bytes = digest_lengths.try_fold(0, |total, len| add_size(total, wire_size(len)?))?;
     Ok([files, index(digest_bytes)?, sorted])
-}
-
-#[cfg(test)]
-pub(super) fn encode(
-    sources: &[CompiledSourceFile],
-    pool: &mut String,
-    pool_offset: u32,
-) -> Result<[Vec<u8>; 3], SourceFilesError> {
-    super::row_writer::test_rows(table_byte_lengths(sources)?, |rows| {
-        encode_into(sources, pool, pool_offset, rows)
-    })
 }
 
 pub(super) fn encode_into(

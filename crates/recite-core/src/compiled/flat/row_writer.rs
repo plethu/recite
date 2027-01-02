@@ -45,17 +45,3 @@ impl DerefMut for RowWriter<'_> {
         &mut self.bytes[..self.written]
     }
 }
-
-#[cfg(test)]
-pub(super) fn test_rows<const N: usize, E: From<EnvelopeError>>(
-    lengths: [usize; N],
-    encode: impl FnOnce(&mut [RowWriter<'_>; N]) -> Result<(), E>,
-) -> Result<[Vec<u8>; N], E> {
-    let mut rows = lengths.map(|len| vec![0; len]);
-    let mut writers = rows.each_mut().map(|row| RowWriter::new(row));
-    encode(&mut writers)?;
-    if writers.iter().any(|row| !row.is_complete()) {
-        return Err(EnvelopeError::Table.into());
-    }
-    Ok(rows)
-}

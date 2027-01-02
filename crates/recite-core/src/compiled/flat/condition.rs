@@ -10,8 +10,6 @@ mod encode;
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-pub(super) use encode::encode;
 pub(super) use encode::{Root, encode_into, table_byte_lengths};
 
 pub(super) const ROOT_TABLE: usize = EFFECT_ID_INDEX_TABLE + 1;

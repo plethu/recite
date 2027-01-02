@@ -146,6 +146,7 @@ impl<'a> MetadataRows<'a> {
         Ok(())
     }
 
+    #[inline(always)]
     fn row<const VALIDATE: bool>(
         &self,
         entry: MetadataIndex,
@@ -160,11 +161,14 @@ impl<'a> MetadataRows<'a> {
             .try_into()
             .map_err(|_| MetadataError::Table)?;
         let [offset, len, source_map, tag, start, count] = words.map(u32::from_le_bytes);
-        let key = self
-            .pool
-            .get(offset, len)
-            .filter(|key| !VALIDATE || !key.is_empty())
-            .ok_or(MetadataError::Key)?;
+        let key = if VALIDATE {
+            self.pool
+                .get(offset, len)
+                .filter(|key| !key.is_empty())
+                .ok_or(MetadataError::Key)?
+        } else {
+            self.pool.validated(offset, len)
+        };
         let kind = match tag {
             SCALAR if !VALIDATE || count == 1 => ValueKind::Scalar,
             SCALAR => return Err(MetadataError::ScalarRange),
@@ -184,6 +188,7 @@ impl<'a> MetadataRows<'a> {
         self.entries.row_count
     }
 
+    #[inline(always)]
     pub(super) fn get(&self, entry: MetadataIndex) -> Result<MetadataView<'a>, MetadataError> {
         let row = self.row::<false>(entry)?;
         let value = match row.kind {
@@ -235,18 +240,6 @@ pub(super) fn table_byte_lengths(
         index(row_bytes(wire_size(entries.len())?, METADATA_WIDTH)?)?,
         index(row_bytes(scalars, SCALAR_WIDTH)?)?,
     ])
-}
-
-#[cfg(test)]
-pub(super) fn encode(
-    entries: &[CompiledMetadataEntry],
-    source_map_count: u32,
-    pool: &mut String,
-    pool_offset: u32,
-) -> Result<[Vec<u8>; 2], MetadataError> {
-    super::row_writer::test_rows(table_byte_lengths(entries)?, |rows| {
-        encode_into(entries, source_map_count, pool, pool_offset, rows)
-    })
 }
 
 pub(super) fn encode_into(

@@ -1,3 +1,4 @@
+pub(super) mod encode;
 use std::ptr;
 
 use super::{Envelope, EnvelopeError, MAX_TABLES, Table, aligned_table_start, write};

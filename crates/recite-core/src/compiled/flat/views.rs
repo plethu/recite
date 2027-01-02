@@ -98,6 +98,15 @@ impl<'a> DialogueRef<'a> {
         }
     }
 
+    /// Borrow the identity of a validated byte-backed dialogue without preparing an owned asset.
+    #[inline]
+    pub fn flat_content_fingerprint(self) -> Option<&'a ContentFingerprint> {
+        match self.0 {
+            Storage::Flat(asset) => Some(asset.content_fingerprint()),
+            Storage::Owned(_) => None,
+        }
+    }
+
     /// Borrow the cached canonical identity, preparing it on first use for a cold owned asset.
     pub fn content_fingerprint(
         self,
@@ -110,6 +119,7 @@ impl<'a> DialogueRef<'a> {
 }
 
 impl<'a> Storage<'a> {
+    #[inline(always)]
     fn read<T>(
         self,
         owned: impl FnOnce(&'a CompiledDialogue) -> T,

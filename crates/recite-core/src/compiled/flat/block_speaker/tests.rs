@@ -1,5 +1,10 @@
 use super::super::tests::packing::{schema_prefix, table_start};
 use super::super::{scene_header::CompiledAssetHeaderView, source_map::SourceMap};
+use crate::compiled::flat::tests::encode::encode_block_speaker as encode;
+use crate::compiled::flat::tests::encode::encode_lookup;
+use crate::compiled::flat::tests::encode::encode_source_files;
+use crate::compiled::flat::tests::encode::encode_source_map;
+use crate::compiled::flat::tests::packing::body_pool_offset;
 use std::{error::Error, fmt::Debug, ptr};
 
 use crate::compiled::{
@@ -11,14 +16,13 @@ use crate::{BlockId, SourcePosition, SourceSpan, SpeakerId};
 use super::super::lookup;
 use super::super::scene_header::EncodedSceneHeader;
 use super::super::source_files;
-use super::super::source_map;
-use super::super::{body_pool_offset, write};
+use super::super::write;
 use super::{
     BLOCK_LOOKUP_TABLE, BLOCK_TABLE, BLOCK_WIDTH, BlockIndex, BlockSpeakerError, BlockSpeakerRows,
     BlockView, CompiledBlock, CompiledSpeaker, Envelope, EnvelopeError, LookupError, MetadataIndex,
     MetadataRange, NO_SPEAKER, RowCounts, SPEAKER_TABLE, SPEAKER_WIDTH, SourceFileIndex,
-    SourceMapIndex, SpeakerIndex, StatementIndex, StatementRange, encode, index,
-    table_byte_lengths, wire_size, word,
+    SourceMapIndex, SpeakerIndex, StatementIndex, StatementRange, index, table_byte_lengths,
+    wire_size, word,
 };
 
 const WIDTHS: [u32; SPEAKER_TABLE + 1] = schema_prefix();
@@ -51,7 +55,7 @@ fn fixture(speaker_ids: [&str; 3]) -> Result<(Vec<u8>, [CompiledBlock; 2]), Box<
             fingerprint,
         },
     ];
-    let maps = must(source_map::encode(
+    let maps = must(encode_source_map(
         &[CompiledSourceMapEntry {
             source_file: SourceFileIndex::new(0),
             span: SourceSpan::point("z.recite", SourcePosition::START),
@@ -108,9 +112,9 @@ fn fixture(speaker_ids: [&str; 3]) -> Result<(Vec<u8>, [CompiledBlock; 2]), Box<
         ],
     ));
     let mut pool = String::new();
-    let [files, digests, order] = must(source_files::encode(&sources, &mut pool, offset));
+    let [files, digests, order] = must(encode_source_files(&sources, &mut pool, offset));
     let [block_rows, speaker_rows] = must(encode(&blocks, &speakers, &mut pool, offset));
-    let block_lookup = must(lookup::encode(
+    let block_lookup = must(encode_lookup(
         [(blocks[1].id.as_str(), 1), (blocks[0].id.as_str(), 0)].into_iter(),
         &mut pool,
         offset,

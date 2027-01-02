@@ -57,57 +57,8 @@ pub(super) fn body_byte_len(
             Root::DirectCall(call) => size.call(&call.function, &call.args)?,
         }
     }
-    for reason in &dialogue.availability_reasons {
-        size.add(reason.id.as_str())?;
-        size.add(&reason.template)?;
-        size.add(reason.id.as_str())?;
-    }
-    for mapping in &dialogue.condition_availability_reasons {
-        size.add(&mapping.function)?;
-        size.add(&mapping.function)?;
-        for argument in &mapping.args {
-            size.add(&argument.name)?;
-            if let CompiledAvailabilityReasonArgValue::Literal(value) = &argument.value {
-                size.scalar(value)?;
-            }
-        }
-    }
-    for line in &dialogue.lines {
-        size.add(line.id.as_str())?;
-        size.interpolation(
-            line.interpolation_mode,
-            &line.source_text,
-            &line.authored_source_text,
-            &line.interpolation_bindings,
-        )?;
-        for text in [
-            line.plural_source_text.as_deref(),
-            line.authored_plural_source_text.as_deref(),
-        ]
-        .into_iter()
-        .flatten()
-        {
-            size.add(text)?;
-        }
-    }
-    for choice in &dialogue.choices {
-        size.add(choice.id.as_str())?;
-        size.interpolation(
-            choice.interpolation_mode,
-            &choice.source_text,
-            &choice.authored_source_text,
-            &choice.interpolation_bindings,
-        )?;
-        if let Some(text) = &choice.availability_requirement_source_text {
-            size.add(text)?;
-        }
-        if let Some(reason) = &choice.availability_reason_override {
-            size.add(reason.as_str())?;
-        }
-        if let CompiledChoiceEcho::ExplicitLine(id) = &choice.echo {
-            size.add(id.as_str())?;
-        }
-    }
+    size.reasons(dialogue)?;
+    size.text(dialogue)?;
     for arm in &dialogue.match_arms {
         if let CompiledMatchPattern::Variant(variant) = &arm.pattern {
             size.add(variant)?;
@@ -120,6 +71,65 @@ pub(super) fn body_byte_len(
 struct Size(u32);
 
 impl Size {
+    fn reasons(&mut self, dialogue: &CompiledDialogue) -> Result<(), EnvelopeError> {
+        for reason in &dialogue.availability_reasons {
+            self.add(reason.id.as_str())?;
+            self.add(&reason.template)?;
+            self.add(reason.id.as_str())?;
+        }
+        for mapping in &dialogue.condition_availability_reasons {
+            self.add(&mapping.function)?;
+            self.add(&mapping.function)?;
+            for argument in &mapping.args {
+                self.add(&argument.name)?;
+                if let CompiledAvailabilityReasonArgValue::Literal(value) = &argument.value {
+                    self.scalar(value)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn text(&mut self, dialogue: &CompiledDialogue) -> Result<(), EnvelopeError> {
+        for line in &dialogue.lines {
+            self.add(line.id.as_str())?;
+            self.interpolation(
+                line.interpolation_mode,
+                &line.source_text,
+                &line.authored_source_text,
+                &line.interpolation_bindings,
+            )?;
+            for text in [
+                line.plural_source_text.as_deref(),
+                line.authored_plural_source_text.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                self.add(text)?;
+            }
+        }
+        for choice in &dialogue.choices {
+            self.add(choice.id.as_str())?;
+            self.interpolation(
+                choice.interpolation_mode,
+                &choice.source_text,
+                &choice.authored_source_text,
+                &choice.interpolation_bindings,
+            )?;
+            if let Some(text) = &choice.availability_requirement_source_text {
+                self.add(text)?;
+            }
+            if let Some(reason) = &choice.availability_reason_override {
+                self.add(reason.as_str())?;
+            }
+            if let CompiledChoiceEcho::ExplicitLine(id) = &choice.echo {
+                self.add(id.as_str())?;
+            }
+        }
+        Ok(())
+    }
+
     #[inline]
     fn add(&mut self, value: &str) -> Result<(), EnvelopeError> {
         self.0 = self

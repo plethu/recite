@@ -221,18 +221,6 @@ pub(super) fn table_byte_lengths(effects: &[CompiledEffect]) -> Result<[usize; 3
     ])
 }
 
-#[cfg(test)]
-pub(super) fn encode(
-    effects: &[CompiledEffect],
-    source_map_count: u32,
-    pool: &mut String,
-    pool_offset: u32,
-) -> Result<[Vec<u8>; 3], EffectError> {
-    super::row_writer::test_rows(table_byte_lengths(effects)?, |rows| {
-        encode_into(effects, source_map_count, pool, pool_offset, rows)
-    })
-}
-
 pub(super) fn encode_into(
     effects: &[CompiledEffect],
     source_map_count: u32,

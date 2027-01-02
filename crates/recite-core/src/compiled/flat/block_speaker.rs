@@ -165,10 +165,11 @@ impl<'a> BlockSpeakerRows<'a> {
         self.speakers.row_count
     }
 
+    #[inline]
     pub(super) fn block(&self, block: BlockIndex) -> Result<BlockView<'a>, BlockSpeakerError> {
         let row = self
             .blocks
-            .row(block.as_u32())
+            .fixed_row::<{ BLOCK_WIDTH as usize }>(block.as_u32())
             .ok_or(BlockSpeakerError::Table)?;
         let [
             _,
@@ -201,15 +202,26 @@ impl<'a> BlockSpeakerRows<'a> {
         })
     }
 
+    #[inline]
     pub(super) fn speaker(&self, speaker: SpeakerIndex) -> Result<&'a str, BlockSpeakerError> {
         let row = self
             .speakers
-            .row(speaker.as_u32())
+            .fixed_row::<{ SPEAKER_WIDTH as usize }>(speaker.as_u32())
             .ok_or(BlockSpeakerError::Table)?;
         row_id(self.pool, row).ok_or(BlockSpeakerError::Id)
     }
+
+    #[inline]
+    pub(super) fn default_speaker(&self, block: BlockIndex) -> Option<Option<SpeakerIndex>> {
+        let row = self
+            .blocks
+            .fixed_row::<{ BLOCK_WIDTH as usize }>(block.as_u32())?;
+        let speaker = word(row, 28)?;
+        Some((speaker != NO_SPEAKER).then_some(SpeakerIndex::new(speaker)))
+    }
 }
 
+#[inline]
 fn row_id<'a>(pool: BodyPool<'a>, row: &[u8]) -> Option<&'a str> {
     pool.get(word(row, 0)?, word(row, 4)?)
 }
@@ -229,18 +241,6 @@ pub(super) fn table_byte_lengths(
         index(row_bytes(wire_size(blocks)?, BLOCK_WIDTH)?)?,
         index(row_bytes(wire_size(speakers)?, SPEAKER_WIDTH)?)?,
     ])
-}
-
-#[cfg(test)]
-pub(super) fn encode(
-    blocks: &[CompiledBlock],
-    speakers: &[CompiledSpeaker],
-    pool: &mut String,
-    pool_offset: u32,
-) -> Result<[Vec<u8>; 2], EnvelopeError> {
-    super::row_writer::test_rows(table_byte_lengths(blocks.len(), speakers.len())?, |rows| {
-        encode_into(blocks, speakers, pool, pool_offset, rows)
-    })
 }
 
 pub(super) fn encode_into(

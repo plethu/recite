@@ -1,13 +1,15 @@
+use crate::compiled::flat::tests::encode::encode_source_files as encode;
+use crate::compiled::flat::tests::packing::body_pool_offset;
 use std::{error::Error, ptr};
 
 use crate::compiled::{ContentFingerprint, FingerprintAlgorithm, FingerprintDigest};
 
 use super::super::tests::packing::schema_prefix;
-use super::super::{body_pool_offset, write};
+use super::super::write;
 use super::{
     BLAKE3_DIGEST_LEN, CompiledSourceFile, Envelope, EnvelopeError, FILE_WIDTH,
     SOURCE_DIGEST_TABLE, SOURCE_FILE_WIDTHS, SOURCE_INDEX_TABLE, SourceFileIndex, SourceFiles,
-    SourceFilesError, encode, table_byte_lengths, table_lengths,
+    SourceFilesError, table_byte_lengths, table_lengths,
 };
 
 const WIDTHS: [u32; SOURCE_INDEX_TABLE + 1] = schema_prefix();

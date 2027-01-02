@@ -52,7 +52,7 @@ fn prepares_current_import_and_allocation_cases_for_both_codecs() {
                 "{}",
                 String::from_utf8_lossy(&output.stderr)
             );
-            assert!(output.stdout.is_empty());
+            assert_eq!(output.stdout, b"");
         }
         let import = fs::read_to_string(control.join(IMPORT)).unwrap();
         let allocations = fs::read_to_string(control.join(ALLOCATIONS)).unwrap();

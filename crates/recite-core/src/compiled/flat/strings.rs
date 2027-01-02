@@ -20,6 +20,13 @@ impl<'a> BodyPool<'a> {
         let start = index(start).ok()?;
         self.text.get(start..end)
     }
+
+    // A validated row's reference lies wholly inside this pool.
+    #[inline]
+    pub(super) fn validated(self, offset: u32, len: u32) -> &'a str {
+        let start = (offset - self.offset) as usize;
+        &self.text[start..start + len as usize]
+    }
 }
 
 impl<'a> Envelope<'a> {

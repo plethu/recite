@@ -17,7 +17,9 @@ macro_rules! define_id {
 
             #[inline]
             fn validate(value: &str) -> Result<(), CoreValueError> {
-                if value.trim_start().is_empty() {
+                if !matches!(value.as_bytes().first(), Some(b'!'..=b'~'))
+                    && value.trim_start().is_empty()
+                {
                     return Err(CoreValueError::EmptyId {
                         kind: stringify!($name),
                     });

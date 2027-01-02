@@ -150,6 +150,10 @@ impl<'a> CompileRequest<'a> {
         let report = self.compile(|dialogue, _, _| {
             let bytes = serialize_asset_bytes(&dialogue)?;
             let inspection_json = serialize_inspection_json(&dialogue)?;
+            // Full reports retain the model for consumers that key their work by identity.
+            dialogue
+                .content_fingerprint()
+                .map_err(|error| CompileError::Serialization(error.to_string()))?;
             Ok(CompiledAssetOutput {
                 dialogue,
                 bytes,

@@ -1,7 +1,8 @@
+use recite_core::compiled::views::DialogueReadError;
 use recite_core::{
     ChoiceId, EffectId, LineId, LocaleId, SpeakerId, Value,
     compiled::{
-        LineIndex, MetadataRange, SpeakerIndex,
+        LineIndex, MetadataIndex, MetadataRange, SpeakerIndex,
         views::{Arguments, ChoiceView, EchoView, EffectView, MetadataValueView},
     },
 };
@@ -250,8 +251,14 @@ fn metadata(
     asset: AssetView<'_>,
     range: MetadataRange,
 ) -> Result<Vec<recite_core::MetadataEntry>, DialogueError> {
-    collect_output(asset.metadata_entries(range)?.iter().map(|entry| {
-        let entry = entry?;
+    let count = asset.metadata_entries(range)?.len();
+    let start = range.start.as_u32() as usize;
+    collect_output((start..start + count).map(|index| {
+        let row = u32::try_from(index).map_err(|_| DialogueReadError::Index {
+            table: "metadata",
+            index,
+        })?;
+        let entry = asset.dialogue().metadata_entry(MetadataIndex::new(row))?;
         Ok(recite_core::MetadataEntry {
             key: entry.key.to_owned(),
             value: match entry.value {

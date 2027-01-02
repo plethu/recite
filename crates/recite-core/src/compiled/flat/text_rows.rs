@@ -17,8 +17,6 @@ mod row;
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-pub(super) use encode::encode;
 pub(super) use encode::{condition_roots, encode_into, table_byte_lengths};
 pub use row::EchoView;
 use row::Rows;
@@ -130,7 +128,7 @@ impl<'a> LineChoiceRows<'a> {
     }
 
     pub(super) fn line(&self, index: LineIndex) -> Option<LineView<'a>> {
-        self.rows.line(index.as_u32()).ok()
+        self.rows.line::<false>(index.as_u32()).ok()
     }
 
     pub(super) fn choice(&self, index: ChoiceIndex) -> Option<ChoiceView<'a>> {
@@ -147,7 +145,7 @@ impl Rows<'_> {
     ) -> Result<u32> {
         let RowCounts { lines, choices } = self.counts();
         for ordinal in 0..lines {
-            let line = self.line(ordinal)?;
+            let line = self.line::<true>(ordinal)?;
             validate_common(line.id, line.metadata, line.source_map, counts, remaining)?;
             if line
                 .speaker

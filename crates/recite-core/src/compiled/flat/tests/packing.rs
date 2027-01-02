@@ -1,4 +1,7 @@
-use super::super::{ENTRY_LEN, PREFIX_LEN, index, schema, word, write};
+use super::super::{
+    DirectoryEntry, ENTRY_LEN, EnvelopeError, MAX_TABLES, PREFIX_LEN, index, layout, schema, word,
+    write,
+};
 
 pub(in super::super) const fn schema_prefix<const N: usize>() -> [u32; N] {
     let mut widths = [0; N];
@@ -17,7 +20,7 @@ pub(in super::super) fn pack_group<const N: usize>(
     pool: &str,
 ) -> Vec<u8> {
     let mut rows: [&[u8]; schema::TABLE_COUNT] = [&[]; schema::TABLE_COUNT];
-    schema::place_rows(&mut rows, start, tables);
+    place_rows(&mut rows, start, tables);
     write(widths, &rows[..widths.len()], pool, "header").unwrap()
 }
 
@@ -53,4 +56,23 @@ pub(in super::super) fn set_row_word(
 
 fn directory_entry(table: usize) -> usize {
     PREFIX_LEN + ENTRY_LEN * table
+}
+
+pub(in crate::compiled::flat) fn body_pool_offset(
+    row_widths: &[u32],
+    table_byte_lengths: &[usize],
+) -> Result<u32, EnvelopeError> {
+    layout(
+        row_widths,
+        table_byte_lengths.iter().copied(),
+        &mut [DirectoryEntry::default(); MAX_TABLES],
+    )
+}
+
+pub(in crate::compiled::flat) fn place_rows<'a, const N: usize>(
+    target: &mut [&'a [u8]],
+    start: usize,
+    rows: &'a [Vec<u8>; N],
+) {
+    schema::place(target, start, rows.each_ref().map(Vec::as_slice));
 }

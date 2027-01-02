@@ -14,8 +14,6 @@ mod validate;
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-pub(super) use encode::encode;
 pub(super) use encode::{encode_into, table_byte_lengths};
 
 pub(super) const DESCRIPTOR_TABLE: usize = MAPPING_LOOKUP_TABLE + 1;
@@ -90,16 +88,10 @@ pub(super) struct InterpolationRows<'a> {
 }
 
 #[inline]
-fn read_text<'a, const VALIDATE: bool>(
-    pool: BodyPool<'a>,
-    row: &[u8],
-    position: usize,
-) -> Result<&'a str> {
+fn read_text<'a>(pool: BodyPool<'a>, row: &[u8], position: usize) -> Result<&'a str> {
     let offset = required_word(row, position)?;
     let len = required_word(row, position + 4)?;
-    if VALIDATE {
-        add_size(offset, len)?;
-    }
+    add_size(offset, len)?;
     pool.get(offset, len).ok_or(InterpolationError::String)
 }
 
@@ -119,8 +111,8 @@ impl<'a> Bindings<'a> {
 
     fn decode(&self, row: &[u8; BINDING_LEN]) -> Result<BindingView<'a>> {
         Ok(BindingView {
-            name: read_text::<true>(self.pool, row, 0)?,
-            value: read_text::<true>(self.pool, row, 8)?,
+            name: read_text(self.pool, row, 0)?,
+            value: read_text(self.pool, row, 8)?,
             value_type: match required_word(row, 16)? {
                 0 => InterpolationType::String,
                 1 => InterpolationType::Integer,
@@ -177,6 +169,7 @@ impl<'a> InterpolationRows<'a> {
         Ok(rows)
     }
 
+    #[inline]
     pub(super) fn get(&self, ordinal: u32) -> Option<InterpolationView<'a>> {
         self.descriptor::<false>(index(ordinal).ok()?)
             .ok()
@@ -210,25 +203,52 @@ impl<'a> InterpolationRows<'a> {
             .descriptors
             .get(row_index)
             .ok_or(InterpolationError::Table)?;
-        let flags = required_word(row, 0)?;
-        let mode = match flags {
-            0 | HAS_PLURAL => CompiledInterpolationMode::Current,
-            LEGACY => CompiledInterpolationMode::Legacy,
-            _ => return Err(InterpolationError::Flags),
+        let [
+            flags,
+            decoded,
+            decoded_len,
+            authored,
+            authored_len,
+            plural,
+            plural_len,
+            plural_authored,
+            plural_authored_len,
+            bindings,
+            binding_count,
+        ] = row.as_chunks::<4>().0
+        else {
+            return Err(InterpolationError::Table);
         };
-        let decoded = read_text::<VALIDATE>(self.pool, row, 4)?;
-        let authored = if mode == CompiledInterpolationMode::Legacy {
+        let flags = u32::from_le_bytes(*flags);
+        if VALIDATE && !matches!(flags, 0 | HAS_PLURAL | LEGACY) {
+            return Err(InterpolationError::Flags);
+        }
+        let text = |offset, len| {
+            let offset = u32::from_le_bytes(offset);
+            let len = u32::from_le_bytes(len);
+            if VALIDATE {
+                add_size(offset, len)?;
+                self.pool.get(offset, len).ok_or(InterpolationError::String)
+            } else {
+                Ok(self.pool.validated(offset, len))
+            }
+        };
+        let decoded = text(*decoded, *decoded_len)?;
+        let (mode, authored) = if flags == LEGACY {
             if VALIDATE {
                 require_zero(&row[12..20])?;
             }
-            decoded
+            (CompiledInterpolationMode::Legacy, decoded)
         } else {
-            read_text::<VALIDATE>(self.pool, row, 12)?
+            (
+                CompiledInterpolationMode::Current,
+                text(*authored, *authored_len)?,
+            )
         };
         let plural = if flags & HAS_PLURAL != 0 {
             Some(TextPair {
-                decoded: read_text::<VALIDATE>(self.pool, row, 20)?,
-                authored: read_text::<VALIDATE>(self.pool, row, 28)?,
+                decoded: text(*plural, *plural_len)?,
+                authored: text(*plural_authored, *plural_authored_len)?,
             })
         } else {
             if VALIDATE {
@@ -236,13 +256,20 @@ impl<'a> InterpolationRows<'a> {
             }
             None
         };
-        let start = required_word(row, 36)?;
-        let count = required_word(row, 40)?;
-        let range = index(start)?..index(add_size(start, count)?)?;
-        let bindings = self
-            .bindings
-            .get(range.clone())
-            .ok_or(InterpolationError::Partition)?;
+        let start = u32::from_le_bytes(*bindings);
+        let count = u32::from_le_bytes(*binding_count);
+        let range = if VALIDATE {
+            index(start)?..index(add_size(start, count)?)?
+        } else {
+            start as usize..start as usize + count as usize
+        };
+        let bindings = if VALIDATE {
+            self.bindings
+                .get(range.clone())
+                .ok_or(InterpolationError::Partition)?
+        } else {
+            &self.bindings[range.clone()]
+        };
         Ok((
             InterpolationView {
                 mode,

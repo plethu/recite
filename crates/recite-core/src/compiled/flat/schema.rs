@@ -65,12 +65,3 @@ const fn put<const N: usize>(widths: &mut [u32; TABLE_COUNT], start: usize, grou
 pub(super) fn place<T: Copy, const N: usize>(target: &mut [T], start: usize, values: [T; N]) {
     target[start..start + N].copy_from_slice(&values);
 }
-
-#[cfg(test)]
-pub(super) fn place_rows<'a, const N: usize>(
-    target: &mut [&'a [u8]],
-    start: usize,
-    rows: &'a [Vec<u8>; N],
-) {
-    place(target, start, rows.each_ref().map(Vec::as_slice));
-}

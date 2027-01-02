@@ -1,4 +1,4 @@
-use crate::compiled::{BlockIndex, MatchArmIndex, StatementIndex, StatementRange};
+use crate::compiled::{BlockIndex, MatchArmIndex, SourceMapIndex, StatementIndex, StatementRange};
 
 use super::condition::Conditions;
 use super::strings::BodyPool;
@@ -12,8 +12,6 @@ mod row;
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-pub(super) use encode::encode;
 pub(super) use encode::{condition_roots, encode_into, table_byte_lengths};
 pub use row::Pattern;
 pub(super) use row::{
@@ -106,6 +104,15 @@ impl<'a> StatementRows<'a> {
                 .row(index.as_u32())
                 .ok_or(StatementError::Table)?,
         )
+    }
+
+    #[inline]
+    pub(super) fn project(&self, index: StatementIndex) -> Result<(StatementKind, SourceMapIndex)> {
+        let row = self
+            .statements
+            .fixed_row::<{ WIDTHS[0] as usize }>(index.as_u32())
+            .ok_or(StatementError::Table)?;
+        row::project(row)
     }
 
     pub(super) fn arm(&self, index: MatchArmIndex) -> Result<ArmView<'a>> {

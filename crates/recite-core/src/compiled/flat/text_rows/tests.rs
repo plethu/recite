@@ -1,5 +1,6 @@
 use super::super::tests::fixture::{call, text_payload};
 use super::super::tests::packing::{set_table_word as set, table_start};
+use crate::compiled::flat::tests::encode::encode_text_rows as encode;
 use crate::compiled::{
     ChoiceIndex, ChoiceLookupTable, CompiledChoiceEcho, CompiledConditionExpression,
     CompiledDialogue, CompiledInterpolationBinding, LineIndex, SpeakerIndex,

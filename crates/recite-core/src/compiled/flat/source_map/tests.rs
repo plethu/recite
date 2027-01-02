@@ -1,14 +1,17 @@
+use crate::compiled::flat::tests::encode::encode_source_files;
+use crate::compiled::flat::tests::encode::encode_source_map as encode;
+use crate::compiled::flat::tests::packing::body_pool_offset;
 use std::{error::Error, ptr};
 
 use crate::{SourceSpan, compiled::ContentFingerprint};
 
 use super::super::source_files::{self, SOURCE_MAP_TABLE};
 use super::super::tests::packing::schema_prefix;
-use super::super::{body_pool_offset, write};
+use super::super::write;
 use super::{
     CompiledSourceFile, CompiledSourceMapEntry, Envelope, EnvelopeError, SOURCE_MAP_WIDTH,
     SourceFileIndex, SourceMap, SourceMapEntryView, SourceMapError, SourceMapIndex, SourcePosition,
-    encode, table_byte_len,
+    table_byte_len,
 };
 
 const WIDTHS: [u32; SOURCE_MAP_TABLE + 1] = schema_prefix();
@@ -29,7 +32,7 @@ fn envelope_bytes(sources: &[CompiledSourceFile], maps: &[u8]) -> Vec<u8> {
         panic!("fixture layout failed");
     };
     let mut pool = String::new();
-    let Ok([files, digests, order]) = source_files::encode(sources, &mut pool, offset) else {
+    let Ok([files, digests, order]) = encode_source_files(sources, &mut pool, offset) else {
         panic!("fixture source files failed");
     };
     let bytes = write(

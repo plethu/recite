@@ -114,17 +114,17 @@ impl<'a> DialogueRef<'a> {
                 })
             },
             |scene| {
-                let row =
+                let (kind, source_map) =
                     scene
                         .statements
-                        .statement(index)
+                        .project(index)
                         .map_err(|_| DialogueReadError::Index {
                             table: "statement",
                             index: at_index,
                         })?;
                 Ok(StatementView {
-                    kind: StatementKindView::flat(row.kind, &scene.conditions)?,
-                    source_map: row.source_map,
+                    kind: StatementKindView::flat(kind, &scene.conditions)?,
+                    source_map,
                 })
             },
         )

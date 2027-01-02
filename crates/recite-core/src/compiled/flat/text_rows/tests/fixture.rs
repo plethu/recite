@@ -1,11 +1,20 @@
-use super::super::super::schema::{place, place_rows};
+use super::super::super::schema::place;
+use crate::compiled::flat::tests::encode::encode_availability_reason;
+use crate::compiled::flat::tests::encode::encode_condition;
+use crate::compiled::flat::tests::encode::encode_interpolation;
+use crate::compiled::flat::tests::encode::encode_lookup;
+use crate::compiled::flat::tests::encode::encode_metadata;
+use crate::compiled::flat::tests::encode::encode_source_files;
+use crate::compiled::flat::tests::encode::encode_source_map;
+use crate::compiled::flat::tests::encode::encode_text_rows;
+use crate::compiled::flat::tests::packing::{body_pool_offset, place_rows};
 use crate::compiled::{CompiledChoice, CompiledDialogue};
 
 use super::super::super::tests::fixture::call;
 use super::super::super::tests::packing::{schema_prefix, write_fixture};
 use super::super::super::{
-    availability_reason as reasons, body_pool_offset, condition, interpolation, lookup, metadata,
-    source_files, source_map,
+    availability_reason as reasons, condition, interpolation, lookup, metadata, source_files,
+    source_map,
 };
 use super::super::{self as text_rows, CHOICE_TABLE, LINE_TABLE, ReferencedCounts};
 
@@ -78,12 +87,12 @@ pub(super) fn pack_with_interpolation_choices(
     );
     let offset = body_pool_offset(&WIDTHS, &lengths).unwrap();
     let mut pool = String::new();
-    let sources = source_files::encode(&dialogue.sources, &mut pool, offset).unwrap();
-    let spans = source_map::encode(&dialogue.source_maps, &dialogue.sources).unwrap();
+    let sources = encode_source_files(&dialogue.sources, &mut pool, offset).unwrap();
+    let spans = encode_source_map(&dialogue.source_maps, &dialogue.sources).unwrap();
     let metadata =
-        metadata::encode(&dialogue.metadata, COUNTS.source_maps, &mut pool, offset).unwrap();
-    let conditions = condition::encode(roots, &mut pool, offset).unwrap();
-    let reasons = reasons::encode(
+        encode_metadata(&dialogue.metadata, COUNTS.source_maps, &mut pool, offset).unwrap();
+    let conditions = encode_condition(roots, &mut pool, offset).unwrap();
+    let reasons = encode_availability_reason(
         &dialogue.availability_reasons,
         &dialogue.condition_availability_reasons,
         &mut pool,
@@ -93,20 +102,20 @@ pub(super) fn pack_with_interpolation_choices(
 
     let prefix_len = pool.len();
     let texts =
-        interpolation::encode(&dialogue.lines, interpolation_choices, &mut pool, offset).unwrap();
-    let rows = text_rows::encode(&dialogue.lines, &dialogue.choices, &mut pool, offset).unwrap();
+        encode_interpolation(&dialogue.lines, interpolation_choices, &mut pool, offset).unwrap();
+    let rows = encode_text_rows(&dialogue.lines, &dialogue.choices, &mut pool, offset).unwrap();
     let entries = dialogue
         .line_lookup
         .as_slice()
         .iter()
         .map(|entry| (entry.id.as_str(), entry.index.as_u32()));
-    let lines = lookup::encode(entries, &mut pool, offset).unwrap();
+    let lines = encode_lookup(entries, &mut pool, offset).unwrap();
     let entries = dialogue
         .choice_lookup
         .as_slice()
         .iter()
         .map(|entry| (entry.id.as_str(), entry.index.as_u32()));
-    let choices = lookup::encode(entries, &mut pool, offset).unwrap();
+    let choices = encode_lookup(entries, &mut pool, offset).unwrap();
 
     let mut tables: [&[u8]; WIDTHS.len()] = [&[]; WIDTHS.len()];
     tables[lookup::LINE_LOOKUP_TABLE] = &lines;

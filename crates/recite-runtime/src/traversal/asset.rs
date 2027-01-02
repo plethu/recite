@@ -36,9 +36,14 @@ impl<'a> AssetView<'a> {
         asset: DialogueRef<'a>,
         session: &DialogueSession,
     ) -> Result<Self, DialogueError> {
+        let view = Self { asset };
+        // Sessions take their header and digest from the same asset. A flat
+        // digest covers that header and all sources, and admission has run.
+        if asset.flat_content_fingerprint() == Some(&session.compiled_payload_fingerprint) {
+            return Ok(view);
+        }
         let header = asset.header();
         check_header(header)?;
-        let view = Self { asset };
         view.check_session_header_and_content(session, header)?;
         Ok(view)
     }
@@ -120,6 +125,7 @@ impl<'a> AssetView<'a> {
         Ok(self.asset.block(index)?)
     }
 
+    #[inline(always)]
     pub(crate) fn statement_at(
         self,
         index: StatementIndex,
@@ -127,6 +133,7 @@ impl<'a> AssetView<'a> {
         Ok(self.asset.statement(index)?)
     }
 
+    #[inline(always)]
     pub(crate) fn line_at(self, index: LineIndex) -> Result<LineView<'a>, DialogueError> {
         Ok(self.asset.line(index)?)
     }
@@ -135,10 +142,12 @@ impl<'a> AssetView<'a> {
         Ok(self.asset.effect(index)?)
     }
 
+    #[inline(always)]
     pub(crate) fn speaker_at(self, index: SpeakerIndex) -> Result<&'a str, DialogueError> {
         Ok(self.asset.speaker(index)?)
     }
 
+    #[inline(always)]
     pub(crate) fn source_span(self, index: SourceMapIndex) -> Result<SourceSpan, DialogueError> {
         let span = self.asset.source_span(index)?;
         Ok(SourceSpan::new(span.file, span.start, span.end))
@@ -178,6 +187,7 @@ impl<'a> AssetView<'a> {
         self.asset.condition_availability_reason(function)
     }
 
+    #[inline(always)]
     pub(crate) fn metadata_entries(
         self,
         range: MetadataRange,

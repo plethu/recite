@@ -73,6 +73,7 @@ impl<'a> SourceMap<'a> {
         self.table.row_count
     }
 
+    #[inline(always)]
     pub(super) fn get(
         &self,
         entry: SourceMapIndex,
@@ -120,17 +121,6 @@ fn check_order(start: SourcePosition, end: Option<SourcePosition>) -> Result<(),
 
 pub(super) fn table_byte_len(count: usize) -> Result<usize, EnvelopeError> {
     index(row_bytes(wire_size(count)?, SOURCE_MAP_WIDTH)?)
-}
-
-#[cfg(test)]
-pub(super) fn encode(
-    entries: &[CompiledSourceMapEntry],
-    sources: &[CompiledSourceFile],
-) -> Result<Vec<u8>, SourceMapError> {
-    super::row_writer::test_rows([table_byte_len(entries.len())?], |rows| {
-        encode_into(entries, sources, &mut rows[0])
-    })
-    .map(|[rows]| rows)
 }
 
 pub(super) fn encode_into(

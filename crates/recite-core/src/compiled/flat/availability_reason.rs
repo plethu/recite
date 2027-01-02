@@ -13,8 +13,6 @@ mod encode;
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
-pub(super) use encode::encode;
 pub(super) use encode::{encode_into, table_byte_lengths};
 
 pub(super) const REASON_TABLE: usize = ARGUMENT_TABLE + 1;

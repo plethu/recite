@@ -30,6 +30,7 @@ pub enum ScalarView<'a> {
     Boolean(bool),
 }
 
+#[inline(always)]
 pub(super) fn read<'a>(
     pool: BodyPool<'a>,
     bytes: &[u8; SCALAR_LEN],

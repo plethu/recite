@@ -1,3 +1,5 @@
+use crate::compiled::flat::tests::encode::encode_effect as encode;
+use crate::compiled::flat::tests::packing::{body_pool_offset, place_rows};
 use std::ptr;
 
 use crate::EffectId;
@@ -6,18 +8,15 @@ use crate::compiled::CompiledArgument;
 
 use super::super::argument::ArgumentView;
 use super::super::scalar::{ScalarError, ScalarView};
+use super::super::schema::place;
 use super::super::source_map::SOURCE_MAP_WIDTH;
 use super::super::tests::packing::{
     schema_prefix, set_table_word as set_word, table_start, write_fixture,
 };
-use super::super::{
-    body_pool_offset,
-    schema::{place, place_rows},
-};
 use super::{
     ArgumentError, CompiledEffect, EFFECT_ARGUMENT_TABLE, EFFECT_ID_INDEX_TABLE, EFFECT_TABLE,
     EFFECT_WIDTH, EffectError, EffectIndex, EffectMode, Effects, Envelope, EnvelopeError,
-    SOURCE_MAP_TABLE, SourceMapIndex, encode, index, table_byte_lengths, word,
+    SOURCE_MAP_TABLE, SourceMapIndex, index, table_byte_lengths, word,
 };
 
 const WIDTHS: [u32; EFFECT_ID_INDEX_TABLE + 1] = schema_prefix();

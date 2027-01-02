@@ -1,3 +1,5 @@
+use crate::compiled::flat::tests::encode::encode_lookup as encode;
+use crate::compiled::flat::tests::packing::body_pool_offset;
 use std::{error::Error, ptr};
 
 use crate::compiled::{
@@ -9,10 +11,10 @@ use crate::compiled::{
 use crate::{BlockId, ChoiceId, LineId};
 
 use super::super::scene_header::{CompiledAssetHeaderView, EncodedSceneHeader};
-use super::super::{body_pool_offset, write};
+use super::super::write;
 use super::{
     BLOCK_LOOKUP_TABLE, CHOICE_LOOKUP_TABLE, Envelope, EnvelopeError, LINE_LOOKUP_TABLE,
-    LOOKUP_WIDTH, Lookup, LookupError, SCENE_HEADER_WIDTHS, append_body_string, encode, index,
+    LOOKUP_WIDTH, Lookup, LookupError, SCENE_HEADER_WIDTHS, append_body_string, index,
     lookup_byte_len, validate_disjoint_ids, word,
 };
 

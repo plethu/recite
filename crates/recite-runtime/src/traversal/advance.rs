@@ -97,7 +97,9 @@ pub(super) fn next_in_asset(
     }
 
     for _ in 0..MAX_INTERNAL_STEPS {
-        let block = asset_view.block_at(session.current_block)?;
+        let default_speaker = asset_view
+            .dialogue()
+            .block_default_speaker(session.current_block)?;
         let current_statements = asset_view.statement_range(session.current_range)?;
         let next_statement = session.next_statement.as_u32() as usize;
 
@@ -111,6 +113,7 @@ pub(super) fn next_in_asset(
             return finish_scene(session);
         }
         if !current_statements.contains(&next_statement) {
+            let block = asset_view.block_at(session.current_block)?;
             return Err(malformed(format!(
                 "session statement pointer {} is outside active range {}..{} in block `{}`",
                 session.next_statement.as_u32(),
@@ -123,12 +126,8 @@ pub(super) fn next_in_asset(
         let statement = asset_view.statement_at(session.next_statement)?;
         match &statement.kind {
             StatementKindView::Line(line) => {
-                let event = DialogueEvent::Line(dialogue_line(
-                    asset_view,
-                    *line,
-                    block.default_speaker,
-                    locale,
-                )?);
+                let event =
+                    DialogueEvent::Line(dialogue_line(asset_view, *line, default_speaker, locale)?);
                 session.next_statement = next_statement_after(session.next_statement)?;
                 return session.emit(event);
             }
@@ -142,7 +141,7 @@ pub(super) fn next_in_asset(
                 }
 
                 let line = line
-                    .map(|line| dialogue_line(asset_view, line, block.default_speaker, locale))
+                    .map(|line| dialogue_line(asset_view, line, default_speaker, locale))
                     .transpose()?;
                 let prompt_choices = prompt_choices(asset_view, choice_range, context, locale)?;
                 // ast-grep-ignore: hot-path-allocation -- the session keeps the prompt's choice ids.

@@ -1,7 +1,8 @@
+use crate::compiled::flat::tests::packing::body_pool_offset;
 use std::ptr;
 
 use super::super::Envelope;
-use super::super::{body_pool_offset, index, write};
+use super::super::{index, write};
 use super::{EnvelopeError, ScalarError, ScalarValue, ScalarView, encode, read};
 
 #[test]

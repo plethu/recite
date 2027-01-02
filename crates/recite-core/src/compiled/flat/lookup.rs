@@ -161,18 +161,6 @@ pub(super) fn lookup_byte_len(count: usize) -> Result<usize, EnvelopeError> {
     index(row_bytes(wire_size(count)?, LOOKUP_WIDTH)?)
 }
 
-#[cfg(test)]
-pub(super) fn encode<'a>(
-    entries: impl ExactSizeIterator<Item = (&'a str, u32)>,
-    pool: &mut String,
-    pool_offset: u32,
-) -> Result<Vec<u8>, EnvelopeError> {
-    super::row_writer::test_rows([lookup_byte_len(entries.len())?], |rows| {
-        encode_into(entries, pool, pool_offset, &mut rows[0])
-    })
-    .map(|[rows]| rows)
-}
-
 pub(super) fn encode_into<'a>(
     mut entries: impl ExactSizeIterator<Item = (&'a str, u32)>,
     pool: &mut String,

@@ -100,33 +100,48 @@ pub(in super::super) struct ArmView<'a> {
 
 pub(super) fn statement(row: &[u8]) -> Result<StatementView> {
     let [tag, a, b, c, d, e, source_map, owner_tag, owner_index] = words(row)?;
-    let kind = match [tag, a, b, c, d, e] {
-        [LINE, line, 0, 0, 0, 0] => StatementKind::Line(LineIndex::new(line)),
-        [PROMPT, line, start, len, 0, 0] => StatementKind::Prompt {
-            line: (line != ABSENT).then_some(LineIndex::new(line)),
-            choices: ChoiceRange::new(ChoiceIndex::new(start), len),
-        },
-        [DIVERT_BLOCK, block, 0, 0, 0, 0] => {
-            StatementKind::Divert(CompiledDivertTarget::Block(BlockIndex::new(block)))
-        }
-        [DIVERT_END, 0, 0, 0, 0, 0] => StatementKind::Divert(CompiledDivertTarget::End),
-        [IF, root, then_start, then_len, else_start, else_len] => StatementKind::If {
-            root,
-            then_statements: StatementRange::new(StatementIndex::new(then_start), then_len),
-            else_statements: StatementRange::new(StatementIndex::new(else_start), else_len),
-        },
-        [MATCH, root, start, len, 0, 0] => StatementKind::Match {
-            root,
-            arms: MatchArmRange::new(MatchArmIndex::new(start), len),
-        },
-        [EFFECT, effect, 0, 0, 0, 0] => StatementKind::Effect(EffectIndex::new(effect)),
-        [END, 0, 0, 0, 0, 0] => StatementKind::End,
-        _ => return Err(StatementError::Tag),
-    };
     Ok(StatementView {
-        kind,
+        kind: kind::<true>([tag, a, b, c, d, e])?,
         source_map: SourceMapIndex::new(source_map),
         owner: StatementOwner::read(owner_tag, owner_index)?,
+    })
+}
+
+#[inline]
+pub(super) fn project(row: &[u8; 36]) -> Result<(StatementKind, SourceMapIndex)> {
+    let [tag, a, b, c, d, e, source_map, _, _] = words(row)?;
+    Ok((
+        kind::<false>([tag, a, b, c, d, e])?,
+        SourceMapIndex::new(source_map),
+    ))
+}
+
+#[inline]
+fn kind<const VALIDATE: bool>([tag, a, b, c, d, e]: [u32; 6]) -> Result<StatementKind> {
+    Ok(match tag {
+        LINE if !VALIDATE || (b | c | d | e) == 0 => StatementKind::Line(LineIndex::new(a)),
+        PROMPT if !VALIDATE || (d | e) == 0 => StatementKind::Prompt {
+            line: (a != ABSENT).then_some(LineIndex::new(a)),
+            choices: ChoiceRange::new(ChoiceIndex::new(b), c),
+        },
+        DIVERT_BLOCK if !VALIDATE || (b | c | d | e) == 0 => {
+            StatementKind::Divert(CompiledDivertTarget::Block(BlockIndex::new(a)))
+        }
+        DIVERT_END if !VALIDATE || (a | b | c | d | e) == 0 => {
+            StatementKind::Divert(CompiledDivertTarget::End)
+        }
+        IF => StatementKind::If {
+            root: a,
+            then_statements: StatementRange::new(StatementIndex::new(b), c),
+            else_statements: StatementRange::new(StatementIndex::new(d), e),
+        },
+        MATCH if !VALIDATE || (d | e) == 0 => StatementKind::Match {
+            root: a,
+            arms: MatchArmRange::new(MatchArmIndex::new(b), c),
+        },
+        EFFECT if !VALIDATE || (b | c | d | e) == 0 => StatementKind::Effect(EffectIndex::new(a)),
+        END if !VALIDATE || (a | b | c | d | e) == 0 => StatementKind::End,
+        _ => return Err(StatementError::Tag),
     })
 }
 
@@ -147,6 +162,7 @@ pub(super) fn arm<'a>(pool: BodyPool<'a>, row: &[u8]) -> Result<ArmView<'a>> {
     })
 }
 
+#[inline]
 fn words<const N: usize>(row: &[u8]) -> Result<[u32; N]> {
     let (words, tail) = row.as_chunks::<4>();
     if !tail.is_empty() {

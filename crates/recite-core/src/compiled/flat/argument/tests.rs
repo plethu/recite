@@ -1,10 +1,11 @@
 use super::super::scalar::{self, ScalarError};
 use super::super::strings::StringBudget;
-use super::super::{body_pool_offset, write};
+use super::super::write;
 use super::{
     ARGUMENT_WIDTH, ArgumentError, Arguments, CompiledArgument, Envelope, IDENTIFIER, SCALAR_LEN,
     encode,
 };
+use crate::compiled::flat::tests::packing::body_pool_offset;
 
 fn read_error(row: [u8; SCALAR_LEN], pool: &str, budget: usize) -> ArgumentError {
     let bytes = write(&[ARGUMENT_WIDTH], &[&row], pool, "header").expect("envelope bytes");

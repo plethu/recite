@@ -1,4 +1,5 @@
 use super::super::strings::StringBudget;
+use crate::compiled::flat::tests::encode::encode_statements as encode;
 use crate::compiled::{
     BlockIndex, CompiledDialogue, CompiledMatchPattern, CompiledStatementKind, LineIndex,
     MatchArmIndex, StatementIndex, canonical_compiled_dialogue_fingerprint,
@@ -12,7 +13,7 @@ use super::super::{index, word};
 use super::row::ABSENT;
 use super::{
     ARM_TABLE, Pattern, STATEMENT_TABLE, StatementError as Error, StatementKind, StatementOwner,
-    condition_roots, encode,
+    condition_roots,
 };
 
 mod fixture;

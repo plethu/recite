@@ -35,18 +35,6 @@ pub(in super::super) fn table_byte_lengths(
     ])
 }
 
-#[cfg(test)]
-pub(in super::super) fn encode(
-    lines: &[CompiledLine],
-    choices: &[CompiledChoice],
-    pool: &mut String,
-    pool_offset: u32,
-) -> Result<[Vec<u8>; 3]> {
-    super::super::row_writer::test_rows(table_byte_lengths(lines, choices)?, |rows| {
-        encode_into(lines, choices, pool, pool_offset, rows)
-    })
-}
-
 pub(in super::super) fn encode_into(
     lines: &[CompiledLine],
     choices: &[CompiledChoice],

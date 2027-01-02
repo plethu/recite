@@ -70,6 +70,16 @@ impl<'a> DialogueRef<'a> {
         )
     }
 
+    /// Project only the default speaker of a block.
+    #[inline]
+    pub fn block_default_speaker(self, block: BlockIndex) -> Read<Option<SpeakerIndex>> {
+        let ordinal = block.as_u32() as usize;
+        self.0.read(
+            |asset| at(asset.blocks.get(ordinal), "block", ordinal).map(|row| row.default_speaker),
+            |scene| at(scene.blocks.default_speaker(block), "block", ordinal),
+        )
+    }
+
     pub fn speakers(self) -> Rows<'a, &'a str> {
         let len = self.0.read(
             |asset| asset.speakers.len(),
@@ -100,7 +110,7 @@ impl<'a> DialogueRef<'a> {
         )
     }
 
-    #[inline]
+    #[inline(always)]
     pub fn source_span(self, index: SourceMapIndex) -> Read<SourceMapEntryView<'a>> {
         let index_usize = index.as_u32() as usize;
         self.0.read(

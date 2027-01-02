@@ -1,3 +1,5 @@
+use crate::compiled::flat::tests::encode::encode_availability_reason as encode;
+use crate::compiled::flat::tests::packing::body_pool_offset;
 use std::ptr;
 
 use crate::ScalarValue;
@@ -8,12 +10,12 @@ use crate::compiled::{
 use crate::text::{PlaceholderSyntaxKind, extract_placeholder_names, placeholder_names_where};
 
 use super::super::tests::packing::{pack_group, schema_prefix, set_table_word as set_word};
-use super::super::{ENTRY_LEN, PREFIX_LEN, body_pool_offset};
+use super::super::{ENTRY_LEN, PREFIX_LEN};
 use super::{
     AvailabilityReasonError as Error, AvailabilityReasons, BINDING_TABLE, BINDING_WIDTH,
     BindingView, Envelope, EnvelopeError, LookupError, MAPPING_LOOKUP_TABLE, MAPPING_TABLE,
     REASON_LOOKUP_TABLE, REASON_TABLE, ReasonValueView, ReasonView, ScalarError, ScalarView,
-    encode, has_placeholder_shape, index, table_byte_lengths, word,
+    has_placeholder_shape, index, table_byte_lengths, word,
 };
 
 const WIDTHS: [u32; MAPPING_LOOKUP_TABLE + 1] = schema_prefix();

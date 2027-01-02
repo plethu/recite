@@ -1,5 +1,7 @@
 use super::super::strings::StringBudget;
 use crate::ast::InterpolationType::{Boolean, Float, Integer, String as StringType};
+use crate::compiled::flat::tests::encode::encode_interpolation as encode;
+use crate::compiled::flat::tests::packing::body_pool_offset;
 use crate::compiled::{
     CompiledChoice, CompiledChoiceEcho, CompiledDivertTarget, CompiledInterpolationBinding,
     CompiledInterpolationMode::{Current, Legacy},
@@ -7,13 +9,12 @@ use crate::compiled::{
 };
 use crate::text::{decode_interpolation_text, is_decoded_from};
 
-use super::super::body_pool_offset;
 use super::super::tests::packing::{pack_group, schema_prefix};
 use super::validate::decoded_matches;
 use super::{
     BINDING_LEN, DESCRIPTOR_LEN, DESCRIPTOR_TABLE, Envelope, HAS_PLURAL,
     InterpolationError as Error, InterpolationRows, LEGACY, ORDINAL_TABLE, RowCounts, TextPair,
-    encode, table_byte_lengths,
+    table_byte_lengths,
 };
 
 const WIDTHS: [u32; ORDINAL_TABLE + 1] = schema_prefix();

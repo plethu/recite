@@ -1,3 +1,5 @@
+use crate::compiled::flat::tests::encode::encode_condition as encode;
+use crate::compiled::flat::tests::packing::body_pool_offset;
 use std::ptr;
 
 use crate::ScalarValue;
@@ -10,10 +12,10 @@ use super::super::scalar::{ScalarError, ScalarView};
 use super::super::tests::packing::{
     pack_group, schema_prefix, set_table_word as set_word, table_start,
 };
-use super::super::{body_pool_offset, word};
+use super::super::word;
 use super::{
     ARGUMENT_TABLE, ArgumentError, CALL_TABLE, ConditionError, Conditions, Envelope, EnvelopeError,
-    MAX_COMPILED_CONDITION_DEPTH, NODE_TABLE, NodeView, ROOT_TABLE, Root, RootView, encode,
+    MAX_COMPILED_CONDITION_DEPTH, NODE_TABLE, NodeView, ROOT_TABLE, Root, RootView,
     table_byte_lengths,
 };
 
