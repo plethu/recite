@@ -157,6 +157,14 @@ impl<'a> MetadataRows<'a> {
             .entries
             .fixed_row::<{ METADATA_WIDTH as usize }>(entry.as_u32())
             .ok_or(MetadataError::Table)?;
+        self.decode::<VALIDATE>(bytes)
+    }
+
+    #[inline(always)]
+    fn decode<const VALIDATE: bool>(
+        &self,
+        bytes: &[u8; METADATA_WIDTH as usize],
+    ) -> Result<MetadataRow<'a>, MetadataError> {
         let words: &[[u8; 4]; 6] = bytes
             .as_chunks::<4>()
             .0
@@ -177,7 +185,11 @@ impl<'a> MetadataRows<'a> {
             ARRAY => ValueKind::Array,
             _ => return Err(MetadataError::Tag),
         };
-        let end = start.checked_add(count).ok_or(MetadataError::ScalarRange)?;
+        let end = if VALIDATE {
+            start.checked_add(count).ok_or(MetadataError::ScalarRange)?
+        } else {
+            start + count
+        };
         Ok(MetadataRow {
             key,
             source_map: (source_map != NO_SOURCE_MAP).then_some(SourceMapIndex::new(source_map)),
@@ -199,9 +211,7 @@ impl<'a> MetadataRows<'a> {
                     .scalars
                     .get(index(row.scalars.start)?)
                     .ok_or(MetadataError::ScalarRange)?;
-                MetadataValueView::Scalar(
-                    scalar::read(self.pool, bytes).map_err(MetadataError::Scalar)?,
-                )
+                MetadataValueView::Scalar(scalar::validated(self.pool, bytes))
             }
             ValueKind::Array => {
                 let rows = self

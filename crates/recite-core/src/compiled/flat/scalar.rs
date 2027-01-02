@@ -35,18 +35,41 @@ pub(super) fn read<'a>(
     pool: BodyPool<'a>,
     bytes: &[u8; SCALAR_LEN],
 ) -> Result<ScalarView<'a>, ScalarError> {
+    decode::<true>(pool, bytes)
+}
+
+#[inline]
+pub(super) fn validated<'a>(pool: BodyPool<'a>, bytes: &[u8; SCALAR_LEN]) -> ScalarView<'a> {
+    decode::<false>(pool, bytes).unwrap_or_else(|_| unreachable!("validated metadata scalar"))
+}
+
+#[inline(always)]
+fn decode<'a, const VALIDATE: bool>(
+    pool: BodyPool<'a>,
+    bytes: &[u8; SCALAR_LEN],
+) -> Result<ScalarView<'a>, ScalarError> {
     let tag = word(bytes, 0).ok_or(ScalarError::Tag)?;
     let payload = *bytes.last_chunk::<8>().ok_or(ScalarError::Tag)?;
     match tag {
         STRING => {
             let offset = word(&payload, 0).ok_or(ScalarError::String)?;
             let len = word(&payload, 4).ok_or(ScalarError::String)?;
-            pool.get(offset, len)
-                .map(ScalarView::String)
-                .ok_or(ScalarError::String)
+            let text = if VALIDATE {
+                pool.get(offset, len).ok_or(ScalarError::String)?
+            } else {
+                pool.validated(offset, len)
+            };
+            Ok(ScalarView::String(text))
         }
         INTEGER => Ok(ScalarView::Integer(i64::from_le_bytes(payload))),
-        FLOAT => finite(f64::from_le_bytes(payload)).map(ScalarView::Float),
+        FLOAT => {
+            let number = f64::from_le_bytes(payload);
+            if VALIDATE {
+                finite(number)?;
+            }
+            Ok(ScalarView::Float(number))
+        }
+        BOOLEAN if !VALIDATE => Ok(ScalarView::Boolean(u64::from_le_bytes(payload) != 0)),
         BOOLEAN => match u64::from_le_bytes(payload) {
             0 => Ok(ScalarView::Boolean(false)),
             1 => Ok(ScalarView::Boolean(true)),

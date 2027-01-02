@@ -23,6 +23,40 @@ use super::super::{
 use super::*;
 
 #[test]
+fn emitted_metadata_matches_owned_for_scalar_and_array_ranges() {
+    use crate::compiled::{MetadataIndex, MetadataRange};
+    use crate::{ScalarValue, Value};
+
+    let mut payload = all_tables();
+    let scalar = payload.metadata[0].clone();
+    payload.metadata.extend([
+        crate::compiled::CompiledMetadataEntry {
+            value: Value::Array(vec![
+                ScalarValue::from("語"),
+                ScalarValue::Integer(-9),
+                ScalarValue::Float(-0.0),
+                ScalarValue::Boolean(true),
+            ]),
+            ..scalar.clone()
+        },
+        crate::compiled::CompiledMetadataEntry {
+            value: Value::Array(Vec::new()),
+            ..scalar
+        },
+    ]);
+    let owned = CompiledDialogue::new(payload);
+    let bytes = encode_compiled_dialogue(&owned).expect("valid metadata payload");
+    let flat = FlatDialogue::read(&bytes).expect("valid flat metadata");
+    for (start, len) in [(0, 3), (1, 2), (3, 0), (3, 1)] {
+        let range = MetadataRange::new(MetadataIndex::new(start), len);
+        assert_eq!(
+            DialogueRef::from(&flat).materialize_metadata(range),
+            DialogueRef::from(&owned).materialize_metadata(range)
+        );
+    }
+}
+
+#[test]
 fn repeated_paths_and_mapped_reasons_receive_only_the_required_padding() {
     const ROWS: usize = 1024;
     let mut payload = repeated_rows(ROWS);
