@@ -4,10 +4,10 @@ use crate::compiled::{
 };
 
 use super::lookup::{BLOCK_LOOKUP_TABLE, Lookup, LookupError};
-use super::scene_header::{SceneHeaderError, SceneHeaderView};
+use super::scene_header::SceneHeaderView;
 use super::source_files::SOURCE_MAP_TABLE;
-use super::source_map::{SourceMap, SourceMapError};
-use super::strings::append_body_string;
+use super::source_map::SourceMap;
+use super::strings::{BodyPool, append_body_string, charge_string};
 use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size, word};
 
 #[cfg(test)]
@@ -23,10 +23,9 @@ const NO_SPEAKER: u32 = u32::MAX;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum BlockSpeakerError {
     Table,
-    Header(SceneHeaderError),
-    Sources(SourceMapError),
     DefaultBlock,
     Id,
+    StringBudget,
     SourceFile,
     SourceMap,
     Speaker,
@@ -36,8 +35,11 @@ pub(super) enum BlockSpeakerError {
 }
 
 #[derive(Clone, Copy)]
+pub(super) struct StatementCount(pub(super) u32);
+
+#[derive(Clone, Copy)]
 pub(super) struct RowCounts {
-    pub(super) statements: u32,
+    pub(super) statements: StatementCount,
     pub(super) metadata: u32,
 }
 
@@ -52,17 +54,20 @@ pub(super) struct BlockView<'a> {
 }
 
 #[derive(Debug)]
-pub(super) struct BlockSpeakerRows<'a, 'envelope> {
-    envelope: &'envelope Envelope<'a>,
+pub(super) struct BlockSpeakerRows<'a> {
+    pool: BodyPool<'a>,
     blocks: Table<'a>,
     speakers: Table<'a>,
-    pub(super) block_lookup: Lookup<'a, 'envelope>,
+    pub(super) block_lookup: Lookup<'a>,
 }
 
-impl<'a, 'envelope> BlockSpeakerRows<'a, 'envelope> {
+impl<'a> BlockSpeakerRows<'a> {
     pub(super) fn read(
-        envelope: &'envelope Envelope<'a>,
+        envelope: &Envelope<'a>,
         counts: RowCounts,
+        header: &SceneHeaderView<'a>,
+        source_map: &SourceMap<'a>,
+        remaining: &mut usize,
     ) -> Result<Self, BlockSpeakerError> {
         let blocks = envelope
             .table(BLOCK_TABLE)
@@ -73,35 +78,45 @@ impl<'a, 'envelope> BlockSpeakerRows<'a, 'envelope> {
         if [blocks.row_width, speakers.row_width] != BLOCK_SPEAKER_WIDTHS {
             return Err(BlockSpeakerError::Table);
         }
-        let header = SceneHeaderView::read(envelope).map_err(BlockSpeakerError::Header)?;
         if header.default_block.as_u32() >= blocks.row_count {
             return Err(BlockSpeakerError::DefaultBlock);
         }
-        let source_map = SourceMap::read(envelope).map_err(BlockSpeakerError::Sources)?;
-        let block_lookup = Lookup::read(envelope, BLOCK_LOOKUP_TABLE, blocks.row_count, |target| {
-            row_id(envelope, blocks.row(target)?)
-        })
+        let pool = envelope.body_pool();
+        let mut budget = *remaining;
+        for table in [&blocks, &speakers] {
+            for ordinal in 0..table.row_count {
+                let row = table.row(ordinal).ok_or(BlockSpeakerError::Table)?;
+                let id = row_id(pool, row).ok_or(BlockSpeakerError::Id)?;
+                charge_string(id, &mut budget).ok_or(BlockSpeakerError::StringBudget)?;
+            }
+        }
+        let block_lookup = Lookup::read(
+            envelope,
+            BLOCK_LOOKUP_TABLE,
+            blocks.row_count,
+            &mut budget,
+            |target| row_id(pool, blocks.row(target)?),
+        )
         .map_err(BlockSpeakerError::Lookup)?;
         let rows = Self {
-            envelope,
+            pool,
             blocks,
             speakers,
             block_lookup,
         };
-        rows.validate(&source_map, counts)?;
+        rows.validate(source_map, counts)?;
+        *remaining = budget;
         Ok(rows)
     }
 
     fn validate(
         &self,
-        source_map: &SourceMap<'_, '_>,
+        source_map: &SourceMap<'_>,
         counts: RowCounts,
     ) -> Result<(), BlockSpeakerError> {
-        // Charge each reference before trimming so overlapping IDs cannot amplify byte scans.
-        let mut remaining = self.envelope.body_strings.len();
         for ordinal in 0..self.blocks.row_count {
             let block = self.block(BlockIndex::new(ordinal))?;
-            validate_id(block.id, &mut remaining)?;
+            validate_id(block.id)?;
             if block.source_file.as_u32() >= source_map.sources().len() {
                 return Err(BlockSpeakerError::SourceFile);
             }
@@ -117,7 +132,7 @@ impl<'a, 'envelope> BlockSpeakerRows<'a, 'envelope> {
             if !range_fits(
                 block.statements.start.as_u32(),
                 block.statements.len,
-                counts.statements,
+                counts.statements.0,
             ) {
                 return Err(BlockSpeakerError::Statements);
             }
@@ -130,9 +145,17 @@ impl<'a, 'envelope> BlockSpeakerRows<'a, 'envelope> {
             }
         }
         for ordinal in 0..self.speakers.row_count {
-            validate_id(self.speaker(SpeakerIndex::new(ordinal))?, &mut remaining)?;
+            validate_id(self.speaker(SpeakerIndex::new(ordinal))?)?;
         }
         Ok(())
+    }
+
+    pub(super) fn block_count(&self) -> u32 {
+        self.blocks.row_count
+    }
+
+    pub(super) fn speaker_count(&self) -> u32 {
+        self.speakers.row_count
     }
 
     pub(super) fn block(&self, block: BlockIndex) -> Result<BlockView<'a>, BlockSpeakerError> {
@@ -156,7 +179,7 @@ impl<'a, 'envelope> BlockSpeakerRows<'a, 'envelope> {
         };
         let speaker = u32::from_le_bytes(*speaker);
         Ok(BlockView {
-            id: row_id(self.envelope, row).ok_or(BlockSpeakerError::Id)?,
+            id: row_id(self.pool, row).ok_or(BlockSpeakerError::Id)?,
             source_file: SourceFileIndex::new(u32::from_le_bytes(*source_file)),
             statements: StatementRange::new(
                 StatementIndex::new(u32::from_le_bytes(*statements_start)),
@@ -176,18 +199,15 @@ impl<'a, 'envelope> BlockSpeakerRows<'a, 'envelope> {
             .speakers
             .row(speaker.as_u32())
             .ok_or(BlockSpeakerError::Table)?;
-        row_id(self.envelope, row).ok_or(BlockSpeakerError::Id)
+        row_id(self.pool, row).ok_or(BlockSpeakerError::Id)
     }
 }
 
-fn row_id<'a>(envelope: &Envelope<'a>, row: &[u8]) -> Option<&'a str> {
-    envelope.body_string(word(row, 0)?, word(row, 4)?)
+fn row_id<'a>(pool: BodyPool<'a>, row: &[u8]) -> Option<&'a str> {
+    pool.get(word(row, 0)?, word(row, 4)?)
 }
 
-fn validate_id(id: &str, remaining: &mut usize) -> Result<(), BlockSpeakerError> {
-    *remaining = remaining
-        .checked_sub(id.len())
-        .ok_or(BlockSpeakerError::Id)?;
+fn validate_id(id: &str) -> Result<(), BlockSpeakerError> {
     if id.trim().is_empty() {
         return Err(BlockSpeakerError::Id);
     }

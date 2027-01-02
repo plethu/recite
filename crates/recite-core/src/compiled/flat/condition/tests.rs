@@ -62,7 +62,11 @@ fn set_word(bytes: &mut [u8], table: usize, offset: usize, value: u32) {
 }
 
 fn read_error(bytes: &[u8]) -> ConditionError {
-    Conditions::read(&Envelope::read(bytes, &WIDTHS).unwrap()).unwrap_err()
+    {
+        let envelope = &Envelope::read(bytes, &WIDTHS).unwrap();
+        Conditions::read(envelope, &mut envelope.body_strings.len())
+    }
+    .unwrap_err()
 }
 
 #[test]
@@ -91,7 +95,7 @@ fn roundtrips_mixed_roots_and_borrows_calls_and_arguments() {
         Root::Expression(&last),
     ]);
     let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
-    let forest = Conditions::read(&envelope).unwrap();
+    let forest = Conditions::read(&envelope, &mut envelope.body_strings.len()).unwrap();
     assert_eq!(forest.len(), 3);
     assert_eq!(forest.root(0), Ok(RootView::Expression(0)));
     let NodeView::And(children) = forest.node(0).unwrap() else {
@@ -162,7 +166,7 @@ fn accepts_empty_and_direct_only_forests() {
     for roots in [&[][..], &[Root::DirectCall(&direct)][..]] {
         let bytes = fixture(roots);
         let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
-        let forest = Conditions::read(&envelope).unwrap();
+        let forest = Conditions::read(&envelope, &mut envelope.body_strings.len()).unwrap();
         assert_eq!(forest.len() as usize, roots.len());
         assert_eq!(forest.node(0).unwrap_err(), ConditionError::Node);
     }
@@ -269,7 +273,7 @@ fn handles_depth_limit_and_broad_groups() {
     let broad = Expr::Or((0..4096).map(|_| leaf("wide")).collect());
     let bytes = fixture(&[Root::Expression(&deep), Root::Expression(&broad)]);
     let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
-    let forest = Conditions::read(&envelope).unwrap();
+    let forest = Conditions::read(&envelope, &mut envelope.body_strings.len()).unwrap();
     let mut node = 0;
     for _ in 0..MAX_COMPILED_CONDITION_DEPTH {
         let NodeView::Not(child) = forest.node(node).unwrap() else {

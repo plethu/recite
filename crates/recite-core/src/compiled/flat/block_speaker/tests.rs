@@ -1,3 +1,4 @@
+use super::super::{scene_header::SceneHeaderView, source_map::SourceMap};
 use std::{error::Error, fmt::Debug, ptr};
 
 use crate::compiled::{
@@ -33,7 +34,7 @@ const WIDTHS: [u32; 11] = [
     BLOCK_SPEAKER_WIDTHS[1],
 ];
 const COUNTS: RowCounts = RowCounts {
-    statements: 4,
+    statements: super::StatementCount(4),
     metadata: 2,
 };
 
@@ -155,10 +156,7 @@ fn table_start(bytes: &[u8], ordinal: usize) -> usize {
 
 fn assert_rejected(bytes: &[u8], error: BlockSpeakerError) {
     let envelope = must(Envelope::read(bytes, &WIDTHS));
-    assert_eq!(
-        BlockSpeakerRows::read(&envelope, COUNTS).unwrap_err(),
-        error
-    );
+    assert_eq!(read_rows(&envelope).unwrap_err(), error);
 }
 
 #[test]
@@ -167,7 +165,7 @@ fn borrows_ids_and_keeps_source_order_spelling_and_optional_speaker() -> Result<
     let speaker_ids = [" 語 ", "A\0B", " 語 "];
     let (bytes, expected) = fixture(speaker_ids)?;
     let envelope = must(Envelope::read(&bytes, &WIDTHS));
-    let rows = must(BlockSpeakerRows::read(&envelope, COUNTS));
+    let rows = must(read_rows(&envelope));
     for (ordinal, block) in (0..).zip(expected) {
         let view = must(rows.block(BlockIndex::new(ordinal)));
         assert_eq!(
@@ -290,7 +288,7 @@ fn rejects_repeated_long_references_over_the_body_byte_budget() -> Result<(), Bo
     let speaker = table_start(&bytes, SPEAKER_TABLE);
     let width = must(index(SPEAKER_WIDTH));
     bytes.copy_within(speaker..speaker + width, speaker + width);
-    assert_rejected(&bytes, BlockSpeakerError::Id);
+    assert_rejected(&bytes, BlockSpeakerError::StringBudget);
     Ok(())
 }
 
@@ -317,4 +315,11 @@ fn writer_checks_sizes_and_rolls_back_pool_on_failure() -> Result<(), Box<dyn Er
     );
     assert_eq!(pool, "prior");
     Ok(())
+}
+
+fn read_rows<'a>(envelope: &Envelope<'a>) -> Result<BlockSpeakerRows<'a>, BlockSpeakerError> {
+    let header = SceneHeaderView::read(envelope).unwrap();
+    let mut remaining = envelope.body_strings.len();
+    let source_map = SourceMap::read(envelope, &mut remaining).unwrap();
+    BlockSpeakerRows::read(envelope, COUNTS, &header, &source_map, &mut remaining)
 }

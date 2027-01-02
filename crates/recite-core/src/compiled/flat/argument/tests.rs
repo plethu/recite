@@ -25,7 +25,10 @@ fn identifier_tag_is_distinct_from_scalar_string() {
     .expect("identifier");
     let bytes = write(&[ARGUMENT_WIDTH], &[&row], &pool, "").expect("envelope bytes");
     let envelope = Envelope::read(&bytes, &[ARGUMENT_WIDTH]).expect("valid envelope");
-    assert_eq!(scalar::read(&envelope, &row), Err(ScalarError::Tag));
+    assert_eq!(
+        scalar::read(envelope.body_pool(), &row),
+        Err(ScalarError::Tag)
+    );
 }
 
 #[test]

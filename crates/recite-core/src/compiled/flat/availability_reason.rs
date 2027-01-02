@@ -6,7 +6,7 @@ use crate::text::visit_placeholders;
 use super::condition::ARGUMENT_TABLE;
 use super::lookup::{LOOKUP_WIDTH, Lookup, LookupError, LookupRows};
 use super::scalar::{self, SCALAR_LEN, SCALAR_WIDTH, ScalarError, ScalarView};
-use super::strings::{STRING_REF_LEN, charge_string};
+use super::strings::{BodyPool, STRING_REF_LEN, charge_string};
 use super::{Envelope, EnvelopeError, Table, index, word};
 
 mod encode;
@@ -15,7 +15,7 @@ mod tests;
 
 pub(super) use encode::{encode, table_byte_lengths};
 
-const REASON_TABLE: usize = ARGUMENT_TABLE + 1;
+pub(super) const REASON_TABLE: usize = ARGUMENT_TABLE + 1;
 const MAPPING_TABLE: usize = REASON_TABLE + 1;
 const BINDING_TABLE: usize = MAPPING_TABLE + 1;
 const REASON_LOOKUP_TABLE: usize = BINDING_TABLE + 1;
@@ -56,10 +56,10 @@ impl From<EnvelopeError> for AvailabilityReasonError {
 }
 
 #[derive(Debug)]
-pub(super) struct AvailabilityReasons<'a, 'envelope> {
-    rows: Rows<'a, 'envelope>,
-    reason_lookup: Lookup<'a, 'envelope>,
-    mapping_lookup: Lookup<'a, 'envelope>,
+pub(super) struct AvailabilityReasons<'a> {
+    rows: Rows<'a>,
+    reason_lookup: Lookup<'a>,
+    mapping_lookup: Lookup<'a>,
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -69,10 +69,10 @@ pub(super) struct ReasonView<'a> {
 }
 
 #[derive(Debug)]
-pub(super) struct MappingView<'a, 'envelope> {
+pub(super) struct MappingView<'a> {
     pub(super) function: &'a str,
     pub(super) reason: &'a str,
-    pub(super) args: Bindings<'a, 'envelope>,
+    pub(super) args: Bindings<'a>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -88,22 +88,22 @@ pub(super) enum ReasonValueView<'a> {
 }
 
 #[derive(Debug)]
-pub(super) struct Bindings<'a, 'envelope> {
-    envelope: &'envelope Envelope<'a>,
+pub(super) struct Bindings<'a> {
+    pool: BodyPool<'a>,
     rows: &'a [[u8; BINDING_WIDTH as usize]],
 }
 
-impl<'a> Bindings<'a, '_> {
+impl<'a> Bindings<'a> {
     pub(super) fn iter(
         &self,
     ) -> impl ExactSizeIterator<Item = Result<BindingView<'a>, AvailabilityReasonError>> + '_ {
-        self.rows.iter().map(|row| read_binding(self.envelope, row))
+        self.rows.iter().map(|row| read_binding(self.pool, row))
     }
 }
 
 #[derive(Debug)]
-struct Rows<'a, 'envelope> {
-    envelope: &'envelope Envelope<'a>,
+struct Rows<'a> {
+    pool: BodyPool<'a>,
     reasons: Table<'a>,
     mappings: Table<'a>,
     bindings: &'a [[u8; BINDING_WIDTH as usize]],
@@ -115,8 +115,11 @@ struct MappingRow<'a> {
     args: Range<u32>,
 }
 
-impl<'a, 'envelope> AvailabilityReasons<'a, 'envelope> {
-    pub(super) fn read(envelope: &'envelope Envelope<'a>) -> Result<Self, AvailabilityReasonError> {
+impl<'a> AvailabilityReasons<'a> {
+    pub(super) fn read(
+        envelope: &Envelope<'a>,
+        remaining: &mut usize,
+    ) -> Result<Self, AvailabilityReasonError> {
         let reasons = envelope
             .table(REASON_TABLE)
             .ok_or(AvailabilityReasonError::Table)?;
@@ -132,25 +135,25 @@ impl<'a, 'envelope> AvailabilityReasons<'a, 'envelope> {
             return Err(AvailabilityReasonError::Table);
         }
         let rows = Rows {
-            envelope,
+            pool: envelope.body_pool(),
             reasons,
             mappings,
             bindings: bindings.rows.as_chunks().0,
         };
-        let mut remaining = envelope.body_strings.len();
-        rows.validate_references(bindings.row_count, &mut remaining)?;
+        let mut budget = *remaining;
+        rows.validate_references(bindings.row_count, &mut budget)?;
         let reason_lookup = LookupRows::read(
             envelope,
             REASON_LOOKUP_TABLE,
             rows.reasons.row_count,
-            &mut remaining,
+            &mut budget,
         )
         .map_err(AvailabilityReasonError::Lookup)?;
         let mapping_lookup = LookupRows::read(
             envelope,
             MAPPING_LOOKUP_TABLE,
             rows.mappings.row_count,
-            &mut remaining,
+            &mut budget,
         )
         .map_err(AvailabilityReasonError::Lookup)?;
 
@@ -168,6 +171,7 @@ impl<'a, 'envelope> AvailabilityReasons<'a, 'envelope> {
         let mapping_lookup = mapping_lookup
             .validate(|ordinal| rows.key(&rows.mappings, ordinal))
             .map_err(AvailabilityReasonError::Lookup)?;
+        *remaining = budget;
         Ok(Self {
             rows,
             reason_lookup,
@@ -183,16 +187,16 @@ impl<'a, 'envelope> AvailabilityReasons<'a, 'envelope> {
         self.get_reason(self.reason_lookup.find(id)?)
     }
 
-    pub(super) fn get_mapping(&self, ordinal: u32) -> Option<MappingView<'a, 'envelope>> {
+    pub(super) fn get_mapping(&self, ordinal: u32) -> Option<MappingView<'a>> {
         self.rows.mapping(ordinal).ok()
     }
 
-    pub(super) fn find_mapping(&self, function: &str) -> Option<MappingView<'a, 'envelope>> {
+    pub(super) fn find_mapping(&self, function: &str) -> Option<MappingView<'a>> {
         self.get_mapping(self.mapping_lookup.find(function)?)
     }
 }
 
-impl<'a, 'envelope> Rows<'a, 'envelope> {
+impl<'a> Rows<'a> {
     fn validate_references(
         &self,
         binding_count: u32,
@@ -219,7 +223,7 @@ impl<'a, 'envelope> Rows<'a, 'envelope> {
             return Err(AvailabilityReasonError::ArgumentRange);
         }
         for row in self.bindings {
-            let binding = read_binding(self.envelope, row)?;
+            let binding = read_binding(self.pool, row)?;
             charge(binding.name, remaining)?;
             if let ReasonValueView::Literal(ScalarView::String(value)) = binding.value {
                 charge(value, remaining)?;
@@ -229,7 +233,7 @@ impl<'a, 'envelope> Rows<'a, 'envelope> {
     }
 
     fn key(&self, table: &Table<'_>, ordinal: u32) -> Option<&'a str> {
-        read_string(self.envelope, table.row(ordinal)?, 0)
+        read_string(self.pool, table.row(ordinal)?, 0)
     }
 
     fn reason(&self, ordinal: u32) -> Result<ReasonView<'a>, AvailabilityReasonError> {
@@ -238,8 +242,8 @@ impl<'a, 'envelope> Rows<'a, 'envelope> {
             .row(ordinal)
             .ok_or(AvailabilityReasonError::Table)?;
         Ok(ReasonView {
-            id: read_string(self.envelope, row, 0).ok_or(AvailabilityReasonError::Id)?,
-            template: read_string(self.envelope, row, STRING_REF_LEN)
+            id: read_string(self.pool, row, 0).ok_or(AvailabilityReasonError::Id)?,
+            template: read_string(self.pool, row, STRING_REF_LEN)
                 .ok_or(AvailabilityReasonError::Template)?,
         })
     }
@@ -249,7 +253,7 @@ impl<'a, 'envelope> Rows<'a, 'envelope> {
             .mappings
             .row(ordinal)
             .ok_or(AvailabilityReasonError::Table)?;
-        let function = read_string(self.envelope, row, 0)
+        let function = read_string(self.pool, row, 0)
             .filter(|function| !function.is_empty())
             .ok_or(AvailabilityReasonError::Function)?;
         let target = word(row, 8).ok_or(AvailabilityReasonError::Table)?;
@@ -268,7 +272,7 @@ impl<'a, 'envelope> Rows<'a, 'envelope> {
         })
     }
 
-    fn mapping(&self, ordinal: u32) -> Result<MappingView<'a, 'envelope>, AvailabilityReasonError> {
+    fn mapping(&self, ordinal: u32) -> Result<MappingView<'a>, AvailabilityReasonError> {
         let row = self.mapping_row(ordinal)?;
         let rows = self
             .bindings
@@ -278,22 +282,22 @@ impl<'a, 'envelope> Rows<'a, 'envelope> {
             function: row.function,
             reason: row.reason,
             args: Bindings {
-                envelope: self.envelope,
+                pool: self.pool,
                 rows,
             },
         })
     }
 }
 
-fn read_string<'a>(envelope: &Envelope<'a>, row: &[u8], offset: usize) -> Option<&'a str> {
-    envelope.body_string(word(row, offset)?, word(row, offset + 4)?)
+fn read_string<'a>(pool: BodyPool<'a>, row: &[u8], offset: usize) -> Option<&'a str> {
+    pool.get(word(row, offset)?, word(row, offset + 4)?)
 }
 
 fn read_binding<'a>(
-    envelope: &Envelope<'a>,
+    pool: BodyPool<'a>,
     row: &[u8; BINDING_WIDTH as usize],
 ) -> Result<BindingView<'a>, AvailabilityReasonError> {
-    let name = read_string(envelope, row, 0)
+    let name = read_string(pool, row, 0)
         .filter(|name| !name.is_empty())
         .ok_or(AvailabilityReasonError::ArgumentName)?;
     let value = row
@@ -306,7 +310,7 @@ fn read_binding<'a>(
         ReasonValueView::ConditionArg(word(value, 4).ok_or(AvailabilityReasonError::ConditionArg)?)
     } else {
         ReasonValueView::Literal(
-            scalar::read(envelope, value).map_err(AvailabilityReasonError::Scalar)?,
+            scalar::read(pool, value).map_err(AvailabilityReasonError::Scalar)?,
         )
     };
     Ok(BindingView { name, value })

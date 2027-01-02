@@ -231,3 +231,5 @@ fn bounds_schema_and_rejects_incomplete_rows() -> Result<(), EnvelopeError> {
     assert_eq!(write(&[2], &[b"abc"], "", ""), Err(EnvelopeError::Table));
     Ok(())
 }
+
+pub(super) mod fixture;

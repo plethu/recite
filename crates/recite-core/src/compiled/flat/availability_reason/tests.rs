@@ -100,14 +100,18 @@ fn set_word(bytes: &mut [u8], table: usize, offset: usize, value: u32) {
 }
 
 fn read_error(bytes: &[u8]) -> Error {
-    AvailabilityReasons::read(&Envelope::read(bytes, &WIDTHS).unwrap()).unwrap_err()
+    {
+        let envelope = &Envelope::read(bytes, &WIDTHS).unwrap();
+        AvailabilityReasons::read(envelope, &mut envelope.body_strings.len())
+    }
+    .unwrap_err()
 }
 
 #[test]
 fn borrows_reasons_and_ordered_bindings_in_input_order() {
     let bytes = fixture();
     let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
-    let view = AvailabilityReasons::read(&envelope).unwrap();
+    let view = AvailabilityReasons::read(&envelope, &mut envelope.body_strings.len()).unwrap();
     let first = view.get_reason(0).unwrap();
     assert_eq!(
         first,
@@ -182,7 +186,7 @@ fn accepts_empty_tables() {
     let (tables, pool, _) = encode_fixture(&[], &[]);
     let bytes = pack(&tables, &pool);
     let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
-    let view = AvailabilityReasons::read(&envelope).unwrap();
+    let view = AvailabilityReasons::read(&envelope, &mut envelope.body_strings.len()).unwrap();
     assert!(view.get_reason(0).is_none());
     assert!(view.get_mapping(0).is_none());
     assert!(view.find_reason("").is_none());
@@ -213,8 +217,8 @@ fn template_reader_matches_messagepack_placeholder_rule() {
         pool.replace_range(3..3 + template.len(), template);
         let bytes = pack(&tables, &pool);
         let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
-        let decoded =
-            AvailabilityReasons::read(&envelope).map(|view| view.get_reason(0).unwrap().template);
+        let decoded = AvailabilityReasons::read(&envelope, &mut envelope.body_strings.len())
+            .map(|view| view.get_reason(0).unwrap().template);
         assert_eq!(
             decoded,
             if valid {

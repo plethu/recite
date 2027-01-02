@@ -7,13 +7,13 @@ use crate::lexical::has_name_shape;
 use super::argument::{self, ARGUMENT_WIDTH, ArgumentError, Arguments};
 use super::metadata::METADATA_SCALARS_TABLE;
 use super::source_files::SOURCE_MAP_TABLE;
-use super::strings::{append_body_string, charge_string};
+use super::strings::{BodyPool, append_body_string, charge_string};
 use super::{Envelope, EnvelopeError, Table, add_size, index, row_bytes, wire_size, word};
 
 #[cfg(test)]
 mod tests;
 
-const EFFECT_TABLE: usize = METADATA_SCALARS_TABLE + 1;
+pub(super) const EFFECT_TABLE: usize = METADATA_SCALARS_TABLE + 1;
 const EFFECT_ARGUMENT_TABLE: usize = EFFECT_TABLE + 1;
 pub(super) const EFFECT_ID_INDEX_TABLE: usize = EFFECT_ARGUMENT_TABLE + 1;
 const EFFECT_WIDTH: u32 = 32;
@@ -44,18 +44,18 @@ impl From<EnvelopeError> for EffectError {
 }
 
 #[derive(Debug)]
-pub(super) struct Effects<'a, 'envelope> {
-    envelope: &'envelope Envelope<'a>,
+pub(super) struct Effects<'a> {
+    pool: BodyPool<'a>,
     rows: Table<'a>,
-    args: Arguments<'a, 'envelope>,
+    args: Arguments<'a>,
 }
 
 #[derive(Debug)]
-pub(super) struct EffectView<'a, 'envelope> {
+pub(super) struct EffectView<'a> {
     pub(super) id: &'a str,
     pub(super) mode: EffectMode,
     pub(super) function: &'a str,
-    pub(super) args: Arguments<'a, 'envelope>,
+    pub(super) args: Arguments<'a>,
     pub(super) source_map: SourceMapIndex,
 }
 
@@ -67,8 +67,11 @@ struct EffectRow<'a> {
     source_map: SourceMapIndex,
 }
 
-impl<'a, 'envelope> Effects<'a, 'envelope> {
-    pub(super) fn read(envelope: &'envelope Envelope<'a>) -> Result<Self, EffectError> {
+impl<'a> Effects<'a> {
+    pub(super) fn read(
+        envelope: &Envelope<'a>,
+        remaining: &mut usize,
+    ) -> Result<Self, EffectError> {
         let rows = envelope.table(EFFECT_TABLE).ok_or(EffectError::Table)?;
         let args = envelope
             .table(EFFECT_ARGUMENT_TABLE)
@@ -86,12 +89,11 @@ impl<'a, 'envelope> Effects<'a, 'envelope> {
             .table(SOURCE_MAP_TABLE)
             .ok_or(EffectError::Table)?
             .row_count;
-        let mut remaining = envelope.body_strings.len();
+        let mut budget = *remaining;
         let arg_count = args.row_count;
-        let args =
-            Arguments::read(envelope, &args, &mut remaining).map_err(EffectError::Argument)?;
+        let args = Arguments::read(envelope, &args, &mut budget).map_err(EffectError::Argument)?;
         let effects = Self {
-            envelope,
+            pool: envelope.body_pool(),
             rows,
             args,
         };
@@ -103,14 +105,15 @@ impl<'a, 'envelope> Effects<'a, 'envelope> {
                 return Err(EffectError::ArgumentRange);
             }
             next = row.args.end;
-            charge_string(row.id, &mut remaining).ok_or(EffectError::StringBudget)?;
-            charge_string(row.function, &mut remaining).ok_or(EffectError::StringBudget)?;
+            charge_string(row.id, &mut budget).ok_or(EffectError::StringBudget)?;
+            charge_string(row.function, &mut budget).ok_or(EffectError::StringBudget)?;
             validate_fields(row.id, row.function, row.source_map, source_map_count)?;
         }
         if next != arg_count {
             return Err(EffectError::ArgumentRange);
         }
         effects.validate_index(&sorted)?;
+        *remaining = budget;
         Ok(effects)
     }
 
@@ -118,10 +121,7 @@ impl<'a, 'envelope> Effects<'a, 'envelope> {
         self.rows.row_count
     }
 
-    pub(super) fn get(
-        &self,
-        effect: EffectIndex,
-    ) -> Result<EffectView<'a, 'envelope>, EffectError> {
+    pub(super) fn get(&self, effect: EffectIndex) -> Result<EffectView<'a>, EffectError> {
         let row = self.row(effect)?;
         Ok(EffectView {
             id: row.id,
@@ -153,10 +153,7 @@ impl<'a, 'envelope> Effects<'a, 'envelope> {
             source_map,
         ] = words.map(u32::from_le_bytes);
         Ok(EffectRow {
-            id: self
-                .envelope
-                .body_string(id_offset, id_len)
-                .ok_or(EffectError::Id)?,
+            id: self.pool.get(id_offset, id_len).ok_or(EffectError::Id)?,
             mode: match mode {
                 DEFERRED => EffectMode::Deferred,
                 IMMEDIATE => EffectMode::Immediate,
@@ -164,8 +161,8 @@ impl<'a, 'envelope> Effects<'a, 'envelope> {
                 _ => return Err(EffectError::Mode),
             },
             function: self
-                .envelope
-                .body_string(function_offset, function_len)
+                .pool
+                .get(function_offset, function_len)
                 .ok_or(EffectError::Function)?,
             args: start..start.checked_add(count).ok_or(EffectError::ArgumentRange)?,
             source_map: SourceMapIndex::new(source_map),

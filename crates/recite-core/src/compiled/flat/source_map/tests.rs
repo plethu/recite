@@ -93,7 +93,7 @@ fn derives_filename_from_original_ordinal_and_keeps_optional_inclusive_end()
     let Ok(envelope) = Envelope::read(&bytes, &WIDTHS) else {
         panic!("invalid envelope")
     };
-    let Ok(map) = SourceMap::read(&envelope) else {
+    let Ok(map) = SourceMap::read(&envelope, &mut envelope.body_strings.len()) else {
         panic!("invalid source map")
     };
     assert_eq!(map.len(), 3);
@@ -137,7 +137,11 @@ fn rejects_invalid_source_ordinals_and_malformed_positions() -> Result<(), Box<d
         let Ok(envelope) = Envelope::read(&bytes, &WIDTHS) else {
             panic!("invalid envelope")
         };
-        assert_eq!(SourceMap::read(&envelope).err(), Some(error), "{row:?}");
+        assert_eq!(
+            SourceMap::read(&envelope, &mut envelope.body_strings.len()).err(),
+            Some(error),
+            "{row:?}"
+        );
     }
     Ok(())
 }
@@ -181,7 +185,7 @@ fn accepts_empty_source_tables() {
     let Ok(envelope) = Envelope::read(&bytes, &WIDTHS) else {
         panic!("invalid envelope")
     };
-    let Ok(map) = SourceMap::read(&envelope) else {
+    let Ok(map) = SourceMap::read(&envelope, &mut envelope.body_strings.len()) else {
         panic!("invalid source map")
     };
     assert_eq!(map.sources().len(), 0);

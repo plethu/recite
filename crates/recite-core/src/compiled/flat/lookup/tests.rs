@@ -144,13 +144,13 @@ fn assert_borrowed_lookups(bytes: &[u8]) {
         SceneHeaderView::read(&envelope).map(|header| header.asset_id),
         Ok("scène")
     );
-    let Ok(blocks) = Lookup::read(&envelope, BLOCK_LOOKUP_TABLE, 1, |_| Some("entrée")) else {
+    let Ok(blocks) = read_lookup(&envelope, BLOCK_LOOKUP_TABLE, 1, |_| Some("entrée")) else {
         panic!("valid block lookup rejected");
     };
-    let Ok(lines) = Lookup::read(&envelope, LINE_LOOKUP_TABLE, 3, line_id) else {
+    let Ok(lines) = read_lookup(&envelope, LINE_LOOKUP_TABLE, 3, line_id) else {
         panic!("valid line lookup rejected");
     };
-    let Ok(choices) = Lookup::read(&envelope, CHOICE_LOOKUP_TABLE, 2, |index| {
+    let Ok(choices) = read_lookup(&envelope, CHOICE_LOOKUP_TABLE, 2, |index| {
         ["gamma", "aardvark"]
             .get(usize::try_from(index).ok()?)
             .copied()
@@ -193,10 +193,10 @@ fn checks_body_string_bounds_and_utf8_boundaries() -> Result<(), Box<dyn Error>>
     let envelope = read_envelope(&bytes);
     let start = envelope.pool_offset;
     let end = start + u32::try_from(envelope.body_strings.len())?;
-    assert_eq!(envelope.body_string(start, 3), Some("α\0"));
-    assert_eq!(envelope.body_string(start + 2, 1), Some("\0"));
-    assert_eq!(envelope.body_string(start, 0), Some(""));
-    assert_eq!(envelope.body_string(end, 0), Some(""));
+    assert_eq!(envelope.body_pool().get(start, 3), Some("α\0"));
+    assert_eq!(envelope.body_pool().get(start + 2, 1), Some("\0"));
+    assert_eq!(envelope.body_pool().get(start, 0), Some(""));
+    assert_eq!(envelope.body_pool().get(end, 0), Some(""));
     for (offset, len) in [
         (start - 1, 1),
         (start, 1),
@@ -208,7 +208,11 @@ fn checks_body_string_bounds_and_utf8_boundaries() -> Result<(), Box<dyn Error>>
         (u32::MAX, 1),
         (start, u32::MAX),
     ] {
-        assert_eq!(envelope.body_string(offset, len), None, "{offset}, {len}");
+        assert_eq!(
+            envelope.body_pool().get(offset, len),
+            None,
+            "{offset}, {len}"
+        );
     }
 
     let mut pool = String::from("α");
@@ -243,15 +247,15 @@ fn rejects_lookup_rows_with_invalid_refs_order_or_targets() -> Result<(), Box<dy
         panic!("fixture tables missing");
     };
     assert_eq!(
-        Lookup::read(&envelope, LINE_LOOKUP_TABLE, 2, line_id).err(),
+        read_lookup(&envelope, LINE_LOOKUP_TABLE, 2, line_id).err(),
         Some(LookupError::RowCount)
     );
     assert_eq!(
-        Lookup::read(&envelope, 1, digest.row_count, line_id).err(),
+        read_lookup(&envelope, 1, digest.row_count, line_id).err(),
         Some(LookupError::Table)
     );
     assert_eq!(
-        Lookup::read(&envelope, LINE_LOOKUP_TABLE, 3, |_| None).err(),
+        read_lookup(&envelope, LINE_LOOKUP_TABLE, 3, |_| None).err(),
         Some(LookupError::TargetId)
     );
 
@@ -272,7 +276,7 @@ fn rejects_lookup_rows_with_invalid_refs_order_or_targets() -> Result<(), Box<dy
         broken[row + field..][..4].copy_from_slice(&value.to_le_bytes());
         let broken_envelope = read_envelope(&broken);
         assert_eq!(
-            Lookup::read(&broken_envelope, LINE_LOOKUP_TABLE, 3, line_id).err(),
+            read_lookup(&broken_envelope, LINE_LOOKUP_TABLE, 3, line_id).err(),
             Some(expected)
         );
     }
@@ -285,7 +289,7 @@ fn rejects_lookup_rows_with_invalid_refs_order_or_targets() -> Result<(), Box<dy
     for broken in [duplicate, unsorted] {
         let broken_envelope = read_envelope(&broken);
         assert_eq!(
-            Lookup::read(&broken_envelope, LINE_LOOKUP_TABLE, 3, line_id).err(),
+            read_lookup(&broken_envelope, LINE_LOOKUP_TABLE, 3, line_id).err(),
             Some(LookupError::Order)
         );
     }
@@ -296,10 +300,10 @@ fn rejects_lookup_rows_with_invalid_refs_order_or_targets() -> Result<(), Box<dy
 fn rejects_line_and_choice_id_clash_after_validating_both_tables() -> Result<(), Box<dyn Error>> {
     let bytes = scene("語")?;
     let envelope = read_envelope(&bytes);
-    let Ok(lines) = Lookup::read(&envelope, LINE_LOOKUP_TABLE, 3, line_id) else {
+    let Ok(lines) = read_lookup(&envelope, LINE_LOOKUP_TABLE, 3, line_id) else {
         panic!("valid line lookup rejected");
     };
-    let Ok(choices) = Lookup::read(&envelope, CHOICE_LOOKUP_TABLE, 2, |index| {
+    let Ok(choices) = read_lookup(&envelope, CHOICE_LOOKUP_TABLE, 2, |index| {
         ["語", "aardvark"]
             .get(usize::try_from(index).ok()?)
             .copied()
@@ -328,7 +332,22 @@ fn lookup_cannot_expand_a_shared_prefix_into_unbounded_comparisons() {
     };
     let ids = ["ab", "abc"];
     assert_eq!(
-        Lookup::read(&envelope, 0, 2, |i| ids.get(index(i).ok()?).copied()).err(),
+        read_lookup(&envelope, 0, 2, |i| ids.get(index(i).ok()?).copied()).err(),
         Some(LookupError::String)
     );
+}
+
+fn read_lookup<'a, 'row>(
+    envelope: &Envelope<'a>,
+    ordinal: usize,
+    count: u32,
+    target_id: impl Fn(u32) -> Option<&'row str>,
+) -> Result<Lookup<'a>, LookupError> {
+    Lookup::read(
+        envelope,
+        ordinal,
+        count,
+        &mut envelope.body_strings.len(),
+        target_id,
+    )
 }

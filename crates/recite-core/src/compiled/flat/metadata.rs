@@ -6,7 +6,7 @@ use crate::{ScalarValue, Value};
 use super::block_speaker::SPEAKER_TABLE;
 use super::scalar::{self, SCALAR_LEN, SCALAR_WIDTH, ScalarError, ScalarView};
 use super::source_files::SOURCE_MAP_TABLE;
-use super::strings::append_body_string;
+use super::strings::{BodyPool, append_body_string, charge_string};
 use super::{Envelope, EnvelopeError, Table, add_size, index, row_bytes, wire_size};
 
 #[cfg(test)]
@@ -39,36 +39,36 @@ impl From<EnvelopeError> for MetadataError {
 }
 
 #[derive(Debug)]
-pub(super) struct MetadataRows<'a, 'envelope> {
-    envelope: &'envelope Envelope<'a>,
+pub(super) struct MetadataRows<'a> {
+    pool: BodyPool<'a>,
     entries: Table<'a>,
     scalars: &'a [[u8; SCALAR_LEN]],
 }
 
 #[derive(Debug)]
-pub(super) struct MetadataView<'a, 'envelope> {
+pub(super) struct MetadataView<'a> {
     pub(super) key: &'a str,
     pub(super) source_map: Option<SourceMapIndex>,
-    pub(super) value: MetadataValueView<'a, 'envelope>,
+    pub(super) value: MetadataValueView<'a>,
 }
 
 #[derive(Debug)]
-pub(super) enum MetadataValueView<'a, 'envelope> {
+pub(super) enum MetadataValueView<'a> {
     Scalar(ScalarView<'a>),
-    Array(ScalarArray<'a, 'envelope>),
+    Array(ScalarArray<'a>),
 }
 
 #[derive(Debug)]
-pub(super) struct ScalarArray<'a, 'envelope> {
-    envelope: &'envelope Envelope<'a>,
+pub(super) struct ScalarArray<'a> {
+    pool: BodyPool<'a>,
     rows: &'a [[u8; SCALAR_LEN]],
 }
 
-impl<'a> ScalarArray<'a, '_> {
+impl<'a> ScalarArray<'a> {
     pub(super) fn iter(
         &self,
     ) -> impl ExactSizeIterator<Item = Result<ScalarView<'a>, ScalarError>> + '_ {
-        self.rows.iter().map(|row| scalar::read(self.envelope, row))
+        self.rows.iter().map(|row| scalar::read(self.pool, row))
     }
 }
 
@@ -84,8 +84,11 @@ enum ValueKind {
     Array,
 }
 
-impl<'a, 'envelope> MetadataRows<'a, 'envelope> {
-    pub(super) fn read(envelope: &'envelope Envelope<'a>) -> Result<Self, MetadataError> {
+impl<'a> MetadataRows<'a> {
+    pub(super) fn read(
+        envelope: &Envelope<'a>,
+        remaining: &mut usize,
+    ) -> Result<Self, MetadataError> {
         let entries = envelope.table(METADATA_TABLE).ok_or(MetadataError::Table)?;
         let scalars = envelope
             .table(METADATA_SCALARS_TABLE)
@@ -99,18 +102,23 @@ impl<'a, 'envelope> MetadataRows<'a, 'envelope> {
             .row_count;
         let (scalar_rows, _) = scalars.rows.as_chunks::<SCALAR_LEN>();
         let rows = Self {
-            envelope,
+            pool: envelope.body_pool(),
             entries,
             scalars: scalar_rows,
         };
-        rows.validate(source_map_count, scalars.row_count)?;
+        let mut budget = *remaining;
+        rows.validate(source_map_count, scalars.row_count, &mut budget)?;
+        *remaining = budget;
         Ok(rows)
     }
 
-    fn validate(&self, source_map_count: u32, scalar_count: u32) -> Result<(), MetadataError> {
+    fn validate(
+        &self,
+        source_map_count: u32,
+        scalar_count: u32,
+        remaining: &mut usize,
+    ) -> Result<(), MetadataError> {
         let mut next = 0;
-        // Overlapping key and scalar references share one budget across both tables.
-        let mut remaining = self.envelope.body_strings.len();
         for ordinal in 0..self.entries.row_count {
             let row = self.row(MetadataIndex::new(ordinal))?;
             if row.scalars.start != next || row.scalars.end > scalar_count {
@@ -118,16 +126,16 @@ impl<'a, 'envelope> MetadataRows<'a, 'envelope> {
             }
             next = row.scalars.end;
             validate_source_map(row.source_map, source_map_count)?;
-            charge_string(row.key, &mut remaining)?;
+            charge_string(row.key, remaining).ok_or(MetadataError::StringBudget)?;
         }
         if next != scalar_count {
             return Err(MetadataError::ScalarRange);
         }
         for row in self.scalars {
             if let ScalarView::String(value) =
-                scalar::read(self.envelope, row).map_err(MetadataError::Scalar)?
+                scalar::read(self.pool, row).map_err(MetadataError::Scalar)?
             {
-                charge_string(value, &mut remaining)?;
+                charge_string(value, remaining).ok_or(MetadataError::StringBudget)?;
             }
         }
         Ok(())
@@ -145,8 +153,8 @@ impl<'a, 'envelope> MetadataRows<'a, 'envelope> {
             .map_err(|_| MetadataError::Table)?;
         let [offset, len, source_map, tag, start, count] = words.map(u32::from_le_bytes);
         let key = self
-            .envelope
-            .body_string(offset, len)
+            .pool
+            .get(offset, len)
             .filter(|key| !key.is_empty())
             .ok_or(MetadataError::Key)?;
         let kind = match tag {
@@ -164,10 +172,11 @@ impl<'a, 'envelope> MetadataRows<'a, 'envelope> {
         })
     }
 
-    pub(super) fn get(
-        &self,
-        entry: MetadataIndex,
-    ) -> Result<MetadataView<'a, 'envelope>, MetadataError> {
+    pub(super) fn len(&self) -> u32 {
+        self.entries.row_count
+    }
+
+    pub(super) fn get(&self, entry: MetadataIndex) -> Result<MetadataView<'a>, MetadataError> {
         let row = self.row(entry)?;
         let value = match row.kind {
             ValueKind::Scalar => {
@@ -176,7 +185,7 @@ impl<'a, 'envelope> MetadataRows<'a, 'envelope> {
                     .get(index(row.scalars.start)?)
                     .ok_or(MetadataError::ScalarRange)?;
                 MetadataValueView::Scalar(
-                    scalar::read(self.envelope, bytes).map_err(MetadataError::Scalar)?,
+                    scalar::read(self.pool, bytes).map_err(MetadataError::Scalar)?,
                 )
             }
             ValueKind::Array => {
@@ -185,7 +194,7 @@ impl<'a, 'envelope> MetadataRows<'a, 'envelope> {
                     .get(index(row.scalars.start)?..index(row.scalars.end)?)
                     .ok_or(MetadataError::ScalarRange)?;
                 MetadataValueView::Array(ScalarArray {
-                    envelope: self.envelope,
+                    pool: self.pool,
                     rows,
                 })
             }
@@ -196,13 +205,6 @@ impl<'a, 'envelope> MetadataRows<'a, 'envelope> {
             value,
         })
     }
-}
-
-fn charge_string(value: &str, remaining: &mut usize) -> Result<(), MetadataError> {
-    *remaining = remaining
-        .checked_sub(value.len())
-        .ok_or(MetadataError::StringBudget)?;
-    Ok(())
 }
 
 fn validate_source_map(

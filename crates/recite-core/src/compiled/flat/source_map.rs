@@ -35,28 +35,33 @@ pub(super) struct SourceMapEntryView<'a> {
 }
 
 #[derive(Debug)]
-pub(super) struct SourceMap<'a, 'envelope> {
+pub(super) struct SourceMap<'a> {
     table: Table<'a>,
-    sources: SourceFiles<'a, 'envelope>,
+    sources: SourceFiles<'a>,
 }
 
-impl<'a, 'envelope> SourceMap<'a, 'envelope> {
-    pub(super) fn read(envelope: &'envelope Envelope<'a>) -> Result<Self, SourceMapError> {
+impl<'a> SourceMap<'a> {
+    pub(super) fn read(
+        envelope: &Envelope<'a>,
+        remaining: &mut usize,
+    ) -> Result<Self, SourceMapError> {
         let table = envelope
             .table(SOURCE_MAP_TABLE)
             .ok_or(SourceMapError::Table)?;
         if table.row_width != SOURCE_MAP_WIDTH {
             return Err(SourceMapError::Table);
         }
-        let sources = SourceFiles::read(envelope).map_err(SourceMapError::Files)?;
+        let mut budget = *remaining;
+        let sources = SourceFiles::read(envelope, &mut budget).map_err(SourceMapError::Files)?;
         let map = Self { table, sources };
         for ordinal in 0..map.len() {
             map.get(SourceMapIndex::new(ordinal))?;
         }
+        *remaining = budget;
         Ok(map)
     }
 
-    pub(super) fn sources(&self) -> &SourceFiles<'a, 'envelope> {
+    pub(super) fn sources(&self) -> &SourceFiles<'a> {
         &self.sources
     }
 

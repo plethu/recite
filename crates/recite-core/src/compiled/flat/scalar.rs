@@ -1,7 +1,7 @@
 use crate::ScalarValue;
 
-use super::strings::append_body_string;
-use super::{Envelope, EnvelopeError, word};
+use super::strings::{BodyPool, append_body_string};
+use super::{EnvelopeError, word};
 
 #[cfg(test)]
 mod tests;
@@ -31,7 +31,7 @@ pub(super) enum ScalarView<'a> {
 }
 
 pub(super) fn read<'a>(
-    envelope: &Envelope<'a>,
+    pool: BodyPool<'a>,
     bytes: &[u8; SCALAR_LEN],
 ) -> Result<ScalarView<'a>, ScalarError> {
     let tag = word(bytes, 0).ok_or(ScalarError::Tag)?;
@@ -40,8 +40,7 @@ pub(super) fn read<'a>(
         STRING => {
             let offset = word(&payload, 0).ok_or(ScalarError::String)?;
             let len = word(&payload, 4).ok_or(ScalarError::String)?;
-            envelope
-                .body_string(offset, len)
+            pool.get(offset, len)
                 .map(ScalarView::String)
                 .ok_or(ScalarError::String)
         }

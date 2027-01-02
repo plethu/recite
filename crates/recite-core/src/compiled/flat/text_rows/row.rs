@@ -3,6 +3,7 @@ use crate::compiled::{
 };
 
 use super::super::interpolation::{InterpolationRows, InterpolationView, ORDINAL_TABLE, RowCounts};
+use super::super::strings::BodyPool;
 use super::super::{Envelope, Table, add_size, word};
 use super::{Result, TextRowError};
 
@@ -49,15 +50,15 @@ pub(in super::super) enum EchoView<'a> {
 }
 
 #[derive(Debug)]
-pub(super) struct Rows<'a, 'envelope> {
-    envelope: &'envelope Envelope<'a>,
+pub(super) struct Rows<'a> {
+    pool: BodyPool<'a>,
     lines: Table<'a>,
     choices: Table<'a>,
     interpolation: InterpolationRows<'a>,
 }
 
-impl<'a, 'envelope> Rows<'a, 'envelope> {
-    pub(super) fn read(envelope: &'envelope Envelope<'a>, remaining: &mut usize) -> Result<Self> {
+impl<'a> Rows<'a> {
+    pub(super) fn read(envelope: &Envelope<'a>, remaining: &mut usize) -> Result<Self> {
         let lines = envelope.table(LINE_TABLE).ok_or(TextRowError::Table)?;
         let choices = envelope.table(CHOICE_TABLE).ok_or(TextRowError::Table)?;
         if [lines.row_width, choices.row_width] != TEXT_ROW_WIDTHS {
@@ -70,7 +71,7 @@ impl<'a, 'envelope> Rows<'a, 'envelope> {
         let interpolation = InterpolationRows::read(envelope, counts, remaining)
             .map_err(TextRowError::Interpolation)?;
         Ok(Self {
-            envelope,
+            pool: envelope.body_pool(),
             lines,
             choices,
             interpolation,
@@ -147,8 +148,8 @@ impl<'a, 'envelope> Rows<'a, 'envelope> {
     }
 
     fn string(&self, row: &[u8], position: usize) -> Result<&'a str> {
-        self.envelope
-            .body_string(field(row, position)?, field(row, position + 4)?)
+        self.pool
+            .get(field(row, position)?, field(row, position + 4)?)
             .ok_or(TextRowError::String)
     }
 

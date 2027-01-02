@@ -1,7 +1,8 @@
 use std::ptr;
 
+use super::super::Envelope;
 use super::super::{body_pool_offset, index, write};
-use super::{Envelope, EnvelopeError, ScalarError, ScalarValue, ScalarView, encode, read};
+use super::{EnvelopeError, ScalarError, ScalarValue, ScalarView, encode, read};
 
 #[test]
 fn roundtrips_fixed_little_endian_scalars() {
@@ -48,7 +49,7 @@ fn roundtrips_fixed_little_endian_scalars() {
         assert_eq!(bytes[4..], payload);
         let asset = write(&[], &[], "", "").expect("empty envelope");
         let envelope = Envelope::read(&asset, &[]).expect("valid envelope");
-        let decoded = read(&envelope, &bytes).expect("valid scalar");
+        let decoded = read(envelope.body_pool(), &bytes).expect("valid scalar");
         assert_eq!(decoded, expected);
         if let ScalarView::Float(float) = decoded {
             assert_eq!(float.to_le_bytes(), payload);
@@ -65,7 +66,8 @@ fn borrows_body_strings_and_rejects_invalid_references() {
         encode(&ScalarValue::String(String::new()), &mut pool, offset).expect("empty string");
     let asset = write(&[], &[], &pool, "header").expect("envelope");
     let envelope = Envelope::read(&asset, &[]).expect("valid envelope");
-    let ScalarView::String(borrowed) = read(&envelope, &value).expect("valid string") else {
+    let ScalarView::String(borrowed) = read(envelope.body_pool(), &value).expect("valid string")
+    else {
         panic!("expected a string");
     };
     assert_eq!(borrowed, "語\0");
@@ -73,7 +75,10 @@ fn borrows_body_strings_and_rejects_invalid_references() {
         borrowed.as_ptr(),
         asset[index(offset).expect("offset")..].as_ptr()
     ));
-    assert_eq!(read(&envelope, &empty), Ok(ScalarView::String("")));
+    assert_eq!(
+        read(envelope.body_pool(), &empty),
+        Ok(ScalarView::String(""))
+    );
     for (start, len) in [
         (offset - 1, 1_u32),
         (offset + 1, 1),
@@ -84,7 +89,10 @@ fn borrows_body_strings_and_rejects_invalid_references() {
         let mut invalid = value;
         invalid[4..8].copy_from_slice(&start.to_le_bytes());
         invalid[8..].copy_from_slice(&len.to_le_bytes());
-        assert_eq!(read(&envelope, &invalid), Err(ScalarError::String));
+        assert_eq!(
+            read(envelope.body_pool(), &invalid),
+            Err(ScalarError::String)
+        );
     }
     assert_eq!(
         encode(&ScalarValue::String("x".into()), &mut pool, u32::MAX),
@@ -109,7 +117,7 @@ fn rejects_reserved_tags_nonfinite_floats_and_boolean_padding() {
         let mut bytes = [0; 12];
         bytes[..4].copy_from_slice(&tag.to_le_bytes());
         bytes[4..].copy_from_slice(&payload.to_le_bytes());
-        assert_eq!(read(&envelope, &bytes), Err(error));
+        assert_eq!(read(envelope.body_pool(), &bytes), Err(error));
     }
     for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert_eq!(

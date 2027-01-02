@@ -3,7 +3,7 @@ use crate::compiled::{
     MatchArmIndex, MatchArmRange, SourceMapIndex, StatementIndex, StatementRange,
 };
 
-use super::super::{Envelope, text_rows::CHOICE_TABLE};
+use super::super::{strings::BodyPool, text_rows::CHOICE_TABLE};
 use super::{Result, StatementError};
 
 pub(in super::super) const STATEMENT_TABLE: usize = CHOICE_TABLE + 1;
@@ -128,15 +128,13 @@ pub(super) fn statement(row: &[u8]) -> Result<StatementView> {
     })
 }
 
-pub(super) fn arm<'a>(envelope: &Envelope<'a>, row: &[u8]) -> Result<ArmView<'a>> {
+pub(super) fn arm<'a>(pool: BodyPool<'a>, row: &[u8]) -> Result<ArmView<'a>> {
     let [tag, offset, len, start, count, source_map, owner] = words(row)?;
     let pattern = match (tag, offset, len) {
         (WILDCARD, 0, 0) => Pattern::Wildcard,
-        (VARIANT, offset, len) => Pattern::Variant(
-            envelope
-                .body_string(offset, len)
-                .ok_or(StatementError::String)?,
-        ),
+        (VARIANT, offset, len) => {
+            Pattern::Variant(pool.get(offset, len).ok_or(StatementError::String)?)
+        }
         _ => return Err(StatementError::Tag),
     };
     Ok(ArmView {

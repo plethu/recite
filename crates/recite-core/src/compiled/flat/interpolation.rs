@@ -4,6 +4,7 @@ use crate::ast::InterpolationType;
 use crate::compiled::CompiledInterpolationMode;
 
 use super::availability_reason::MAPPING_LOOKUP_TABLE;
+use super::strings::BodyPool;
 use super::{Envelope, EnvelopeError, add_size, index, wire_size, word};
 
 mod encode;
@@ -14,7 +15,7 @@ mod tests;
 
 pub(super) use encode::{encode, table_byte_lengths};
 
-const DESCRIPTOR_TABLE: usize = MAPPING_LOOKUP_TABLE + 1;
+pub(super) const DESCRIPTOR_TABLE: usize = MAPPING_LOOKUP_TABLE + 1;
 pub(super) const ORDINAL_TABLE: usize = DESCRIPTOR_TABLE + INTERPOLATION_WIDTHS.len() - 1;
 const DESCRIPTOR_WIDTH: u32 = 44;
 const BINDING_WIDTH: u32 = 28;
@@ -79,35 +80,22 @@ pub(super) struct InterpolationView<'a> {
 
 #[derive(Debug)]
 pub(super) struct InterpolationRows<'a> {
-    pool: Pool<'a>,
+    pool: BodyPool<'a>,
     descriptors: &'a [[u8; DESCRIPTOR_LEN]],
     bindings: &'a [[u8; BINDING_LEN]],
     ordinals: &'a [[u8; ORDINAL_LEN]],
 }
 
-#[derive(Clone, Copy, Debug)]
-struct Pool<'a> {
-    offset: u32,
-    text: &'a str,
-}
-
-impl<'a> Pool<'a> {
-    fn read(self, row: &[u8], position: usize) -> Result<&'a str> {
-        let offset = required_word(row, position)?;
-        let len = required_word(row, position + 4)?;
-        let start = offset
-            .checked_sub(self.offset)
-            .ok_or(InterpolationError::String)?;
-        let end = add_size(offset, len)? - self.offset;
-        self.text
-            .get(index(start)?..index(end)?)
-            .ok_or(InterpolationError::String)
-    }
+fn read_text<'a>(pool: BodyPool<'a>, row: &[u8], position: usize) -> Result<&'a str> {
+    let offset = required_word(row, position)?;
+    let len = required_word(row, position + 4)?;
+    add_size(offset, len)?;
+    pool.get(offset, len).ok_or(InterpolationError::String)
 }
 
 #[derive(Debug)]
 pub(super) struct Bindings<'a> {
-    pool: Pool<'a>,
+    pool: BodyPool<'a>,
     rows: &'a [[u8; BINDING_LEN]],
 }
 
@@ -118,8 +106,8 @@ impl<'a> Bindings<'a> {
 
     fn decode(&self, row: &[u8; BINDING_LEN]) -> Result<BindingView<'a>> {
         Ok(BindingView {
-            name: self.pool.read(row, 0)?,
-            value: self.pool.read(row, 8)?,
+            name: read_text(self.pool, row, 0)?,
+            value: read_text(self.pool, row, 8)?,
             value_type: match required_word(row, 16)? {
                 0 => InterpolationType::String,
                 1 => InterpolationType::Integer,
@@ -169,10 +157,7 @@ impl<'a> InterpolationRows<'a> {
             return Err(InterpolationError::Table);
         }
         let rows = Self::from_tables(
-            Pool {
-                offset: envelope.pool_offset,
-                text: envelope.body_strings,
-            },
+            envelope.body_pool(),
             [descriptors.rows, bindings.rows, ordinals.rows],
         )?;
         rows.validate(counts, remaining)?;
@@ -186,7 +171,7 @@ impl<'a> InterpolationRows<'a> {
     }
 
     fn from_tables(
-        pool: Pool<'a>,
+        pool: BodyPool<'a>,
         [descriptors, bindings, ordinals]: [&'a [u8]; 3],
     ) -> Result<Self> {
         let (descriptors, descriptor_tail) = descriptors.as_chunks();
@@ -214,17 +199,17 @@ impl<'a> InterpolationRows<'a> {
             LEGACY => CompiledInterpolationMode::Legacy,
             _ => return Err(InterpolationError::Flags),
         };
-        let decoded = self.pool.read(row, 4)?;
+        let decoded = read_text(self.pool, row, 4)?;
         let authored = if mode == CompiledInterpolationMode::Legacy {
             require_zero(&row[12..20])?;
             decoded
         } else {
-            self.pool.read(row, 12)?
+            read_text(self.pool, row, 12)?
         };
         let plural = if flags & HAS_PLURAL != 0 {
             Some(TextPair {
-                decoded: self.pool.read(row, 20)?,
-                authored: self.pool.read(row, 28)?,
+                decoded: read_text(self.pool, row, 20)?,
+                authored: read_text(self.pool, row, 28)?,
             })
         } else {
             require_zero(&row[20..36])?;

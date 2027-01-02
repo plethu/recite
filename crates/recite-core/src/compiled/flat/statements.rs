@@ -1,6 +1,7 @@
 use crate::compiled::{BlockIndex, MatchArmIndex, StatementIndex, StatementRange};
 
 use super::condition::Conditions;
+use super::strings::BodyPool;
 use super::{Envelope, EnvelopeError, Table};
 
 mod encode;
@@ -49,18 +50,18 @@ pub(super) struct ReferencedCounts {
 }
 
 #[derive(Debug)]
-pub(super) struct StatementRows<'a, 'envelope> {
+pub(super) struct StatementRows<'a> {
     statements: Table<'a>,
     arms: Table<'a>,
-    envelope: &'envelope Envelope<'a>,
+    pool: BodyPool<'a>,
 }
 
-impl<'a, 'envelope> StatementRows<'a, 'envelope> {
+impl<'a> StatementRows<'a> {
     pub(super) fn read(
-        envelope: &'envelope Envelope<'a>,
+        envelope: &Envelope<'a>,
         counts: ReferencedCounts,
         block_range: impl Fn(BlockIndex) -> Option<StatementRange>,
-        conditions: &Conditions<'a, 'envelope>,
+        conditions: &Conditions<'a>,
         consumed_roots: u32,
         remaining: &mut usize,
     ) -> Result<Self> {
@@ -74,7 +75,7 @@ impl<'a, 'envelope> StatementRows<'a, 'envelope> {
         let rows = Self {
             statements,
             arms,
-            envelope,
+            pool: envelope.body_pool(),
         };
         let mut budget = *remaining;
         rows.validate(
@@ -106,8 +107,19 @@ impl<'a, 'envelope> StatementRows<'a, 'envelope> {
 
     pub(super) fn arm(&self, index: MatchArmIndex) -> Result<ArmView<'a>> {
         row::arm(
-            self.envelope,
+            self.pool,
             self.arms.row(index.as_u32()).ok_or(StatementError::Table)?,
         )
     }
+}
+thread_local! {
+    static OWNER_VISITS: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
+fn visit_owner() {
+    OWNER_VISITS.with(|visits| {
+        if let Some(count) = visits.get() {
+            visits.set(Some(count + 1));
+        }
+    });
 }

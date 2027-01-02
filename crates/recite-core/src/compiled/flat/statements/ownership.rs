@@ -10,23 +10,23 @@ use super::{
     Pattern, ReferencedCounts, Result, StatementError, StatementKind, StatementOwner, StatementRows,
 };
 
-impl StatementRows<'_, '_> {
+impl StatementRows<'_> {
     pub(super) fn validate(
         &self,
         counts: ReferencedCounts,
         block_range: &impl Fn(BlockIndex) -> Option<StatementRange>,
-        conditions: &Conditions<'_, '_>,
+        conditions: &Conditions<'_>,
         mut next_root: u32,
         remaining: &mut usize,
     ) -> Result<()> {
         let mut claims = Claims::default();
         for index in 0..counts.blocks {
-            super::tests::visit_owner();
+            super::visit_owner();
             let range = block_range(BlockIndex::new(index)).ok_or(StatementError::Owner)?;
             self.claim_statements(&mut claims, range, None)?;
         }
         for ordinal in 0..self.statement_count() {
-            super::tests::visit_owner();
+            super::visit_owner();
             let index = StatementIndex::new(ordinal);
             let row = self.statement(index)?;
             check_index(row.source_map.as_u32(), counts.source_maps)?;
@@ -87,7 +87,7 @@ impl StatementRows<'_, '_> {
     ) -> Result<()> {
         let mut owned = 0;
         for ordinal in 0..self.arm_count() {
-            super::tests::visit_owner();
+            super::visit_owner();
             let row = self.arm(MatchArmIndex::new(ordinal))?;
             if let Pattern::Variant(value) = row.pattern {
                 charge_string(value, remaining).ok_or(StatementError::StringBudget)?;
@@ -122,7 +122,7 @@ impl StatementRows<'_, '_> {
     ) -> Result<()> {
         let mut owned = 0;
         for ordinal in 0..self.statement_count() {
-            super::tests::visit_owner();
+            super::visit_owner();
             let row = self.statement(StatementIndex::new(ordinal))?;
             let range = match row.owner {
                 StatementOwner::Unowned => continue,
@@ -190,7 +190,7 @@ fn add_claims(total: &mut u32, len: u32, limit: u32) -> Result<()> {
 }
 
 fn advance_root(
-    conditions: &Conditions<'_, '_>,
+    conditions: &Conditions<'_>,
     root: u32,
     next: &mut u32,
     expression: bool,

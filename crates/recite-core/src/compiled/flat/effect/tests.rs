@@ -65,7 +65,11 @@ fn set_word(bytes: &mut [u8], table: usize, offset: usize, value: u32) {
 }
 
 fn read_error(bytes: &[u8]) -> EffectError {
-    Effects::read(&Envelope::read(bytes, &WIDTHS).expect("valid envelope")).unwrap_err()
+    {
+        let envelope = &Envelope::read(bytes, &WIDTHS).expect("valid envelope");
+        Effects::read(envelope, &mut envelope.body_strings.len())
+    }
+    .unwrap_err()
 }
 
 #[test]
@@ -90,7 +94,8 @@ fn reads_source_order_and_borrows_every_argument_type() {
         ),
     ]);
     let envelope = Envelope::read(&bytes, &WIDTHS).expect("valid envelope");
-    let effects = Effects::read(&envelope).expect("valid effects");
+    let effects =
+        Effects::read(&envelope, &mut envelope.body_strings.len()).expect("valid effects");
     assert_eq!(effects.len(), 3);
     let first = effects.get(EffectIndex::new(0)).expect("first effect");
     assert_eq!(
@@ -142,7 +147,12 @@ fn reads_source_order_and_borrows_every_argument_type() {
 fn accepts_empty_tables() {
     let bytes = fixture(&[]);
     let envelope = Envelope::read(&bytes, &WIDTHS).expect("valid envelope");
-    assert_eq!(Effects::read(&envelope).expect("valid effects").len(), 0);
+    assert_eq!(
+        Effects::read(&envelope, &mut envelope.body_strings.len())
+            .expect("valid effects")
+            .len(),
+        0
+    );
 }
 
 #[test]

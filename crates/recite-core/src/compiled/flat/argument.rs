@@ -4,7 +4,7 @@ use crate::compiled::CompiledArgument;
 use crate::lexical::has_name_shape;
 
 use super::scalar::{self, SCALAR_LEN, SCALAR_WIDTH, ScalarError, ScalarView};
-use super::strings::{append_body_string, charge_string};
+use super::strings::{BodyPool, append_body_string, charge_string};
 use super::{Envelope, EnvelopeError, Table, index, word};
 
 #[cfg(test)]
@@ -29,14 +29,14 @@ pub(super) enum ArgumentView<'a> {
 }
 
 #[derive(Debug)]
-pub(super) struct Arguments<'a, 'envelope> {
-    envelope: &'envelope Envelope<'a>,
+pub(super) struct Arguments<'a> {
+    pool: BodyPool<'a>,
     rows: &'a [[u8; SCALAR_LEN]],
 }
 
-impl<'a, 'envelope> Arguments<'a, 'envelope> {
+impl<'a> Arguments<'a> {
     pub(super) fn read(
-        envelope: &'envelope Envelope<'a>,
+        envelope: &Envelope<'a>,
         table: &Table<'a>,
         remaining: &mut usize,
     ) -> Result<Self, ArgumentError> {
@@ -44,7 +44,10 @@ impl<'a, 'envelope> Arguments<'a, 'envelope> {
             return Err(ArgumentError::Table);
         }
         let (rows, _) = table.rows.as_chunks::<SCALAR_LEN>();
-        let args = Self { envelope, rows };
+        let args = Self {
+            pool: envelope.body_pool(),
+            rows,
+        };
         for argument in args.iter() {
             match argument? {
                 ArgumentView::Identifier(name) => {
@@ -64,7 +67,7 @@ impl<'a, 'envelope> Arguments<'a, 'envelope> {
 
     pub(super) fn range(&self, range: Range<u32>) -> Option<Self> {
         Some(Self {
-            envelope: self.envelope,
+            pool: self.pool,
             rows: self
                 .rows
                 .get(index(range.start).ok()?..index(range.end).ok()?)?,
@@ -74,23 +77,20 @@ impl<'a, 'envelope> Arguments<'a, 'envelope> {
     pub(super) fn iter(
         &self,
     ) -> impl ExactSizeIterator<Item = Result<ArgumentView<'a>, ArgumentError>> + '_ {
-        self.rows.iter().map(|row| read(self.envelope, row))
+        self.rows.iter().map(|row| read(self.pool, row))
     }
 }
 
-fn read<'a>(
-    envelope: &Envelope<'a>,
-    row: &[u8; SCALAR_LEN],
-) -> Result<ArgumentView<'a>, ArgumentError> {
+fn read<'a>(pool: BodyPool<'a>, row: &[u8; SCALAR_LEN]) -> Result<ArgumentView<'a>, ArgumentError> {
     if word(row, 0) == Some(IDENTIFIER) {
         let offset = word(row, 4).ok_or(ArgumentError::Identifier)?;
         let len = word(row, 8).ok_or(ArgumentError::Identifier)?;
-        return envelope
-            .body_string(offset, len)
+        return pool
+            .get(offset, len)
             .map(ArgumentView::Identifier)
             .ok_or(ArgumentError::Identifier);
     }
-    scalar::read(envelope, row)
+    scalar::read(pool, row)
         .map(ArgumentView::Value)
         .map_err(ArgumentError::Scalar)
 }

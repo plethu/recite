@@ -14,7 +14,10 @@ use super::{
 
 mod fixture;
 
-use fixture::{Asset, arm, arms, call, matched, payload, range, statement};
+use super::super::tests::fixture::{
+    arm, arms, call, matched, range, statement, statement_payload as payload,
+};
+use fixture::Asset;
 
 const STATEMENT_LEN: usize = super::WIDTHS[0] as usize;
 const ARM_LEN: usize = super::WIDTHS[1] as usize;
@@ -71,9 +74,9 @@ fn v0_parity_preserves_variants_ranges_and_unowned_rows() {
                 CompiledStatementKind::End => StatementKind::End,
                 CompiledStatementKind::If { condition, then_statements, else_statements } => {
                     let RootView::Expression(node) = forest.root(root_number).unwrap() else { panic!("expected expression"); };
-                    let NodeView::Call(call) = forest.node(node).unwrap() else { panic!("expected call"); };
+                    let NodeView::Call(call_index) = forest.node(node).unwrap() else { panic!("expected call"); };
                     assert_eq!(condition, &crate::compiled::CompiledConditionExpression::Call(
-                        fixture::call(forest.call(call).unwrap().function),
+                        call(forest.call(call_index).unwrap().function),
                     ));
                     let root = root_number;
                     root_number += 1;
@@ -101,7 +104,7 @@ fn v0_parity_preserves_variants_ranges_and_unowned_rows() {
                     assert_eq!(view.pattern, Pattern::Variant(value));
                     let table = envelope.table(ARM_TABLE).unwrap();
                     let row = table.row(ordinal).unwrap();
-                    let original = envelope.body_string(word(row, 4).unwrap(), word(row, 8).unwrap()).unwrap();
+                    let original = envelope.body_pool().get(word(row, 4).unwrap(), word(row, 8).unwrap()).unwrap();
                     assert!(matches!(view.pattern, Pattern::Variant(actual) if std::ptr::eq(actual, original)));
                 }
             }
@@ -237,29 +240,20 @@ fn encode_rolls_back_on_a_later_arm_and_rejects_reserved_prompt_line() {
     assert_eq!(pool, "prefix");
 }
 
-thread_local! {
-    static OWNER_VISITS: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
-}
-
-pub(super) fn visit_owner() {
-    OWNER_VISITS.with(|visits| {
-        if let Some(count) = visits.get() {
-            visits.set(Some(count + 1));
-        }
-    });
-}
-
 fn count_owner_visits<T>(work: impl FnOnce() -> T) -> (T, usize) {
     struct Reset;
     impl Drop for Reset {
         fn drop(&mut self) {
-            OWNER_VISITS.with(|visits| visits.set(None));
+            super::OWNER_VISITS.with(|visits| visits.set(None));
         }
     }
-    OWNER_VISITS.with(|visits| assert_eq!(visits.replace(Some(0)), None));
+    super::OWNER_VISITS.with(|visits| assert_eq!(visits.replace(Some(0)), None));
     let _reset = Reset;
     let result = work();
-    (result, OWNER_VISITS.with(|visits| visits.get().unwrap()))
+    (
+        result,
+        super::OWNER_VISITS.with(|visits| visits.get().unwrap()),
+    )
 }
 
 #[test]

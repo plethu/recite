@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 
 use super::scene_header::SCENE_HEADER_WIDTHS;
-use super::strings::{STRING_REF_LEN, append_body_string, charge_string};
+use super::strings::{BodyPool, STRING_REF_LEN, append_body_string, charge_string};
 use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size, word};
 
 #[cfg(test)]
@@ -24,23 +24,27 @@ pub(super) enum LookupError {
 }
 
 #[derive(Debug)]
-pub(super) struct Lookup<'a, 'envelope>(LookupRows<'a, 'envelope>);
+pub(super) struct Lookup<'a>(LookupRows<'a>);
 
 #[derive(Debug)]
-pub(super) struct LookupRows<'a, 'envelope> {
-    envelope: &'envelope Envelope<'a>,
+pub(super) struct LookupRows<'a> {
+    pool: BodyPool<'a>,
     table: Table<'a>,
 }
 
-impl<'a, 'envelope> Lookup<'a, 'envelope> {
+impl<'a> Lookup<'a> {
     pub(super) fn read<'row>(
-        envelope: &'envelope Envelope<'a>,
+        envelope: &Envelope<'a>,
         ordinal: usize,
         target_count: u32,
+        remaining: &mut usize,
         target_id: impl Fn(u32) -> Option<&'row str>,
     ) -> Result<Self, LookupError> {
-        let mut remaining = envelope.body_strings.len();
-        LookupRows::read(envelope, ordinal, target_count, &mut remaining)?.validate(target_id)
+        let mut budget = *remaining;
+        let lookup =
+            LookupRows::read(envelope, ordinal, target_count, &mut budget)?.validate(target_id)?;
+        *remaining = budget;
+        Ok(lookup)
     }
 
     pub(super) fn entry(&self, row_index: u32) -> Result<(&'a str, u32), LookupError> {
@@ -63,9 +67,9 @@ impl<'a, 'envelope> Lookup<'a, 'envelope> {
     }
 }
 
-impl<'a, 'envelope> LookupRows<'a, 'envelope> {
+impl<'a> LookupRows<'a> {
     pub(super) fn read(
-        envelope: &'envelope Envelope<'a>,
+        envelope: &Envelope<'a>,
         ordinal: usize,
         target_count: u32,
         remaining: &mut usize,
@@ -78,7 +82,10 @@ impl<'a, 'envelope> LookupRows<'a, 'envelope> {
             return Err(LookupError::RowCount);
         }
 
-        let lookup = Self { envelope, table };
+        let lookup = Self {
+            pool: envelope.body_pool(),
+            table,
+        };
         // Budget the keys before comparisons so overlapping references cannot amplify scans.
         for ordinal in 0..target_count {
             let (id, _) = lookup.entry(ordinal)?;
@@ -90,7 +97,7 @@ impl<'a, 'envelope> LookupRows<'a, 'envelope> {
     pub(super) fn validate<'row>(
         self,
         target_id: impl Fn(u32) -> Option<&'row str>,
-    ) -> Result<Lookup<'a, 'envelope>, LookupError> {
+    ) -> Result<Lookup<'a>, LookupError> {
         let target_count = self.table.row_count;
         let mut previous = None;
         for row_index in 0..target_count {
@@ -114,17 +121,14 @@ impl<'a, 'envelope> LookupRows<'a, 'envelope> {
         let offset = word(row, 0).ok_or(LookupError::Table)?;
         let len = word(row, 4).ok_or(LookupError::Table)?;
         let target = word(row, STRING_REF_LEN).ok_or(LookupError::Table)?;
-        let id = self
-            .envelope
-            .body_string(offset, len)
-            .ok_or(LookupError::String)?;
+        let id = self.pool.get(offset, len).ok_or(LookupError::String)?;
         Ok((id, target))
     }
 }
 
 pub(super) fn validate_disjoint_ids(
-    lines: &Lookup<'_, '_>,
-    choices: &Lookup<'_, '_>,
+    lines: &Lookup<'_>,
+    choices: &Lookup<'_>,
 ) -> Result<(), LookupError> {
     let mut lines = (0..lines.0.table.row_count)
         .map(|i| lines.entry(i))

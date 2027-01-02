@@ -15,7 +15,7 @@ mod encode;
 mod row;
 
 #[cfg(test)]
-pub(super) mod tests;
+mod tests;
 
 pub(super) use encode::{condition_roots, encode, table_byte_lengths};
 use row::Rows;
@@ -63,19 +63,19 @@ pub(super) struct ReferencedCounts {
 }
 
 #[derive(Debug)]
-pub(super) struct LineChoiceRows<'a, 'envelope> {
-    rows: Rows<'a, 'envelope>,
-    line_lookup: Lookup<'a, 'envelope>,
-    choice_lookup: Lookup<'a, 'envelope>,
+pub(super) struct LineChoiceRows<'a> {
+    rows: Rows<'a>,
+    line_lookup: Lookup<'a>,
+    choice_lookup: Lookup<'a>,
     consumed_roots: u32,
 }
 
-impl<'a, 'envelope> LineChoiceRows<'a, 'envelope> {
+impl<'a> LineChoiceRows<'a> {
     pub(super) fn read(
-        envelope: &'envelope Envelope<'a>,
+        envelope: &Envelope<'a>,
         counts: ReferencedCounts,
-        conditions: &Conditions<'a, 'envelope>,
-        reasons: &AvailabilityReasons<'a, 'envelope>,
+        conditions: &Conditions<'a>,
+        reasons: &AvailabilityReasons<'a>,
         remaining: &mut usize,
     ) -> Result<Self> {
         let mut budget = *remaining;
@@ -114,11 +114,11 @@ impl<'a, 'envelope> LineChoiceRows<'a, 'envelope> {
         self.rows.counts()
     }
 
-    pub(super) fn line_lookup(&self) -> &Lookup<'a, 'envelope> {
+    pub(super) fn line_lookup(&self) -> &Lookup<'a> {
         &self.line_lookup
     }
 
-    pub(super) fn choice_lookup(&self) -> &Lookup<'a, 'envelope> {
+    pub(super) fn choice_lookup(&self) -> &Lookup<'a> {
         &self.choice_lookup
     }
 
@@ -135,11 +135,11 @@ impl<'a, 'envelope> LineChoiceRows<'a, 'envelope> {
     }
 }
 
-impl Rows<'_, '_> {
+impl Rows<'_> {
     fn validate(
         &self,
         counts: ReferencedCounts,
-        conditions: &Conditions<'_, '_>,
+        conditions: &Conditions<'_>,
         remaining: &mut usize,
     ) -> Result<u32> {
         let RowCounts { lines, choices } = self.counts();

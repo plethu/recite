@@ -2,12 +2,28 @@ use super::{Envelope, EnvelopeError, add_size, index, wire_size};
 
 pub(super) const STRING_REF_LEN: usize = 8;
 
-impl<'a> Envelope<'a> {
-    pub(super) fn body_string(&self, offset: u32, len: u32) -> Option<&'a str> {
+#[derive(Clone, Copy, Debug)]
+pub(super) struct BodyPool<'a> {
+    offset: u32,
+    text: &'a str,
+}
+
+impl<'a> BodyPool<'a> {
+    pub(super) fn new(offset: u32, text: &'a str) -> Self {
+        Self { offset, text }
+    }
+
+    pub(super) fn get(self, offset: u32, len: u32) -> Option<&'a str> {
         let end = offset.checked_add(len)?;
-        let start = index(offset.checked_sub(self.pool_offset)?).ok()?;
-        let end = index(end.checked_sub(self.pool_offset)?).ok()?;
-        self.body_strings.get(start..end)
+        let start = index(offset.checked_sub(self.offset)?).ok()?;
+        let end = index(end.checked_sub(self.offset)?).ok()?;
+        self.text.get(start..end)
+    }
+}
+
+impl<'a> Envelope<'a> {
+    pub(super) fn body_pool(&self) -> BodyPool<'a> {
+        BodyPool::new(self.pool_offset, self.body_strings)
     }
 }
 

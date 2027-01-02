@@ -1,7 +1,7 @@
 use crate::compiled::{BLAKE3_DIGEST_LEN, CompiledSourceFile, SourceFileIndex};
 
 use super::lookup::CHOICE_LOOKUP_TABLE;
-use super::strings::append_body_string;
+use super::strings::{BodyPool, append_body_string, charge_string};
 use super::{
     Envelope, EnvelopeError, Table, add_size, file_range, index, row_bytes, wire_size, word,
 };
@@ -9,7 +9,7 @@ use super::{
 #[cfg(test)]
 mod tests;
 
-const SOURCE_FILE_TABLE: usize = CHOICE_LOOKUP_TABLE + 1;
+pub(super) const SOURCE_FILE_TABLE: usize = CHOICE_LOOKUP_TABLE + 1;
 const SOURCE_DIGEST_TABLE: usize = SOURCE_FILE_TABLE + 1;
 const SOURCE_INDEX_TABLE: usize = SOURCE_DIGEST_TABLE + 1;
 pub(super) const SOURCE_MAP_TABLE: usize = SOURCE_INDEX_TABLE + 1;
@@ -25,6 +25,7 @@ pub(super) enum SourceFilesError {
     Range,
     Path,
     Fingerprint,
+    StringBudget,
     Index,
     Envelope(EnvelopeError),
 }
@@ -43,14 +44,17 @@ pub(super) struct SourceFileView<'a> {
 }
 
 #[derive(Debug)]
-pub(super) struct SourceFiles<'a, 'envelope> {
-    envelope: &'envelope Envelope<'a>,
+pub(super) struct SourceFiles<'a> {
+    pool: BodyPool<'a>,
     files: Table<'a>,
     digests: &'a [u8],
 }
 
-impl<'a, 'envelope> SourceFiles<'a, 'envelope> {
-    pub(super) fn read(envelope: &'envelope Envelope<'a>) -> Result<Self, SourceFilesError> {
+impl<'a> SourceFiles<'a> {
+    pub(super) fn read(
+        envelope: &Envelope<'a>,
+        remaining: &mut usize,
+    ) -> Result<Self, SourceFilesError> {
         let files = envelope
             .table(SOURCE_FILE_TABLE)
             .ok_or(SourceFilesError::Table)?;
@@ -68,11 +72,12 @@ impl<'a, 'envelope> SourceFiles<'a, 'envelope> {
         }
 
         let sources = Self {
-            envelope,
+            pool: envelope.body_pool(),
             files,
             digests: digests.rows,
         };
-        sources.validate_ranges()?;
+        let mut budget = *remaining;
+        sources.validate_ranges(&mut budget)?;
         // Strict order rules out repeated rows. The equal counts then prove coverage,
         // and each disjoint path participates in at most two adjacent comparisons.
         let mut previous = None;
@@ -87,6 +92,7 @@ impl<'a, 'envelope> SourceFiles<'a, 'envelope> {
             }
             previous = Some(path);
         }
+        *remaining = budget;
         Ok(sources)
     }
 
@@ -95,12 +101,12 @@ impl<'a, 'envelope> SourceFiles<'a, 'envelope> {
     }
 
     pub(super) fn get(&self, source: SourceFileIndex) -> Option<SourceFileView<'a>> {
-        self.row(source)?.view(self.envelope, self.digests)
+        self.row(source)?.view(self.pool, self.digests)
     }
 
     pub(super) fn path(&self, source: SourceFileIndex) -> Option<&'a str> {
         let row = self.row(source)?;
-        self.envelope.body_string(row.path_offset, row.path_len)
+        self.pool.get(row.path_offset, row.path_len)
     }
 
     fn row(&self, source: SourceFileIndex) -> Option<FileRow> {
@@ -129,7 +135,7 @@ impl<'a, 'envelope> SourceFiles<'a, 'envelope> {
         })
     }
 
-    fn validate_ranges(&self) -> Result<(), SourceFilesError> {
+    fn validate_ranges(&self, remaining: &mut usize) -> Result<(), SourceFilesError> {
         // Source strings occupy one contiguous run within the shared body pool.
         // Prove each row's ranges disjoint before inspecting strings for content.
         let mut string_cursor = None;
@@ -148,8 +154,10 @@ impl<'a, 'envelope> SourceFiles<'a, 'envelope> {
             digest_cursor = add_size(row.digest_offset, row.digest_len)?;
 
             let file = row
-                .view(self.envelope, self.digests)
+                .view(self.pool, self.digests)
                 .ok_or(SourceFilesError::Range)?;
+            charge_string(file.path, remaining).ok_or(SourceFilesError::StringBudget)?;
+            charge_string(file.algorithm, remaining).ok_or(SourceFilesError::StringBudget)?;
             if file.path.is_empty() {
                 return Err(SourceFilesError::Path);
             }
@@ -177,11 +185,11 @@ struct FileRow {
 }
 
 impl FileRow {
-    fn view<'a>(&self, envelope: &Envelope<'a>, digests: &'a [u8]) -> Option<SourceFileView<'a>> {
+    fn view<'a>(&self, pool: BodyPool<'a>, digests: &'a [u8]) -> Option<SourceFileView<'a>> {
         let digest_end = self.digest_offset.checked_add(self.digest_len)?;
         Some(SourceFileView {
-            path: envelope.body_string(self.path_offset, self.path_len)?,
-            algorithm: envelope.body_string(self.algorithm_offset, self.algorithm_len)?,
+            path: pool.get(self.path_offset, self.path_len)?,
+            algorithm: pool.get(self.algorithm_offset, self.algorithm_len)?,
             digest: file_range(digests, self.digest_offset, digest_end)?,
         })
     }

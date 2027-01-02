@@ -3,7 +3,7 @@ use crate::lexical::has_name_shape;
 
 use super::argument::{ARGUMENT_WIDTH, ArgumentError, Arguments};
 use super::effect::EFFECT_ID_INDEX_TABLE;
-use super::strings::charge_string;
+use super::strings::{BodyPool, charge_string};
 use super::{Envelope, EnvelopeError, Table, index, word};
 
 mod encode;
@@ -12,7 +12,7 @@ mod tests;
 
 pub(super) use encode::{Root, encode, table_byte_lengths};
 
-const ROOT_TABLE: usize = EFFECT_ID_INDEX_TABLE + 1;
+pub(super) const ROOT_TABLE: usize = EFFECT_ID_INDEX_TABLE + 1;
 const NODE_TABLE: usize = ROOT_TABLE + 1;
 const CALL_TABLE: usize = NODE_TABLE + 1;
 pub(super) const ARGUMENT_TABLE: usize = CALL_TABLE + 1;
@@ -63,18 +63,18 @@ pub(super) enum NodeView<'a> {
 }
 
 #[derive(Debug)]
-pub(super) struct CallView<'a, 'envelope> {
+pub(super) struct CallView<'a> {
     pub(super) function: &'a str,
-    pub(super) args: Arguments<'a, 'envelope>,
+    pub(super) args: Arguments<'a>,
 }
 
 #[derive(Debug)]
-pub(super) struct Conditions<'a, 'envelope> {
-    envelope: &'envelope Envelope<'a>,
+pub(super) struct Conditions<'a> {
+    pool: BodyPool<'a>,
     roots: Table<'a>,
     nodes: Table<'a>,
     calls: Table<'a>,
-    args: Arguments<'a, 'envelope>,
+    args: Arguments<'a>,
 }
 
 #[derive(Debug)]
@@ -98,8 +98,11 @@ impl Iterator for Children<'_> {
     }
 }
 
-impl<'a, 'envelope> Conditions<'a, 'envelope> {
-    pub(super) fn read(envelope: &'envelope Envelope<'a>) -> Result<Self, ConditionError> {
+impl<'a> Conditions<'a> {
+    pub(super) fn read(
+        envelope: &Envelope<'a>,
+        remaining: &mut usize,
+    ) -> Result<Self, ConditionError> {
         let [roots, nodes, calls, args] = [ROOT_TABLE, NODE_TABLE, CALL_TABLE, ARGUMENT_TABLE]
             .map(|ordinal| envelope.table(ordinal).ok_or(ConditionError::Table));
         let (roots, nodes, calls, args) = (roots?, nodes?, calls?, args?);
@@ -113,17 +116,18 @@ impl<'a, 'envelope> Conditions<'a, 'envelope> {
             return Err(ConditionError::Table);
         }
 
-        let mut remaining = envelope.body_strings.len();
+        let mut budget = *remaining;
         let conditions = Self {
-            envelope,
+            pool: envelope.body_pool(),
             roots,
             nodes,
             calls,
-            args: Arguments::read(envelope, &args, &mut remaining)
+            args: Arguments::read(envelope, &args, &mut budget)
                 .map_err(ConditionError::Argument)?,
         };
         conditions.validate_forest()?;
-        conditions.validate_calls(args.row_count, remaining)?;
+        conditions.validate_calls(args.row_count, &mut budget)?;
+        *remaining = budget;
         Ok(conditions)
     }
 
@@ -155,7 +159,7 @@ impl<'a, 'envelope> Conditions<'a, 'envelope> {
         }
     }
 
-    pub(super) fn call(&self, ordinal: u32) -> Result<CallView<'a, 'envelope>, ConditionError> {
+    pub(super) fn call(&self, ordinal: u32) -> Result<CallView<'a>, ConditionError> {
         let [offset, len, start, count] = self.call_row(ordinal)?;
         let end = start
             .checked_add(count)
@@ -179,9 +183,7 @@ impl<'a, 'envelope> Conditions<'a, 'envelope> {
     }
 
     fn function(&self, offset: u32, len: u32) -> Result<&'a str, ConditionError> {
-        self.envelope
-            .body_string(offset, len)
-            .ok_or(ConditionError::Function)
+        self.pool.get(offset, len).ok_or(ConditionError::Function)
     }
 
     fn validate_forest(&self) -> Result<(), ConditionError> {
@@ -255,7 +257,7 @@ impl<'a, 'envelope> Conditions<'a, 'envelope> {
         Ok(())
     }
 
-    fn validate_calls(&self, arg_count: u32, mut remaining: usize) -> Result<(), ConditionError> {
+    fn validate_calls(&self, arg_count: u32, remaining: &mut usize) -> Result<(), ConditionError> {
         let mut next = 0;
         for ordinal in 0..self.calls.row_count {
             let [offset, len, start, count] = self.call_row(ordinal)?;
@@ -267,7 +269,7 @@ impl<'a, 'envelope> Conditions<'a, 'envelope> {
                 .filter(|&end| end <= arg_count)
                 .ok_or(ConditionError::ArgumentRange)?;
             let function = self.function(offset, len)?;
-            charge_string(function, &mut remaining).ok_or(ConditionError::StringBudget)?;
+            charge_string(function, remaining).ok_or(ConditionError::StringBudget)?;
             if !has_name_shape(function) {
                 return Err(ConditionError::Function);
             }

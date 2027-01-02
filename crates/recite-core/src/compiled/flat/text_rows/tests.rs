@@ -1,3 +1,4 @@
+use super::super::tests::fixture::{call, text_payload};
 use crate::compiled::{
     ChoiceIndex, ChoiceLookupTable, CompiledChoiceEcho, CompiledConditionExpression,
     CompiledDialogue, CompiledInterpolationBinding, LineIndex, SpeakerIndex,
@@ -12,7 +13,7 @@ use super::super::lookup::LOOKUP_WIDTH;
 use super::super::{ENTRY_LEN, PREFIX_LEN, index, metadata, source_map, word};
 use super::{TextRowError as Error, *};
 
-pub(in crate::compiled::tests::flat) mod fixture;
+mod fixture;
 
 use fixture::{COUNTS, WIDTHS};
 
@@ -21,11 +22,11 @@ const CHOICE_WIDTH: usize = TEXT_ROW_WIDTHS[1] as usize;
 fn with_rows<'a, T>(
     bytes: &'a [u8],
     remaining: &mut usize,
-    inspect: impl FnOnce(LineChoiceRows<'a, '_>, &Conditions<'a, '_>, &Envelope<'a>) -> T,
+    inspect: impl FnOnce(LineChoiceRows<'a>, &Conditions<'a>, &Envelope<'a>) -> T,
 ) -> Result<T> {
     let envelope = Envelope::read(bytes, &WIDTHS).unwrap();
-    let conditions = Conditions::read(&envelope).unwrap();
-    let reasons = AvailabilityReasons::read(&envelope).unwrap();
+    let conditions = Conditions::read(&envelope, &mut envelope.body_strings.len()).unwrap();
+    let reasons = AvailabilityReasons::read(&envelope, &mut envelope.body_strings.len()).unwrap();
     let rows = LineChoiceRows::read(&envelope, COUNTS, &conditions, &reasons, remaining)?;
     Ok(inspect(rows, &conditions, &envelope))
 }
@@ -67,7 +68,7 @@ fn assert_interpolation(
 
 #[test]
 fn borrows_v0_fields_in_source_order_and_preserves_later_roots() {
-    let original = CompiledDialogue::new(fixture::payload());
+    let original = CompiledDialogue::new(text_payload());
     let v0 = encode_compiled_dialogue_messagepack(&original).unwrap();
     let owned = decode_compiled_dialogue_messagepack(&v0).unwrap();
     assert_eq!(owned.lines, original.lines);
@@ -88,8 +89,10 @@ fn borrows_v0_fields_in_source_order_and_preserves_later_roots() {
         };
         assert_eq!(conditions.call(trailing).unwrap().function, "statement");
 
-        let spans = source_map::SourceMap::read(envelope).unwrap();
-        let metadata = metadata::MetadataRows::read(envelope).unwrap();
+        let spans =
+            source_map::SourceMap::read(envelope, &mut envelope.body_strings.len()).unwrap();
+        let metadata =
+            metadata::MetadataRows::read(envelope, &mut envelope.body_strings.len()).unwrap();
         for (ordinal, line) in (0..).zip(&owned.lines) {
             let view = rows.line(LineIndex::new(ordinal)).unwrap();
             assert_eq!(view.id, line.id.as_str());
@@ -112,7 +115,8 @@ fn borrows_v0_fields_in_source_order_and_preserves_later_roots() {
             assert_eq!(rows.line_lookup().find(view.id), Some(ordinal));
             let row = envelope.table(LINE_TABLE).unwrap().row(ordinal).unwrap();
             let borrowed_id = envelope
-                .body_string(word(row, 0).unwrap(), word(row, 4).unwrap())
+                .body_pool()
+                .get(word(row, 0).unwrap(), word(row, 4).unwrap())
                 .unwrap();
             assert!(std::ptr::eq(view.id, borrowed_id));
             let span = spans.get(view.source_map).unwrap();
@@ -193,7 +197,7 @@ fn borrows_v0_fields_in_source_order_and_preserves_later_roots() {
 
 #[test]
 fn optional_fields_use_independent_presence_and_zero_unused_words() {
-    let mut payload = fixture::payload();
+    let mut payload = text_payload();
     payload.choices[2].availability_reason_override = Some("missing".try_into().unwrap());
     let (bytes, mut budget) = fixture::encode(&CompiledDialogue::new(payload));
     with_rows(&bytes, &mut budget, |rows, _, envelope| {
@@ -230,7 +234,7 @@ fn optional_fields_use_independent_presence_and_zero_unused_words() {
 
 #[test]
 fn rejects_malformed_words_and_lookup_targets() {
-    let (bytes, budget) = fixture::encode(&CompiledDialogue::new(fixture::payload()));
+    let (bytes, budget) = fixture::encode(&CompiledDialogue::new(text_payload()));
     for (table, field, value, error) in [
         (LINE_TABLE, 0, 0, Error::String),
         (LINE_TABLE, 0, u32::MAX, Error::String),
@@ -282,7 +286,7 @@ fn rejects_malformed_words_and_lookup_targets() {
 
 #[test]
 fn rejects_lookup_order_and_cross_kind_clashes() {
-    let mut payload = fixture::payload();
+    let mut payload = text_payload();
     payload.choices[1].id = "  a  ".try_into().unwrap();
     let mut entries = payload.choice_lookup.as_slice().to_vec();
     entries[0].id = payload.choices[1].id.clone();
@@ -290,7 +294,7 @@ fn rejects_lookup_order_and_cross_kind_clashes() {
     let (bytes, budget) = fixture::encode(&CompiledDialogue::new(payload));
     assert_rejected(&bytes, budget, Error::Lookup(LookupError::LineChoiceClash));
 
-    let (mut bytes, budget) = fixture::encode(&CompiledDialogue::new(fixture::payload()));
+    let (mut bytes, budget) = fixture::encode(&CompiledDialogue::new(text_payload()));
     let start = table_start(&bytes, LINE_LOOKUP_TABLE);
     let width = index(LOOKUP_WIDTH).unwrap();
     bytes[start..start + 2 * width].rotate_left(width);
@@ -299,7 +303,7 @@ fn rejects_lookup_order_and_cross_kind_clashes() {
 
 #[test]
 fn checks_condition_prefix_kind_and_ordinals() {
-    let dialogue = CompiledDialogue::new(fixture::payload());
+    let dialogue = CompiledDialogue::new(text_payload());
     let (bytes, budget) = fixture::encode(&dialogue);
     for root in [0, 2, 3, u32::MAX - 1] {
         let mut malformed = bytes.clone();
@@ -308,10 +312,7 @@ fn checks_condition_prefix_kind_and_ordinals() {
     }
 
     let first = condition_roots(&dialogue.choices).next().unwrap();
-    let (wrong_kind, budget) = fixture::pack(
-        &dialogue,
-        &[first, Root::DirectCall(&fixture::call("later"))],
-    );
+    let (wrong_kind, budget) = fixture::pack(&dialogue, &[first, Root::DirectCall(&call("later"))]);
     assert_rejected(&wrong_kind, budget, Error::Condition);
     let (missing, budget) = fixture::pack(&dialogue, &[first]);
     assert_rejected(&missing, budget, Error::Condition);
@@ -319,7 +320,7 @@ fn checks_condition_prefix_kind_and_ordinals() {
 
 #[test]
 fn checks_interpolation_count_against_actual_text_rows() {
-    let dialogue = CompiledDialogue::new(fixture::payload());
+    let dialogue = CompiledDialogue::new(text_payload());
     let roots: Vec<_> = condition_roots(&dialogue.choices).collect();
     let (malformed, budget) =
         fixture::pack_with_interpolation_choices(&dialogue, &roots, &dialogue.choices[..2]);
@@ -332,7 +333,7 @@ fn checks_interpolation_count_against_actual_text_rows() {
 
 #[test]
 fn shared_budget_charges_aliased_source_text_for_each_choice() {
-    let mut payload = fixture::payload();
+    let mut payload = text_payload();
     let long_source = "x".repeat(64 * 1024);
     payload.choices[0].availability_requirement_source_text = Some(long_source.clone());
     let (mut bytes, mut budget) = fixture::encode(&CompiledDialogue::new(payload));
@@ -356,7 +357,7 @@ fn shared_budget_charges_aliased_source_text_for_each_choice() {
 
 #[test]
 fn encode_rolls_back_pool_on_reserved_index_and_offset_overflow() {
-    let mut payload = fixture::payload();
+    let mut payload = text_payload();
     let mut pool = String::from("prefix");
     payload.lines[1].speaker = Some(SpeakerIndex::new(u32::MAX));
     assert_eq!(
@@ -375,7 +376,7 @@ fn encode_rolls_back_pool_on_reserved_index_and_offset_overflow() {
 
 #[test]
 fn zero_lines_and_choices_keep_empty_lookups_and_leave_roots_available() {
-    let mut payload = fixture::payload();
+    let mut payload = text_payload();
     payload.lines.clear();
     payload.choices.clear();
     payload.line_lookup = Default::default();
@@ -398,7 +399,7 @@ fn zero_lines_and_choices_keep_empty_lookups_and_leave_roots_available() {
 fn interpolation_row_and_lookup_aliases_share_the_same_budget() {
     use crate::compiled::CompiledInterpolationMode;
 
-    let mut payload = fixture::payload();
+    let mut payload = text_payload();
     let long_id = format!("鍵{}", "x".repeat(16 * 1024));
     let line = &mut payload.lines[0];
     line.source_text.clone_from(&long_id);
