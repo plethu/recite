@@ -49,7 +49,7 @@ impl Harbour {
         game::install(&mut app);
         let (dialogue, block) = project::load(&mut app, root)?;
         assert_eq!(unhandled_calls(app.world(), &dialogue), []);
-        let asset_id = dialogue.dialogue().dialogue().header.asset_id.clone();
+        let asset_id = CompiledAssetId::new(dialogue.dialogue().asset_id())?;
         let asset = app
             .world_mut()
             .resource_mut::<Assets<ReciteDialogueAsset>>()

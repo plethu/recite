@@ -258,7 +258,7 @@ impl SessionDriver {
         resolution: LocaleResolution<'_>,
         encode: impl FnOnce(Vec<DialogueEvent>) -> Result<T, E>,
         first: impl FnOnce(
-            &recite_core::compiled::CompiledDialogue,
+            recite_core::compiled::DialogueRef<'_>,
             &mut SessionTraversal<'_>,
             LocaleResolution<'_>,
         ) -> AdapterResult<Option<DialogueEvent>>,

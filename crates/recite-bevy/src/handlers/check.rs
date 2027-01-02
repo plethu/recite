@@ -7,8 +7,9 @@ use bevy_asset::{AssetId, Assets};
 use bevy_ecs::message::MessageReader;
 use bevy_ecs::system::Local;
 use bevy_ecs::world::World;
-use recite_core::compiled::{CompiledArgument, CompiledDialoguePayload};
-use recite_runtime::DialogueArgument;
+use recite_adapter::{AdapterError, AdapterResult};
+use recite_core::compiled::views::Arguments;
+use recite_runtime::{ConditionArgument, DialogueArgument};
 
 use super::ReciteHandlers;
 use crate::asset::{ReciteAssetImport, ReciteAssetStatus, ReciteDialogueAsset, ReciteRevision};
@@ -50,7 +51,17 @@ impl fmt::Display for ReciteUnhandledCall {
 /// [`leave_recite_effect`](super::ReciteAppExt::leave_recite_effect) names them.
 #[must_use]
 pub fn unhandled_calls(world: &World, asset: &ReciteDialogueAsset) -> Vec<ReciteUnhandledCall> {
-    let payload: &CompiledDialoguePayload = asset.dialogue().dialogue();
+    inspect_calls(world, asset).unwrap_or_else(|error| {
+        log::error!("{}: {error}", asset.dialogue().asset_id());
+        Vec::new()
+    })
+}
+
+fn inspect_calls(
+    world: &World,
+    asset: &ReciteDialogueAsset,
+) -> AdapterResult<Vec<ReciteUnhandledCall>> {
+    let dialogue = asset.dialogue().dialogue();
     let mut unhandled = Vec::new();
     let mut add = |call| {
         if !unhandled.contains(&call) {
@@ -58,31 +69,36 @@ pub fn unhandled_calls(world: &World, asset: &ReciteDialogueAsset) -> Vec<Recite
         }
     };
     let handlers = world.get_resource::<ReciteHandlers>();
-    for effect in &payload.effects {
-        if handlers.is_some_and(|handlers| handlers.left.contains(&effect.function)) {
+    for effect in dialogue.effects().iter() {
+        let effect = effect?;
+        if handlers.is_some_and(|handlers| handlers.left.contains(effect.function)) {
             continue;
         }
-        let handler = handlers.and_then(|handlers| handlers.effects.get(&effect.function));
-        let arguments = handler.map(|handler| (handler.check)(&owned(&effect.args)));
+        let handler = handlers.and_then(|handlers| handlers.effects.get(effect.function));
+        let arguments = handler
+            .map(|handler| owned(effect.args).map(|args| (handler.check)(&args)))
+            .transpose()?;
         if let Some(arguments) = problem(arguments) {
-            let name = effect.function.clone();
+            let name = effect.function.to_owned();
             add(ReciteUnhandledCall::Effect { name, arguments });
         }
     }
     let untyped = world.get_resource::<ReciteConditions>();
-    for call in payload.condition_calls() {
-        let check = handlers.and_then(|handlers| handlers.conditions.get(&call.function));
-        let arguments = check.map(|check| check(&owned(&call.args)));
-        let has_untyped = untyped.is_some_and(|conditions| conditions.has(&call.function));
+    for call in dialogue.condition_calls()? {
+        let check = handlers.and_then(|handlers| handlers.conditions.get(call.function));
+        let arguments = check
+            .map(|check| owned(call.args).map(|args| check(&args)))
+            .transpose()?;
+        let has_untyped = untyped.is_some_and(|conditions| conditions.has(call.function));
         if arguments.is_none() && has_untyped {
             continue;
         }
         if let Some(arguments) = problem(arguments) {
-            let name = call.function.clone();
+            let name = call.function.to_owned();
             add(ReciteUnhandledCall::Condition { name, arguments });
         }
     }
-    unhandled
+    Ok(unhandled)
 }
 
 /// `None` when the call is handled.
@@ -96,8 +112,14 @@ fn problem(
     }
 }
 
-fn owned(arguments: &[CompiledArgument]) -> Vec<DialogueArgument> {
-    arguments.iter().map(DialogueArgument::from).collect()
+fn owned(arguments: Arguments<'_>) -> AdapterResult<Vec<DialogueArgument>> {
+    arguments
+        .iter()
+        .map(|arg| {
+            let arg = arg.map_err(AdapterError::from)?;
+            Ok(ConditionArgument::from(arg).into())
+        })
+        .collect()
 }
 
 type Checked = BTreeMap<AssetId<ReciteDialogueAsset>, ReciteRevision>;

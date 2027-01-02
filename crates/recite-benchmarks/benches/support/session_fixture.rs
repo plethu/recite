@@ -1,9 +1,10 @@
 //! One checked session fixture and condition policy for session benchmarks.
-use recite_adapter::LoadedDialogue;
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
     ChoiceId,
-    compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId},
+    compiled::{
+        CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint, SourceMapId,
+    },
 };
 use recite_runtime::{ConditionEvaluationError, ConditionQuery, ConditionValue};
 
@@ -16,7 +17,7 @@ fn error(message: impl Into<String>) -> Box<dyn std::error::Error> {
 pub(super) fn load(
     deferred_effects: bool,
     source_count: usize,
-) -> SessionResult<(LoadedDialogue, ChoiceId)> {
+) -> SessionResult<(CompiledDialogue, ChoiceId)> {
     assert!(source_count > 0, "session workload needs a source file");
     let source = if deferred_effects {
         include_str!("../../../../fixtures/recite/valid/benchmarks/session_deferred.recite")
@@ -46,8 +47,8 @@ pub(super) fn load(
         )));
     }
     let compiled = report.asset.ok_or_else(|| error("missing session asset"))?;
-    let asset = LoadedDialogue::from_bytes(&compiled.messagepack)?;
-    assert_eq!(asset.dialogue().sources.len(), source_count);
+    let asset = compiled.dialogue;
+    assert_eq!(asset.sources.len(), source_count);
     Ok((asset, ChoiceId::new("ffee6p8")?))
 }
 

@@ -28,6 +28,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for sources in [1, 4_000] {
         for deferred in [false, true] {
             let (asset, choice) = session_fixture::load(deferred, sources)?;
+            let asset = recite_adapter::LoadedDialogue::new(asset)?;
             for history in [0, 2_048] {
                 let mut driver = SessionDriver::new();
                 driver.start(

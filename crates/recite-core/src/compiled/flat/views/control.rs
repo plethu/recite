@@ -1,13 +1,16 @@
 use crate::compiled::{
-    ChoiceRange, CompiledDivertTarget, CompiledMatchPattern, CompiledStatementKind, EffectIndex,
-    LineIndex, MatchArmIndex, MatchArmRange, SourceMapIndex, StatementIndex, StatementRange,
+    ChoiceIndex, ChoiceRange, CompiledDivertTarget, CompiledMatchPattern, CompiledStatementKind,
+    EffectIndex, LineIndex, MatchArmIndex, MatchArmRange, SourceMapIndex, StatementIndex,
+    StatementRange, calls::ordered_calls,
 };
 
 use super::super::{
     condition::{Conditions, RootView},
     statements::StatementKind,
 };
-use super::{DialogueReadError, DialogueRef, MatchPatternView, Read, Rows, at, sequence::bounds};
+use super::{
+    DialogueReadError, DialogueRef, MatchPatternView, Read, Rows, at, ordinal, sequence::bounds,
+};
 
 mod condition;
 pub use condition::{CallView, ConditionChildren, ConditionRef, ConditionView};
@@ -47,6 +50,36 @@ pub struct MatchArmView<'a> {
 }
 
 impl<'a> DialogueRef<'a> {
+    /// Every condition call, in the same stable function order as owned inspection.
+    pub fn condition_calls(self) -> Read<Vec<CallView<'a>>> {
+        let mut calls = Vec::new();
+        let mut pending = Vec::new();
+        for statement in self.statements().iter() {
+            match statement?.kind {
+                StatementKindView::Match { scrutinee, .. } => calls.push(scrutinee),
+                StatementKindView::If { condition, .. } => pending.push(condition),
+                _ => {}
+            }
+        }
+        for index in 0..self.choice_count() {
+            let index = ChoiceIndex::new(ordinal(index, "choice")?);
+            pending.extend(self.choice(index)?.availability_requirement);
+        }
+        ordered_calls(
+            calls,
+            pending,
+            |condition, calls, pending| {
+                match condition.view()? {
+                    ConditionView::Call(call) => calls.push(call),
+                    ConditionView::And(parts) | ConditionView::Or(parts) => pending.extend(parts),
+                    ConditionView::Not(inner) => pending.push(inner),
+                }
+                Ok(())
+            },
+            |left, right| left.function.cmp(right.function),
+        )
+    }
+
     pub fn statements(self) -> Rows<'a, StatementView<'a>> {
         let len = self.0.read(
             |asset| asset.statements.len(),

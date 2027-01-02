@@ -1,16 +1,22 @@
 use std::ffi::CStr;
 use std::panic::catch_unwind;
+use std::ptr;
 use std::sync::{Mutex, PoisonError};
 
+use recite_adapter::LoadedDialogue;
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
-use recite_core::compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId};
+use recite_core::compiled::{
+    CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId, encode_compiled_dialogue,
+};
 
 use super::contain_panics;
 use crate::{
-    ReciteBuffer, ReciteStatus, recite_asset_free, recite_asset_info, recite_asset_load,
-    recite_buffer_free, recite_catalog_create, recite_catalog_free, recite_last_error_message,
-    recite_session_free, recite_session_snapshot, recite_session_start,
+    ReciteBuffer, ReciteStatus, recite_asset_calls, recite_asset_free, recite_asset_info,
+    recite_asset_load, recite_buffer_free, recite_catalog_create, recite_catalog_free,
+    recite_last_error_message, recite_session_free, recite_session_reload, recite_session_restore,
+    recite_session_snapshot, recite_session_start,
 };
+use crate::{asset::lock_assets, handle::AssetHandle};
 
 /// Serializes tests that use sessions: poisoning the registry discards every session in the
 /// process, which `cargo test` shares between tests.
@@ -144,4 +150,131 @@ fn poisoned_catalogue_registry_recovers() {
     let status = unsafe { recite_catalog_create(&raw mut handle) };
     assert_eq!(status, ReciteStatus::Ok);
     recite_catalog_free(handle);
+}
+
+fn flat_handle(asset_id: &str, lead: &str) -> u64 {
+    let source =
+        format!(":: start default\n> @note\n  {lead}\n  ? @leave\n    Leave.\n    -> END\n");
+    let report = compile_inputs(
+        [CompileInput::new("main.recite", source)],
+        CompileOptions::new(
+            CompilerVersion::new("0.0.1").unwrap(),
+            CompiledAssetId::new(asset_id).unwrap(),
+            SourceMapId::new("boundary.map").unwrap(),
+            SchemaFingerprint::NoSchema,
+        ),
+    )
+    .unwrap();
+    let bytes = encode_compiled_dialogue(&report.asset.unwrap().dialogue).unwrap();
+    let loaded = LoadedDialogue::from_bytes(&bytes).unwrap();
+    let handle = AssetHandle::allocate();
+    lock_assets().insert(handle, loaded);
+    handle.to_abi()
+}
+
+fn take(mut buffer: ReciteBuffer) -> Vec<u8> {
+    // SAFETY: successful ABI calls in this test own the returned buffer.
+    let bytes = unsafe {
+        if buffer.data.is_null() {
+            Vec::new()
+        } else {
+            std::slice::from_raw_parts(buffer.data, buffer.len).to_vec()
+        }
+    };
+    unsafe { recite_buffer_free(&raw mut buffer) };
+    bytes
+}
+
+fn save(session: u64) -> Vec<u8> {
+    let mut snapshot = ReciteBuffer::null();
+    assert_eq!(
+        unsafe { recite_session_snapshot(session, &raw mut snapshot) },
+        ReciteStatus::Ok
+    );
+    take(snapshot)
+}
+
+fn reload(session: u64, asset: u64) -> (ReciteStatus, Vec<u8>, Vec<u8>) {
+    let shown = [c"note".as_ptr()];
+    let mut report = ReciteBuffer::null();
+    let mut batch = ReciteBuffer::null();
+    let status = unsafe {
+        recite_session_reload(
+            session,
+            asset,
+            shown.as_ptr(),
+            shown.len(),
+            &raw mut report,
+            &raw mut batch,
+        )
+    };
+    (status, take(report), take(batch))
+}
+
+#[test]
+fn the_abi_keeps_flat_sessions_alive_and_reloads_transactionally() {
+    let _sessions = SESSION_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
+    let asset = flat_handle("boundary", "Before.");
+    let mut info = ReciteBuffer::null();
+    let mut calls = ReciteBuffer::null();
+    let mut batch = ReciteBuffer::null();
+    let mut session = 0;
+    assert_eq!(
+        unsafe { recite_asset_info(asset, &raw mut info) },
+        ReciteStatus::Ok
+    );
+    assert_eq!(
+        unsafe { recite_asset_calls(asset, &raw mut calls) },
+        ReciteStatus::Ok
+    );
+    assert!(!take(info).is_empty());
+    assert!(!take(calls).is_empty());
+    assert_eq!(
+        unsafe {
+            recite_session_start(
+                asset,
+                ptr::null(),
+                ptr::null(),
+                &raw mut session,
+                &raw mut batch,
+            )
+        },
+        ReciteStatus::Ok,
+    );
+    assert!(!take(batch).is_empty());
+
+    let checkpoint = save(session);
+    let mut resumed = 0;
+    let mut batch = ReciteBuffer::null();
+    assert_eq!(
+        unsafe {
+            recite_session_restore(
+                asset,
+                checkpoint.as_ptr(),
+                checkpoint.len(),
+                &raw mut resumed,
+                &raw mut batch,
+            )
+        },
+        ReciteStatus::Ok,
+    );
+    assert!(!take(batch).is_empty());
+    recite_asset_free(asset);
+    assert_eq!(save(resumed), checkpoint);
+
+    let wrong_asset = flat_handle("different", "Wrong.");
+    let (status, report, batch) = reload(resumed, wrong_asset);
+    recite_asset_free(wrong_asset);
+    assert_eq!(status, ReciteStatus::StaleOrIncompatible);
+    assert!(report.is_empty() && batch.is_empty());
+    assert_eq!(save(resumed), checkpoint);
+
+    let rebuilt = flat_handle("boundary", "After.");
+    let (status, report, batch) = reload(resumed, rebuilt);
+    recite_asset_free(rebuilt);
+    assert_eq!(status, ReciteStatus::Ok);
+    assert!(!report.is_empty() && !batch.is_empty());
+    assert_ne!(save(resumed), checkpoint);
+    recite_session_free(resumed);
+    recite_session_free(session);
 }

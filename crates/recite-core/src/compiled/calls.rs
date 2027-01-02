@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+
 use super::{
     CompiledConditionCall, CompiledConditionExpression, CompiledDialoguePayload,
     CompiledStatementKind,
@@ -21,17 +23,33 @@ impl CompiledDialoguePayload {
             .iter()
             .filter_map(|choice| choice.availability_requirement.as_ref());
         pending.extend(requirements);
-        while let Some(condition) = pending.pop() {
-            match condition {
-                CompiledConditionExpression::Call(call) => calls.push(call),
-                CompiledConditionExpression::And(parts)
-                | CompiledConditionExpression::Or(parts) => {
-                    pending.extend(parts);
+        let Ok(calls) = ordered_calls(
+            calls,
+            pending,
+            |condition, calls, pending| {
+                match condition {
+                    CompiledConditionExpression::Call(call) => calls.push(call),
+                    CompiledConditionExpression::And(parts)
+                    | CompiledConditionExpression::Or(parts) => pending.extend(parts),
+                    CompiledConditionExpression::Not(inner) => pending.push(inner),
                 }
-                CompiledConditionExpression::Not(inner) => pending.push(inner),
-            }
-        }
-        calls.sort_by(|left, right| left.function.cmp(&right.function));
+                Ok::<_, !>(())
+            },
+            |left, right| left.function.cmp(&right.function),
+        );
         calls
     }
+}
+
+pub(super) fn ordered_calls<C, Q, E>(
+    mut calls: Vec<C>,
+    mut pending: Vec<Q>,
+    mut expand: impl FnMut(Q, &mut Vec<C>, &mut Vec<Q>) -> Result<(), E>,
+    compare: impl FnMut(&C, &C) -> Ordering,
+) -> Result<Vec<C>, E> {
+    while let Some(condition) = pending.pop() {
+        expand(condition, &mut calls, &mut pending)?;
+    }
+    calls.sort_by(compare);
+    Ok(calls)
 }

@@ -85,11 +85,15 @@ impl<'a> DialogueRef<'a> {
         )
     }
 
-    pub fn choices(self, range: ChoiceRange) -> Read<Rows<'a, ChoiceView<'a>>> {
-        let len = self.0.read(
+    pub(super) fn choice_count(self) -> usize {
+        self.0.read(
             |asset| asset.choices.len(),
             |scene| scene.text.counts().choices as usize,
-        );
+        )
+    }
+
+    pub fn choices(self, range: ChoiceRange) -> Read<Rows<'a, ChoiceView<'a>>> {
+        let len = self.choice_count();
         let window = bounds("choices", len, range, ChoiceIndex::as_u32)?;
         Ok(Rows::new(self, "choice", window, |asset, index| {
             asset.choice(ChoiceIndex::new(index))

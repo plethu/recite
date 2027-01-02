@@ -21,13 +21,12 @@ impl SessionDriver {
         context: &dyn DialogueContext,
         resolution: LocaleResolution<'_>,
     ) -> AdapterResult<(AcceptedChoice, Vec<DialogueEvent>)> {
-        let asset = self
+        let active = self
             .active_asset()
-            .ok_or_else(|| AdapterError::new(AdapterErrorKind::NoActiveSession))?
-            .dialogue()
-            .header
-            .asset_id
-            .clone();
+            .ok_or_else(|| AdapterError::new(AdapterErrorKind::NoActiveSession))?;
+        let asset = CompiledAssetId::new(active.asset_id()).map_err(|error| {
+            AdapterError::with_detail(AdapterErrorKind::AssetLoadOrDecode, error.to_string())
+        })?;
         let events = self.select_choice(id.clone(), context, resolution)?;
         Ok((AcceptedChoice { asset, id }, events))
     }

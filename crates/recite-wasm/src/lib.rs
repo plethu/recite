@@ -9,8 +9,9 @@ mod conditions;
 mod error;
 mod session;
 
-use recite_adapter::LoadedDialogue;
 use recite_adapter::host_output::HostCalls;
+use recite_adapter::{AdapterError, LoadedDialogue};
+use recite_core::compiled::decode_compiled_dialogue_messagepack;
 use wasm_bindgen::prelude::*;
 
 pub use catalog::Catalog;
@@ -47,7 +48,9 @@ impl Dialogue {
     /// Reads a compiled asset, refusing one built for an incompatible format.
     #[wasm_bindgen(js_name = fromBytes)]
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, JsValue> {
-        LoadedDialogue::from_bytes(bytes)
+        decode_compiled_dialogue_messagepack(bytes)
+            .map_err(AdapterError::from)
+            .and_then(LoadedDialogue::new)
             .map(|loaded| Self { loaded })
             .map_err(|error| adapter_error(&error))
     }
@@ -68,6 +71,8 @@ impl Dialogue {
     /// Every use of an effect or condition in the dialogue.
     #[wasm_bindgen(unchecked_return_type = "DialogueCalls")]
     pub fn calls(&self) -> Result<JsValue, JsValue> {
-        to_js(&HostCalls::new(self.loaded.dialogue())).map_err(|error| output_error(&error))
+        let calls =
+            HostCalls::new(self.loaded.dialogue()).map_err(|error| adapter_error(&error))?;
+        to_js(&calls).map_err(|error| output_error(&error))
     }
 }

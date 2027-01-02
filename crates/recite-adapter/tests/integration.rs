@@ -1,5 +1,7 @@
 #![cfg(test)]
 
+#[path = "asset.rs"]
+mod asset;
 #[path = "catalog_locales.rs"]
 mod catalog_locales;
 #[path = "catalog_po.rs"]

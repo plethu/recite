@@ -62,11 +62,19 @@ fn encoding_error(error: SceneError) -> FlatAssetError {
 }
 
 /// A validated compiled asset borrowing the original flat bytes.
-#[derive(Debug)]
 pub struct FlatDialogue<'a> {
     pub(super) scene: Scene<'a>,
     identity: ContentFingerprint,
     pub(super) source_digest: SourceDigest,
+}
+
+impl std::fmt::Debug for FlatDialogue<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("FlatDialogue")
+            .field("asset_id", &self.header().asset_id())
+            .finish_non_exhaustive()
+    }
 }
 
 impl<'a> FlatDialogue<'a> {

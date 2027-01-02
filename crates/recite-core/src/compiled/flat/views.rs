@@ -34,13 +34,22 @@ pub use sequence::{Arguments, InterpolationBindings, ReasonBindings, Rows, Scala
 pub use text::{ChoiceView, InterpolationView, LineView};
 
 /// A short, copyable borrow of an immutable compiled asset.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct DialogueRef<'a>(Storage<'a>);
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 enum Storage<'a> {
     Owned(&'a CompiledDialogue),
     Flat(&'a FlatDialogue<'a>),
+}
+
+impl std::fmt::Debug for DialogueRef<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("DialogueRef")
+            .field("asset_id", &self.header().asset_id())
+            .finish_non_exhaustive()
+    }
 }
 
 impl<'a> From<&'a CompiledDialogue> for DialogueRef<'a> {

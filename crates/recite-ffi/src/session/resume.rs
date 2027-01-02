@@ -1,10 +1,10 @@
 //! Resume saves across compiled revisions through the C ABI.
 
 use recite_adapter::resume_names::fallback_reason_name;
-use recite_adapter::{LoadedDialogue, PreparedRestore, SessionDriver};
+use recite_adapter::{PreparedRestore, SessionDriver};
 use recite_runtime::resume::{ResumeLevel, ResumeOptions};
 
-use crate::asset::lock_assets;
+use crate::asset::find_asset;
 use crate::buffer::{ReciteBuffer, checked_bytes};
 use crate::error::{ReciteStatus, set_last_error};
 use crate::handle::{AssetHandle, SessionHandle};
@@ -170,13 +170,13 @@ unsafe fn prepare(
             return Err(ReciteStatus::Validation);
         }
     };
-    let Some(dialogue) = lock_assets().get(&asset_handle).cloned() else {
+    let Some(asset) = find_asset(asset_handle) else {
         set_last_error("unknown asset handle");
         return Err(ReciteStatus::InvalidHandle);
     };
     let mut driver = SessionDriver::new();
-    let prepared = LoadedDialogue::from_shared(dialogue)
-        .and_then(|asset| driver.prepare_restore(&asset, bytes, options))
+    let prepared = driver
+        .prepare_restore(&asset, bytes, options)
         .map_err(|error| {
             set_last_error(&error.to_string());
             ReciteStatus::from(error)

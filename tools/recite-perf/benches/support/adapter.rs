@@ -2,7 +2,7 @@
 #[path = "../../../../crates/recite-benchmarks/benches/support/session_fixture.rs"]
 mod fixture;
 
-use recite_adapter::{SessionDriver, StartRequest};
+use recite_adapter::{LoadedDialogue, SessionDriver, StartRequest};
 use recite_core::ChoiceId;
 use recite_runtime::{DialogueEvent, LocaleResolution};
 
@@ -18,6 +18,7 @@ pub(super) struct AdapterSources {
 
 pub(super) fn sources_400() -> AdapterSources {
     let (asset, choice) = must(fixture::load(false, 400));
+    let asset = must(LoadedDialogue::new(asset));
     let start = || {
         let mut driver = SessionDriver::new();
         must(driver.start(

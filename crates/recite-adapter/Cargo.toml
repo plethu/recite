@@ -17,6 +17,7 @@ hex = { workspace = true }
 recite-core = { workspace = true }
 recite-runtime = { workspace = true }
 serde = { workspace = true }
+self_cell = "=1.3.0"
 thiserror = { workspace = true }
 ts-rs = { version = "12.0.1", optional = true }
 

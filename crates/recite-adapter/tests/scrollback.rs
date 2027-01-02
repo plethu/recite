@@ -11,7 +11,7 @@ use recite_adapter::{
         ScrollbackError, ScrollbackSave,
     },
 };
-use recite_core::{ChoiceId, LocaleId, ScalarValue};
+use recite_core::{ChoiceId, LocaleId, ScalarValue, compiled::CompiledAssetId};
 use recite_runtime::{
     ChoiceEchoMode, ConditionQuery, ConditionValue, DialogueEvent, DialogueLine,
     DialogueSessionOptions, EffectAck, EmptyDialogueContext, LocaleResolution,
@@ -73,7 +73,7 @@ fn an_explicit_echo_survives_as_one_spoken_response() -> TestResult {
     assert_eq!(
         history.record_line(
             slot,
-            asset.dialogue().header.asset_id.clone(),
+            CompiledAssetId::new(asset.asset_id()).unwrap(),
             echo.clone(),
             spoken.clone()
         ),
@@ -104,7 +104,7 @@ fn line(
     displayed.voice = locale.map(|locale| format!("{}-{}", line.id, locale));
     log.record_line(
         log.presentation(),
-        asset.dialogue().header.asset_id.clone(),
+        CompiledAssetId::new(asset.asset_id()).unwrap(),
         line.id.clone(),
         displayed,
     )
@@ -113,7 +113,7 @@ fn line(
 #[test]
 fn captures_presented_batches_and_choices_across_locales_and_restore() -> TestResult {
     let asset = asset(SCENE)?;
-    let asset_id = &asset.dialogue().header.asset_id;
+    let asset_id = CompiledAssetId::new(asset.asset_id())?;
     let fr = LocaleId::new("fr")?;
     let en = LocaleId::new("en")?;
     let mut catalog = ReciteDialogueCatalog::new();
@@ -209,7 +209,7 @@ fn captures_presented_batches_and_choices_across_locales_and_restore() -> TestRe
     assert!(log.previous_decision(Some(choice))?.is_none());
     assert!(
         matches!(log.get(choice)?.authored(), AuthoredText::Choice { asset, id, echo_line: None }
-        if asset == asset_id && id == &answer.id)
+        if asset == &asset_id && id == &answer.id)
     );
 
     values.insert("traveller".to_owned(), ScalarValue::from("Kim"));
@@ -296,7 +296,7 @@ fn captures_presented_batches_and_choices_across_locales_and_restore() -> TestRe
     assert_eq!(
         restored.record_line(
             old_presentation,
-            asset_id.clone(),
+            asset_id,
             greeting.id.clone(),
             DisplayedText::new("stale callback", None)
         ),

@@ -5881,6 +5881,7 @@ dependencies = [
  "recite-core",
  "recite-runtime",
  "rmp-serde",
+ "self_cell",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

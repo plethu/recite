@@ -1,11 +1,11 @@
 use std::ffi::{CStr, c_char};
 
 use recite_adapter::host_output::HostReloadReport;
-use recite_adapter::{LoadedDialogue, ReloadOutcome, ReloadRequest};
+use recite_adapter::{ReloadOutcome, ReloadRequest};
 use recite_core::LineId;
 
 use super::{driver_failure, locale_resolution};
-use crate::asset::lock_assets;
+use crate::asset::find_asset;
 use crate::buffer::{ReciteBuffer, recite_buffer_free};
 use crate::condition::FfiContext;
 use crate::error::{ReciteStatus, set_last_error};
@@ -67,14 +67,10 @@ fn reload(
     asset_handle: AssetHandle,
     shown_lines: &[LineId],
 ) -> Result<(ReciteBuffer, ReciteBuffer), ReciteStatus> {
-    let Some(dialogue) = lock_assets().get(&asset_handle).cloned() else {
+    let Some(asset) = find_asset(asset_handle) else {
         set_last_error("unknown asset handle");
         return Err(ReciteStatus::InvalidHandle);
     };
-    let asset = LoadedDialogue::from_shared(dialogue).map_err(|error| {
-        set_last_error(&error.to_string());
-        ReciteStatus::from(error)
-    })?;
     let mut guard = super::lock_sessions()?;
     let Some(ffi_session) = guard.get_mut(&session_handle) else {
         set_last_error("unknown session handle");

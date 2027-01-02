@@ -76,7 +76,7 @@ fn project(files: usize, hail: &str) -> LoadedDialogue {
     let asset = report
         .asset
         .unwrap_or_else(|| panic!("barks: {:?}", report.diagnostics));
-    must(LoadedDialogue::from_bytes(&asset.messagepack))
+    must(LoadedDialogue::new(asset.dialogue))
 }
 
 pub(super) fn run(input: Input) -> Moved {

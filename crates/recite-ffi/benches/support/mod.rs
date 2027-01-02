@@ -43,7 +43,7 @@ impl HostFixture {
             Some(asset) => asset,
             None => panic!("missing benchmark asset"),
         };
-        let loaded = must(LoadedDialogue::from_bytes(&compiled.messagepack));
+        let loaded = must(LoadedDialogue::new(compiled.dialogue));
         let mut driver = SessionDriver::new();
         must(driver.start(StartRequest::new(&loaded), &ready, LocaleResolution::new()));
         let choice = must(ChoiceId::new("ffee6p8"));

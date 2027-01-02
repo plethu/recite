@@ -31,10 +31,10 @@ impl<'a> CallView<'a> {
 }
 
 /// A condition node that can be inspected without traversing its descendants.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct ConditionRef<'a>(ConditionStorage<'a>);
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 enum ConditionStorage<'a> {
     Owned {
         expression: &'a CompiledConditionExpression,
@@ -52,16 +52,33 @@ pub enum ConditionView<'a> {
 }
 
 /// Copyable sibling cursor. Each step skips a flat child's entire encoded subtree.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct ConditionChildren<'a>(ChildStorage<'a>);
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 enum ChildStorage<'a> {
     Owned {
         expressions: &'a [CompiledConditionExpression],
         depth: usize,
     },
     Flat(&'a Conditions<'a>, Children<'a>),
+}
+
+impl std::fmt::Debug for ConditionRef<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("ConditionRef")
+            .finish_non_exhaustive()
+    }
+}
+
+impl std::fmt::Debug for ConditionChildren<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("ConditionChildren")
+            .field("len", &self.len())
+            .finish_non_exhaustive()
+    }
 }
 
 impl<'a> Iterator for ConditionChildren<'a> {

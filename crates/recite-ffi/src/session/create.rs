@@ -1,9 +1,9 @@
-use crate::asset::lock_assets;
+use crate::asset::find_asset;
 use crate::error::{ReciteStatus, set_last_error};
 use crate::handle::{AssetHandle, SessionHandle};
 
 use super::{FfiSession, parse_session_params};
-use recite_adapter::{LoadedDialogue, SessionDriver, StartRequest};
+use recite_adapter::{SessionDriver, StartRequest};
 
 /// Creates a session handle without running any traversal.
 ///
@@ -31,15 +31,9 @@ pub unsafe extern "C" fn recite_session_create(
             return ReciteStatus::Validation;
         }
 
-        let dialogue = {
-            let guard = lock_assets();
-            match guard.get(&asset_handle).cloned() {
-                Some(dialogue) => dialogue,
-                None => {
-                    set_last_error("unknown asset handle");
-                    return ReciteStatus::InvalidHandle;
-                }
-            }
+        let Some(loaded) = find_asset(asset_handle) else {
+            set_last_error("unknown asset handle");
+            return ReciteStatus::InvalidHandle;
         };
 
         let (block, options) = match unsafe { parse_session_params(start_block, locale) } {
@@ -50,13 +44,6 @@ pub unsafe extern "C" fn recite_session_create(
             }
         };
 
-        let loaded = match LoadedDialogue::from_shared(dialogue) {
-            Ok(loaded) => loaded,
-            Err(error) => {
-                set_last_error(&error.to_string());
-                return ReciteStatus::from(error);
-            }
-        };
         let mut request = StartRequest::new(&loaded);
         request.block_id = block.as_deref();
         request.options = options;

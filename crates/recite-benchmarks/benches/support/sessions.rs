@@ -1,7 +1,9 @@
 //! Growing session workloads; setup and snapshot restoration are not timed.
 
+use std::sync::Arc;
+
 use recite_adapter::{LoadedDialogue, SessionDriver, StartRequest};
-use recite_core::ChoiceId;
+use recite_core::{ChoiceId, compiled::CompiledDialogue};
 use recite_runtime::{
     ConditionValue, DialogueEvent, LocaleResolution,
     preview::{
@@ -25,6 +27,7 @@ pub(super) const SESSION_SOURCE_COUNTS: [usize; 4] = [1, 40, 400, 4_000];
 
 pub(super) struct SessionWorkload {
     asset: LoadedDialogue,
+    authored: Arc<CompiledDialogue>,
     choice: ChoiceId,
 }
 
@@ -38,7 +41,12 @@ impl SessionWorkload {
         source_count: usize,
     ) -> SessionResult<Self> {
         let (asset, choice) = session_fixture::load(deferred_effects, source_count)?;
-        Ok(Self { asset, choice })
+        let authored = Arc::new(asset);
+        Ok(Self {
+            asset: LoadedDialogue::from_shared(Arc::clone(&authored))?,
+            authored,
+            choice,
+        })
     }
 
     pub(super) fn adapter_checkpoint(&self, history: usize) -> SessionResult<Vec<u8>> {
@@ -73,7 +81,7 @@ impl SessionWorkload {
     }
 
     pub(super) fn preview_checkpoint(&self, history: usize) -> SessionResult<PreviewSnapshot> {
-        let mut preview = PreviewSession::new(self.asset.dialogue(), None, PreviewOptions::new())?;
+        let mut preview = PreviewSession::new(&self.authored, None, PreviewOptions::new())?;
         let initial = preview.step(PreviewInputs::new());
         to_prompt(&mut preview, initial)?;
         for _ in 0..history {
@@ -86,7 +94,7 @@ impl SessionWorkload {
         &self,
         checkpoint: &PreviewSnapshot,
     ) -> SessionResult<PreviewSession<'_>> {
-        let mut preview = PreviewSession::new(self.asset.dialogue(), None, PreviewOptions::new())?;
+        let mut preview = PreviewSession::new(&self.authored, None, PreviewOptions::new())?;
         preview.restore(checkpoint.clone())?;
         Ok(preview)
     }

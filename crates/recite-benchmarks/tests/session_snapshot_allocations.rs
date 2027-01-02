@@ -15,6 +15,7 @@ fn encoding_allocates_only_the_output_buffer_and_bounded_prompt_state()
     for sources in [1, 4_000] {
         for deferred in [false, true] {
             let (asset, choice) = session_fixture::load(deferred, sources)?;
+            let asset = recite_adapter::LoadedDialogue::new(asset)?;
             for history in [0, 2_048] {
                 let mut driver = SessionDriver::new();
                 driver.start(

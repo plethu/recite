@@ -99,7 +99,10 @@ fn compiled(source: &str) -> ReciteDialogueAsset {
     let report =
         compile_inputs([CompileInput::new("shop.recite", source)], options).expect("compiles");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
-    ReciteDialogueAsset::from_bytes(&report.asset.expect("asset").messagepack).expect("loads")
+    let compiled = report.asset.expect("asset").dialogue;
+    let bytes = recite_core::compiled::encode_compiled_dialogue(&compiled).expect("flat bytes");
+    let loaded = recite_adapter::LoadedDialogue::from_vec(bytes).expect("validates");
+    ReciteDialogueAsset::from_loaded(loaded).expect("loads")
 }
 
 fn load(app: &mut App, source: &str) -> Handle<ReciteDialogueAsset> {

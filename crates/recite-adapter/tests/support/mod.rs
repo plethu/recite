@@ -1,8 +1,17 @@
 use recite_adapter::LoadedDialogue;
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
-use recite_core::compiled::{CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId};
+use recite_core::compiled::{
+    CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint, SourceMapId,
+    encode_compiled_dialogue,
+};
 
 pub(super) fn asset(source: &str) -> Result<LoadedDialogue, Box<dyn std::error::Error>> {
+    Ok(LoadedDialogue::from_vec(encode_compiled_dialogue(
+        &compiled(source)?,
+    )?)?)
+}
+
+pub(super) fn compiled(source: &str) -> Result<CompiledDialogue, Box<dyn std::error::Error>> {
     let report = compile_inputs(
         [CompileInput::new("test.recite", source)],
         CompileOptions::new(
@@ -16,5 +25,5 @@ pub(super) fn asset(source: &str) -> Result<LoadedDialogue, Box<dyn std::error::
     let compiled = report
         .asset
         .ok_or_else(|| std::io::Error::other("compiler emitted no asset"))?;
-    Ok(LoadedDialogue::from_bytes(&compiled.messagepack)?)
+    Ok(compiled.dialogue)
 }

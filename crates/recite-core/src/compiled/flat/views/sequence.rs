@@ -98,13 +98,19 @@ pub(super) fn bounds<I>(
 // Each flat sequence already maps a contiguous slice, so nth skips directly to the row.
 macro_rules! sequence {
     ($name:ident, $storage:ident, $item:ident, $owned:ty, $flat:ty, $table:literal, $project:expr) => {
-        #[derive(Clone, Copy, Debug)]
+        #[derive(Clone, Copy)]
         pub struct $name<'a>($storage<'a>);
 
-        #[derive(Clone, Copy, Debug)]
+        #[derive(Clone, Copy)]
         enum $storage<'a> {
             Owned(&'a [$owned]),
             Flat($flat),
+        }
+
+        impl std::fmt::Debug for $name<'_> {
+            fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.debug_list().entries(self.iter()).finish()
+            }
         }
 
         impl<'a> $name<'a> {

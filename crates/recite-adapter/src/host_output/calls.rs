@@ -1,5 +1,7 @@
-use recite_core::compiled::{CompiledArgument, CompiledDialogue};
-use recite_runtime::DialogueArgument;
+use recite_core::compiled::{DialogueRef, views::Arguments};
+use recite_runtime::ConditionArgument;
+
+use crate::AdapterResult;
 use serde::Serialize;
 
 use super::TaggedValue;
@@ -25,27 +27,34 @@ struct HostCall<'a> {
 }
 
 impl<'a> HostCalls<'a> {
-    #[must_use]
-    pub fn new(dialogue: &'a CompiledDialogue) -> Self {
-        let effects = dialogue.effects.iter();
-        let conditions = dialogue.condition_calls().into_iter();
-        Self {
-            effects: effects
-                .map(|effect| HostCall::new(&effect.function, &effect.args))
-                .collect(),
-            conditions: conditions
-                .map(|call| HostCall::new(&call.function, &call.args))
-                .collect(),
-        }
+    pub fn new(dialogue: impl Into<DialogueRef<'a>>) -> AdapterResult<Self> {
+        let dialogue = dialogue.into();
+        let effects = dialogue
+            .effects()
+            .iter()
+            .map(|effect| {
+                let effect = effect?;
+                HostCall::new(effect.function, effect.args)
+            })
+            .collect::<AdapterResult<_>>()?;
+        let conditions = dialogue
+            .condition_calls()?
+            .into_iter()
+            .map(|call| HostCall::new(call.function, call.args))
+            .collect::<AdapterResult<_>>()?;
+        Ok(Self {
+            effects,
+            conditions,
+        })
     }
 }
 
 impl<'a> HostCall<'a> {
-    fn new(function: &'a str, args: &[CompiledArgument]) -> Self {
-        let args = args.iter().map(DialogueArgument::from);
-        Self {
-            function,
-            args: args.map(TaggedValue::from).collect(),
-        }
+    fn new(function: &'a str, args: Arguments<'a>) -> AdapterResult<Self> {
+        let args = args
+            .iter()
+            .map(|arg| Ok(TaggedValue::from(ConditionArgument::from(arg?))))
+            .collect::<AdapterResult<_>>()?;
+        Ok(Self { function, args })
     }
 }

@@ -1,4 +1,4 @@
-use recite_core::compiled::CompiledDialogue;
+use recite_core::compiled::DialogueRef;
 use recite_runtime::{
     DialogueContext, DialogueEffectRequest, DialogueError, DialogueEvent, EffectMode,
     LocaleResolution, SessionTraversal,
@@ -11,7 +11,7 @@ use crate::{AdapterError, AdapterErrorKind, AdapterResult};
 const MAX_BATCH_EVENTS: usize = 10_000;
 
 pub(super) fn drain_from_next(
-    asset: &CompiledDialogue,
+    asset: DialogueRef<'_>,
     session: &mut SessionTraversal<'_>,
     context: &dyn DialogueContext,
     resolution: LocaleResolution<'_>,
@@ -26,7 +26,7 @@ pub(super) fn drain_from_next(
 }
 
 pub(super) fn drain_after_event(
-    asset: &CompiledDialogue,
+    asset: DialogueRef<'_>,
     session: &mut SessionTraversal<'_>,
     context: &dyn DialogueContext,
     resolution: LocaleResolution<'_>,

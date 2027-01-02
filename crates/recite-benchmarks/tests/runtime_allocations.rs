@@ -116,9 +116,9 @@ fn cold_fingerprint_does_not_allocate_a_second_asset_buffer()
 #[test]
 fn borrowed_first_use_allocations_are_independent_of_unreachable_rows_and_sources()
 -> Result<(), Box<dyn std::error::Error>> {
+    use recite_adapter::LoadedDialogue;
     use recite_core::compiled::{
-        CompiledDialogue, FlatDialogue, decode_compiled_dialogue_messagepack,
-        encode_compiled_dialogue,
+        CompiledDialogue, decode_compiled_dialogue_messagepack, encode_compiled_dialogue,
     };
     use recite_runtime::{EmptyDialogueContext, next, start_scene};
 
@@ -138,12 +138,18 @@ fn borrowed_first_use_allocations_are_independent_of_unreachable_rows_and_source
 
     let measure = |asset: &CompiledDialogue| -> Result<_, Box<dyn std::error::Error>> {
         let bytes = encode_compiled_dialogue(asset)?;
-        let flat = FlatDialogue::read(&bytes)?;
+        let flat = LoadedDialogue::from_vec(bytes)?;
+        let borrow = stats_alloc::Region::new(GLOBAL);
+        for _ in 0..128 {
+            let dialogue = std::hint::black_box(flat.dialogue());
+            std::hint::black_box(dialogue.header().asset_id());
+        }
+        assert_eq!(borrow.change(), stats_alloc::Stats::default());
         let start = stats_alloc::Region::new(GLOBAL);
-        let mut session = start_scene(&flat, None)?;
+        let mut session = start_scene(flat.dialogue(), None)?;
         let start_cost = start.change();
         let first = stats_alloc::Region::new(GLOBAL);
-        let event = next(&flat, &mut session, &EmptyDialogueContext)?;
+        let event = next(flat.dialogue(), &mut session, &EmptyDialogueContext)?;
         let first_cost = first.change();
         Ok((start_cost, first_cost, event))
     };

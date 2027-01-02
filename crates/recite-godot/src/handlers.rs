@@ -5,8 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use godot::builtin::{Callable, GString, PackedStringArray};
 use godot::classes::Script;
 use godot::prelude::*;
-use recite_core::compiled::CompiledArgument;
-use recite_runtime::{DialogueArgument, DialogueEffectRequest};
+use recite_adapter::AdapterResult;
+use recite_core::compiled::views::Arguments;
+use recite_runtime::{ConditionArgument, DialogueArgument, DialogueEffectRequest};
 
 use crate::adapter::ReciteDialogueAsset;
 use crate::bindings::ReciteDialogueNode;
@@ -110,34 +111,47 @@ impl ReciteDialogueNode {
     }
 
     fn problems(&self, asset: &ReciteDialogueAsset) -> Vec<String> {
+        self.inspect_calls(asset)
+            .unwrap_or_else(|error| vec![error.to_string()])
+    }
+
+    fn inspect_calls(&self, asset: &ReciteDialogueAsset) -> AdapterResult<Vec<String>> {
         let dialogue = asset.dialogue();
         let handlers = &self.handlers;
-        let effects = dialogue.effects.iter();
-        let effects = effects.filter(|effect| !handlers.left.contains(&*effect.function));
-        let effects = effects.filter_map(|effect| {
-            let handler = handlers.effects.get(&*effect.function);
-            let problem = problem(handler.map(|handler| &handler.call), &effect.args)?;
-            Some(format!("effect `{}` {problem}", effect.function))
-        });
-        let conditions = dialogue.condition_calls().into_iter();
-        let conditions = conditions.filter_map(|condition| {
-            let call = handlers.conditions.get(&*condition.function);
-            if call.is_none() && self.driver.has_condition(&condition.function) {
-                return None;
+        let mut problems = BTreeSet::new();
+        for effect in dialogue.effects().iter() {
+            let effect = effect?;
+            if handlers.left.contains(effect.function) {
+                continue;
             }
-            let problem = problem(call, &condition.args)?;
-            Some(format!("condition `{}` {problem}", condition.function))
-        });
-        let problems: BTreeSet<_> = effects.chain(conditions).collect();
-        problems.into_iter().collect()
+            let handler = handlers.effects.get(effect.function);
+            if let Some(problem) = problem(handler.map(|handler| &handler.call), effect.args)? {
+                problems.insert(format!("effect `{}` {problem}", effect.function));
+            }
+        }
+        for condition in dialogue.condition_calls()? {
+            let call = handlers.conditions.get(condition.function);
+            if call.is_none() && self.driver.has_condition(condition.function) {
+                continue;
+            }
+            if let Some(problem) = problem(call, condition.args)? {
+                problems.insert(format!("condition `{}` {problem}", condition.function));
+            }
+        }
+        Ok(problems.into_iter().collect())
     }
 }
 
-fn problem(call: Option<&CallType>, arguments: &[CompiledArgument]) -> Option<String> {
+fn problem(call: Option<&CallType>, arguments: Arguments<'_>) -> AdapterResult<Option<String>> {
     let Some(call) = call else {
-        return Some("has no handler".to_owned());
+        return Ok(Some("has no handler".to_owned()));
     };
-    let arguments: Vec<_> = arguments.iter().map(DialogueArgument::from).collect();
-    let problem = call.read(&arguments).err()?;
-    Some(format!("doesn't match its type: {problem}"))
+    let arguments = arguments
+        .iter()
+        .map(|arg| Ok(DialogueArgument::from(ConditionArgument::from(arg?))))
+        .collect::<AdapterResult<Vec<_>>>()?;
+    Ok(call
+        .read(&arguments)
+        .err()
+        .map(|problem| format!("doesn't match its type: {problem}")))
 }

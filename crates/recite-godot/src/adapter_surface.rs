@@ -1,20 +1,19 @@
 use std::path::Path;
 
-use recite_core::compiled::CompiledDialogue;
+use recite_adapter::LoadedDialogue;
+use recite_core::compiled::{DialogueRef, decode_compiled_dialogue_messagepack};
 use recite_runtime::{ConditionExpectedType, ConditionQuery, DialogueArgument};
 
 use crate::adapter_error::{AdapterError, AdapterErrorKind, AdapterResult};
 
 #[derive(Clone, Debug)]
 pub struct ReciteDialogueAsset {
-    dialogue: recite_adapter::LoadedDialogue,
+    dialogue: LoadedDialogue,
 }
 
 impl ReciteDialogueAsset {
     pub fn load_from_bytes(bytes: &[u8]) -> AdapterResult<Self> {
-        Ok(Self {
-            dialogue: recite_adapter::LoadedDialogue::from_bytes(bytes)?,
-        })
+        Ok(LoadedDialogue::new(decode_compiled_dialogue_messagepack(bytes)?)?.into())
     }
 
     pub fn load_from_path(path: impl AsRef<Path>) -> AdapterResult<Self> {
@@ -29,7 +28,7 @@ impl ReciteDialogueAsset {
     }
 
     #[must_use]
-    pub fn dialogue(&self) -> &CompiledDialogue {
+    pub fn dialogue(&self) -> DialogueRef<'_> {
         self.dialogue.dialogue()
     }
 
@@ -42,8 +41,14 @@ impl ReciteDialogueAsset {
         self.dialogue.content_identity()
     }
 
-    pub(crate) fn loaded(&self) -> &recite_adapter::LoadedDialogue {
+    pub(crate) fn loaded(&self) -> &LoadedDialogue {
         &self.dialogue
+    }
+}
+
+impl From<LoadedDialogue> for ReciteDialogueAsset {
+    fn from(dialogue: LoadedDialogue) -> Self {
+        Self { dialogue }
     }
 }
 

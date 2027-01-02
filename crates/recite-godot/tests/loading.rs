@@ -118,3 +118,19 @@ fn schema_mismatch_uses_dedicated_adapter_error_category() {
 
     assert_eq!(error.code(), "schema_mismatch_error");
 }
+
+#[test]
+fn a_retained_flat_asset_plays_after_the_caller_drops_its_bytes() {
+    use recite_adapter::LoadedDialogue;
+    use recite_core::compiled::{decode_compiled_dialogue_messagepack, encode_compiled_dialogue};
+
+    let asset = {
+        let legacy = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
+        let compiled = decode_compiled_dialogue_messagepack(legacy).unwrap();
+        let flat = encode_compiled_dialogue(&compiled).unwrap();
+        ReciteDialogueAsset::from(LoadedDialogue::from_bytes(&flat).unwrap())
+    };
+    let mut driver = ReciteDialogueDriver::new();
+    let outputs = must_ok(driver.start(&asset, None, None));
+    assert_line(&outputs[0], "note", r"Read \[sic\] now.");
+}
