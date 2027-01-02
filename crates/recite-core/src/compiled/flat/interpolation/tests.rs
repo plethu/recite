@@ -330,8 +330,13 @@ fn writer_rejects_invalid_rows_and_rolls_back_the_pool() {
 }
 
 #[test]
-fn public_encoder_rejects_invalid_interpolation_before_publication() {
-    use super::super::{encode_compiled_dialogue, tests::fixture::all_tables};
+fn owned_and_flat_validation_reject_invalid_interpolation() {
+    use super::super::{
+        encode_compiled_dialogue,
+        scene::{self, SceneError},
+        tests::fixture::all_tables,
+        text_rows::TextRowError,
+    };
     use crate::compiled::CompiledDialogue;
 
     let ([plural, ..], [choice, ..]) = fixture();
@@ -342,15 +347,23 @@ fn public_encoder_rejects_invalid_interpolation_before_publication() {
     payload.choices[0] = CompiledChoice { id, ..choice };
     encode_compiled_dialogue(&CompiledDialogue::new(payload.clone())).unwrap();
 
+    let reject = |payload, error| {
+        let dialogue = CompiledDialogue::new(payload);
+        assert!(encode_compiled_dialogue(&dialogue).is_err());
+        assert_eq!(
+            scene::encode(&dialogue),
+            Err(SceneError::Text(TextRowError::Interpolation(error)))
+        );
+    };
     let mut bad = payload.clone();
     bad.lines[0].interpolation_bindings.remove(1);
-    assert!(encode_compiled_dialogue(&CompiledDialogue::new(bad)).is_err());
+    reject(bad, Error::Plural);
     let mut bad = payload.clone();
     bad.lines[0].interpolation_bindings[0].value = "bad value".into();
-    assert!(encode_compiled_dialogue(&CompiledDialogue::new(bad)).is_err());
+    reject(bad, Error::Binding);
     let mut bad = payload.clone();
     bad.lines[0].interpolation_bindings[1].name = "unused".into();
-    assert!(encode_compiled_dialogue(&CompiledDialogue::new(bad)).is_err());
+    reject(bad, Error::Witness);
     payload.choices[0].source_text = "different".into();
-    assert!(encode_compiled_dialogue(&CompiledDialogue::new(payload)).is_err());
+    reject(payload, Error::Text);
 }
