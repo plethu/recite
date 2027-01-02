@@ -17,6 +17,8 @@ pub(crate) enum UpgradeRefusal {
     Changed,
     OutputConflict,
     Protected,
+    ReplacementIo(std::io::Error),
+    #[cfg(not(target_os = "linux"))]
     Replacement(safe_text_file::Error),
 }
 
@@ -34,10 +36,11 @@ impl UpgradeRefusal {
             Self::TooLarge | Self::Flat(FlatAssetError::AssetTooLarge) => {
                 MsgId::CliAssetUpgradeSize
             }
-            Self::NotRegular | Self::Replacement(safe_text_file::Error::NotFile) => {
-                MsgId::CliAssetUpgradeNotRegular
-            }
+            Self::NotRegular => MsgId::CliAssetUpgradeNotRegular,
+            #[cfg(not(target_os = "linux"))]
+            Self::Replacement(safe_text_file::Error::NotFile) => MsgId::CliAssetUpgradeNotRegular,
             Self::Protected => MsgId::CliAssetUpgradeProtected,
+            #[cfg(not(target_os = "linux"))]
             Self::Replacement(safe_text_file::Error::Interrupted {
                 original,
                 new,
@@ -63,6 +66,13 @@ impl UpgradeRefusal {
                     )
                 };
             }
+            Self::ReplacementIo(error) => {
+                return messages.format(
+                    MsgId::CliAssetUpgradeReplace,
+                    [("path", path), ("reason", error.to_string())],
+                );
+            }
+            #[cfg(not(target_os = "linux"))]
             Self::Replacement(error) => {
                 let reason = match error {
                     safe_text_file::Error::Io { source, .. } => source.to_string(),

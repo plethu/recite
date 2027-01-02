@@ -99,9 +99,8 @@ impl<'a> Source<'a> {
             && protection::same_access_metadata(metadata, &self.metadata)
     }
 
-    pub(super) fn check_replace(&self) -> Result<(), CliError> {
-        if self.metadata.permissions().readonly() || !protection::replaceable_owner(&self.metadata)
-        {
+    pub(super) fn check_replace(&self, dry_run: bool) -> Result<(), CliError> {
+        if self.metadata.permissions().readonly() {
             return Err(UpgradeRefusal::Protected.at(self.path));
         }
         check_staging_directory(parent(self.path))?;
@@ -115,9 +114,52 @@ impl<'a> Source<'a> {
         if !self.matches_snapshot(&handle, &metadata) {
             return Err(UpgradeRefusal::Changed.at(self.path));
         }
-        self.check_group()
+        #[cfg(all(unix, not(target_os = "linux")))]
+        if !protection::check_owner_and_group(&metadata, parent(self.path))
+            .map_err(|error| replacement_io(self.path, error))?
+        {
+            return Err(UpgradeRefusal::Protected.at(self.path));
+        }
+        #[cfg(target_os = "linux")]
+        if dry_run {
+            protection::linux::Access::read(self.handle.as_file())
+                .map_err(|error| replacement_io(self.path, error))?;
+            protection::linux::plan(&metadata, parent(self.path))
+                .map_err(|error| replacement_io(self.path, error))?;
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = dry_run;
+        Ok(())
     }
 
+    #[cfg(target_os = "linux")]
+    pub(super) fn replace(self, bytes: &[u8]) -> Result<(), CliError> {
+        let path = self.path;
+        let failed = |error| replacement_io(path, error);
+        let file = self.handle.as_file();
+        let access = protection::linux::Access::read(file).map_err(failed)?;
+        if !self.matches_snapshot(&self.handle, &file.metadata().map_err(failed)?) {
+            return Err(UpgradeRefusal::Changed.at(path));
+        }
+        let stage = stage_bytes(path, bytes, |file| access.apply(file)).map_err(failed)?;
+        self.recheck()?;
+        access.verify_stage(&stage).map_err(failed)?;
+        stage
+            .persist(path)
+            .map_err(|failure| failed(failure.error))?;
+
+        use rustix::fs::{Mode, OFlags, open};
+        if let Ok(directory) = open(
+            parent(path),
+            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+            Mode::empty(),
+        ) {
+            let _ = File::from(directory).sync_all();
+        }
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "linux"))]
     pub(super) fn replace(self, bytes: &[u8]) -> Result<(), CliError> {
         let path = self.path;
         let mut refusal = None;
@@ -135,36 +177,15 @@ impl<'a> Source<'a> {
         result.map_err(|error| UpgradeRefusal::Replacement(error).at(path))
     }
 
+    #[cfg(not(target_os = "linux"))]
     fn recheck_and_close(self) -> Result<(), CliError> {
         // ReplaceFileW must run after both the original and recheck handles are closed.
-        self.recheck()?;
-        self.check_group()
-    }
-
-    fn check_group(&self) -> Result<(), CliError> {
-        let keep_group = protection::can_keep_acl_group(
-            self.handle.as_file(),
-            &self.metadata,
-            parent(self.path),
-        )
-        .map_err(|error| replacement_io(self.path, error))?;
-        if keep_group {
-            Ok(())
-        } else {
-            Err(UpgradeRefusal::Protected.at(self.path))
-        }
+        self.recheck()
     }
 
     pub(super) fn publish_new(&self, path: &Path, bytes: &[u8]) -> Result<(), CliError> {
-        let mut stage =
-            NamedTempFile::new_in(parent(path)).map_err(|error| write_error(path, error))?;
-        stage
-            .write_all(bytes)
-            .map_err(|error| write_error(path, error))?;
-        stage
-            .as_file()
-            .sync_all()
-            .map_err(|error| write_error(path, error))?;
+        let stage =
+            stage_bytes(path, bytes, |_| Ok(())).map_err(|error| write_error(path, error))?;
         self.recheck()?;
         stage.persist_noclobber(path).map_err(|failure| {
             if failure.error.kind() == io::ErrorKind::AlreadyExists {
@@ -177,11 +198,23 @@ impl<'a> Source<'a> {
     }
 }
 
+fn stage_bytes(
+    path: &Path,
+    bytes: &[u8],
+    prepare: impl FnOnce(&File) -> io::Result<()>,
+) -> io::Result<NamedTempFile> {
+    let mut stage = NamedTempFile::new_in(parent(path))?;
+    prepare(stage.as_file())?;
+    stage.write_all(bytes)?;
+    stage.as_file().sync_all()?;
+    Ok(stage)
+}
+
 fn replacement_io(path: &Path, error: io::Error) -> CliError {
     if error.kind() == io::ErrorKind::PermissionDenied {
         UpgradeRefusal::Protected.at(path)
     } else {
-        UpgradeRefusal::Replacement(error.into()).at(path)
+        UpgradeRefusal::ReplacementIo(error).at(path)
     }
 }
 

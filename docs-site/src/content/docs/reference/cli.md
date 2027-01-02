@@ -165,8 +165,9 @@ Use `--output` to keep the original and write to a different file in an existing
 existing output is accepted only when its bytes already match. Use `--dry-run` to validate the
 conversion and check for conflicts without writing files.
 
-On Windows, the replacement keeps the destination file's discretionary ACL. The temporary copy
-inherits access from the destination directory, so use a directory with suitable access controls.
+On Windows, in-place replacement preserves the destination file's discretionary ACL. The owner SID
+or mandatory integrity label may change, and the temporary copy inherits directory access. For
+assets that rely on those protections, use `--output` in a suitably protected directory.
 
 ### `recite project validate [--fresh] [PROJECT_ROOT]`
 

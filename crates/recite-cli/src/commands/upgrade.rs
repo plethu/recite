@@ -49,7 +49,7 @@ pub(super) fn run(
             publication
         }
         (None, Cow::Owned(bytes)) => {
-            source.check_replace()?;
+            source.check_replace(args.dry_run)?;
             if args.dry_run {
                 source.recheck()?;
             } else {
