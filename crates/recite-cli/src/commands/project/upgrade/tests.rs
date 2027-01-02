@@ -2,6 +2,18 @@ use super::*;
 use crate::i18n::UiLocale;
 
 #[test]
+fn a_refused_rollback_link_explains_the_filesystem_requirement() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("inn.recite");
+    std::fs::write(&source, "original").unwrap();
+    let error = publication::link_original(&source, temp.path()).unwrap_err();
+    let messages = Messages::load(&UiLocale::default()).unwrap();
+    let message = error.to_user_message(&messages);
+    assert!(message.contains("inn.recite") && message.contains("hard link"));
+    assert_eq!(std::fs::read_to_string(source).unwrap(), "original");
+}
+
+#[test]
 fn schema_edit_baselines_are_the_same_reads_used_to_plan() {
     for changed in ["schema.toml", "schema.json"] {
         let temp = tempfile::tempdir().unwrap();

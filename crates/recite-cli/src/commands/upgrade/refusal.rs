@@ -18,12 +18,33 @@ pub(crate) enum UpgradeRefusal {
     Changed,
     OutputConflict,
     Protected,
+    ProtectedText,
+    RollbackLink(std::io::Error),
     ReplacementIo(std::io::Error),
     #[cfg(not(target_os = "linux"))]
     Replacement(safe_text_file::Error),
 }
 
 impl UpgradeRefusal {
+    pub(super) fn for_text(error: CliError) -> CliError {
+        match error {
+            CliError::AssetUpgrade {
+                path,
+                refusal: Self::Protected,
+            } => Self::ProtectedText.at(&path),
+            CliError::AssetUpgrade {
+                path,
+                refusal: Self::ReplacementIo(source),
+            } => CliError::Write { path, source },
+            #[cfg(not(target_os = "linux"))]
+            CliError::AssetUpgrade {
+                path,
+                refusal: Self::Replacement(safe_text_file::Error::Io { source, .. }),
+            } => CliError::Write { path, source },
+            other => other,
+        }
+    }
+
     pub(in crate::commands) fn at(self, path: &Path) -> CliError {
         CliError::AssetUpgrade {
             path: path.to_owned(),
@@ -42,6 +63,13 @@ impl UpgradeRefusal {
             #[cfg(not(target_os = "linux"))]
             Self::Replacement(safe_text_file::Error::NotFile) => MsgId::CliAssetUpgradeNotRegular,
             Self::Protected => MsgId::CliAssetUpgradeProtected,
+            Self::ProtectedText => MsgId::CliUpgradeProtectedText,
+            Self::RollbackLink(error) => {
+                return messages.format(
+                    MsgId::CliUpgradeRollbackLink,
+                    [("path", path), ("reason", error.to_string())],
+                );
+            }
             #[cfg(not(target_os = "linux"))]
             Self::Replacement(safe_text_file::Error::Interrupted {
                 original,

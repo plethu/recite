@@ -42,6 +42,8 @@ macro_rules! cli_edits {
                 CliAssetUpgradeChanged => "cli-asset-upgrade-changed",
                 CliAssetUpgradeConflict => "cli-asset-upgrade-conflict",
                 CliAssetUpgradeProtected => "cli-asset-upgrade-protected",
+                CliUpgradeProtectedText => "cli-upgrade-protected-text",
+                CliUpgradeRollbackLink => "cli-upgrade-rollback-link",
                 CliAssetUpgradeReplace => "cli-asset-upgrade-replace",
                 CliAssetUpgradeInterrupted => "cli-asset-upgrade-interrupted",
                 CliAssetUpgradeInterruptedMissing => "cli-asset-upgrade-interrupted-missing",

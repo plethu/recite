@@ -411,14 +411,18 @@ recite upgrade --dry-run
 recite upgrade
 ```
 
-Run this from the project root or one of its subdirectories. Recite finds the nearest
-`recite.project.toml`, plans the project migrations, and converts the legacy assets named by the
-manifest's scenes. It validates current assets and keeps their bytes unchanged. It leaves missing
-assets for a separate `recite compile`, which is also how you build edited source. Conversion
-preserves the original asset's save identity.
+Recite finds the nearest `recite.project.toml`, plans the project migrations, and converts the
+legacy assets named by the manifest's scenes. It validates current assets and keeps their bytes
+unchanged. Conversion preserves the original asset's save identity. Run `recite compile` separately
+to build missing assets or pick up edited source.
 
-Without a manifest, the command checks only `.recitec` files in the current directory. Use
-`--dry-run` to see the planned changes without writing files. Recite can use a matching standalone
+Before applying changes, Recite creates rollback hard links for the text files it will edit.
+If the filesystem cannot create those links, the upgrade stops before changing any files.
+The dry run skips this step because it writes nothing.
+
+Without a manifest, the command checks only `.recitec` files in the current directory.
+
+Recite can use a matching standalone
 schema TOML when the configured export identifies the same standalone producer and source. Author
 declarations in `schema.toml`. Projects that reference a generated `schema.json` keep that
 reference, and the upgrade refreshes the export when it edits the TOML. Use `--schema-source` to

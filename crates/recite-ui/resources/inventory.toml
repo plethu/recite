@@ -1020,6 +1020,8 @@ resource_ids = [
     "cli-asset-upgrade-changed",
     "cli-asset-upgrade-conflict",
     "cli-asset-upgrade-protected",
+    "cli-upgrade-protected-text",
+    "cli-upgrade-rollback-link",
     "cli-asset-upgrade-replace",
     "cli-asset-upgrade-interrupted",
     "cli-asset-upgrade-interrupted-missing",

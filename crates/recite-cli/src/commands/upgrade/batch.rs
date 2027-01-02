@@ -73,11 +73,14 @@ impl Batch {
         stderr: &mut dyn Write,
         messages: &Messages,
     ) -> Result<(), CliError> {
-        let mut publication = text.map(Plan::preflight).transpose()?;
+        let mut publication = text
+            .map(Plan::preflight)
+            .transpose()
+            .map_err(UpgradeRefusal::for_text)?;
         self.check_aliases(publication.iter().flat_map(|plan| plan.targets()))?;
         if !dry_run {
             if let Some(plan) = &mut publication {
-                plan.prepare()?;
+                plan.prepare().map_err(UpgradeRefusal::for_text)?;
             }
             for asset in self.assets.iter().filter(|asset| asset.convert) {
                 asset.original.check_stage_access(&asset.path)?;
@@ -110,7 +113,7 @@ impl Batch {
             if let Some(text) = text {
                 if !dry_run && !text.is_empty() {
                     if let Some(plan) = publication {
-                        plan.write()?;
+                        plan.write().map_err(UpgradeRefusal::for_text)?;
                     }
                     committed = true;
                 }

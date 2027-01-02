@@ -1010,6 +1010,13 @@ path = "string"
 [arguments."cli-asset-upgrade-protected"]
 path = "string"
 
+[arguments."cli-upgrade-protected-text"]
+path = "string"
+
+[arguments."cli-upgrade-rollback-link"]
+path = "string"
+reason = "string"
+
 [arguments."cli-asset-upgrade-replace"]
 path = "string"
 reason = "string"

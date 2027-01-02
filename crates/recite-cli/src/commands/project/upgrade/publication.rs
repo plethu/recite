@@ -75,7 +75,7 @@ impl<'a> TextPublication<'a> {
                 )
                 .map_err(failed)?;
             let backup = dir.path().join("original");
-            fs::hard_link(target, &backup).map_err(failed)?;
+            link_original(target, &backup)?;
             let source = Source::read(target)?;
             edit.original.verify_contents_and_access(&source)?;
             let saved = same_file::Handle::from_path(&backup).map_err(failed)?;
@@ -131,6 +131,10 @@ impl Edit<'_> {
             Some((self.target.clone(), dir.keep().join("original")))
         }
     }
+}
+
+pub(super) fn link_original(target: &Path, backup: &Path) -> Result<(), CliError> {
+    fs::hard_link(target, backup).map_err(|error| UpgradeRefusal::RollbackLink(error).at(target))
 }
 
 fn write_error(path: &Path, source: io::Error) -> CliError {

@@ -151,6 +151,27 @@ fn nearest_project_plans_text_and_only_declared_assets_from_a_nested_directory()
 }
 
 #[test]
+fn a_protected_source_stops_publication_without_suggesting_binary_output() {
+    let (temp, _) = project(&scene("main", "old.recitec"), false);
+    let root = temp.path();
+    let legacy = binary(root, "old.recitec", LEGACY);
+    let source = root.join("dialogue/inn.recite");
+    let permissions = fs::metadata(&source).unwrap().permissions();
+    let mut protected = permissions.clone();
+    protected.set_readonly(true);
+    fs::set_permissions(&source, protected).unwrap();
+    for flag in [Some("--dry-run"), None] {
+        let result = run(recite().current_dir(root).arg("upgrade").args(flag));
+        result.assert_failure().assert_stderr_contains("inn.recite");
+        result.assert_stderr_contains("write permissions");
+        result.assert_stderr_not_contains("--output");
+    }
+    fs::set_permissions(&source, permissions).unwrap();
+    assert_eq!(fs::read_to_string(source).unwrap(), SOURCE);
+    assert_eq!(fs::read(legacy).unwrap(), LEGACY);
+}
+
+#[test]
 fn a_later_malformed_or_protected_asset_blocks_the_whole_plan() {
     let (temp, schema) = project(
         &(scene("first", "a.recitec") + &scene("last", "z.recitec")),
