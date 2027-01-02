@@ -153,3 +153,48 @@ fn borrowed_first_use_allocations_are_independent_of_unreachable_rows_and_source
     }
     Ok(())
 }
+
+#[test]
+fn wide_effect_and_metadata_outputs_do_not_grow_their_vectors()
+-> Result<(), Box<dyn std::error::Error>> {
+    use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
+    use recite_core::compiled::{
+        DialogueRef, FlatDialogue, SchemaFingerprint, encode_compiled_dialogue,
+    };
+    use recite_runtime::{DialogueEvent, EmptyDialogueContext, next, start_scene};
+
+    let _guard = allocation_test_guard();
+    let values = "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17";
+    let fields = (1..=16)
+        .map(|i| format!("key{i}={i}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let source = format!(
+        ":: start default\n! immediate record(1)\n! immediate record({values})\n> {fields} items=[{values}] @line\n  Hello.\n-> END\n"
+    );
+    let report = compile_inputs(
+        [CompileInput::new("wide.recite", source)],
+        CompileOptions::for_asset("wide.recitec", SchemaFingerprint::NoSchema)?,
+    )?;
+    let owned = report.asset.expect("valid wide event fixture").dialogue;
+    let bytes = encode_compiled_dialogue(&owned)?;
+    let flat = FlatDialogue::read(&bytes)?;
+    for asset in [DialogueRef::from(&owned), (&flat).into()] {
+        let mut session = start_scene(asset, None)?;
+        // Isolate argument growth from the trace ID formatted for every effect.
+        let mut emit = |count| -> Result<_, recite_runtime::DialogueError> {
+            let region = stats_alloc::Region::new(GLOBAL);
+            let event = next(asset, &mut session, &EmptyDialogueContext)?;
+            let cost = region.change();
+            assert!(matches!(event, DialogueEvent::Effect(request) if request.args.len() == count));
+            Ok(cost.reallocations)
+        };
+        assert_eq!(emit(1)?, emit(17)?);
+        let region = stats_alloc::Region::new(GLOBAL);
+        let line = next(asset, &mut session, &EmptyDialogueContext)?;
+        let line_cost = region.change();
+        assert!(matches!(line, DialogueEvent::Line(line) if line.metadata.len() == 17));
+        assert_eq!(line_cost.reallocations, 0);
+    }
+    Ok(())
+}

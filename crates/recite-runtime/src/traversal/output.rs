@@ -219,9 +219,21 @@ pub(crate) fn dialogue_effect_request(
 }
 
 pub(super) fn arguments(args: Arguments<'_>) -> Result<Vec<DialogueArgument>, DialogueError> {
-    args.iter()
-        .map(|arg| Ok(ConditionArgument::from(arg?).into()))
-        .collect()
+    collect_output(
+        args.iter()
+            .map(|arg| Ok(ConditionArgument::from(arg?).into())),
+    )
+}
+
+// Collecting through Result loses the exact size of the validated row window.
+fn collect_output<T>(
+    items: impl ExactSizeIterator<Item = Result<T, DialogueError>>,
+) -> Result<Vec<T>, DialogueError> {
+    let mut output = Vec::with_capacity(items.len());
+    for item in items {
+        output.push(item?);
+    }
+    Ok(output)
 }
 
 fn choice_echo(echo: EchoView<'_>) -> Result<ChoiceEchoMode, DialogueError> {
@@ -236,29 +248,22 @@ fn metadata(
     asset: AssetView<'_>,
     range: MetadataRange,
 ) -> Result<Vec<recite_core::MetadataEntry>, DialogueError> {
-    asset
-        .metadata_entries(range)?
-        .iter()
-        .map(|entry| {
-            let entry = entry?;
-            Ok(recite_core::MetadataEntry {
-                key: entry.key.to_owned(),
-                value: match entry.value {
-                    MetadataValueView::Scalar(value) => Value::Scalar(value.into()),
-                    MetadataValueView::Array(values) => Value::Array(
-                        values
-                            .iter()
-                            .map(|value| Ok(value?.into()))
-                            .collect::<Result<_, DialogueError>>()?,
-                    ),
-                },
-                source_span: entry
-                    .source_map
-                    .map(|index| asset.source_span(index))
-                    .transpose()?,
-                key_span: None,
-                value_span: None,
-            })
+    collect_output(asset.metadata_entries(range)?.iter().map(|entry| {
+        let entry = entry?;
+        Ok(recite_core::MetadataEntry {
+            key: entry.key.to_owned(),
+            value: match entry.value {
+                MetadataValueView::Scalar(value) => Value::Scalar(value.into()),
+                MetadataValueView::Array(values) => Value::Array(collect_output(
+                    values.iter().map(|value| Ok(value?.into())),
+                )?),
+            },
+            source_span: entry
+                .source_map
+                .map(|index| asset.source_span(index))
+                .transpose()?,
+            key_span: None,
+            value_span: None,
         })
-        .collect()
+    }))
 }
