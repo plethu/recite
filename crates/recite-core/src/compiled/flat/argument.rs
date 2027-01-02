@@ -76,8 +76,10 @@ impl<'a> Arguments<'a> {
 
     pub(super) fn iter(
         &self,
-    ) -> impl ExactSizeIterator<Item = Result<ArgumentView<'a>, ArgumentError>> + '_ {
-        self.rows.iter().map(|row| read(self.pool, row))
+    ) -> impl ExactSizeIterator<Item = Result<ArgumentView<'a>, ArgumentError>> + Clone + use<'a>
+    {
+        let pool = self.pool;
+        self.rows.iter().map(move |row| read(pool, row))
     }
 }
 

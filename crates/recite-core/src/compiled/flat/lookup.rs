@@ -47,6 +47,10 @@ impl<'a> Lookup<'a> {
         Ok(lookup)
     }
 
+    pub(super) fn len(&self) -> u32 {
+        self.0.table.row_count
+    }
+
     pub(super) fn entry(&self, row_index: u32) -> Result<(&'a str, u32), LookupError> {
         self.0.entry(row_index)
     }

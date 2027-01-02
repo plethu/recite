@@ -67,8 +67,9 @@ pub(super) struct ScalarArray<'a> {
 impl<'a> ScalarArray<'a> {
     pub(super) fn iter(
         &self,
-    ) -> impl ExactSizeIterator<Item = Result<ScalarView<'a>, ScalarError>> + '_ {
-        self.rows.iter().map(|row| scalar::read(self.pool, row))
+    ) -> impl ExactSizeIterator<Item = Result<ScalarView<'a>, ScalarError>> + Clone + use<'a> {
+        let pool = self.pool;
+        self.rows.iter().map(move |row| scalar::read(pool, row))
     }
 }
 

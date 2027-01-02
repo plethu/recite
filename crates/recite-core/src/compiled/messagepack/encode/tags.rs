@@ -1,27 +1,33 @@
-//! MessagePack v0 tagged-value encoders, keyed by the `crate::compiled::wire` tag constants.
+//! MessagePack v0 tagged values shared by the owned and borrowed projections.
 
 use crate::{
-    ScalarValue, SourceSpan, Value, ast::EffectMode, compiled::CompiledArgument,
-    compiled::CompiledAssetEncoding, compiled::CompiledChoiceEcho, compiled::CompiledConditionCall,
-    compiled::CompiledConditionExpression, compiled::CompiledDivertTarget,
-    compiled::CompiledInspectionEncoding, compiled::CompiledMatchPattern,
-    compiled::CompiledStatementKind, compiled::SchemaFingerprint,
+    SourcePosition,
+    ast::EffectMode,
+    compiled::{CompiledAssetEncoding, CompiledDivertTarget, CompiledInspectionEncoding},
 };
-pub(super) struct MsgAssetEncoding(pub(super) CompiledAssetEncoding);
-pub(super) struct MsgInspectionEncoding(pub(super) CompiledInspectionEncoding);
-pub(super) struct MsgSchemaFingerprint<'a>(pub(super) &'a SchemaFingerprint);
-pub(super) struct MsgFingerprint<'a>(pub(super) &'a crate::compiled::ContentFingerprint);
-pub(super) struct MsgStatementKind<'a>(pub(super) &'a CompiledStatementKind);
-pub(super) struct MsgMatchPattern<'a>(pub(super) &'a CompiledMatchPattern);
-pub(crate) struct MsgDivertTarget<'a>(pub(crate) &'a CompiledDivertTarget);
-pub(crate) struct MsgChoiceEcho<'a>(pub(crate) &'a CompiledChoiceEcho);
-pub(super) struct MsgEffectMode(pub(super) EffectMode);
-pub(crate) struct MsgConditionExpression<'a>(pub(crate) &'a CompiledConditionExpression);
-pub(super) struct MsgConditionCall<'a>(pub(super) &'a CompiledConditionCall);
-pub(super) struct MsgArgument<'a>(pub(super) &'a CompiledArgument);
-pub(super) struct MsgValue<'a>(pub(super) &'a Value);
-pub(super) struct MsgScalarValue<'a>(pub(super) &'a ScalarValue);
-pub(super) struct MsgSourceSpan<'a>(pub(super) &'a SourceSpan);
+
+pub(in crate::compiled) struct MsgAssetEncoding(pub(in crate::compiled) CompiledAssetEncoding);
+pub(in crate::compiled) struct MsgInspectionEncoding(
+    pub(in crate::compiled) CompiledInspectionEncoding,
+);
+pub(in crate::compiled) struct MsgSchemaFingerprint<'a>(
+    pub(in crate::compiled) Option<MsgFingerprint<'a>>,
+);
+pub(in crate::compiled) struct MsgFingerprint<'a>(
+    pub(in crate::compiled) &'a str,
+    pub(in crate::compiled) &'a [u8],
+);
+pub(in crate::compiled) struct MsgDivertTarget(pub(in crate::compiled) CompiledDivertTarget);
+pub(in crate::compiled) struct MsgEffectMode(pub(in crate::compiled) EffectMode);
+pub(in crate::compiled) struct MsgSourceSpan<'a>(
+    pub(in crate::compiled) &'a str,
+    pub(in crate::compiled) SourcePosition,
+    pub(in crate::compiled) Option<SourcePosition>,
+);
+
+pub(in crate::compiled) use control::{MsgChoiceEcho, MsgMatchPattern, MsgStatementKind};
+pub(in crate::compiled) use values::{MsgArgument, MsgScalarValue};
+pub(super) use values::{OwnedExpression, owned_value};
 
 macro_rules! serialize_tagged {
     ($serializer:expr, $tag:expr, $payload:expr) => {{
@@ -34,4 +40,4 @@ macro_rules! serialize_tagged {
 }
 
 mod control;
-mod values;
+pub(in crate::compiled) mod values;

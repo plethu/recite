@@ -77,11 +77,12 @@ pub(super) struct Conditions<'a> {
     args: Arguments<'a>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Children<'a> {
     rows: &'a [[u8; NODE_LEN]],
     next: u32,
     end: u32,
+    remaining: usize,
 }
 
 impl Iterator for Children<'_> {
@@ -94,9 +95,16 @@ impl Iterator for Children<'_> {
         }
         let row = self.rows.get(index(child).ok()?)?;
         self.next = word(row, 4)?;
+        self.remaining -= 1;
         Some(child)
     }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (self.remaining, Some(self.remaining))
+    }
 }
+
+impl ExactSizeIterator for Children<'_> {}
 
 impl<'a> Conditions<'a> {
     pub(super) fn read(
@@ -145,15 +153,18 @@ impl<'a> Conditions<'a> {
 
     pub(super) fn node(&self, ordinal: u32) -> Result<NodeView<'a>, ConditionError> {
         let [tag, end, payload] = self.node_row(ordinal)?;
-        let children = || Children {
-            rows: self.nodes.rows.as_chunks::<NODE_LEN>().0,
-            next: ordinal + 1,
-            end,
+        let children = || -> Result<_, ConditionError> {
+            Ok(Children {
+                rows: self.nodes.rows.as_chunks::<NODE_LEN>().0,
+                next: ordinal + 1,
+                end,
+                remaining: index(payload)?,
+            })
         };
         match tag {
             CALL => Ok(NodeView::Call(payload)),
-            AND => Ok(NodeView::And(children())),
-            OR => Ok(NodeView::Or(children())),
+            AND => Ok(NodeView::And(children()?)),
+            OR => Ok(NodeView::Or(children()?)),
             NOT => Ok(NodeView::Not(ordinal + 1)),
             _ => Err(ConditionError::Node),
         }

@@ -3,10 +3,10 @@
 use crate::{compiled::CompiledDialogue, compiled::TableRange};
 use serde::Serialize;
 
-mod root;
-mod rows;
-mod tables;
-mod tags;
+pub(in crate::compiled) mod root;
+pub(in crate::compiled) mod rows;
+pub(in crate::compiled) mod tables;
+pub(in crate::compiled) mod tags;
 
 pub(super) fn serialize_messagepack(
     dialogue: &CompiledDialogue,
@@ -34,23 +34,8 @@ pub(super) fn write_messagepack(
 fn range_to_u32<I: Copy>(range: TableRange<I>, index: impl Fn(I) -> u32) -> (u32, u32) {
     (index(range.start), range.len)
 }
-fn scalar_value_tag(value: &crate::ScalarValue) -> u8 {
-    match value {
-        crate::ScalarValue::String(_) => crate::compiled::V0_SCALAR_TAG_STRING,
-        crate::ScalarValue::Integer(_) => crate::compiled::V0_SCALAR_TAG_INTEGER,
-        crate::ScalarValue::Float(_) => crate::compiled::V0_SCALAR_TAG_FLOAT,
-        crate::ScalarValue::Boolean(_) => crate::compiled::V0_SCALAR_TAG_BOOLEAN,
-    }
-}
-fn value_tag(value: &crate::Value) -> u8 {
-    match value {
-        crate::Value::Scalar(_) => crate::compiled::V0_VALUE_TAG_SCALAR,
-        crate::Value::Array(_) => crate::compiled::V0_VALUE_TAG_ARRAY,
-    }
-}
-
 // Project each borrowed row as it is written instead of retaining whole wire tables.
-pub(super) struct TableRows<I>(pub(super) I);
+pub(in crate::compiled) struct TableRows<I>(pub(in crate::compiled) I);
 
 impl<I> Serialize for TableRows<I>
 where

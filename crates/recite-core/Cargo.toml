@@ -34,6 +34,7 @@ atomic-write-file.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+stats_alloc = "0.1.10"
 # Test-only isolated directories for the PO atomic-write/conflict contract.
 tempfile.workspace = true
 

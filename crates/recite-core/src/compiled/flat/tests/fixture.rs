@@ -1,18 +1,19 @@
 use crate::ast::{EffectMode, InterpolationType};
 use crate::compiled::{
     BlockIndex, BlockLookupEntry, BlockLookupTable, ChoiceIndex, ChoiceLookupEntry,
-    ChoiceLookupTable, ChoiceRange, CompiledAssetHeader, CompiledAssetId,
-    CompiledAvailabilityReason, CompiledBlock, CompiledChoice, CompiledChoiceEcho,
-    CompiledConditionCall, CompiledConditionExpression, CompiledDialoguePayload,
-    CompiledDivertTarget, CompiledEffect, CompiledInterpolationBinding, CompiledInterpolationMode,
-    CompiledLine, CompiledMatchArm, CompiledMatchPattern, CompiledMetadataEntry,
-    CompiledSourceFile, CompiledSourceMapEntry, CompiledSpeaker, CompiledStatement,
-    CompiledStatementKind, CompilerVersion, EffectIndex, LineIndex, LineLookupEntry,
-    LineLookupTable, MatchArmIndex, MatchArmRange, MetadataIndex, MetadataRange, SchemaFingerprint,
-    SourceFileIndex, SourceMapId, SourceMapIndex, SpeakerIndex, StatementIndex, StatementRange,
-    canonical_source_fingerprint,
+    ChoiceLookupTable, ChoiceRange, CompiledArgument, CompiledAssetHeader, CompiledAssetId,
+    CompiledAvailabilityReason, CompiledAvailabilityReasonArgBinding,
+    CompiledAvailabilityReasonArgValue, CompiledBlock, CompiledChoice, CompiledChoiceEcho,
+    CompiledConditionAvailabilityReason, CompiledConditionCall, CompiledConditionExpression,
+    CompiledDialoguePayload, CompiledDivertTarget, CompiledEffect, CompiledInterpolationBinding,
+    CompiledInterpolationMode, CompiledLine, CompiledMatchArm, CompiledMatchPattern,
+    CompiledMetadataEntry, CompiledSourceFile, CompiledSourceMapEntry, CompiledSpeaker,
+    CompiledStatement, CompiledStatementKind, CompilerVersion, EffectIndex, LineIndex,
+    LineLookupEntry, LineLookupTable, MatchArmIndex, MatchArmRange, MetadataIndex, MetadataRange,
+    SchemaFingerprint, SourceFileIndex, SourceMapId, SourceMapIndex, SpeakerIndex, StatementIndex,
+    StatementRange, canonical_source_fingerprint,
 };
-use crate::{ScalarValue, SourcePosition, SourceSpan};
+use crate::{ScalarValue, SourcePosition, SourceSpan, Value};
 
 pub(in super::super) fn text_payload() -> CompiledDialoguePayload {
     let metadata = MetadataRange::new(MetadataIndex::new(0), 1);
@@ -256,5 +257,38 @@ pub(in super::super) fn statement_payload() -> CompiledDialoguePayload {
         ),
     ]
     .into();
+    payload
+}
+
+pub(in super::super) fn all_tables() -> CompiledDialoguePayload {
+    let mut payload = statement_payload();
+    payload.header.schema_fingerprint =
+        SchemaFingerprint::Fingerprint(canonical_source_fingerprint("schema"));
+    payload.blocks[0].default_speaker = Some(SpeakerIndex::new(0));
+    payload.metadata[0].value =
+        Value::Array(vec![ScalarValue::from("door"), ScalarValue::Integer(3)]);
+    payload.effects[0].args = vec![CompiledArgument::Value(ScalarValue::from("handle"))];
+    payload.availability_reasons[0].template = "Find {key}".into();
+    payload.condition_availability_reasons = vec![CompiledConditionAvailabilityReason {
+        function: "has_key".into(),
+        reason: payload.availability_reasons[0].id.clone(),
+        args: vec![CompiledAvailabilityReasonArgBinding {
+            name: "key".into(),
+            value: CompiledAvailabilityReasonArgValue::ConditionArg(0),
+        }],
+    }];
+    let Some(CompiledConditionExpression::Call(call)) =
+        &mut payload.choices[0].availability_requirement
+    else {
+        panic!("expected choice condition call");
+    };
+    call.args
+        .push(CompiledArgument::Value(ScalarValue::from("copper")));
+    let CompiledStatementKind::Match { scrutinee, .. } = &mut payload.statements[1].kind else {
+        panic!("expected a match");
+    };
+    scrutinee
+        .args
+        .push(CompiledArgument::Identifier("door".into()));
     payload
 }

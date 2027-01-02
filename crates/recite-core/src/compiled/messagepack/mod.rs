@@ -218,7 +218,7 @@ fn check_format(header: &CompiledAssetHeader) -> Result<(), CompiledAssetEncodeE
     Ok(())
 }
 
-mod encode;
+pub(super) mod encode;
 mod interpolation;
 mod probe;
 mod tags;

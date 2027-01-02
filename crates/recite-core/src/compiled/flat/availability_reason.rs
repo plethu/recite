@@ -96,8 +96,10 @@ pub(super) struct Bindings<'a> {
 impl<'a> Bindings<'a> {
     pub(super) fn iter(
         &self,
-    ) -> impl ExactSizeIterator<Item = Result<BindingView<'a>, AvailabilityReasonError>> + '_ {
-        self.rows.iter().map(|row| read_binding(self.pool, row))
+    ) -> impl ExactSizeIterator<Item = Result<BindingView<'a>, AvailabilityReasonError>> + Clone + use<'a>
+    {
+        let pool = self.pool;
+        self.rows.iter().map(move |row| read_binding(pool, row))
     }
 }
 
@@ -177,6 +179,14 @@ impl<'a> AvailabilityReasons<'a> {
             reason_lookup,
             mapping_lookup,
         })
+    }
+
+    pub(super) fn reason_count(&self) -> u32 {
+        self.rows.reasons.row_count
+    }
+
+    pub(super) fn mapping_count(&self) -> u32 {
+        self.rows.mappings.row_count
     }
 
     pub(super) fn get_reason(&self, ordinal: u32) -> Option<ReasonView<'a>> {

@@ -93,15 +93,18 @@ fn read_text<'a>(pool: BodyPool<'a>, row: &[u8], position: usize) -> Result<&'a 
     pool.get(offset, len).ok_or(InterpolationError::String)
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub(super) struct Bindings<'a> {
     pool: BodyPool<'a>,
     rows: &'a [[u8; BINDING_LEN]],
 }
 
 impl<'a> Bindings<'a> {
-    pub(super) fn iter(&self) -> impl ExactSizeIterator<Item = Result<BindingView<'a>>> + '_ {
-        self.rows.iter().map(|row| self.decode(row))
+    pub(super) fn iter(
+        &self,
+    ) -> impl ExactSizeIterator<Item = Result<BindingView<'a>>> + Clone + use<'a> {
+        let bindings = *self;
+        self.rows.iter().map(move |row| bindings.decode(row))
     }
 
     fn decode(&self, row: &[u8; BINDING_LEN]) -> Result<BindingView<'a>> {

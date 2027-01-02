@@ -34,11 +34,23 @@ pub fn canonical_compiled_dialogue_fingerprint(
 pub(super) fn compute_canonical_compiled_dialogue_fingerprint(
     dialogue: &CompiledDialogue,
 ) -> Result<ContentFingerprint, CompiledAssetEncodeError> {
-    let mut writer = std::io::BufWriter::with_capacity(
-        fingerprint_buffer_capacity(dialogue),
-        blake3::Hasher::new(),
-    );
-    super::messagepack::write_compiled_dialogue_messagepack(dialogue, &mut writer)?;
+    let capacity = fingerprint_buffer_capacity([
+        dialogue.statements.len(),
+        dialogue.lines.len(),
+        dialogue.choices.len(),
+        dialogue.source_maps.len(),
+    ]);
+    hash_canonical(capacity, |writer| {
+        super::messagepack::write_compiled_dialogue_messagepack(dialogue, writer)
+    })
+}
+
+pub(super) fn hash_canonical<E: From<CompiledAssetEncodeError>>(
+    capacity: usize,
+    write: impl FnOnce(&mut std::io::BufWriter<blake3::Hasher>) -> Result<(), E>,
+) -> Result<ContentFingerprint, E> {
+    let mut writer = std::io::BufWriter::with_capacity(capacity, blake3::Hasher::new());
+    write(&mut writer)?;
     let hasher = writer
         .into_inner()
         .map_err(|error| CompiledAssetEncodeError::MessagePack(error.to_string()))?;
@@ -48,18 +60,13 @@ pub(super) fn compute_canonical_compiled_dialogue_fingerprint(
     })
 }
 
-fn fingerprint_buffer_capacity(dialogue: &CompiledDialogue) -> usize {
+fn fingerprint_buffer_capacity(rows: [usize; 4]) -> usize {
     // Measured scratch heuristic: 64 bytes per row batches hashing for SIMD
     // while keeping single-passage previews at 1 KiB.
-    let rows = [
-        dialogue.statements.len(),
-        dialogue.lines.len(),
-        dialogue.choices.len(),
-        dialogue.source_maps.len(),
-    ]
-    .into_iter()
-    .fold(0usize, usize::saturating_add)
-    .saturating_mul(64);
+    let rows = rows
+        .into_iter()
+        .fold(0usize, usize::saturating_add)
+        .saturating_mul(64);
     1usize << rows.clamp(1024, 64 * 1024).ilog2()
 }
 

@@ -1,12 +1,13 @@
 use crate::compiled::{
-    BlockIndex, ChoiceIndex, CompiledArgument, CompiledAvailabilityReasonArgBinding,
-    CompiledAvailabilityReasonArgValue, CompiledChoiceEcho, CompiledConditionAvailabilityReason,
-    CompiledConditionCall, CompiledConditionExpression, CompiledDialogue, CompiledDialoguePayload,
-    CompiledStatementKind, EffectIndex, LineIndex, MatchArmIndex, MetadataIndex, SchemaFingerprint,
-    SourceFileIndex, SourceMapIndex, SpeakerIndex, StatementIndex, canonical_source_fingerprint,
-    decode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack,
+    BlockIndex, ChoiceIndex, CompiledChoiceEcho, CompiledConditionCall, CompiledDialogue,
+    EffectIndex, LineIndex, MatchArmIndex, MetadataIndex, SchemaFingerprint, SourceFileIndex,
+    SourceMapIndex, SpeakerIndex, StatementIndex, decode_compiled_dialogue_messagepack,
+    encode_compiled_dialogue_messagepack,
 };
-use crate::{ScalarValue, Value};
+use crate::{
+    ScalarValue,
+    compiled::{CompiledArgument, CompiledConditionExpression, CompiledStatementKind},
+};
 
 use super::super::argument::ArgumentView;
 use super::super::availability_reason::ReasonValueView;
@@ -21,43 +22,10 @@ use super::super::source_files::SOURCE_FILE_TABLE;
 use super::super::statements::{
     ARM_TABLE, Pattern, STATEMENT_TABLE, StatementError, StatementKind,
 };
-use super::super::tests::fixture::statement_payload;
+use super::super::tests::fixture::all_tables;
 use super::super::text_rows::{CHOICE_TABLE, EchoView, LINE_TABLE, TextRowError};
 use super::super::{ENTRY_LEN, PREFIX_LEN, index, word};
 use super::{Envelope, Scene, SceneError, TABLE_COUNT, WIDTHS, encode};
-
-fn all_tables() -> CompiledDialoguePayload {
-    let mut payload = statement_payload();
-    payload.header.schema_fingerprint =
-        SchemaFingerprint::Fingerprint(canonical_source_fingerprint("schema"));
-    payload.blocks[0].default_speaker = Some(SpeakerIndex::new(0));
-    payload.metadata[0].value =
-        Value::Array(vec![ScalarValue::from("door"), ScalarValue::Integer(3)]);
-    payload.effects[0].args = vec![CompiledArgument::Value(ScalarValue::from("handle"))];
-    payload.availability_reasons[0].template = "Find {key}".into();
-    payload.condition_availability_reasons = vec![CompiledConditionAvailabilityReason {
-        function: "has_key".into(),
-        reason: payload.availability_reasons[0].id.clone(),
-        args: vec![CompiledAvailabilityReasonArgBinding {
-            name: "key".into(),
-            value: CompiledAvailabilityReasonArgValue::ConditionArg(0),
-        }],
-    }];
-    let Some(CompiledConditionExpression::Call(call)) =
-        &mut payload.choices[0].availability_requirement
-    else {
-        panic!("expected choice condition call");
-    };
-    call.args
-        .push(CompiledArgument::Value(ScalarValue::from("copper")));
-    let CompiledStatementKind::Match { scrutinee, .. } = &mut payload.statements[1].kind else {
-        panic!("expected a match");
-    };
-    scrutinee
-        .args
-        .push(CompiledArgument::Identifier("door".into()));
-    payload
-}
 
 fn set(bytes: &mut [u8], table: usize, field: usize, value: u32) {
     let start = index(word(bytes, PREFIX_LEN + ENTRY_LEN * table).unwrap()).unwrap() + field;
