@@ -82,6 +82,8 @@ passagers = "passagers"
 sur = "sur"
 
 [workspace.metadata.typos.default.extend-identifiers]
+# rustix exposes the POSIX write-only flag as OFlags::WRONLY.
+WRONLY = "WRONLY"
 # Published crate name in archived dependency-probe lockfile evidence.
 writeable = "writeable"
 
