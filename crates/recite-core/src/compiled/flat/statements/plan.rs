@@ -15,7 +15,7 @@ pub(super) struct Owners {
 impl Owners {
     pub(super) fn plan(dialogue: &CompiledDialogue) -> Result<Self> {
         let statement_count = wire_size(dialogue.statements.len())?;
-        let (arms, shared_empty) = plan_arms(dialogue, statement_count)?;
+        let arms = plan_arms(dialogue, statement_count)?;
         let mut statements = filled(dialogue.statements.len(), StatementOwner::Unowned)?;
         for (ordinal, block) in (0..).zip(&dialogue.blocks) {
             claim(
@@ -57,9 +57,6 @@ impl Owners {
                 Some(*owner),
             )?;
         }
-        if shared_empty {
-            return Err(StatementError::SharedEmptyArms);
-        }
         Ok(Self { statements, arms })
     }
 }
@@ -98,7 +95,7 @@ impl Event {
 fn plan_arms(
     dialogue: &CompiledDialogue,
     statement_count: u32,
-) -> Result<(Vec<Option<StatementIndex>>, bool)> {
+) -> Result<Vec<Option<StatementIndex>>> {
     let arm_count = wire_size(dialogue.match_arms.len())?;
     let event_count = dialogue
         .match_arms
@@ -118,19 +115,19 @@ fn plan_arms(
     // At depth one, XOR recovers the sole match index without scanning its interval.
     let mut active = Event::default();
     let mut owners = filled(dialogue.match_arms.len(), None)?;
-    let mut shared_empty = false;
     for ((arm, event), owner) in dialogue.match_arms.iter().zip(events).zip(&mut owners) {
         super::visit_owner();
         active.apply(event.count, event.owners)?;
-        match active.count {
-            0 => {}
-            1 => *owner = Some(StatementIndex::new(active.owners)),
-            _ if arm.statements.is_empty() => shared_empty = true,
-            _ => return Err(StatementError::Owner),
+        if !arm.statements.is_empty() {
+            match active.count {
+                0 => {}
+                1 => *owner = Some(StatementIndex::new(active.owners)),
+                _ => return Err(StatementError::Owner),
+            }
         }
         statement_range(arm.statements, statement_count, *owner)?;
     }
-    Ok((owners, shared_empty))
+    Ok(owners)
 }
 
 pub(super) fn filled<T: Copy>(len: usize, value: T) -> Result<Vec<T>> {

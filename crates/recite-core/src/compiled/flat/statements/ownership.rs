@@ -6,6 +6,8 @@ use crate::compiled::{
 
 use super::super::condition::{Conditions, RootView};
 use super::super::strings::charge_string;
+use super::super::word;
+use super::row::ARM_PREFIX_OFFSET;
 use super::{
     Pattern, ReferencedCounts, Result, StatementError, StatementKind, StatementOwner, StatementRows,
 };
@@ -20,6 +22,7 @@ impl StatementRows<'_> {
         remaining: &mut usize,
     ) -> Result<()> {
         let mut claims = Claims::default();
+        let owned_arms = self.validate_arms(counts, &mut claims, remaining)?;
         for index in 0..counts.blocks {
             super::visit_owner();
             let range = block_range(BlockIndex::new(index)).ok_or(StatementError::Owner)?;
@@ -56,8 +59,14 @@ impl StatementRows<'_> {
                 }
                 StatementKind::Match { root, arms } => {
                     advance_root(conditions, root, &mut next_root, false)?;
-                    checked_range(arms.start.as_u32(), arms.len, self.arm_count())?;
-                    add_claims(&mut claims.arms, arms.len, self.arm_count())?;
+                    let range = checked_range(arms.start.as_u32(), arms.len, self.arm_count())?;
+                    if !range.is_empty() {
+                        let count = self
+                            .nonempty_arms_before(range.end)?
+                            .checked_sub(self.nonempty_arms_before(range.start)?)
+                            .ok_or(StatementError::ArmPrefix)?;
+                        add_claims(&mut claims.arms, count, owned_arms)?;
+                    }
                 }
                 StatementKind::End | StatementKind::Divert(CompiledDivertTarget::End) => {}
             }
@@ -65,7 +74,11 @@ impl StatementRows<'_> {
         if next_root != conditions.len() {
             return Err(StatementError::Root);
         }
-        self.validate_arms(counts, &mut claims, remaining)?;
+        // Every nonempty reverse link contributes one valid claim. Equal totals
+        // rule out additional claims for any nonempty arm.
+        if claims.arms != owned_arms {
+            return Err(StatementError::Owner);
+        }
         self.validate_statement_owners(counts, block_range, claims.statements)
     }
 
@@ -84,7 +97,8 @@ impl StatementRows<'_> {
         counts: ReferencedCounts,
         claims: &mut Claims,
         remaining: &mut usize,
-    ) -> Result<()> {
+    ) -> Result<u32> {
+        let mut nonempty = 0u32;
         let mut owned = 0;
         for ordinal in 0..self.arm_count() {
             super::visit_owner();
@@ -93,7 +107,17 @@ impl StatementRows<'_> {
                 charge_string(value, remaining).ok_or(StatementError::StringBudget)?;
             }
             check_index(row.source_map.as_u32(), counts.source_maps)?;
+            let empty = row.statements.is_empty();
+            nonempty = nonempty
+                .checked_add(u32::from(!empty))
+                .ok_or(StatementError::ArmPrefix)?;
+            if self.nonempty_arms_before(ordinal + 1)? != nonempty {
+                return Err(StatementError::ArmPrefix);
+            }
             if let Some(owner) = row.owner {
+                if empty {
+                    return Err(StatementError::Owner);
+                }
                 let StatementKind::Match { arms, .. } = self.owner_kind(owner)? else {
                     return Err(StatementError::Owner);
                 };
@@ -106,12 +130,16 @@ impl StatementRows<'_> {
                 statement_range(row.statements, self.statement_count(), None)?;
             }
         }
-        // Each reverse link proves membership in one claim. Equal totals exclude both
-        // overlapping claims and missing links without visiting every index in a range.
-        if owned != claims.arms {
-            return Err(StatementError::Owner);
-        }
-        Ok(())
+        Ok(owned)
+    }
+
+    fn nonempty_arms_before(&self, boundary: u32) -> Result<u32> {
+        super::visit_owner();
+        let Some(previous) = boundary.checked_sub(1) else {
+            return Ok(0);
+        };
+        let row = self.arms.row(previous).ok_or(StatementError::Range)?;
+        word(row, ARM_PREFIX_OFFSET).ok_or(StatementError::Table)
     }
 
     fn validate_statement_owners(

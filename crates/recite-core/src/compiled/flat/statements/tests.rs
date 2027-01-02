@@ -1,10 +1,11 @@
 use crate::compiled::{
     BlockIndex, CompiledDialogue, CompiledMatchPattern, CompiledStatementKind, LineIndex,
-    MatchArmIndex, StatementIndex, decode_compiled_dialogue_messagepack,
-    encode_compiled_dialogue_messagepack,
+    MatchArmIndex, StatementIndex, canonical_compiled_dialogue_fingerprint,
+    decode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack,
 };
 
 use super::super::condition::{NodeView, Root, RootView};
+use super::super::scene::{self, Scene};
 use super::super::tests::packing::{set_table_word as set, table_start};
 use super::super::{index, word};
 use super::row::ABSENT;
@@ -88,7 +89,7 @@ fn v0_parity_preserves_variants_ranges_and_unowned_rows() {
             assert_eq!(view.kind, kind);
         }
 
-        for (ordinal, (expected, owner)) in (0..).zip(owned.match_arms.iter().zip([Some(1), Some(1), Some(1), Some(10), None])) {
+        for (ordinal, (expected, owner)) in (0..).zip(owned.match_arms.iter().zip([Some(1), Some(1), None, Some(10), None])) {
             let view = rows.arm(MatchArmIndex::new(ordinal)).unwrap();
             assert_eq!(view.source_map, expected.source_map);
             assert_eq!(view.statements, expected.statements);
@@ -135,6 +136,7 @@ fn malformed_tags_indices_ranges_and_links_are_rejected() {
         (STATEMENT_TABLE, 5 * STATEMENT_LEN + 4, 1, Error::Index),
         (STATEMENT_TABLE, 6 * STATEMENT_LEN + 4, 1, Error::Tag),
         (STATEMENT_TABLE, 7 * STATEMENT_LEN + 4, 1, Error::Tag),
+        (STATEMENT_TABLE, 7 * STATEMENT_LEN + 32, 2, Error::Owner), // Statement claims an empty arm.
         (STATEMENT_TABLE, 8 * STATEMENT_LEN + 32, 1, Error::Owner), // Noncanonical unowned.
         (STATEMENT_TABLE, 9 * STATEMENT_LEN + 16, 14, Error::Range), // Empty out of bounds.
         (ARM_TABLE, 0, 2, Error::Tag),
@@ -146,6 +148,12 @@ fn malformed_tags_indices_ranges_and_links_are_rejected() {
         (ARM_TABLE, 24, 99, Error::Owner),
         (ARM_TABLE, 24, ABSENT, Error::Owner), // Missing reverse Match link.
         (ARM_TABLE, ARM_LEN + 4, 1, Error::Tag), // Wildcard with a string ref.
+        (ARM_TABLE, 28, u32::MAX, Error::ArmPrefix),
+        (ARM_TABLE, ARM_LEN + 28, 1, Error::ArmPrefix), // Nonempty count fails to advance.
+        (ARM_TABLE, 2 * ARM_LEN + 28, 3, Error::ArmPrefix), // Empty count advances.
+        (ARM_TABLE, 2 * ARM_LEN + 24, 1, Error::Owner), // Empty arm has a reverse link.
+        (ARM_TABLE, 4 * ARM_LEN + 28, 3, Error::ArmPrefix), // Unowned nonempty arm counts.
+        (ARM_TABLE, 4 * ARM_LEN + 24, 1, Error::Owner), // Unowned nonempty arm gains unrelated owner.
         (ARM_TABLE, 4 * ARM_LEN + 12, 13, Error::Range), // Unowned arm bounds.
     ] {
         let mut asset = Asset::new(&dialogue);
@@ -200,26 +208,113 @@ fn orphan_arm_cannot_hide_overlapping_block_claims() {
 }
 
 #[test]
-fn v0_shared_empty_arms_get_a_distinct_error_and_nonempty_overlap_takes_precedence() {
+fn v0_shared_empty_arms_keep_ranges_ordinals_and_identity() {
     let mut input = payload();
     input.blocks[0].statements = range(0, 0);
-    input.statements = vec![statement(matched(arms(0, 2))); 2];
+    input.statements = [
+        matched(arms(0, 2)),
+        matched(arms(1, 2)),
+        CompiledStatementKind::End,
+        CompiledStatementKind::End,
+        matched(arms(4, 0)),
+    ]
+    .map(statement)
+    .to_vec();
     input.match_arms = vec![
-        arm(CompiledMatchPattern::Wildcard, range(0, 0)),
-        arm(CompiledMatchPattern::Variant(String::new()), range(2, 0)),
+        arm(CompiledMatchPattern::Wildcard, range(2, 1)),
+        arm(CompiledMatchPattern::Variant("shared".into()), range(0, 0)),
+        arm(CompiledMatchPattern::Variant("owned".into()), range(3, 1)),
+        arm(CompiledMatchPattern::Variant(String::new()), range(5, 0)),
     ];
-    let dialogue = round_trip(&CompiledDialogue::new(input.clone()));
-    let mut pool = String::from("prefix");
+    let owned = round_trip(&CompiledDialogue::new(input.clone()));
+    assert_eq!(owned.match_arms, input.match_arms);
+    assert_eq!(owned.statements, input.statements);
+    let bytes = scene::encode(&owned).unwrap();
+    let (scene, fingerprint) = Scene::read_with_identity(&bytes, usize::MAX).unwrap();
+    let mut canonical = Vec::new();
+    scene.write_canonical(usize::MAX, &mut canonical).unwrap();
     assert_eq!(
-        encode(&dialogue, 0, &mut pool, 0),
-        Err(Error::SharedEmptyArms)
+        canonical,
+        encode_compiled_dialogue_messagepack(&owned).unwrap()
     );
+    assert_eq!(
+        fingerprint,
+        canonical_compiled_dialogue_fingerprint(&owned).unwrap()
+    );
+    assert_eq!(scene.statements.arm_count(), 4);
+    let shared = scene.statements.arm(MatchArmIndex::new(1)).unwrap();
+    assert_eq!(shared.pattern, Pattern::Variant("shared"));
+    assert_eq!(shared.statements, range(0, 0));
+    assert_eq!(shared.owner, None);
+    for (ordinal, expected) in [(0, arms(0, 2)), (1, arms(1, 2)), (4, arms(4, 0))] {
+        assert!(matches!(
+            scene.statements.statement(StatementIndex::new(ordinal)).unwrap().kind,
+            StatementKind::Match { arms, .. } if arms == expected
+        ));
+    }
+    for (ordinal, owner) in [(2, 0), (3, 2)] {
+        assert_eq!(
+            scene
+                .statements
+                .statement(StatementIndex::new(ordinal))
+                .unwrap()
+                .owner,
+            StatementOwner::MatchArm(MatchArmIndex::new(owner)),
+        );
+    }
+
+    let mut malformed = Asset::new(&owned);
+    set(&mut malformed.bytes, STATEMENT_TABLE, 12, 3);
+    reject(&malformed, &owned, Error::Owner); // Both matches cover a nonempty arm.
+
+    let mut malformed = Asset::new(&owned);
+    set(
+        &mut malformed.bytes,
+        STATEMENT_TABLE,
+        4 * STATEMENT_LEN + 8,
+        5,
+    );
+    reject(&malformed, &owned, Error::Range); // Empty interval starts beyond the boundary.
+
+    input.statements[0] = statement(matched(arms(0, 3)));
+    let overlapping = CompiledDialogue::new(input);
+    let error = encode_compiled_dialogue_messagepack(&overlapping).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("statement 3 belongs to more than one statement range")
+    );
+    let mut pool = String::from("prefix");
+    assert_eq!(encode(&overlapping, 0, &mut pool, 0), Err(Error::Owner));
     assert_eq!(pool, "prefix");
-    input.statements.push(statement(CompiledStatementKind::End));
-    input.match_arms[1].statements = range(2, 1);
-    let dialogue = CompiledDialogue::new(input);
-    assert!(encode_compiled_dialogue_messagepack(&dialogue).is_err());
-    assert_eq!(encode(&dialogue, 0, &mut pool, 0), Err(Error::Owner));
+}
+
+#[test]
+fn v0_decode_still_checks_unowned_arm_ranges_and_source_maps() {
+    use serde_value::Value;
+
+    let canonical =
+        encode_compiled_dialogue_messagepack(&CompiledDialogue::new(payload())).unwrap();
+    for (field, value, message) in [
+        (
+            1,
+            Value::Seq(vec![Value::U32(14), Value::U32(0)]),
+            "match arm statements",
+        ),
+        (2, Value::U32(99), "match arm source map"),
+    ] {
+        let mut tables: Vec<Value> = rmp_serde::from_slice(&canonical).unwrap();
+        let Value::Seq(arms) = &mut tables[5] else {
+            panic!("expected arm table");
+        };
+        let Value::Seq(unowned) = &mut arms[4] else {
+            panic!("expected arm tuple");
+        };
+        unowned[field] = value;
+        let wire = rmp_serde::to_vec(&tables).unwrap();
+        let error = decode_compiled_dialogue_messagepack(&wire).unwrap_err();
+        assert!(error.to_string().contains(message), "{error}");
+    }
 }
 
 #[test]
@@ -289,8 +384,8 @@ fn disjoint_ownership_has_linear_encoder_and_reader_work() {
         })
     });
     result.unwrap();
-    assert_eq!(encoded_work, 7 * size);
-    assert_eq!(read_work, 5 * size + 1);
+    assert_eq!(encoded_work, 8 * size);
+    assert_eq!(read_work, 8 * size + 1);
 }
 
 #[test]
@@ -302,33 +397,37 @@ fn repeated_full_arm_ranges_are_bounded_and_late_nonempty_overlap_wins() {
     input.statements = vec![statement(matched(arms(0, 0))); size];
     input.match_arms = vec![arm(CompiledMatchPattern::Wildcard, range(0, 0)); size];
 
-    let mut asset = Asset::new(&CompiledDialogue::new(input.clone()));
-    for ordinal in 0..size {
-        set(
-            &mut asset.bytes,
-            STATEMENT_TABLE,
-            ordinal * STATEMENT_LEN + 12,
-            COUNT,
-        );
-    }
-    let (_, read_work) = count_owner_visits(|| {
-        reject(&asset, &CompiledDialogue::new(input.clone()), Error::Owner);
-    });
-    assert_eq!(read_work, 3);
-
     input.statements.fill(statement(matched(arms(0, COUNT))));
+    let dialogue = CompiledDialogue::new(input.clone());
+    let (asset, encoded_work) = count_owner_visits(|| Asset::new(&dialogue));
+    assert_eq!(encoded_work, 4 * size);
+    let mut budget = asset.budget;
+    let (result, read_work) = count_owner_visits(|| {
+        asset.read(&dialogue, &mut budget, |rows, _, _| {
+            assert_eq!(rows.statement_count(), COUNT);
+            let last = rows.arm(MatchArmIndex::new(COUNT - 1)).unwrap();
+            assert_eq!(last.statements, range(0, 0));
+            assert_eq!(last.owner, None);
+        })
+    });
+    result.unwrap();
+    assert_eq!(read_work, 6 * size + 1);
+
+    input.statements.push(statement(CompiledStatementKind::End));
+    input.match_arms[size - 1].statements = range(COUNT, 1);
     let mut pool = String::new();
     let (result, encoded_work) =
         count_owner_visits(|| encode(&CompiledDialogue::new(input.clone()), 0, &mut pool, 0));
-    assert_eq!(result, Err(Error::SharedEmptyArms));
-    assert_eq!(encoded_work, 3 * size);
-    input.statements.push(statement(CompiledStatementKind::End));
-    input.match_arms[size - 1].statements = range(COUNT, 1);
-    let (result, encoded_work) =
-        count_owner_visits(|| encode(&CompiledDialogue::new(input), 0, &mut pool, 0));
     assert_eq!(result, Err(Error::Owner));
     assert_eq!(encoded_work, 2 * size + 1);
     assert_eq!(pool, "");
+
+    input.statements[1..size].fill(statement(matched(arms(0, COUNT - 1))));
+    let dialogue = CompiledDialogue::new(input);
+    let mut asset = Asset::new(&dialogue);
+    set(&mut asset.bytes, STATEMENT_TABLE, STATEMENT_LEN + 12, COUNT);
+    let (_, read_work) = count_owner_visits(|| reject(&asset, &dialogue, Error::Owner));
+    assert_eq!(read_work, 2 * size + 7);
 }
 
 #[test]

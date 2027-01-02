@@ -26,9 +26,9 @@ pub(super) enum StatementError {
     Prompt,
     Root,
     Owner,
+    ArmPrefix,
     String,
     StringBudget,
-    SharedEmptyArms,
     Envelope(EnvelopeError),
 }
 

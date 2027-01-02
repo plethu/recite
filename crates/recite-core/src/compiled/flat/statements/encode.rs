@@ -64,11 +64,14 @@ pub(in super::super) fn encode(
     }
 
     let initial_len = pool.len();
+    let mut nonempty = 0;
     let result = dialogue
         .match_arms
         .iter()
         .zip(owners.arms)
         .try_for_each(|(arm, owner)| {
+            super::visit_owner();
+            nonempty = add_size(nonempty, u32::from(!arm.statements.is_empty()))?;
             check_index(arm.source_map.as_u32(), counts.source_maps)?;
             match &arm.pattern {
                 CompiledMatchPattern::Wildcard => push(arms, [WILDCARD, 0, 0]),
@@ -84,6 +87,7 @@ pub(in super::super) fn encode(
                     arm.statements.len,
                     arm.source_map.as_u32(),
                     owner.map_or(ABSENT, |owner| owner.as_u32()),
+                    nonempty,
                 ],
             );
             Ok::<_, StatementError>(())
