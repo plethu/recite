@@ -1,9 +1,9 @@
 use crate::compiled::{
     BlockIndex, ChoiceIndex, CompiledArgument, CompiledAvailabilityReasonArgBinding,
     CompiledAvailabilityReasonArgValue, CompiledChoiceEcho, CompiledConditionAvailabilityReason,
-    CompiledConditionExpression, CompiledDialogue, CompiledDialoguePayload, CompiledStatementKind,
-    EffectIndex, LineIndex, MatchArmIndex, MetadataIndex, SchemaFingerprint, SourceFileIndex,
-    SourceMapIndex, SpeakerIndex, StatementIndex, canonical_source_fingerprint,
+    CompiledConditionCall, CompiledConditionExpression, CompiledDialogue, CompiledDialoguePayload,
+    CompiledStatementKind, EffectIndex, LineIndex, MatchArmIndex, MetadataIndex, SchemaFingerprint,
+    SourceFileIndex, SourceMapIndex, SpeakerIndex, StatementIndex, canonical_source_fingerprint,
     decode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack,
 };
 use crate::{ScalarValue, Value};
@@ -71,6 +71,73 @@ fn assert_borrowed(bytes: &[u8], view: &[u8]) {
         .checked_sub(bytes.as_ptr().addr())
         .unwrap();
     assert!(std::ptr::eq(view, &bytes[start..start + view.len()]));
+}
+
+fn assert_condition_roots(scene: &Scene<'_>, owned: &CompiledDialogue, bytes: &[u8]) {
+    let check_call = |index, expected: &CompiledConditionCall| {
+        let call = scene.conditions.call(index).unwrap();
+        assert_borrowed(bytes, call.function.as_bytes());
+        assert_eq!(call.function, expected.function);
+        assert_eq!(call.args.iter().len(), expected.args.len());
+        for (actual, expected) in call.args.iter().zip(&expected.args) {
+            match (actual.unwrap(), expected) {
+                (ArgumentView::Identifier(name), CompiledArgument::Identifier(id)) => {
+                    assert_eq!(name, id)
+                }
+                (
+                    ArgumentView::Value(ScalarView::String(text)),
+                    CompiledArgument::Value(ScalarValue::String(value)),
+                ) => assert_eq!(text, value),
+                pair => panic!("unexpected fixture arguments {pair:?}"),
+            }
+        }
+    };
+    let check_expression = |root, expected: &CompiledConditionExpression| {
+        let RootView::Expression(node) = scene.conditions.root(root).unwrap() else {
+            panic!("expected expression");
+        };
+        let (NodeView::Call(index), CompiledConditionExpression::Call(call)) =
+            (scene.conditions.node(node).unwrap(), expected)
+        else {
+            panic!("expected a call expression");
+        };
+        check_call(index, call);
+    };
+    for (ordinal, choice) in (0..).zip(&owned.choices) {
+        let row = scene.text.choice(ChoiceIndex::new(ordinal)).unwrap();
+        match (
+            row.availability_requirement,
+            &choice.availability_requirement,
+        ) {
+            (Some(root), Some(condition)) => check_expression(root, condition),
+            (None, None) => {}
+            _ => panic!("choice condition presence changed"),
+        }
+    }
+    for (ordinal, statement) in (0..).zip(&owned.statements) {
+        let row = scene
+            .statements
+            .statement(StatementIndex::new(ordinal))
+            .unwrap();
+        match &statement.kind {
+            CompiledStatementKind::If { condition, .. } => {
+                let StatementKind::If { root, .. } = row.kind else {
+                    panic!("expected if")
+                };
+                check_expression(root, condition);
+            }
+            CompiledStatementKind::Match { scrutinee, .. } => {
+                let StatementKind::Match { root, .. } = row.kind else {
+                    panic!("expected match")
+                };
+                let RootView::DirectCall(index) = scene.conditions.root(root).unwrap() else {
+                    panic!("expected match call");
+                };
+                check_call(index, scrutinee);
+            }
+            _ => {}
+        }
+    }
 }
 
 #[test]
@@ -243,24 +310,7 @@ fn all_32_tables_match_v0_and_borrow_from_the_input() {
             .availability_reason_override,
         Some(reason.id)
     );
-    let RootView::Expression(node) = scene
-        .conditions
-        .root(choice.availability_requirement.unwrap())
-        .unwrap()
-    else {
-        panic!("expected choice expression");
-    };
-    let NodeView::Call(call) = scene.conditions.node(node).unwrap() else {
-        panic!("expected choice call");
-    };
-    let call = scene.conditions.call(call).unwrap();
-    assert_eq!(call.function, "has_key");
-    assert!(
-        call.args
-            .iter()
-            .eq([Ok(ArgumentView::Value(ScalarView::String("copper")))])
-    );
-    assert_borrowed(&bytes, call.function.as_bytes());
+    assert_condition_roots(&scene, &owned, &bytes);
 
     let StatementKind::If { root: if_root, .. } = scene
         .statements
@@ -290,15 +340,6 @@ fn all_32_tables_match_v0_and_borrow_from_the_input() {
         ),
         (2, 2, 3, 6)
     );
-    assert!(matches!(
-        scene.conditions.root(if_root),
-        Ok(RootView::Expression(_))
-    ));
-    let RootView::DirectCall(call) = scene.conditions.root(match_root).unwrap() else {
-        panic!("expected match call");
-    };
-    let call = scene.conditions.call(call).unwrap();
-    assert!(call.args.iter().eq([Ok(ArgumentView::Identifier("door"))]));
     let first = scene.statements.arm(arms.start).unwrap();
     let Pattern::Variant(value) = first.pattern else {
         panic!("expected match variant");
