@@ -38,10 +38,10 @@ impl From<EnvelopeError> for SourceFilesError {
 }
 
 #[derive(Debug, Eq, PartialEq)]
-pub(super) struct SourceFileView<'a> {
-    pub(super) path: &'a str,
-    pub(super) algorithm: &'a str,
-    pub(super) digest: &'a [u8],
+pub struct SourceFileView<'a> {
+    pub path: &'a str,
+    pub algorithm: &'a str,
+    pub digest: &'a [u8],
 }
 
 #[derive(Debug)]

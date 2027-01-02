@@ -19,7 +19,9 @@ pub use fingerprint::{
     BLAKE3_DIGEST_LEN, ContentFingerprint, FingerprintAlgorithm, FingerprintDigest,
     SchemaFingerprint, canonical_compiled_dialogue_fingerprint, canonical_source_fingerprint,
 };
-pub use flat::{CompiledAssetHeaderView, FlatAssetError, FlatDialogue, encode_compiled_dialogue};
+pub use flat::{
+    CompiledAssetHeaderView, FlatAssetError, FlatDialogue, encode_compiled_dialogue, views,
+};
 pub use header::{
     COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0, CompiledAssetEncoding,
     CompiledAssetHeader, CompiledAssetId, CompiledInspectionEncoding, CompilerVersion, SourceMapId,
@@ -49,6 +51,7 @@ pub use table::{
     MatchArmRange, MetadataIndex, MetadataRange, SourceFileIndex, SourceMapIndex, SpeakerIndex,
     StatementIndex, StatementRange, TableRange,
 };
+pub use views::DialogueRef;
 pub use wire::*;
 
 /// Error returned when constructing constrained compiled model values.

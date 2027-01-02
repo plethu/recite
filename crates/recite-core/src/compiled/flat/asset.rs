@@ -1,6 +1,6 @@
 use crate::compiled::{
     BlockIndex, COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0,
-    CompiledAssetEncodeError, CompiledDialogue, ContentFingerprint, LineIndex,
+    CompiledAssetEncodeError, CompiledDialogue, ContentFingerprint, DialogueRef, LineIndex,
     V0_COMPILED_DIALOGUE_FIELDS, messagepack::messagepack_asset_format_versions,
     messagepack_array_len, validate_compiled_dialogue,
 };
@@ -63,7 +63,7 @@ fn encoding_error(error: SceneError) -> FlatAssetError {
 /// A validated compiled asset borrowing the original flat bytes.
 #[derive(Debug)]
 pub struct FlatDialogue<'a> {
-    scene: Scene<'a>,
+    pub(super) scene: Scene<'a>,
     identity: ContentFingerprint,
 }
 
@@ -110,7 +110,7 @@ impl<'a> FlatDialogue<'a> {
 
     /// Resolve a block identifier through the asset's sorted lookup table.
     pub fn block_index(&self, id: &str) -> Option<BlockIndex> {
-        self.scene.blocks.block_lookup.find(id).map(BlockIndex::new)
+        DialogueRef::from(self).block_index(id).ok().flatten()
     }
 
     /// Borrow a line's decoded source text by its table index.
@@ -123,7 +123,7 @@ impl<'a> FlatDialogue<'a> {
 
     /// Explicitly reconstruct the owned dialogue and retain its verified identity.
     pub fn materialize_dialogue(&self) -> Result<CompiledDialogue, FlatAssetError> {
-        let dialogue = CompiledDialogue::new(materialize::payload(&self.scene)?);
+        let dialogue = CompiledDialogue::new(materialize::payload(self)?);
         dialogue.cache_content_fingerprint(Ok(self.identity.clone()));
         Ok(dialogue)
     }

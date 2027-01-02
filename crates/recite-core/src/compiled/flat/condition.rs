@@ -77,7 +77,7 @@ pub(super) struct Conditions<'a> {
     args: Arguments<'a>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 pub(super) struct Children<'a> {
     rows: &'a [[u8; NODE_LEN]],
     next: u32,

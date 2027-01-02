@@ -1,0 +1,140 @@
+//! Borrowed reads over owned and flat compiled dialogue.
+
+use crate::compiled::{
+    BlockIndex, CompiledAssetEncodeError, CompiledAssetHeaderView, CompiledDialogue,
+    ContentFingerprint, SchemaFingerprint,
+};
+
+use super::{FlatDialogue, scene::Scene};
+
+mod control;
+mod data;
+mod rows;
+mod sequence;
+mod text;
+
+pub use super::{
+    argument::ArgumentView,
+    availability_reason::{BindingView as ReasonBindingView, ReasonValueView, ReasonView},
+    block_speaker::BlockView,
+    interpolation::{BindingView as InterpolationBindingView, TextPair},
+    scalar::ScalarView,
+    scene_header::SchemaFingerprintView,
+    source_files::SourceFileView,
+    source_map::SourceMapEntryView,
+    statements::Pattern as MatchPatternView,
+    text_rows::EchoView,
+};
+pub use control::{
+    CallView, ConditionChildren, ConditionRef, ConditionView, MatchArmView, StatementKindView,
+    StatementView,
+};
+pub use data::{EffectView, MappingView, MetadataValueView, MetadataView};
+pub use sequence::{Arguments, InterpolationBindings, ReasonBindings, Rows, Scalars};
+pub use text::{ChoiceView, InterpolationView, LineView};
+
+/// A short, copyable borrow of an immutable compiled asset.
+#[derive(Clone, Copy, Debug)]
+pub struct DialogueRef<'a>(Storage<'a>);
+
+#[derive(Clone, Copy, Debug)]
+enum Storage<'a> {
+    Owned(&'a CompiledDialogue),
+    Flat(&'a FlatDialogue<'a>),
+}
+
+impl<'a> From<&'a CompiledDialogue> for DialogueRef<'a> {
+    fn from(value: &'a CompiledDialogue) -> Self {
+        Self(Storage::Owned(value))
+    }
+}
+
+impl<'a, 'bytes: 'a> From<&'a FlatDialogue<'bytes>> for DialogueRef<'a> {
+    fn from(value: &'a FlatDialogue<'bytes>) -> Self {
+        Self(Storage::Flat(value))
+    }
+}
+
+impl<'a> DialogueRef<'a> {
+    /// Read the logical header. Owned payloads may contain an unsupported version.
+    pub fn header(self) -> CompiledAssetHeaderView<'a> {
+        let dialogue = match self.0 {
+            Storage::Owned(dialogue) => dialogue,
+            Storage::Flat(flat) => return *flat.header(),
+        };
+        let header = &dialogue.header;
+        CompiledAssetHeaderView {
+            format_version: header.format_version,
+            compiler_compatibility_version: header.compiler_compatibility_version,
+            primary_encoding: header.primary_encoding,
+            inspection_encoding: header.inspection_encoding,
+            compiler_version: header.compiler_version.as_str(),
+            asset_id: header.asset_id.as_str(),
+            source_map_id: header.source_map_id.as_str(),
+            schema_fingerprint: match &header.schema_fingerprint {
+                SchemaFingerprint::NoSchema => SchemaFingerprintView::NoSchema,
+                SchemaFingerprint::Fingerprint(value) => SchemaFingerprintView::Fingerprint {
+                    algorithm: value.algorithm().as_str(),
+                    digest: value.digest().as_bytes(),
+                },
+            },
+            default_block: dialogue.default_block,
+        }
+    }
+
+    pub fn default_block(self) -> BlockIndex {
+        self.header().default_block()
+    }
+
+    /// Borrow the cached canonical identity, preparing it on first use for a cold owned asset.
+    pub fn content_fingerprint(
+        self,
+    ) -> Result<&'a ContentFingerprint, &'a CompiledAssetEncodeError> {
+        match self.0 {
+            Storage::Owned(dialogue) => dialogue.content_fingerprint(),
+            Storage::Flat(flat) => Ok(flat.content_fingerprint()),
+        }
+    }
+}
+
+impl<'a> Storage<'a> {
+    fn read<T>(
+        self,
+        owned: impl FnOnce(&'a CompiledDialogue) -> T,
+        flat: impl FnOnce(&'a Scene<'a>) -> T,
+    ) -> T {
+        match self {
+            Self::Owned(asset) => owned(asset),
+            Self::Flat(asset) => flat(&asset.scene),
+        }
+    }
+}
+
+/// An invalid index, range, or reference in a compiled asset.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
+#[non_exhaustive]
+pub enum DialogueReadError {
+    #[error("{table} index {index} is out of range")]
+    Index { table: &'static str, index: usize },
+    #[error("{table} range {start} + {len} exceeds table length {table_len}")]
+    Range {
+        table: &'static str,
+        start: u32,
+        len: u32,
+        table_len: usize,
+    },
+    #[error("{table} lookup points to a different ID at index {index}")]
+    LookupMismatch { table: &'static str, index: u32 },
+    #[error("invalid {0} row")]
+    InvalidRow(&'static str),
+}
+
+type Read<T> = Result<T, DialogueReadError>;
+
+fn at<T>(row: Option<T>, table: &'static str, index: usize) -> Read<T> {
+    row.ok_or(DialogueReadError::Index { table, index })
+}
+
+fn ordinal(index: usize, table: &'static str) -> Read<u32> {
+    u32::try_from(index).map_err(|_| DialogueReadError::Index { table, index })
+}

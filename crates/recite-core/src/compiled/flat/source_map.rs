@@ -28,11 +28,11 @@ impl From<EnvelopeError> for SourceMapError {
 }
 
 #[derive(Debug, Eq, PartialEq)]
-pub(super) struct SourceMapEntryView<'a> {
-    pub(super) source_file: SourceFileIndex,
-    pub(super) file: &'a str,
-    pub(super) start: SourcePosition,
-    pub(super) end: Option<SourcePosition>,
+pub struct SourceMapEntryView<'a> {
+    pub source_file: SourceFileIndex,
+    pub file: &'a str,
+    pub start: SourcePosition,
+    pub end: Option<SourcePosition>,
 }
 
 #[derive(Debug)]

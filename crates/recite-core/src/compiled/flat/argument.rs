@@ -23,12 +23,12 @@ pub(super) enum ArgumentError {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum ArgumentView<'a> {
+pub enum ArgumentView<'a> {
     Identifier(&'a str),
     Value(ScalarView<'a>),
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub(super) struct Arguments<'a> {
     pool: BodyPool<'a>,
     rows: &'a [[u8; SCALAR_LEN]],

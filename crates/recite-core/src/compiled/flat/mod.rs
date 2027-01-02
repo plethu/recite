@@ -20,6 +20,7 @@ mod source_map;
 mod statements;
 mod strings;
 mod text_rows;
+pub mod views;
 
 pub use asset::{FlatAssetError, FlatDialogue, encode_compiled_dialogue};
 pub use scene_header::CompiledAssetHeaderView;

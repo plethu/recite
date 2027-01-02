@@ -59,12 +59,13 @@ impl From<EnvelopeError> for AvailabilityReasonError {
 pub(super) struct AvailabilityReasons<'a> {
     rows: Rows<'a>,
     reason_lookup: Lookup<'a>,
+    mapping_lookup: Lookup<'a>,
 }
 
 #[derive(Debug, Eq, PartialEq)]
-pub(super) struct ReasonView<'a> {
-    pub(super) id: &'a str,
-    pub(super) template: &'a str,
+pub struct ReasonView<'a> {
+    pub id: &'a str,
+    pub template: &'a str,
 }
 
 #[derive(Debug)]
@@ -75,18 +76,18 @@ pub(super) struct MappingView<'a> {
 }
 
 #[derive(Debug, PartialEq)]
-pub(super) struct BindingView<'a> {
-    pub(super) name: &'a str,
-    pub(super) value: ReasonValueView<'a>,
+pub struct BindingView<'a> {
+    pub name: &'a str,
+    pub value: ReasonValueView<'a>,
 }
 
 #[derive(Debug, PartialEq)]
-pub(super) enum ReasonValueView<'a> {
+pub enum ReasonValueView<'a> {
     ConditionArg(u32),
     Literal(ScalarView<'a>),
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub(super) struct Bindings<'a> {
     pool: BodyPool<'a>,
     rows: &'a [[u8; BINDING_WIDTH as usize]],
@@ -169,13 +170,14 @@ impl<'a> AvailabilityReasons<'a> {
         let reason_lookup = reason_lookup
             .validate(|ordinal| rows.key(&rows.reasons, ordinal))
             .map_err(AvailabilityReasonError::Lookup)?;
-        mapping_lookup
+        let mapping_lookup = mapping_lookup
             .validate(|ordinal| rows.key(&rows.mappings, ordinal))
             .map_err(AvailabilityReasonError::Lookup)?;
         *remaining = budget;
         Ok(Self {
             rows,
             reason_lookup,
+            mapping_lookup,
         })
     }
 
@@ -193,6 +195,10 @@ impl<'a> AvailabilityReasons<'a> {
 
     pub(super) fn find_reason(&self, id: &str) -> Option<ReasonView<'a>> {
         self.get_reason(self.reason_lookup.find(id)?)
+    }
+
+    pub(super) fn find_mapping(&self, function: &str) -> Option<MappingView<'a>> {
+        self.get_mapping(self.mapping_lookup.find(function)?)
     }
 
     pub(super) fn get_mapping(&self, ordinal: u32) -> Option<MappingView<'a>> {

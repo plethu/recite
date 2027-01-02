@@ -85,7 +85,7 @@ pub(in super::super) struct StatementView {
 }
 
 #[derive(Debug, Eq, PartialEq)]
-pub(in super::super) enum Pattern<'a> {
+pub enum Pattern<'a> {
     Wildcard,
     Variant(&'a str),
 }

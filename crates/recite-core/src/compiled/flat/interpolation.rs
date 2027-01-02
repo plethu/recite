@@ -59,16 +59,16 @@ pub(super) struct RowCounts {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) struct TextPair<'a> {
-    pub(super) decoded: &'a str,
-    pub(super) authored: &'a str,
+pub struct TextPair<'a> {
+    pub decoded: &'a str,
+    pub authored: &'a str,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) struct BindingView<'a> {
-    pub(super) name: &'a str,
-    pub(super) value: &'a str,
-    pub(super) value_type: InterpolationType,
+pub struct BindingView<'a> {
+    pub name: &'a str,
+    pub value: &'a str,
+    pub value_type: InterpolationType,
 }
 
 #[derive(Debug)]

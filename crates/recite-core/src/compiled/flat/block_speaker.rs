@@ -45,13 +45,13 @@ pub(super) struct RowCounts {
 }
 
 #[derive(Debug, Eq, PartialEq)]
-pub(super) struct BlockView<'a> {
-    pub(super) id: &'a str,
-    pub(super) source_file: SourceFileIndex,
-    pub(super) statements: StatementRange,
-    pub(super) metadata: MetadataRange,
-    pub(super) default_speaker: Option<SpeakerIndex>,
-    pub(super) source_map: SourceMapIndex,
+pub struct BlockView<'a> {
+    pub id: &'a str,
+    pub source_file: SourceFileIndex,
+    pub statements: StatementRange,
+    pub metadata: MetadataRange,
+    pub default_speaker: Option<SpeakerIndex>,
+    pub source_map: SourceMapIndex,
 }
 
 #[derive(Debug)]

@@ -1,0 +1,155 @@
+use crate::compiled::{
+    ChoiceIndex, ChoiceRange, CompiledChoiceEcho, CompiledDivertTarget, CompiledInterpolationMode,
+    LineIndex, MetadataRange, SourceMapIndex, SpeakerIndex,
+};
+
+use super::{
+    ConditionRef, DialogueRef, EchoView, InterpolationBindings, Read, Rows, TextPair, at,
+    sequence::bounds,
+};
+
+#[derive(Clone, Copy, Debug)]
+pub struct InterpolationView<'a> {
+    pub mode: CompiledInterpolationMode,
+    pub singular: TextPair<'a>,
+    pub plural_source_text: Option<&'a str>,
+    pub authored_plural_source_text: Option<&'a str>,
+    pub bindings: InterpolationBindings<'a>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct LineView<'a> {
+    pub id: &'a str,
+    pub interpolation: InterpolationView<'a>,
+    pub speaker: Option<SpeakerIndex>,
+    pub metadata: MetadataRange,
+    pub source_map: SourceMapIndex,
+}
+
+#[derive(Debug)]
+pub struct ChoiceView<'a> {
+    pub id: &'a str,
+    pub interpolation: InterpolationView<'a>,
+    pub metadata: MetadataRange,
+    pub availability_requirement: Option<ConditionRef<'a>>,
+    pub availability_requirement_source_text: Option<&'a str>,
+    pub availability_reason_override: Option<&'a str>,
+    pub target: CompiledDivertTarget,
+    pub echo: EchoView<'a>,
+    pub source_map: SourceMapIndex,
+}
+
+impl<'a> From<super::super::interpolation::InterpolationView<'a>> for InterpolationView<'a> {
+    fn from(view: super::super::interpolation::InterpolationView<'a>) -> Self {
+        Self {
+            mode: view.mode,
+            singular: view.singular,
+            plural_source_text: view.plural.map(|text| text.decoded),
+            authored_plural_source_text: view.plural.map(|text| text.authored),
+            bindings: InterpolationBindings::flat(view.bindings),
+        }
+    }
+}
+
+impl<'a> DialogueRef<'a> {
+    pub fn line(self, index: LineIndex) -> Read<LineView<'a>> {
+        let ordinal = index.as_u32() as usize;
+        self.0.read(
+            |asset| {
+                at(asset.lines.get(ordinal), "line", ordinal).map(|row| LineView {
+                    id: row.id.as_str(),
+                    interpolation: InterpolationView {
+                        mode: row.interpolation_mode,
+                        singular: TextPair {
+                            decoded: &row.source_text,
+                            authored: &row.authored_source_text,
+                        },
+                        plural_source_text: row.plural_source_text.as_deref(),
+                        authored_plural_source_text: row.authored_plural_source_text.as_deref(),
+                        bindings: InterpolationBindings::owned(&row.interpolation_bindings),
+                    },
+                    speaker: row.speaker,
+                    metadata: row.metadata,
+                    source_map: row.source_map,
+                })
+            },
+            |scene| {
+                at(scene.text.line(index), "line", ordinal).map(|row| LineView {
+                    id: row.id,
+                    interpolation: row.interpolation.into(),
+                    speaker: row.speaker,
+                    metadata: row.metadata,
+                    source_map: row.source_map,
+                })
+            },
+        )
+    }
+
+    pub fn choices(self, range: ChoiceRange) -> Read<Rows<'a, ChoiceView<'a>>> {
+        let len = self.0.read(
+            |asset| asset.choices.len(),
+            |scene| scene.text.counts().choices as usize,
+        );
+        let window = bounds("choices", len, range, ChoiceIndex::as_u32)?;
+        Ok(Rows::new(self, "choice", window, |asset, index| {
+            asset.choice(ChoiceIndex::new(index))
+        }))
+    }
+
+    pub fn choice(self, index: ChoiceIndex) -> Read<ChoiceView<'a>> {
+        let ordinal = index.as_u32() as usize;
+        self.0.read(
+            |asset| {
+                at(asset.choices.get(ordinal), "choice", ordinal).map(|row| ChoiceView {
+                    id: row.id.as_str(),
+                    interpolation: InterpolationView {
+                        mode: row.interpolation_mode,
+                        singular: TextPair {
+                            decoded: &row.source_text,
+                            authored: &row.authored_source_text,
+                        },
+                        plural_source_text: None,
+                        authored_plural_source_text: None,
+                        bindings: InterpolationBindings::owned(&row.interpolation_bindings),
+                    },
+                    metadata: row.metadata,
+                    availability_requirement: row
+                        .availability_requirement
+                        .as_ref()
+                        .map(ConditionRef::owned),
+                    availability_requirement_source_text: row
+                        .availability_requirement_source_text
+                        .as_deref(),
+                    availability_reason_override: row
+                        .availability_reason_override
+                        .as_ref()
+                        .map(|id| id.as_str()),
+                    target: row.target.clone(),
+                    echo: match &row.echo {
+                        CompiledChoiceEcho::None => EchoView::None,
+                        CompiledChoiceEcho::SelectedText => EchoView::SelectedText,
+                        CompiledChoiceEcho::ExplicitLine(id) => EchoView::ExplicitLine(id.as_str()),
+                    },
+                    source_map: row.source_map,
+                })
+            },
+            |scene| {
+                let row = at(scene.text.choice(index), "choice", ordinal)?;
+                Ok(ChoiceView {
+                    id: row.id,
+                    interpolation: row.interpolation.into(),
+                    metadata: row.metadata,
+                    availability_requirement: row
+                        .availability_requirement
+                        .map(|root| ConditionRef::flat(&scene.conditions, root))
+                        .transpose()?,
+                    availability_requirement_source_text: row.availability_requirement_source_text,
+                    availability_reason_override: row.availability_reason_override,
+                    target: row.target,
+                    echo: row.echo,
+                    source_map: row.source_map,
+                })
+            },
+        )
+    }
+}

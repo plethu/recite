@@ -44,7 +44,7 @@ pub(in super::super) struct ChoiceView<'a> {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(in super::super) enum EchoView<'a> {
+pub enum EchoView<'a> {
     None,
     SelectedText,
     ExplicitLine(&'a str),

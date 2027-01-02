@@ -5,12 +5,15 @@ use crate::compiled::{
 };
 
 use super::super::{
-    FlatAssetError, availability_reason::ReasonValueView, interpolation::Bindings, scene::Scene,
-    text_rows::EchoView,
+    FlatAssetError,
+    scene::Scene,
+    views::{DialogueRef, EchoView, InterpolationBindings, MappingView, ReasonValueView},
 };
 use super::{control, present, rows, scalar, typed};
 
-fn bindings(bindings: &Bindings<'_>) -> Result<Vec<CompiledInterpolationBinding>, FlatAssetError> {
+fn bindings(
+    bindings: InterpolationBindings<'_>,
+) -> Result<Vec<CompiledInterpolationBinding>, FlatAssetError> {
     bindings
         .iter()
         .map(|binding| {
@@ -24,17 +27,20 @@ fn bindings(bindings: &Bindings<'_>) -> Result<Vec<CompiledInterpolationBinding>
         .collect()
 }
 
-pub(super) fn lines(scene: &Scene<'_>) -> Result<Vec<CompiledLine>, FlatAssetError> {
-    rows(scene.text.counts().lines, |ordinal| {
-        let line = present(scene.text.line(LineIndex::new(ordinal)), "line row")?;
+pub(super) fn lines(
+    dialogue: DialogueRef<'_>,
+    count: u32,
+) -> Result<Vec<CompiledLine>, FlatAssetError> {
+    rows(count, |ordinal| {
+        let line = typed(dialogue.line(LineIndex::new(ordinal)))?;
         let text = line.interpolation;
         Ok(CompiledLine {
             id: typed(line.id.try_into())?,
             source_text: text.singular.decoded.into(),
             authored_source_text: text.singular.authored.into(),
-            plural_source_text: text.plural.map(|text| text.decoded.into()),
-            authored_plural_source_text: text.plural.map(|text| text.authored.into()),
-            interpolation_bindings: bindings(&text.bindings)?,
+            plural_source_text: text.plural_source_text.map(str::to_owned),
+            authored_plural_source_text: text.authored_plural_source_text.map(str::to_owned),
+            interpolation_bindings: bindings(text.bindings)?,
             interpolation_mode: text.mode,
             speaker: line.speaker,
             metadata: line.metadata,
@@ -43,9 +49,12 @@ pub(super) fn lines(scene: &Scene<'_>) -> Result<Vec<CompiledLine>, FlatAssetErr
     })
 }
 
-pub(super) fn choices(scene: &Scene<'_>) -> Result<Vec<CompiledChoice>, FlatAssetError> {
-    rows(scene.text.counts().choices, |ordinal| {
-        let choice = present(scene.text.choice(ChoiceIndex::new(ordinal)), "choice row")?;
+pub(super) fn choices(
+    dialogue: DialogueRef<'_>,
+    count: u32,
+) -> Result<Vec<CompiledChoice>, FlatAssetError> {
+    rows(count, |ordinal| {
+        let choice = typed(dialogue.choice(ChoiceIndex::new(ordinal)))?;
         let text = choice.interpolation;
         let echo = match choice.echo {
             EchoView::None => CompiledChoiceEcho::None,
@@ -56,12 +65,12 @@ pub(super) fn choices(scene: &Scene<'_>) -> Result<Vec<CompiledChoice>, FlatAsse
             id: typed(choice.id.try_into())?,
             source_text: text.singular.decoded.into(),
             authored_source_text: text.singular.authored.into(),
-            interpolation_bindings: bindings(&text.bindings)?,
+            interpolation_bindings: bindings(text.bindings)?,
             interpolation_mode: text.mode,
             metadata: choice.metadata,
             availability_requirement: choice
                 .availability_requirement
-                .map(|root| control::expression(&scene.conditions, root))
+                .map(control::expression)
                 .transpose()?,
             availability_requirement_source_text: choice
                 .availability_requirement_source_text
@@ -95,33 +104,39 @@ pub(super) fn mappings(
     scene: &Scene<'_>,
 ) -> Result<Vec<CompiledConditionAvailabilityReason>, FlatAssetError> {
     rows(scene.reasons.mapping_count(), |ordinal| {
-        let mapping = present(
+        let mapping = MappingView::from(present(
             scene.reasons.get_mapping(ordinal),
             "condition reason mapping row",
-        )?;
-        let args = mapping
-            .args
-            .iter()
-            .map(|argument| -> Result<_, FlatAssetError> {
-                let argument = typed(argument)?;
-                let value = match argument.value {
-                    ReasonValueView::ConditionArg(index) => {
-                        CompiledAvailabilityReasonArgValue::ConditionArg(index)
-                    }
-                    ReasonValueView::Literal(value) => {
-                        CompiledAvailabilityReasonArgValue::Literal(scalar(value))
-                    }
-                };
-                Ok(CompiledAvailabilityReasonArgBinding {
-                    name: argument.name.into(),
-                    value,
-                })
+        )?);
+        mapping_payload(mapping)
+    })
+}
+
+pub(super) fn mapping_payload(
+    mapping: MappingView<'_>,
+) -> Result<CompiledConditionAvailabilityReason, FlatAssetError> {
+    let args = mapping
+        .args
+        .iter()
+        .map(|argument| -> Result<_, FlatAssetError> {
+            let argument = typed(argument)?;
+            let value = match argument.value {
+                ReasonValueView::ConditionArg(index) => {
+                    CompiledAvailabilityReasonArgValue::ConditionArg(index)
+                }
+                ReasonValueView::Literal(value) => {
+                    CompiledAvailabilityReasonArgValue::Literal(scalar(value))
+                }
+            };
+            Ok(CompiledAvailabilityReasonArgBinding {
+                name: argument.name.into(),
+                value,
             })
-            .collect::<Result<_, _>>()?;
-        Ok(CompiledConditionAvailabilityReason {
-            function: mapping.function.into(),
-            reason: typed(mapping.reason.try_into())?,
-            args,
         })
+        .collect::<Result<_, _>>()?;
+    Ok(CompiledConditionAvailabilityReason {
+        function: mapping.function.into(),
+        reason: typed(mapping.reason.try_into())?,
+        args,
     })
 }

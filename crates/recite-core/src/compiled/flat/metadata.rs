@@ -59,7 +59,7 @@ pub(super) enum MetadataValueView<'a> {
     Array(ScalarArray<'a>),
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub(super) struct ScalarArray<'a> {
     pool: BodyPool<'a>,
     rows: &'a [[u8; SCALAR_LEN]],

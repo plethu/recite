@@ -23,7 +23,7 @@ pub(super) enum ScalarError {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum ScalarView<'a> {
+pub enum ScalarView<'a> {
     String(&'a str),
     Integer(i64),
     Float(f64),

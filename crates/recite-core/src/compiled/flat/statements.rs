@@ -13,9 +13,9 @@ mod row;
 mod tests;
 
 pub(super) use encode::{condition_roots, encode, table_byte_lengths};
+pub use row::Pattern;
 pub(super) use row::{
-    ARM_TABLE, ArmView, Pattern, STATEMENT_TABLE, StatementKind, StatementOwner, StatementView,
-    WIDTHS,
+    ARM_TABLE, ArmView, STATEMENT_TABLE, StatementKind, StatementOwner, StatementView, WIDTHS,
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -1,18 +1,18 @@
 use crate::compiled::{
     CompiledArgument, CompiledConditionCall, CompiledConditionExpression, CompiledMatchArm,
-    CompiledMatchPattern, CompiledStatement, CompiledStatementKind, MatchArmIndex, StatementIndex,
+    CompiledMatchPattern, CompiledStatement, CompiledStatementKind, MatchArmIndex,
 };
 
 use super::super::{
     FlatAssetError,
-    argument::{ArgumentView, Arguments},
-    condition::{Conditions, NodeView, RootView},
-    scene::Scene,
-    statements::{Pattern, StatementKind},
+    views::{
+        ArgumentView, Arguments, CallView, ConditionRef, ConditionView, DialogueRef,
+        MatchPatternView, StatementKindView,
+    },
 };
 use super::{rows, scalar, typed};
 
-pub(super) fn arguments(args: &Arguments<'_>) -> Result<Vec<CompiledArgument>, FlatAssetError> {
+pub(super) fn arguments(args: Arguments<'_>) -> Result<Vec<CompiledArgument>, FlatAssetError> {
     args.iter()
         .map(|arg| {
             Ok(match typed(arg)? {
@@ -23,70 +23,53 @@ pub(super) fn arguments(args: &Arguments<'_>) -> Result<Vec<CompiledArgument>, F
         .collect()
 }
 
-fn call(forest: &Conditions<'_>, ordinal: u32) -> Result<CompiledConditionCall, FlatAssetError> {
-    let call = typed(forest.call(ordinal))?;
+fn call(call: CallView<'_>) -> Result<CompiledConditionCall, FlatAssetError> {
     Ok(CompiledConditionCall {
         function: call.function.into(),
-        args: arguments(&call.args)?,
+        args: arguments(call.args)?,
     })
 }
 
 pub(super) fn expression(
-    forest: &Conditions<'_>,
-    root: u32,
-) -> Result<CompiledConditionExpression, FlatAssetError> {
-    match typed(forest.root(root))? {
-        RootView::Expression(ordinal) => node(forest, ordinal),
-        RootView::DirectCall(_) => Err(FlatAssetError::corrupt("condition expression root")),
-    }
-}
-
-fn node(
-    forest: &Conditions<'_>,
-    ordinal: u32,
+    condition: ConditionRef<'_>,
 ) -> Result<CompiledConditionExpression, FlatAssetError> {
     use CompiledConditionExpression::{And, Call, Not, Or};
-    Ok(match typed(forest.node(ordinal))? {
-        NodeView::Call(ordinal) => Call(call(forest, ordinal)?),
-        NodeView::And(children) => And(children
-            .map(|child| node(forest, child))
-            .collect::<Result<_, _>>()?),
-        NodeView::Or(children) => Or(children
-            .map(|child| node(forest, child))
-            .collect::<Result<_, _>>()?),
-        NodeView::Not(child) => Not(Box::new(node(forest, child)?)),
+    Ok(match typed(condition.view())? {
+        ConditionView::Call(view) => Call(call(view)?),
+        ConditionView::And(children) => And(children.map(expression).collect::<Result<_, _>>()?),
+        ConditionView::Or(children) => Or(children.map(expression).collect::<Result<_, _>>()?),
+        ConditionView::Not(child) => Not(Box::new(expression(child)?)),
     })
 }
 
-pub(super) fn statements(scene: &Scene<'_>) -> Result<Vec<CompiledStatement>, FlatAssetError> {
-    rows(scene.statements.statement_count(), |ordinal| {
-        let statement = typed(scene.statements.statement(StatementIndex::new(ordinal)))?;
+pub(super) fn statements(
+    dialogue: DialogueRef<'_>,
+    count: u32,
+) -> Result<Vec<CompiledStatement>, FlatAssetError> {
+    let statements = dialogue.statements();
+    rows(count, |ordinal| {
+        let statement = typed(statements.get(ordinal as usize))?;
         let kind = match statement.kind {
-            StatementKind::Line(index) => CompiledStatementKind::Line(index),
-            StatementKind::Prompt { line, choices } => {
+            StatementKindView::Line(index) => CompiledStatementKind::Line(index),
+            StatementKindView::Prompt { line, choices } => {
                 CompiledStatementKind::Prompt { line, choices }
             }
-            StatementKind::Divert(target) => CompiledStatementKind::Divert(target),
-            StatementKind::If {
-                root,
+            StatementKindView::Divert(target) => CompiledStatementKind::Divert(target),
+            StatementKindView::If {
+                condition,
                 then_statements,
                 else_statements,
             } => CompiledStatementKind::If {
-                condition: expression(&scene.conditions, root)?,
+                condition: expression(condition)?,
                 then_statements,
                 else_statements,
             },
-            StatementKind::Match { root, arms } => {
-                let RootView::DirectCall(ordinal) = typed(scene.conditions.root(root))? else {
-                    return Err(FlatAssetError::corrupt("match call root"));
-                };
-                CompiledStatementKind::Match {
-                    scrutinee: call(&scene.conditions, ordinal)?,
-                    arms,
-                }
-            }
-            StatementKind::Effect(effect) => CompiledStatementKind::Effect(effect),
-            StatementKind::End => CompiledStatementKind::End,
+            StatementKindView::Match { scrutinee, arms } => CompiledStatementKind::Match {
+                scrutinee: call(scrutinee)?,
+                arms,
+            },
+            StatementKindView::Effect(effect) => CompiledStatementKind::Effect(effect),
+            StatementKindView::End => CompiledStatementKind::End,
         };
         Ok(CompiledStatement {
             kind,
@@ -95,12 +78,15 @@ pub(super) fn statements(scene: &Scene<'_>) -> Result<Vec<CompiledStatement>, Fl
     })
 }
 
-pub(super) fn match_arms(scene: &Scene<'_>) -> Result<Vec<CompiledMatchArm>, FlatAssetError> {
-    rows(scene.statements.arm_count(), |ordinal| {
-        let arm = typed(scene.statements.arm(MatchArmIndex::new(ordinal)))?;
+pub(super) fn match_arms(
+    dialogue: DialogueRef<'_>,
+    count: u32,
+) -> Result<Vec<CompiledMatchArm>, FlatAssetError> {
+    rows(count, |ordinal| {
+        let arm = typed(dialogue.match_arm(MatchArmIndex::new(ordinal)))?;
         let pattern = match arm.pattern {
-            Pattern::Wildcard => CompiledMatchPattern::Wildcard,
-            Pattern::Variant(text) => CompiledMatchPattern::Variant(text.into()),
+            MatchPatternView::Wildcard => CompiledMatchPattern::Wildcard,
+            MatchPatternView::Variant(text) => CompiledMatchPattern::Variant(text.into()),
         };
         Ok(CompiledMatchArm {
             pattern,

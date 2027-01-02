@@ -25,8 +25,8 @@ pub(super) enum SceneHeaderError {
     Allocation,
 }
 
-#[derive(Debug, Eq, PartialEq)]
-pub(super) enum SchemaFingerprintView<'a> {
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SchemaFingerprintView<'a> {
     NoSchema,
     Fingerprint {
         algorithm: &'a str,
@@ -34,8 +34,8 @@ pub(super) enum SchemaFingerprintView<'a> {
     },
 }
 
-/// Borrowed compiler metadata from a validated compiled asset.
-#[derive(Debug, Eq, PartialEq)]
+/// Borrowed compiler metadata from a compiled asset.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct CompiledAssetHeaderView<'a> {
     pub(super) format_version: u16,
     pub(super) compiler_compatibility_version: u16,
@@ -65,9 +65,29 @@ impl<'a> CompiledAssetHeaderView<'a> {
         self.compiler_version
     }
 
-    /// The asset's validated default block.
+    /// The default block index recorded in the asset.
     pub fn default_block(&self) -> BlockIndex {
         self.default_block
+    }
+
+    pub fn format_version(&self) -> u16 {
+        self.format_version
+    }
+
+    pub fn compiler_compatibility_version(&self) -> u16 {
+        self.compiler_compatibility_version
+    }
+
+    pub fn primary_encoding(&self) -> CompiledAssetEncoding {
+        self.primary_encoding
+    }
+
+    pub fn inspection_encoding(&self) -> CompiledInspectionEncoding {
+        self.inspection_encoding
+    }
+
+    pub fn schema_fingerprint(&self) -> SchemaFingerprintView<'a> {
+        self.schema_fingerprint
     }
 
     pub(super) fn read(envelope: &Envelope<'a>) -> Result<Self, SceneHeaderError> {

@@ -359,6 +359,44 @@ fn load_stream_hash_and_first_access_have_fixed_allocation_cost() {
             asset.block_index("door"),
             Some(asset.header().default_block())
         );
+        for _ in 0..64 {
+            use crate::compiled::{
+                DialogueRef,
+                views::{ConditionView, StatementKindView},
+            };
+
+            let view = std::hint::black_box(DialogueRef::from(&asset));
+            let block = view.block_index("door").unwrap().unwrap();
+            assert_eq!(block, view.default_block());
+            let row = view.line_index("鍵").unwrap().unwrap();
+            let line = view.line(row).unwrap();
+            assert!(std::ptr::eq(line.interpolation.singular.decoded, source));
+            assert_eq!(
+                line.interpolation
+                    .bindings
+                    .iter()
+                    .next()
+                    .unwrap()
+                    .unwrap()
+                    .name,
+                "count"
+            );
+            let statements = view
+                .statements_in(view.block(block).unwrap().statements)
+                .unwrap();
+            let StatementKindView::If { condition, .. } = statements.get(0).unwrap().kind else {
+                panic!("expected first branch");
+            };
+            let ConditionView::Call(call) = condition.view().unwrap() else {
+                panic!("expected a call");
+            };
+            assert_eq!(call.function, "is_open");
+            assert!(view.condition_availability_reason("has_key").is_some());
+            assert!(std::ptr::eq(
+                view.content_fingerprint().unwrap(),
+                asset.content_fingerprint()
+            ));
+        }
         assert_eq!(first_access.change().allocations, 0);
         assert_eq!(first_access.change().reallocations, 0);
         assert_eq!(

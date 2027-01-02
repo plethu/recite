@@ -18,8 +18,9 @@ mod row;
 mod tests;
 
 pub(super) use encode::{condition_roots, encode, table_byte_lengths};
+pub use row::EchoView;
 use row::Rows;
-pub(super) use row::{CHOICE_TABLE, ChoiceView, EchoView, LINE_TABLE, LineView, TEXT_ROW_WIDTHS};
+pub(super) use row::{CHOICE_TABLE, ChoiceView, LINE_TABLE, LineView, TEXT_ROW_WIDTHS};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum TextRowError {
