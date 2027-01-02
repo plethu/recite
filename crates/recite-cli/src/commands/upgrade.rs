@@ -38,7 +38,10 @@ pub(super) fn run(
         None if matches!(final_bytes, Cow::Borrowed(_)) => files::Publication::Unchanged,
         None => files::Publication::Replace,
     };
-    if args.dry_run || publication == files::Publication::Unchanged {
+    let publish = !args.dry_run && publication != files::Publication::Unchanged;
+    if publish {
+        source.publish(target, publication, &final_bytes)?;
+    } else {
         source.recheck()?;
         if args.output.is_some()
             && publication == files::Publication::Unchanged
@@ -46,19 +49,21 @@ pub(super) fn run(
         {
             return Err(UpgradeRefusal::Changed.at(target));
         }
-    } else {
-        source.publish(target, publication, &final_bytes)?;
     }
     let message = match (publication, args.dry_run) {
         (files::Publication::Unchanged, _) => MsgId::CliAssetUpgradeUnchanged,
         (_, true) => MsgId::CliAssetUpgradePlanned,
         (_, false) => MsgId::CliAssetUpgradeWritten,
     };
-    writeln!(
+    let notice = writeln!(
         stderr,
         "{}",
         messages.format(message, [("path", display_path(target))])
-    )?;
+    );
+    // Once the rename commits, a failed status message must not signal a failed upgrade.
+    if !publish {
+        notice?;
+    }
     Ok(())
 }
 

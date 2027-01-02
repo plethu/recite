@@ -84,6 +84,21 @@ fn released_asset_upgrades_in_place_and_resumes_its_save() {
 }
 
 #[test]
+fn a_failed_status_write_does_not_report_a_committed_upgrade_as_failed() {
+    let temp = tempdir().unwrap();
+    let input = temp.path().join("old.recitec");
+    let sink = temp.path().join("read-only");
+    fs::write(&input, RELEASED).unwrap();
+    fs::write(&sink, b"").unwrap();
+    run(recite()
+        .arg("upgrade")
+        .arg(&input)
+        .stderr(fs::File::open(&sink).unwrap()))
+    .assert_success();
+    FlatDialogue::read(&fs::read(&input).unwrap()).unwrap();
+}
+
+#[test]
 fn explicit_output_is_idempotent_and_never_overwrites_conflicts_or_aliases() {
     let temp = tempdir().unwrap();
     let root = temp.path();
