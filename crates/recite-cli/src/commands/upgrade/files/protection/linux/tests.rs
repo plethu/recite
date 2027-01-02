@@ -12,6 +12,34 @@ fn missing_or_unsupported_attributes_are_absent_but_denial_is_an_error() {
 }
 
 #[test]
+fn revoked_read_access_on_the_source_prevents_replacement_even_with_the_same_mode() {
+    let source = tempfile::tempfile().unwrap();
+    let stage = tempfile::NamedTempFile::new().unwrap();
+    let user = if geteuid().as_raw() == 65534 {
+        65533
+    } else {
+        65534
+    };
+    let set_read = |permissions| {
+        set_attribute(
+            &source,
+            ACL,
+            Some(&crate::linux_acl::acl(0, user, permissions)),
+        )
+        .unwrap();
+    };
+    set_read(4);
+    let expected = Access::read(&source).unwrap();
+    expected.apply(stage.as_file()).unwrap();
+    expected.verify_replacement(&source, &stage).unwrap();
+
+    set_read(0);
+    assert_eq!(Access::read(&source).unwrap().mode, expected.mode);
+    expected.verify_stage(&stage).unwrap();
+    assert!(expected.verify_replacement(&source, &stage).is_err());
+}
+
+#[test]
 fn verification_rejects_a_different_selinux_label() {
     let stage = tempfile::NamedTempFile::new().unwrap();
     let mut expected = Access::read(stage.as_file()).unwrap();

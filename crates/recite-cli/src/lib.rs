@@ -36,6 +36,9 @@ mod game_code;
 mod i18n;
 mod ink;
 mod item_number;
+#[cfg(all(test, target_os = "linux"))]
+#[path = "tests/linux_acl.rs"]
+mod linux_acl;
 mod migration;
 mod play;
 mod runtime_fixture;

@@ -143,7 +143,7 @@ impl<'a> Source<'a> {
         }
         let stage = stage_bytes(path, bytes, |file| access.apply(file)).map_err(failed)?;
         self.recheck()?;
-        access.verify_stage(&stage).map_err(failed)?;
+        access.verify_replacement(file, &stage).map_err(failed)?;
         stage
             .persist(path)
             .map_err(|failure| failed(failure.error))?;

@@ -54,13 +54,23 @@ impl Access {
     fn verify(&self, file: &File) -> io::Result<()> {
         if Self::read(file)? != *self {
             return Err(io::Error::other(
-                "staged mode, ownership, ACL or SELinux label differs",
+                "mode, ownership, ACL or SELinux label differs",
             ));
         }
         Ok(())
     }
 
-    pub(in super::super) fn verify_stage(&self, stage: &tempfile::NamedTempFile) -> io::Result<()> {
+    pub(in super::super) fn verify_replacement(
+        &self,
+        source: &File,
+        stage: &tempfile::NamedTempFile,
+    ) -> io::Result<()> {
+        self.verify_stage(stage)?;
+        // Coarse ctime can miss a revoked ACL entry that leaves the mode unchanged.
+        self.verify(source)
+    }
+
+    fn verify_stage(&self, stage: &tempfile::NamedTempFile) -> io::Result<()> {
         self.verify(stage.as_file())?;
         let held = stage.as_file().metadata()?;
         let named = fs::symlink_metadata(stage.path())?;

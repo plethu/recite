@@ -11,6 +11,10 @@ use tempfile::tempdir;
 
 use crate::support::{OutputExt, recite, run};
 
+#[cfg(target_os = "linux")]
+#[path = "../src/tests/linux_acl.rs"]
+mod linux_acl;
+
 const RELEASED: &[u8] = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
 const SAVE: &[u8] = include_bytes!("../../../tests/support/literal_brackets_0_3_1.save.bin");
 
@@ -209,22 +213,6 @@ fn replacement_keeps_the_file_acl_and_does_not_inherit_the_directory_acl() {
     const ACCESS: &str = "system.posix_acl_access";
     const DEFAULT: &str = "system.posix_acl_default";
 
-    fn acl(group: u16, user: u32) -> Vec<u8> {
-        let mut bytes = 2u32.to_le_bytes().to_vec();
-        for (tag, permissions, id) in [
-            (1u16, 6u16, u32::MAX),
-            (2, 4, user),
-            (4, group, u32::MAX),
-            (16, 4, u32::MAX),
-            (32, 0, u32::MAX),
-        ] {
-            bytes.extend(tag.to_le_bytes());
-            bytes.extend(permissions.to_le_bytes());
-            bytes.extend(id.to_le_bytes());
-        }
-        bytes
-    }
-
     let temp = tempdir().unwrap();
     let restricted = temp.path().join("acl.recitec");
     let ordinary = temp.path().join("ordinary.recitec");
@@ -239,12 +227,12 @@ fn replacement_keeps_the_file_acl_and_does_not_inherit_the_directory_acl() {
         (65534, 65533)
     };
     // The named user can read, while the owning group has no rights despite the read mask.
-    let file_acl = acl(0, file_grantee);
+    let file_acl = linux_acl::acl(0, file_grantee, 4);
     setxattr(&restricted, ACCESS, &file_acl, XattrFlags::empty()).unwrap();
     setxattr(
         temp.path(),
         DEFAULT,
-        &acl(4, directory_grantee),
+        &linux_acl::acl(4, directory_grantee, 4),
         XattrFlags::empty(),
     )
     .unwrap();
