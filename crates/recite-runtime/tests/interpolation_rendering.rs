@@ -237,7 +237,7 @@ fn released_save_resumes_at_the_literal_brackets_line() {
     );
     let asset = view.materialize_dialogue().unwrap();
     assert_eq!(asset, legacy);
-    let save = include_bytes!("../../../tests/support/literal_brackets_0_3_1.save");
+    let save = include_bytes!("../../../tests/support/literal_brackets_0_3_1.save.bin");
     let mut session = decode_session_messagepack(&asset, save).unwrap();
     let DialogueEvent::Line(line) = next_with(
         &asset,
