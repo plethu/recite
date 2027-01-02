@@ -22,6 +22,14 @@ fn runtime_block_resolution_reads_owned_and_flat_assets() {
 
     let mut malformed = owned.into_payload();
     let id = malformed.blocks[0].id.clone();
+    malformed.block_lookup = BlockLookupTable::default();
+    let incomplete = CompiledDialogue::new(malformed);
+    assert!(matches!(
+        crate::start_scene(&incomplete, Some(id.as_str())),
+        Err(DialogueError::MalformedCompiledAsset { .. })
+    ));
+
+    let mut malformed = incomplete.into_payload();
     malformed.block_lookup = BlockLookupTable::new(vec![BlockLookupEntry {
         id: id.clone(),
         index: BlockIndex::new(u32::MAX),

@@ -124,7 +124,7 @@ impl<'a> DialogueRef<'a> {
 
 // Owned lookup tables guarantee key order, while callers can construct inconsistent targets.
 macro_rules! lookup {
-    ($method:ident, $index:ident, $table:ident, |$scene:ident| $flat:expr, $row:ident, $name:literal) => {
+    ($method:ident, $index:ident, $table:ident => $rows:ident, |$scene:ident| $flat:expr, $row:ident, $name:literal) => {
         pub fn $method(self, id: &str) -> Read<Option<$index>> {
             self.0.read(
                 |asset| {
@@ -141,6 +141,13 @@ macro_rules! lookup {
                             index: index.as_u32(),
                         });
                     }
+                    if lookup.len() != asset.$rows.len() {
+                        return Err(DialogueReadError::LookupLength {
+                            table: $name,
+                            entries: lookup.len(),
+                            rows: asset.$rows.len(),
+                        });
+                    }
                     Ok(found)
                 },
                 |$scene| Ok($flat.find(id).map($index::new)),
@@ -153,7 +160,7 @@ impl DialogueRef<'_> {
     lookup!(
         block_index,
         BlockIndex,
-        block_lookup,
+        block_lookup => blocks,
         |scene| &scene.blocks.block_lookup,
         block,
         "block"
@@ -161,7 +168,7 @@ impl DialogueRef<'_> {
     lookup!(
         line_index,
         LineIndex,
-        line_lookup,
+        line_lookup => lines,
         |scene| scene.text.line_lookup(),
         line,
         "line"
@@ -169,7 +176,7 @@ impl DialogueRef<'_> {
     lookup!(
         choice_index,
         ChoiceIndex,
-        choice_lookup,
+        choice_lookup => choices,
         |scene| scene.text.choice_lookup(),
         choice,
         "choice"

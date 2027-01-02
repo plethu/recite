@@ -239,6 +239,25 @@ fn owned_borrows_and_ranges_preserve_bounds_for_even_empty_windows() {
 }
 
 #[test]
+fn incomplete_owned_lookups_are_not_genuine_misses() {
+    let owned = CompiledDialogue::new(all_tables());
+    let view = DialogueRef::from(&owned);
+    assert_eq!(view.block_index("missing"), Ok(None));
+    assert_eq!(view.line_index("missing"), Ok(None));
+    assert_eq!(view.choice_index("missing"), Ok(None));
+
+    let mut payload = owned.into_payload();
+    payload.block_lookup = BlockLookupTable::default();
+    payload.line_lookup = LineLookupTable::default();
+    payload.choice_lookup = ChoiceLookupTable::default();
+    let owned = CompiledDialogue::new(payload);
+    let view = DialogueRef::from(&owned);
+    assert!(view.block_index(owned.blocks[0].id.as_str()).is_err());
+    assert!(view.line_index(owned.lines[0].id.as_str()).is_err());
+    assert!(view.choice_index(owned.choices[0].id.as_str()).is_err());
+}
+
+#[test]
 fn condition_views_stop_at_the_owned_depth_limit() {
     let mut payload = all_tables();
     let CompiledStatementKind::If { condition, .. } = &mut payload.statements[0].kind else {

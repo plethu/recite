@@ -123,6 +123,12 @@ pub enum DialogueReadError {
         len: u32,
         table_len: usize,
     },
+    #[error("{table} lookup has {entries} entries for {rows} table rows")]
+    LookupLength {
+        table: &'static str,
+        entries: usize,
+        rows: usize,
+    },
     #[error("{table} lookup points to a different ID at index {index}")]
     LookupMismatch { table: &'static str, index: u32 },
     #[error("invalid {0} row")]
