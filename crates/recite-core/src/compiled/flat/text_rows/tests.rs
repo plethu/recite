@@ -12,7 +12,7 @@ use super::super::lookup::LOOKUP_WIDTH;
 use super::super::{ENTRY_LEN, PREFIX_LEN, index, metadata, source_map, word};
 use super::{TextRowError as Error, *};
 
-mod fixture;
+pub(in crate::compiled::tests::flat) mod fixture;
 
 use fixture::{COUNTS, WIDTHS};
 
@@ -371,4 +371,70 @@ fn encode_rolls_back_pool_on_reserved_index_and_offset_overflow() {
         Err(Error::Envelope(EnvelopeError::Size)),
     );
     assert_eq!(pool, "prefix");
+}
+
+#[test]
+fn zero_lines_and_choices_keep_empty_lookups_and_leave_roots_available() {
+    let mut payload = fixture::payload();
+    payload.lines.clear();
+    payload.choices.clear();
+    payload.line_lookup = Default::default();
+    payload.choice_lookup = Default::default();
+    let (bytes, mut budget) = fixture::encode(&CompiledDialogue::new(payload));
+    with_rows(&bytes, &mut budget, |rows, conditions, _| {
+        assert_eq!((rows.counts().lines, rows.counts().choices), (0, 0));
+        assert!(rows.line(LineIndex::new(0)).is_none());
+        assert!(rows.choice(ChoiceIndex::new(0)).is_none());
+        assert_eq!(rows.line_lookup().find("line"), None);
+        assert_eq!(rows.choice_lookup().find("choice"), None);
+        assert_eq!(rows.consumed_roots(), 0);
+        assert_eq!(conditions.len(), 1);
+    })
+    .unwrap();
+    assert_eq!(budget, 0);
+}
+
+#[test]
+fn interpolation_row_and_lookup_aliases_share_the_same_budget() {
+    use crate::compiled::CompiledInterpolationMode;
+
+    let mut payload = fixture::payload();
+    let long_id = format!("鍵{}", "x".repeat(16 * 1024));
+    let line = &mut payload.lines[0];
+    line.source_text.clone_from(&long_id);
+    line.authored_source_text.clone_from(&long_id);
+    line.interpolation_mode = CompiledInterpolationMode::Legacy;
+    line.plural_source_text = None;
+    line.authored_plural_source_text = None;
+    line.interpolation_bindings.clear();
+    let (mut bytes, _) = fixture::encode(&CompiledDialogue::new(payload));
+    let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
+    let offset = envelope.pool_offset
+        + u32::try_from(envelope.body_strings.find(&long_id).unwrap()).unwrap();
+    let len = u32::try_from(long_id.len()).unwrap();
+    let pool_len = envelope.body_strings.len();
+    for (table, field) in [
+        (LINE_TABLE, 0),
+        (LINE_LOOKUP_TABLE, LOOKUP_WIDTH as usize),
+        (CHOICE_TABLE, 56),
+    ] {
+        set(&mut bytes, table, field, offset);
+        set(&mut bytes, table, field + 4, len);
+    }
+    assert_rejected(&bytes, pool_len, Error::Lookup(LookupError::String));
+
+    let mut expanded_budget = pool_len + 3 * long_id.len();
+    with_rows(&bytes, &mut expanded_budget, |rows, _, _| {
+        let line = rows.line(LineIndex::new(0)).unwrap();
+        assert_eq!(line.interpolation.singular.decoded, long_id);
+        assert!(std::ptr::eq(line.id, line.interpolation.singular.decoded));
+        let (id, ordinal) = rows.line_lookup().entry(1).unwrap();
+        assert!(std::ptr::eq(id, line.id));
+        assert_eq!(ordinal, 0);
+        assert_eq!(
+            rows.choice(ChoiceIndex::new(0)).unwrap().echo,
+            EchoView::ExplicitLine(&long_id)
+        );
+    })
+    .unwrap();
 }

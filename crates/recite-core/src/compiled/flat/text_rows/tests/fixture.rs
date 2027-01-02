@@ -73,7 +73,7 @@ pub(super) fn call(function: &str) -> CompiledConditionCall {
     }
 }
 
-pub(super) fn payload() -> CompiledDialoguePayload {
+pub(in crate::compiled::tests::flat) fn payload() -> CompiledDialoguePayload {
     let metadata = MetadataRange::new(MetadataIndex::new(0), 1);
     let empty_metadata = MetadataRange::new(MetadataIndex::new(1), 0);
     let first = SourceMapIndex::new(0);

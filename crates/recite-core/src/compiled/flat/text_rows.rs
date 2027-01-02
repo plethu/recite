@@ -15,7 +15,7 @@ mod encode;
 mod row;
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 pub(super) use encode::{condition_roots, encode, table_byte_lengths};
 use row::Rows;
