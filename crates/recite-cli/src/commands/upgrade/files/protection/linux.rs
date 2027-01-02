@@ -51,7 +51,7 @@ impl Access {
         self.verify(stage)
     }
 
-    fn verify(&self, file: &File) -> io::Result<()> {
+    pub(in super::super) fn verify(&self, file: &File) -> io::Result<()> {
         if Self::read(file)? != *self {
             return Err(io::Error::other(
                 "mode, ownership, ACL or SELinux label differs",

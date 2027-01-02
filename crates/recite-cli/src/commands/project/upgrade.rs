@@ -10,9 +10,10 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::{
-    AuthoringError, MigrationOutcome, ProjectTexts, ProjectUpgradeError, UpgradeSchema,
-    upgrade_project,
+    AuthoringError, MigrationOutcome, ProjectTexts, ProjectUpgrade, ProjectUpgradeError,
+    UpgradeSchema, upgrade_project,
 };
+use recite_config::ProjectDiscoveryReport;
 use recite_core::DocumentKey;
 use recite_core::schema::{ProjectSchema, SchemaSource, SchemaSourceEditError};
 
@@ -48,8 +49,39 @@ pub(super) fn run(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let project = ProjectFiles::load(&args.project_root, &[], stderr, messages)?;
-    let schema = match &args.schema_source {
+    let discovery = recite_config::discover_project(&args.project_root)
+        .map_err(|source| CliError::ProjectDiscovery { source })?;
+    let project = ProjectFiles::from_report(&discovery, &[], stderr, messages)?;
+    let plan = plan_files(
+        &project,
+        &discovery,
+        args.schema_source.clone(),
+        stderr,
+        messages,
+    )?;
+    if !args.dry_run {
+        plan.write()?;
+    }
+    plan.report(args.dry_run, true, stderr, messages)
+        .map(|_| ())
+}
+
+pub(in crate::commands) struct Plan {
+    changes: Vec<files::Change>,
+    outcomes: Vec<MigrationOutcome>,
+    notes: Vec<fixtures::Note>,
+    schema_source: Option<PathBuf>,
+    changes_build_inputs: bool,
+}
+
+pub(in crate::commands) fn plan_files(
+    project: &ProjectFiles,
+    discovery: &ProjectDiscoveryReport,
+    schema_path: Option<PathBuf>,
+    stderr: &mut dyn Write,
+    messages: &Messages,
+) -> Result<Plan, CliError> {
+    let schema = match schema_path.as_deref() {
         Some(path) => UpgradeSchema::Editable(Box::new(schema_source(
             path,
             project.schema.as_ref(),
@@ -63,39 +95,85 @@ pub(super) fn run(
                 UpgradeSchema::ReadOnly(Box::new(schema))
             }),
     };
-    let keyed = keyed_texts(&project)?;
+    let keyed = keyed_texts(project)?;
     let upgrade = match upgrade_project(keyed.texts.clone(), schema) {
         Ok(upgrade) => upgrade,
         Err(error) => return Err(refusal(error, stderr, messages)?),
     };
-    let schema_source = args.schema_source.as_deref();
-    let mut changes = files::changes(&project, &upgrade, &keyed, schema_source, stderr, messages)?;
-    let discovery = recite_config::discover_project(&args.project_root)
-        .map_err(|source| CliError::ProjectDiscovery { source })?;
-    let (fixture_changes, notes) = fixtures::changes(&project, &discovery, &upgrade, messages)?;
+    let mut changes = files::changes(
+        project,
+        &upgrade,
+        &keyed,
+        schema_path.as_deref(),
+        stderr,
+        messages,
+    )?;
+    let changes_build_inputs = keyed.texts.sources != upgrade.texts.sources
+        || project
+            .schema_path
+            .as_ref()
+            .is_some_and(|schema| changes.iter().any(|change| change.path() == schema));
+    let (fixture_changes, notes) = fixtures::changes(project, discovery, &upgrade, messages)?;
     changes.extend(fixture_changes);
     changes.extend(host_rust::changes(&project.root)?);
-    if !args.dry_run {
-        files::write(&changes)?;
+    let ProjectUpgrade { outcomes, .. } = upgrade;
+    Ok(Plan {
+        changes,
+        outcomes,
+        notes,
+        schema_source: schema_path,
+        changes_build_inputs,
+    })
+}
+
+impl Plan {
+    pub(in crate::commands) fn changes_build_inputs(&self) -> bool {
+        self.changes_build_inputs
     }
-    let report = Report {
-        dry_run: args.dry_run,
-        schema_source,
-    };
-    let mut reported = false;
-    for outcome in &upgrade.outcomes {
-        reported |= match outcome {
-            MigrationOutcome::Inputs(inputs) => inputs::report(inputs, report, stderr, messages)?,
-            MigrationOutcome::ArgumentNames(names) => {
-                argument_names::report(names, report, stderr, messages)?
-            }
+
+    pub(in crate::commands) fn is_empty(&self) -> bool {
+        self.changes.is_empty()
+    }
+
+    pub(in crate::commands) fn preflight(
+        &self,
+    ) -> Result<Vec<(PathBuf, same_file::Handle)>, CliError> {
+        files::preflight(&self.changes)
+    }
+
+    pub(in crate::commands) fn write(&self) -> Result<(), CliError> {
+        files::write(&self.changes)
+    }
+
+    pub(in crate::commands) fn report(
+        &self,
+        dry_run: bool,
+        report_empty: bool,
+        stderr: &mut dyn Write,
+        messages: &Messages,
+    ) -> Result<bool, CliError> {
+        let report = Report {
+            dry_run,
+            schema_source: self.schema_source.as_deref(),
         };
+        let mut reported = false;
+        for outcome in &self.outcomes {
+            reported |= match outcome {
+                MigrationOutcome::Inputs(inputs) => {
+                    inputs::report(inputs, report, stderr, messages)?
+                }
+                MigrationOutcome::ArgumentNames(names) => {
+                    argument_names::report(names, report, stderr, messages)?
+                }
+            };
+        }
+        reported |= fixtures::report(&self.notes, stderr, messages)?;
+        if report_empty && !reported && self.is_empty() {
+            writeln!(stderr, "{}", messages.text(MsgId::CliUpgradeNothing))?;
+        }
+        files::report(&self.changes, dry_run, stderr, messages)?;
+        Ok(reported || !self.is_empty())
     }
-    reported |= fixtures::report(&notes, stderr, messages)?;
-    if !reported && changes.is_empty() {
-        writeln!(stderr, "{}", messages.text(MsgId::CliUpgradeNothing))?;
-    }
-    files::report(&changes, args.dry_run, stderr, messages)
 }
 
 /// The source TOML, once its export is shown to be the schema the project names.

@@ -15,7 +15,15 @@ fn each_shell_gets_a_script_naming_every_command() {
             "{shell} suggests an internal command"
         );
         // Top-level commands are hidden from clap's flat help list, but not from completion.
-        for command in ["validate", "play", "completions", "rename", "lsp", "stdio"] {
+        for command in [
+            "validate",
+            "play",
+            "upgrade",
+            "completions",
+            "rename",
+            "lsp",
+            "stdio",
+        ] {
             assert!(script.contains(command), "{shell} lacks {command}");
         }
     }

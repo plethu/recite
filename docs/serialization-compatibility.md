@@ -46,10 +46,9 @@ restore.
 
 ## Legacy compiled assets
 
-The offline `recite upgrade FILE.recitec` command converts MessagePack assets to flat bytes without
-recompiling source. The preserved canonical payload identity lets existing saves restore exactly.
-Game loaders accept flat assets. Runtime snapshots and FFI payloads use their existing MessagePack
-contracts.
+The offline `recite upgrade` command converts MessagePack assets to flat bytes without recompiling
+source. The preserved canonical payload identity lets existing saves restore exactly. Game loaders
+accept flat assets. Runtime snapshots and FFI payloads use their existing MessagePack contracts.
 
 ## Unpublished format corrections
 

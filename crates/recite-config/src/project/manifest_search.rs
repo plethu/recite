@@ -52,7 +52,23 @@ pub(super) fn find_manifest(path: &Path) -> Result<(PathBuf, PathBuf), ProjectDi
                     message: "manifest path is not a regular file".to_owned(),
                 });
             }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                match std::fs::symlink_metadata(&candidate) {
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                    Err(error) => {
+                        return Err(ProjectDiscoveryError::Read {
+                            path: candidate,
+                            message: error.to_string(),
+                        });
+                    }
+                    Ok(_) => {
+                        return Err(ProjectDiscoveryError::Read {
+                            path: candidate,
+                            message: error.to_string(),
+                        });
+                    }
+                }
+            }
             Err(error) => {
                 return Err(ProjectDiscoveryError::Read {
                     path: candidate,

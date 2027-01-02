@@ -16,7 +16,9 @@ use super::{
 #[derive(Debug, thiserror::Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum FlatAssetError {
-    #[error("legacy MessagePack asset; convert this .recitec with `recite upgrade FILE.recitec`")]
+    #[error(
+        "legacy MessagePack asset; run `recite upgrade` from its project or folder, or `recite upgrade FILE.recitec` for this file"
+    )]
     LegacyMessagePack,
     #[error(
         "unsupported compiled asset format; use a compatible Recite build or upgrade the asset"

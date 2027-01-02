@@ -6,10 +6,11 @@ use clap::Args;
 use recite_core::compiled::{FlatAssetError, FlatDialogue};
 
 use crate::error::CliError;
-use crate::fs::display_path;
 use crate::i18n::{Messages, MsgId};
 
+mod batch;
 mod files;
+mod project;
 mod refusal;
 mod v0;
 
@@ -18,11 +19,13 @@ pub(crate) use refusal::UpgradeRefusal;
 #[derive(Debug, Args)]
 pub(crate) struct UpgradeArgs {
     #[arg(value_name = "FILE")]
-    input: PathBuf,
-    #[arg(short, long, value_name = "FILE")]
+    input: Option<PathBuf>,
+    #[arg(short, long, value_name = "FILE", requires = "input")]
     output: Option<PathBuf>,
     #[arg(id = "asset-dry-run", long = "dry-run")]
     dry_run: bool,
+    #[arg(long, value_name = "TOML", conflicts_with = "input")]
+    schema_source: Option<PathBuf>,
 }
 
 pub(super) fn run(
@@ -30,9 +33,17 @@ pub(super) fn run(
     stderr: &mut dyn Write,
     messages: &Messages,
 ) -> Result<(), CliError> {
-    let source = files::Source::read(&args.input)?;
-    let final_bytes = upgrade_bytes(source.bytes(), &args.input)?;
-    let target = args.output.as_deref().unwrap_or(&args.input);
+    let Some(input) = args.input.as_deref() else {
+        return project::run(
+            args.schema_source.as_deref(),
+            args.dry_run,
+            stderr,
+            messages,
+        );
+    };
+    let source = files::Source::read(input)?;
+    let (final_bytes, ()) = upgrade_bytes(source.bytes(), input, |_| ())?;
+    let target = args.output.as_deref().unwrap_or(input);
     let publication = match (args.output.as_deref(), final_bytes) {
         (Some(output), bytes) => {
             let publication = source.plan_output(output, &bytes)?;
@@ -68,11 +79,7 @@ pub(super) fn run(
         (_, true) => MsgId::CliAssetUpgradePlanned,
         (_, false) => MsgId::CliAssetUpgradeWritten,
     };
-    let notice = writeln!(
-        stderr,
-        "{}",
-        messages.format(message, [("path", display_path(target))])
-    );
+    let notice = batch::notice(stderr, messages, message, target);
     // Once the rename commits, a failed status message must not signal a failed upgrade.
     if !publish {
         notice?;
@@ -80,11 +87,15 @@ pub(super) fn run(
     Ok(())
 }
 
-fn upgrade_bytes<'a>(bytes: &'a [u8], path: &Path) -> Result<Cow<'a, [u8]>, CliError> {
+fn upgrade_bytes<'a, T>(
+    bytes: &'a [u8],
+    path: &Path,
+    inspect: impl FnOnce(&FlatDialogue<'_>) -> T,
+) -> Result<(Cow<'a, [u8]>, T), CliError> {
     match FlatDialogue::read(bytes) {
-        Ok(_) => Ok(Cow::Borrowed(bytes)),
-        Err(FlatAssetError::LegacyMessagePack) => v0::convert(bytes)
-            .map(Cow::Owned)
+        Ok(flat) => Ok((Cow::Borrowed(bytes), inspect(&flat))),
+        Err(FlatAssetError::LegacyMessagePack) => v0::convert(bytes, inspect)
+            .map(|(flat, inspected)| (Cow::Owned(flat), inspected))
             .map_err(|error| error.at(path)),
         Err(error) => Err(UpgradeRefusal::Flat(error).at(path)),
     }

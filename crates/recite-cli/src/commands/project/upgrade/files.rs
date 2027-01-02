@@ -1,6 +1,7 @@
 //! The files an upgrade changes: listed as line diffs on a dry run, otherwise written together.
 
-use std::io::Write;
+use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use recite_compiler::authoring::ProjectUpgrade;
@@ -26,6 +27,10 @@ pub(super) struct Change {
 }
 
 impl Change {
+    pub(super) fn path(&self) -> &Path {
+        &self.path
+    }
+
     pub(super) fn new(path: PathBuf, shown: String, before: String, after: String) -> Self {
         Self {
             path,
@@ -98,6 +103,37 @@ pub(super) fn changes(
         });
     }
     Ok(changes)
+}
+
+/// Check the originals without staging text or creating directories.
+pub(super) fn preflight(changes: &[Change]) -> Result<Vec<(PathBuf, same_file::Handle)>, CliError> {
+    changes
+        .iter()
+        .map(|change| {
+            let path = &change.path;
+            let write_error = |source| CliError::Write {
+                path: path.clone(),
+                source,
+            };
+            let target = fs::canonicalize(path).map_err(write_error)?;
+            let metadata = fs::metadata(&target).map_err(write_error)?;
+            if !metadata.is_file() || metadata.permissions().readonly() {
+                return Err(write_error(io::ErrorKind::PermissionDenied.into()));
+            }
+            if read(&target)? != change.before {
+                return Err(write_error(io::Error::other(
+                    "file changed after upgrade planning",
+                )));
+            }
+            let handle = fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(&target)
+                .map_err(write_error)?;
+            let handle = same_file::Handle::from_file(handle).map_err(write_error)?;
+            Ok((target, handle))
+        })
+        .collect()
 }
 
 pub(super) fn write(changes: &[Change]) -> Result<(), CliError> {

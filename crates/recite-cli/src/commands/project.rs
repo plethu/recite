@@ -9,7 +9,7 @@ use crate::error::CliError;
 use crate::fs::{check_fresh, validate_project};
 use crate::i18n::Messages;
 
-mod upgrade;
+pub(super) mod upgrade;
 
 pub(super) fn run(
     command: ProjectCommand,

@@ -84,8 +84,8 @@ scene = "bounty"
 
 `recite run`, `recite trace`, `recite coverage` and `recite report` then start the fixture at that
 scene's start block. A fixture that names no scene runs from every scene's start block, with a
-warning when the project has more than one. `recite project upgrade` adds `scene` to each fixture
-that runs in only one scene.
+warning when the project has more than one. `recite upgrade` adds `scene` to each fixture that runs
+in only one scene.
 
 A single condition value holds for the whole run. Some conditions change along the way:
 
@@ -109,7 +109,7 @@ If the values run out, the run fails and names the condition.
 the same scene with a host that saves its history.
 
 Before 0.3.2, fixtures used a `[choices]` table keyed by line or block ID. It still works, with a
-warning, until 0.4.0. `recite project upgrade` converts it.
+warning, until 0.4.0. `recite upgrade` converts it.
 
 ## Validate, run, and trace
 

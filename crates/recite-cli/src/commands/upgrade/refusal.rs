@@ -13,6 +13,7 @@ pub(crate) enum UpgradeRefusal {
     Identity(CompiledAssetEncodeError),
     IdentityMismatch,
     NotRegular,
+    OutsideProject,
     TooLarge,
     Changed,
     OutputConflict,
@@ -37,6 +38,7 @@ impl UpgradeRefusal {
                 MsgId::CliAssetUpgradeSize
             }
             Self::NotRegular => MsgId::CliAssetUpgradeNotRegular,
+            Self::OutsideProject => MsgId::CliAssetUpgradeOutsideProject,
             #[cfg(not(target_os = "linux"))]
             Self::Replacement(safe_text_file::Error::NotFile) => MsgId::CliAssetUpgradeNotRegular,
             Self::Protected => MsgId::CliAssetUpgradeProtected,

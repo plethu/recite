@@ -169,8 +169,8 @@ Write `\{` and `\}` for literal braces.
 
 On choices and single-form lines, `plural` is ordinary metadata. The game also receives it as
 metadata when a two-form line uses `bind=(count:int=$value)` to choose the form.
-[`recite project upgrade`](/reference/cli/#upgrading-recite) keeps the binding on that line so the
-metadata survives.
+[`recite upgrade`](/reference/cli/#upgrading-recite) keeps the binding on that line so the metadata
+survives.
 
 ## Markup
 
@@ -311,7 +311,7 @@ You can name arguments, in any order. Unnamed arguments come first, in schema or
 
 Name arguments when two have the same type. Otherwise, reordering the schema swaps them and the
 dialogue still compiles. Recite warns about these calls, and
-[`recite project upgrade`](/reference/cli/#upgrading-recite) adds the names.
+[`recite upgrade`](/reference/cli/#upgrading-recite) adds the names.
 
 Named arguments need a [schema](/adapters/authoring/).
 

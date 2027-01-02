@@ -6,7 +6,10 @@ use recite_core::compiled::{
 
 use super::UpgradeRefusal;
 
-pub(super) fn convert(bytes: &[u8]) -> Result<Vec<u8>, UpgradeRefusal> {
+pub(super) fn convert<T>(
+    bytes: &[u8],
+    inspect: impl FnOnce(&FlatDialogue<'_>) -> T,
+) -> Result<(Vec<u8>, T), UpgradeRefusal> {
     let asset = decode_compiled_dialogue_messagepack(bytes).map_err(UpgradeRefusal::Legacy)?;
     let original = asset
         .content_fingerprint()
@@ -16,5 +19,6 @@ pub(super) fn convert(bytes: &[u8]) -> Result<Vec<u8>, UpgradeRefusal> {
     if verified.content_fingerprint() != original {
         return Err(UpgradeRefusal::IdentityMismatch);
     }
-    Ok(flat)
+    let inspected = inspect(&verified);
+    Ok((flat, inspected))
 }

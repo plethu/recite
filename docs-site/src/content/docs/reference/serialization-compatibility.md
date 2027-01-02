@@ -20,6 +20,6 @@ Hosts must reject unsupported versions. The Unity adapter and native loaders enf
 reading batches or assets. These fields are wire version counters. The format major in the
 [support policy](/reference/support/#conditions-for-stability) describes the compatibility window
 that starts when Recite declares a format stable. Until then, formats may change between minor
-releases. Convert a legacy MessagePack `.recitec` with `recite upgrade FILE.recitec` to preserve its
+releases. Run `recite upgrade` from your project or asset directory to preserve each legacy asset's
 identity for existing saves. The flat envelope version is independent of the logical header used to
 compute that identity.

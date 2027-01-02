@@ -9,6 +9,9 @@ use super::UpgradeRefusal;
 use crate::error::CliError;
 
 mod protection;
+mod snapshot;
+
+pub(super) use snapshot::Snapshot;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum Publication {
@@ -26,8 +29,14 @@ pub(super) struct Source<'a> {
 
 impl<'a> Source<'a> {
     pub(super) fn read(path: &'a Path) -> Result<Self, CliError> {
-        let (mut handle, metadata) = open_regular(path)?
-            .ok_or_else(|| read_error(path, io::Error::from(io::ErrorKind::NotFound)))?;
+        Self::read_if_present(path)?
+            .ok_or_else(|| read_error(path, io::Error::from(io::ErrorKind::NotFound)))
+    }
+
+    pub(super) fn read_if_present(path: &'a Path) -> Result<Option<Self>, CliError> {
+        let Some((mut handle, metadata)) = open_regular(path)? else {
+            return Ok(None);
+        };
         let len = input_size(metadata.len()).ok_or_else(|| UpgradeRefusal::TooLarge.at(path))?;
         let mut bytes = Vec::new();
         bytes
@@ -42,12 +51,12 @@ impl<'a> Source<'a> {
         {
             return Err(UpgradeRefusal::Changed.at(path));
         }
-        Ok(Self {
+        Ok(Some(Self {
             path,
             handle,
             metadata,
             bytes,
-        })
+        }))
     }
 
     pub(super) fn bytes(&self) -> &[u8] {
@@ -92,11 +101,7 @@ impl<'a> Source<'a> {
     }
 
     fn matches_snapshot(&self, handle: &Handle, metadata: &Metadata) -> bool {
-        *handle == self.handle
-            && metadata.len() == self.metadata.len()
-            && metadata.modified().ok() == self.metadata.modified().ok()
-            && metadata.permissions() == self.metadata.permissions()
-            && protection::same_access_metadata(metadata, &self.metadata)
+        *handle == self.handle && same_metadata(metadata, &self.metadata)
     }
 
     pub(super) fn check_replace(&self, dry_run: bool) -> Result<(), CliError> {
@@ -218,6 +223,13 @@ fn replacement_io(path: &Path, error: io::Error) -> CliError {
     }
 }
 
+fn same_metadata(current: &Metadata, baseline: &Metadata) -> bool {
+    current.len() == baseline.len()
+        && current.modified().ok() == baseline.modified().ok()
+        && current.permissions() == baseline.permissions()
+        && protection::same_access_metadata(current, baseline)
+}
+
 fn input_size(len: u64) -> Option<usize> {
     u32::try_from(len).ok()?;
     usize::try_from(isize::try_from(len).ok()?).ok()
@@ -298,7 +310,7 @@ fn at_eof(reader: &mut File) -> io::Result<bool> {
     }
 }
 
-fn check_staging_directory(directory: &Path) -> Result<(), CliError> {
+pub(super) fn check_staging_directory(directory: &Path) -> Result<(), CliError> {
     let failed = |error| write_error(directory, error);
     if !fs::metadata(directory).map_err(failed)?.is_dir() {
         return Err(failed(io::ErrorKind::NotADirectory.into()));

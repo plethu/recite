@@ -33,12 +33,12 @@ fn released_asset_upgrades_in_place_and_resumes_its_save() {
     let permissions = fs::metadata(&path).unwrap().permissions();
     let upgrade = || {
         let mut command = recite();
-        command.current_dir(root).args(["upgrade", "old.recitec"]);
+        command.current_dir(root).arg("upgrade");
         command
     };
     run(upgrade().arg("--dry-run"))
         .assert_success()
-        .assert_stderr_contains("Would write flat asset old.recitec");
+        .assert_stderr_contains("Would write flat asset");
     assert_eq!(fs::read(&path).unwrap(), RELEASED);
     assert_eq!(fs::read_dir(root).unwrap().count(), 1);
 
@@ -54,7 +54,7 @@ fn released_asset_upgrades_in_place_and_resumes_its_save() {
     let original = decode_compiled_dialogue_messagepack(RELEASED).unwrap();
     run(&mut upgrade())
         .assert_success()
-        .assert_stderr_contains("Wrote flat asset old.recitec");
+        .assert_stderr_contains("Wrote flat asset");
     let flat = fs::read(&path).unwrap();
     assert_eq!(fs::metadata(&path).unwrap().permissions(), permissions);
     assert_eq!(flat, encode_compiled_dialogue(&original).unwrap());
@@ -81,7 +81,7 @@ fn released_asset_upgrades_in_place_and_resumes_its_save() {
     let unchanged = same_file::Handle::from_path(&path).unwrap();
     run(&mut upgrade())
         .assert_success()
-        .assert_stderr_contains("Already current");
+        .assert_stderr_contains("No upgrade changes needed.");
     assert_eq!(same_file::Handle::from_path(&path).unwrap(), unchanged);
     assert_eq!(fs::read(path).unwrap(), flat);
     assert_eq!(fs::read_dir(root).unwrap().count(), 1);

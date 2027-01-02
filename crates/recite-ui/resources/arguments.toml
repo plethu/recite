@@ -989,6 +989,12 @@ path = "string"
 [arguments."cli-asset-upgrade-written"]
 path = "string"
 
+[arguments."cli-asset-upgrade-missing"]
+path = "string"
+
+[arguments."cli-asset-upgrade-outside-project"]
+path = "string"
+
 [arguments."cli-asset-upgrade-size"]
 path = "string"
 

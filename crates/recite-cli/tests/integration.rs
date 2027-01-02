@@ -141,6 +141,8 @@ mod twee_export;
 mod unreadable_files;
 #[path = "upgrade_asset.rs"]
 mod upgrade_asset;
+#[path = "upgrade_auto.rs"]
+mod upgrade_auto;
 #[path = "upgrade_host_rust.rs"]
 mod upgrade_host_rust;
 #[path = "upgrade_playback.rs"]

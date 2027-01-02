@@ -157,17 +157,27 @@ and [JavaScript](/adapters/javascript/#effects-and-conditions).
 Compiles validated source into a deterministic flat `.recitec` asset. Identical inputs and compile
 options produce byte-identical output.
 
-### `recite upgrade FILE.recitec [--dry-run] [-o FILE]`
+### `recite upgrade [--dry-run] [--schema-source <TOML>]`
 
-Convert one legacy MessagePack asset to flat format without opening a project or recompiling source.
-The command verifies the converted asset has the same save identity before replacing the original.
-Use `--output` to keep the original and write to a different file in an existing directory. An
-existing output is accepted only when its bytes already match. Use `--dry-run` to validate the
-conversion and check for conflicts without writing files.
+Run this from the project root or one of its subdirectories. Recite finds the nearest
+`recite.project.toml`, plans the [project migrations](#upgrading-recite), and converts the legacy
+assets named by the manifest's scenes. It validates current assets and keeps their bytes unchanged.
+It leaves missing assets for a separate `recite compile`, which is also how you build edited source.
+Conversion preserves the original asset's save identity.
+
+Without a manifest, the command checks only `.recitec` files in the current directory. Use
+`--dry-run` to see the planned changes without writing files. Recite can use a matching standalone
+schema TOML beside the configured JSON, or one directory above a `generated` export. Use
+`--schema-source` when you need to select the TOML explicitly.
+
+Use `recite upgrade FILE.recitec` to convert one file without project discovery. In this mode, `-o
+FILE` writes to a different file in an existing directory. An existing output is accepted only when
+its bytes already match.
 
 On Windows, in-place replacement preserves the destination file's discretionary ACL. The owner SID
 or mandatory integrity label may change, and the temporary copy inherits directory access. For
-assets that rely on those protections, use `--output` in a suitably protected directory.
+assets that rely on those protections, use the explicit file mode with `--output` in a suitably
+protected directory.
 
 ### `recite project validate [--fresh] [PROJECT_ROOT]`
 
@@ -407,13 +417,13 @@ recite coverage build/scenes.recitec --block main --require tests/coverage.toml
 
 ### `recite project upgrade [--schema-source <TOML>] [--dry-run] [PROJECT_ROOT]`
 
-Rewrites a project's dialogue and fixtures for Recite's breaking changes, and updates the
-translation catalogue entries for the lines it rewrites. It also updates your Rust code for Recite's
-API changes. Each breaking change has a migration that finds the old syntax itself, so a project
-doesn't need to record which release it was written for, and running the command again changes
-nothing. Nothing is written until every migration has worked out its changes. `--dry-run` lists the
-lines that would change without writing them. A project with errors is refused, unless a migration
-removes them.
+This form runs the project migrations without converting compiled assets. It rewrites a project's
+dialogue and fixtures for Recite's breaking changes, and updates the translation catalogue entries
+for the lines it rewrites. It also updates your Rust code for Recite's API changes. Each breaking
+change has a migration that finds the old syntax itself, so a project doesn't need to record which
+release it was written for, and running the command again changes nothing. Nothing is written until
+every migration has worked out its changes. `--dry-run` lists the lines that would change without
+writing them. A project with errors is refused, unless a migration removes them.
 
 Some migrations need new schema declarations. Pass `--schema-source` with the standalone TOML file
 the project's schema is exported from, and the upgrade adds the declarations to that file and

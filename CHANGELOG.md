@@ -9,9 +9,9 @@ versions before 1.0.
 ## [Unreleased]
 
 - **Breaking in 0.4.0.** Builds and game loaders now use flat `.recitec` assets. Convert an existing
-  MessagePack asset with `recite upgrade FILE.recitec` to keep its save identity without
-  recompiling. Rust compiler callers use `CompileRequest::asset_bytes` and the `bytes` output field.
-  Session saves and FFI payloads keep their existing formats.
+  MessagePack asset with `recite upgrade` to keep its save identity without recompiling. Rust
+  compiler callers use `CompileRequest::asset_bytes` and the `bytes` output field. Session saves and
+  FFI payloads keep their existing formats.
 
 - Run `recite lsp` to start the language server. The installers, Homebrew and Nix also provide
   `recite-lsp` for existing editor configurations. If you installed the separate Homebrew server,
