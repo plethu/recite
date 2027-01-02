@@ -4,8 +4,9 @@ use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::{
     LocaleId, ScalarValue,
     compiled::{
-        CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint, SourceMapId,
-        decode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack,
+        CompiledAssetId, CompiledDialogue, CompilerVersion, FlatAssetError, FlatDialogue,
+        SchemaFingerprint, SourceMapId, decode_compiled_dialogue_messagepack,
+        encode_compiled_dialogue, encode_compiled_dialogue_messagepack,
     },
 };
 use recite_runtime::{
@@ -222,10 +223,20 @@ fn literal_brackets_keep_their_backslashes_in_current_and_released_assets() {
 
 #[test]
 fn released_save_resumes_at_the_literal_brackets_line() {
-    let asset = decode_compiled_dialogue_messagepack(include_bytes!(
-        "../../../tests/support/literal_brackets_0_3_1.recitec"
-    ))
-    .unwrap();
+    let released = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
+    assert!(matches!(
+        FlatDialogue::read(released),
+        Err(FlatAssetError::LegacyMessagePack)
+    ));
+    let legacy = decode_compiled_dialogue_messagepack(released).unwrap();
+    let flat = encode_compiled_dialogue(&legacy).unwrap();
+    let view = FlatDialogue::read(&flat).unwrap();
+    assert_eq!(
+        view.content_fingerprint(),
+        legacy.content_fingerprint().unwrap()
+    );
+    let asset = view.materialize_dialogue().unwrap();
+    assert_eq!(asset, legacy);
     let save = include_bytes!("../../../tests/support/literal_brackets_0_3_1.save");
     let mut session = decode_session_messagepack(&asset, save).unwrap();
     let DialogueEvent::Line(line) = next_with(
