@@ -12,7 +12,9 @@ mod row;
 #[cfg(test)]
 mod tests;
 
-pub(super) use encode::{condition_roots, encode, table_byte_lengths};
+#[cfg(test)]
+pub(super) use encode::encode;
+pub(super) use encode::{condition_roots, encode_into, table_byte_lengths};
 pub use row::Pattern;
 pub(super) use row::{
     ARM_TABLE, ArmView, STATEMENT_TABLE, StatementKind, StatementOwner, StatementView, WIDTHS,

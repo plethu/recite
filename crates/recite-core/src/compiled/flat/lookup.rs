@@ -1,5 +1,7 @@
 use std::cmp::Ordering;
 
+use super::row_writer::RowWriter;
+
 use super::scene_header::SCENE_HEADER_WIDTHS;
 use super::strings::{BodyPool, STRING_REF_LEN, StringBudget, append_body_string};
 use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size, word};
@@ -159,24 +161,33 @@ pub(super) fn lookup_byte_len(count: usize) -> Result<usize, EnvelopeError> {
     index(row_bytes(wire_size(count)?, LOOKUP_WIDTH)?)
 }
 
+#[cfg(test)]
 pub(super) fn encode<'a>(
-    mut entries: impl ExactSizeIterator<Item = (&'a str, u32)>,
+    entries: impl ExactSizeIterator<Item = (&'a str, u32)>,
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<Vec<u8>, EnvelopeError> {
-    let mut rows = Vec::new();
-    rows.try_reserve_exact(lookup_byte_len(entries.len())?)
-        .map_err(|_| EnvelopeError::Allocation)?;
+    super::row_writer::test_rows([lookup_byte_len(entries.len())?], |rows| {
+        encode_into(entries, pool, pool_offset, &mut rows[0])
+    })
+    .map(|[rows]| rows)
+}
 
+pub(super) fn encode_into<'a>(
+    mut entries: impl ExactSizeIterator<Item = (&'a str, u32)>,
+    pool: &mut String,
+    pool_offset: u32,
+    rows: &mut RowWriter<'_>,
+) -> Result<(), EnvelopeError> {
     let initial_len = pool.len();
     let result = entries.try_for_each(|(id, target)| {
-        rows.extend_from_slice(&append_body_string(pool, pool_offset, id)?);
-        rows.extend_from_slice(&target.to_le_bytes());
+        rows.extend_from_slice(&append_body_string(pool, pool_offset, id)?)?;
+        rows.extend_from_slice(&target.to_le_bytes())?;
         Ok(())
     });
     if result.is_err() {
         pool.truncate(initial_len);
     }
     result?;
-    Ok(rows)
+    Ok(())
 }

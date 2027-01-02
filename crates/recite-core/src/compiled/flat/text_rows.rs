@@ -17,7 +17,9 @@ mod row;
 #[cfg(test)]
 mod tests;
 
-pub(super) use encode::{condition_roots, encode, table_byte_lengths};
+#[cfg(test)]
+pub(super) use encode::encode;
+pub(super) use encode::{condition_roots, encode_into, table_byte_lengths};
 pub use row::EchoView;
 use row::Rows;
 pub(super) use row::{CHOICE_TABLE, ChoiceView, LINE_TABLE, LineView, TEXT_ROW_WIDTHS};

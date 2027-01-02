@@ -23,7 +23,7 @@ impl InterpolationRows<'_> {
         let mut charge = |value: &str| budget.charge(value).ok_or(InterpolationError::StringBudget);
         let mut next = 0;
         for ordinal in 0..self.descriptors.len() {
-            let (view, range) = self.descriptor(ordinal)?;
+            let (view, range) = self.descriptor::<true>(ordinal)?;
             if range.start != next {
                 return Err(InterpolationError::Partition);
             }
@@ -52,7 +52,7 @@ impl InterpolationRows<'_> {
         }
 
         for ordinal in 0..self.descriptors.len() {
-            let (view, range) = self.descriptor(ordinal)?;
+            let (view, range) = self.descriptor::<true>(ordinal)?;
             if view.mode == CompiledInterpolationMode::Current {
                 validate_current(&view, &self.ordinals[range])?;
             }

@@ -3,13 +3,15 @@ use crate::compiled::{
     SourceMapIndex, SpeakerIndex, StatementIndex, StatementRange,
 };
 
+use super::row_writer::RowWriter;
+
+use super::checked_range;
 use super::lookup::{BLOCK_LOOKUP_TABLE, Lookup, LookupError};
 use super::scene_header::CompiledAssetHeaderView;
 use super::source_files::SOURCE_MAP_TABLE;
 use super::source_map::SourceMap;
 use super::strings::{BodyPool, StringBudget, append_body_string};
 use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size, word};
-use super::{checked_range, reserve_tables};
 
 #[cfg(test)]
 mod tests;
@@ -229,14 +231,26 @@ pub(super) fn table_byte_lengths(
     ])
 }
 
+#[cfg(test)]
 pub(super) fn encode(
     blocks: &[CompiledBlock],
     speakers: &[CompiledSpeaker],
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 2], EnvelopeError> {
-    let mut tables = reserve_tables(table_byte_lengths(blocks.len(), speakers.len())?)?;
-    let [block_rows, speaker_rows] = &mut tables;
+    super::row_writer::test_rows(table_byte_lengths(blocks.len(), speakers.len())?, |rows| {
+        encode_into(blocks, speakers, pool, pool_offset, rows)
+    })
+}
+
+pub(super) fn encode_into(
+    blocks: &[CompiledBlock],
+    speakers: &[CompiledSpeaker],
+    pool: &mut String,
+    pool_offset: u32,
+    tables: &mut [RowWriter<'_>; 2],
+) -> Result<(), EnvelopeError> {
+    let [block_rows, speaker_rows] = tables;
     let initial_len = pool.len();
     let result = (|| {
         for block in blocks {
@@ -251,7 +265,7 @@ pub(super) fn encode(
                 pool,
                 pool_offset,
                 block.id.as_str(),
-            )?);
+            )?)?;
             for value in [
                 block.source_file.as_u32(),
                 block.statements.start.as_u32(),
@@ -261,7 +275,7 @@ pub(super) fn encode(
                 speaker,
                 block.source_map.as_u32(),
             ] {
-                block_rows.extend_from_slice(&value.to_le_bytes());
+                block_rows.extend_from_slice(&value.to_le_bytes())?;
             }
         }
         for speaker in speakers {
@@ -269,7 +283,7 @@ pub(super) fn encode(
                 pool,
                 pool_offset,
                 speaker.id.as_str(),
-            )?);
+            )?)?;
         }
         Ok(())
     })();
@@ -277,5 +291,5 @@ pub(super) fn encode(
         pool.truncate(initial_len);
     }
     result?;
-    Ok(tables)
+    Ok(())
 }

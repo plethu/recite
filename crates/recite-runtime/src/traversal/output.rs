@@ -167,13 +167,15 @@ pub(super) fn dialogue_line(
     };
 
     Ok(DialogueLine {
-        id: LineId::new(line.id)?,
+        id: LineId::try_from(line.id)?,
         source_text,
         text,
         speaker: line
             .speaker
             .or(default_speaker)
-            .map(|speaker| SpeakerId::new(asset.speaker_at(speaker)?).map_err(DialogueError::from))
+            .map(|speaker| {
+                SpeakerId::try_from(asset.speaker_at(speaker)?).map_err(DialogueError::from)
+            })
             .transpose()?,
         metadata: metadata(asset, line.metadata)?,
         plural,
@@ -196,7 +198,7 @@ pub(super) fn dialogue_choice(
     )?;
 
     Ok(DialogueChoice {
-        id: ChoiceId::new(choice.id)?,
+        id: ChoiceId::try_from(choice.id)?,
         source_text: choice.interpolation.singular.decoded.to_owned(),
         text,
         metadata: metadata(asset, choice.metadata)?,
@@ -210,7 +212,7 @@ pub(crate) fn dialogue_effect_request(
     effect: EffectView<'_>,
 ) -> Result<DialogueEffectRequest, DialogueError> {
     Ok(DialogueEffectRequest {
-        id: EffectId::new(effect.id)?,
+        id: EffectId::try_from(effect.id)?,
         mode: effect.mode,
         function: effect.function.to_owned(),
         args: arguments(effect.args)?,
@@ -240,7 +242,7 @@ fn choice_echo(echo: EchoView<'_>) -> Result<ChoiceEchoMode, DialogueError> {
     Ok(match echo {
         EchoView::None => ChoiceEchoMode::None,
         EchoView::SelectedText => ChoiceEchoMode::SelectedText,
-        EchoView::ExplicitLine(line_id) => ChoiceEchoMode::ExplicitLine(LineId::new(line_id)?),
+        EchoView::ExplicitLine(line_id) => ChoiceEchoMode::ExplicitLine(LineId::try_from(line_id)?),
     })
 }
 

@@ -210,3 +210,73 @@ fn wide_effect_and_metadata_outputs_do_not_grow_their_vectors()
     }
     Ok(())
 }
+
+#[test]
+fn inline_line_and_speaker_ids_require_no_temporary_allocation()
+-> Result<(), Box<dyn std::error::Error>> {
+    use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
+    use recite_core::compiled::{DialogueRef, FlatDialogue, SchemaFingerprint};
+    use recite_runtime::{DialogueEvent, EmptyDialogueContext, next, start_scene};
+
+    let _guard = allocation_test_guard();
+    let source = ":: start default speaker=ada\n> @note\n  Hello.\n-> END\n";
+    let asset = CompileRequest::new(
+        [CompileInput::new("ids.recite", source)],
+        CompileOptions::for_asset("ids.recitec", SchemaFingerprint::NoSchema)?,
+        None,
+    )
+    .asset()?
+    .asset
+    .expect("valid dialogue");
+    let flat = FlatDialogue::read(&asset.bytes)?;
+
+    for view in [DialogueRef::from(&asset.dialogue), (&flat).into()] {
+        let mut session = start_scene(view, None)?;
+        let region = stats_alloc::Region::new(GLOBAL);
+        let event = next(view, &mut session, &EmptyDialogueContext)?;
+        let cost = region.change();
+        let DialogueEvent::Line(line) = event else {
+            panic!("expected a line");
+        };
+        assert_eq!(line.id.as_str(), "note");
+        assert_eq!(
+            line.speaker.as_ref().map(recite_core::SpeakerId::as_str),
+            Some("ada")
+        );
+        assert_eq!(
+            cost.allocations, 2,
+            "one buffer for each output string: {cost:?}"
+        );
+        assert_eq!(cost.reallocations, 0);
+    }
+    Ok(())
+}
+
+#[test]
+fn flat_encoder_writes_tables_without_a_second_table_buffer()
+-> Result<(), Box<dyn std::error::Error>> {
+    use recite_benchmarks::{compiler::CompilerProject, project::BenchmarkProject};
+    use recite_core::compiled::{FlatDialogue, encode_compiled_dialogue};
+    let _guard = allocation_test_guard();
+    let project = BenchmarkProject::load_fixture(BenchmarkFixture::RealisticV1Pack)?;
+    let compiled = CompilerProject::load(&project)?.compile_with_schema()?;
+    let region = stats_alloc::Region::new(GLOBAL);
+    let output = encode_compiled_dialogue(&compiled.asset().dialogue)?;
+    let cost = region.change();
+    assert_eq!(output, compiled.asset().bytes);
+    assert_eq!(
+        FlatDialogue::read(&output)?.content_fingerprint(),
+        compiled
+            .asset()
+            .dialogue
+            .content_fingerprint()
+            .expect("valid identity")
+    );
+    assert!(
+        cost.bytes_allocated <= output.len() + output.len() * 4 / 5,
+        "encoder allocations for {} bytes: {cost:?}",
+        output.len()
+    );
+    assert_eq!(cost.reallocations, 0);
+    Ok(())
+}

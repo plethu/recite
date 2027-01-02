@@ -28,15 +28,19 @@ impl<'a> AssetView<'a> {
     pub(crate) fn new(asset: impl Into<DialogueRef<'a>>) -> Result<Self, DialogueError> {
         let asset = asset.into();
         let header = asset.header();
-        if header.format_version() != COMPILED_ASSET_FORMAT_VERSION_V0
-            || header.compiler_compatibility_version() != COMPILER_COMPATIBILITY_VERSION_V0
-        {
-            return Err(DialogueError::UnsupportedCompiledFormat {
-                format_version: header.format_version(),
-                compiler_compatibility_version: header.compiler_compatibility_version(),
-            });
-        }
+        check_header(header)?;
         Ok(Self { asset })
+    }
+
+    pub(crate) fn matching(
+        asset: DialogueRef<'a>,
+        session: &DialogueSession,
+    ) -> Result<Self, DialogueError> {
+        let header = asset.header();
+        check_header(header)?;
+        let view = Self { asset };
+        view.check_session_header_and_content(session, header)?;
+        Ok(view)
     }
 
     pub(crate) fn dialogue(self) -> DialogueRef<'a> {
@@ -55,7 +59,14 @@ impl<'a> AssetView<'a> {
         self,
         session: &DialogueSession,
     ) -> Result<(), DialogueError> {
-        let header = self.header();
+        self.check_session_header_and_content(session, self.header())
+    }
+
+    fn check_session_header_and_content(
+        self,
+        session: &DialogueSession,
+        header: CompiledAssetHeaderView<'_>,
+    ) -> Result<(), DialogueError> {
         if session.asset_id.as_str() != header.asset_id()
             || session.format_version != header.format_version()
             || session.compiler_compatibility_version != header.compiler_compatibility_version()
@@ -182,6 +193,19 @@ impl<'a> AssetView<'a> {
         let start = range.start.as_u32() as usize;
         Ok(start..start + rows.len())
     }
+}
+
+#[inline]
+fn check_header(header: CompiledAssetHeaderView<'_>) -> Result<(), DialogueError> {
+    if header.format_version() != COMPILED_ASSET_FORMAT_VERSION_V0
+        || header.compiler_compatibility_version() != COMPILER_COMPATIBILITY_VERSION_V0
+    {
+        return Err(DialogueError::UnsupportedCompiledFormat {
+            format_version: header.format_version(),
+            compiler_compatibility_version: header.compiler_compatibility_version(),
+        });
+    }
+    Ok(())
 }
 
 fn lookup_block(asset: DialogueRef<'_>, block: &str) -> Result<BlockIndex, DialogueError> {

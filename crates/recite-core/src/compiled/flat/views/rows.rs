@@ -44,6 +44,7 @@ impl<'a> DialogueRef<'a> {
         })
     }
 
+    #[inline]
     pub fn block(self, index: BlockIndex) -> Read<BlockView<'a>> {
         let index_usize = index.as_u32() as usize;
         self.0.read(
@@ -79,6 +80,7 @@ impl<'a> DialogueRef<'a> {
         })
     }
 
+    #[inline]
     pub fn speaker(self, index: SpeakerIndex) -> Read<&'a str> {
         let index_usize = index.as_u32() as usize;
         self.0.read(
@@ -98,6 +100,7 @@ impl<'a> DialogueRef<'a> {
         )
     }
 
+    #[inline]
     pub fn source_span(self, index: SourceMapIndex) -> Read<SourceMapEntryView<'a>> {
         let index_usize = index.as_u32() as usize;
         self.0.read(

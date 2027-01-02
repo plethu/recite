@@ -52,6 +52,7 @@ impl<'a> From<super::super::interpolation::InterpolationView<'a>> for Interpolat
 }
 
 impl<'a> DialogueRef<'a> {
+    #[inline]
     pub fn line(self, index: LineIndex) -> Read<LineView<'a>> {
         let ordinal = index.as_u32() as usize;
         self.0.read(
@@ -92,6 +93,7 @@ impl<'a> DialogueRef<'a> {
         )
     }
 
+    #[inline]
     pub fn choices(self, range: ChoiceRange) -> Read<Rows<'a, ChoiceView<'a>>> {
         let len = self.choice_count();
         let window = bounds("choices", len, range, ChoiceIndex::as_u32)?;
@@ -100,6 +102,7 @@ impl<'a> DialogueRef<'a> {
         }))
     }
 
+    #[inline]
     pub fn choice(self, index: ChoiceIndex) -> Read<ChoiceView<'a>> {
         let ordinal = index.as_u32() as usize;
         self.0.read(

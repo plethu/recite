@@ -4,9 +4,10 @@ use crate::ast::EffectMode;
 use crate::compiled::{CompiledEffect, EffectIndex, SourceMapIndex};
 use crate::lexical::has_name_shape;
 
+use super::row_writer::RowWriter;
+
 use super::argument::{self, ARGUMENT_WIDTH, ArgumentError, Arguments};
 use super::metadata::METADATA_SCALARS_TABLE;
-use super::reserve_tables;
 use super::source_files::SOURCE_MAP_TABLE;
 use super::strings::{BodyPool, StringBudget, append_body_string};
 use super::{Envelope, EnvelopeError, Table, add_size, index, row_bytes, wire_size, word};
@@ -220,14 +221,26 @@ pub(super) fn table_byte_lengths(effects: &[CompiledEffect]) -> Result<[usize; 3
     ])
 }
 
+#[cfg(test)]
 pub(super) fn encode(
     effects: &[CompiledEffect],
     source_map_count: u32,
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 3], EffectError> {
-    let mut tables = reserve_tables(table_byte_lengths(effects)?)?;
-    let [rows, args, sorted] = &mut tables;
+    super::row_writer::test_rows(table_byte_lengths(effects)?, |rows| {
+        encode_into(effects, source_map_count, pool, pool_offset, rows)
+    })
+}
+
+pub(super) fn encode_into(
+    effects: &[CompiledEffect],
+    source_map_count: u32,
+    pool: &mut String,
+    pool_offset: u32,
+    tables: &mut [RowWriter<'_>; 3],
+) -> Result<(), EffectError> {
+    let [rows, args, sorted] = tables;
     let mut order = Vec::new();
     order
         .try_reserve_exact(effects.len())
@@ -242,7 +255,7 @@ pub(super) fn encode(
         return Err(EffectError::Id);
     }
     for (_, ordinal) in order {
-        sorted.extend_from_slice(&ordinal.to_le_bytes());
+        sorted.extend_from_slice(&ordinal.to_le_bytes())?;
     }
 
     let initial_len = pool.len();
@@ -257,18 +270,18 @@ pub(super) fn encode(
                 EffectMode::Immediate => IMMEDIATE,
                 EffectMode::Blocking => BLOCKING,
             };
-            rows.extend_from_slice(&append_body_string(pool, pool_offset, id)?);
-            rows.extend_from_slice(&mode.to_le_bytes());
-            rows.extend_from_slice(&append_body_string(pool, pool_offset, &effect.function)?);
+            rows.extend_from_slice(&append_body_string(pool, pool_offset, id)?)?;
+            rows.extend_from_slice(&mode.to_le_bytes())?;
+            rows.extend_from_slice(&append_body_string(pool, pool_offset, &effect.function)?)?;
             for word in [start, count, effect.source_map.as_u32()] {
-                rows.extend_from_slice(&word.to_le_bytes());
+                rows.extend_from_slice(&word.to_le_bytes())?;
             }
             start = add_size(start, count)?;
             for argument in &effect.args {
                 args.extend_from_slice(
                     &argument::encode(argument, pool, pool_offset)
                         .map_err(EffectError::Argument)?,
-                );
+                )?;
             }
         }
         Ok(())
@@ -276,5 +289,5 @@ pub(super) fn encode(
     if result.is_err() {
         pool.truncate(initial_len);
     }
-    result.map(|()| tables)
+    result
 }

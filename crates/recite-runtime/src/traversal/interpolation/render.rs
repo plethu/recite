@@ -21,12 +21,26 @@ pub(in crate::traversal) fn render_template<T: AsRef<str>>(
     template: &str,
     mut resolve: impl FnMut(&str) -> Result<Option<T>, DialogueError>,
 ) -> Result<String, DialogueError> {
+    write_template(template, |name, output| {
+        let Some(value) = resolve(name)? else {
+            return Ok(false);
+        };
+        output.push_str(value.as_ref());
+        Ok(true)
+    })
+}
+
+fn write_template(
+    template: &str,
+    mut write_value: impl FnMut(&str, &mut String) -> Result<bool, DialogueError>,
+) -> Result<String, DialogueError> {
+    let Some(mut literal_end) = memchr::memchr2(b'\\', b'{', template.as_bytes()) else {
+        return Ok(template.to_owned());
+    };
     let mut output = String::with_capacity(template.len());
     let mut cursor = 0;
     while cursor < template.len() {
         let remaining = &template[cursor..];
-        let literal_end =
-            memchr::memchr2(b'\\', b'{', remaining.as_bytes()).unwrap_or(remaining.len());
         output.push_str(&remaining[..literal_end]);
         cursor += literal_end;
         let remaining = &remaining[literal_end..];
@@ -36,26 +50,25 @@ pub(in crate::traversal) fn render_template<T: AsRef<str>>(
         if let Some(brace @ ('{' | '}')) = recite_core::escaped_literal(remaining) {
             output.push(brace);
             cursor += 2;
-            continue;
-        }
-        if remaining.starts_with('{') {
+        } else if remaining.starts_with('{') {
             let Some(close) = remaining.find('}') else {
                 return Err(DialogueError::InvalidInterpolationSyntax {
                     reason: "unterminated placeholder".to_owned(),
                 });
             };
             let name = &remaining[1..close];
-            let Some(value) = resolve(name)? else {
+            if !write_value(name, &mut output)? {
                 return Err(DialogueError::InvalidInterpolationSyntax {
                     reason: format!("placeholder `{name}` has no renderable value"),
                 });
-            };
-            output.push_str(value.as_ref());
+            }
             cursor += close + 1;
-            continue;
+        } else {
+            output.push('\\');
+            cursor += 1;
         }
-        output.push('\\');
-        cursor += 1;
+        let remaining = &template[cursor..];
+        literal_end = memchr::memchr2(b'\\', b'{', remaining.as_bytes()).unwrap_or(remaining.len());
     }
     Ok(output)
 }
@@ -65,8 +78,18 @@ pub(in crate::traversal) fn render_bound_template(
     bindings: InterpolationBindings<'_>,
     values: Option<&dyn InterpolationValueProvider>,
 ) -> Result<String, DialogueError> {
-    let mut resolved = BTreeMap::new();
-    for binding in bindings.iter() {
+    let mut bindings = bindings.iter();
+    let Some(first) = bindings.next().transpose()? else {
+        return render_template(template, |_| Ok(None::<&str>));
+    };
+    let text = bound_text(first, values, None)?;
+    if bindings.len() == 0 {
+        return render_template(template, |name| {
+            Ok((name == first.name).then_some(text.as_str()))
+        });
+    }
+    let mut resolved = BTreeMap::from([(first.name, text)]);
+    for binding in bindings {
         let binding = binding?;
         resolved.insert(binding.name, bound_text(binding, values, None)?);
     }
@@ -82,16 +105,18 @@ pub(super) fn render_selected_bound_template(
     resolved_count: Option<ResolvedCount<'_>>,
 ) -> Result<String, DialogueError> {
     let mut resolved: Vec<(&str, String)> = Vec::new();
-    render_template(template, |name| {
+    write_template(template, |name, output| {
         if let Some((_, text)) = resolved.iter().find(|(seen, _)| *seen == name) {
-            return Ok(Some(text.clone()));
+            output.push_str(text);
+        } else {
+            let Some(binding) = find_binding(bindings, name)? else {
+                return Ok(false);
+            };
+            let text = bound_text(binding, values, resolved_count)?;
+            output.push_str(&text);
+            resolved.push((binding.name, text));
         }
-        let Some(binding) = find_binding(bindings, name)? else {
-            return Ok(None);
-        };
-        let text = bound_text(binding, values, resolved_count)?;
-        resolved.push((binding.name, text.clone()));
-        Ok(Some(text))
+        Ok(true)
     })
 }
 

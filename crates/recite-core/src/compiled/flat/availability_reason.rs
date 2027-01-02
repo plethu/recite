@@ -13,7 +13,9 @@ mod encode;
 #[cfg(test)]
 mod tests;
 
-pub(super) use encode::{encode, table_byte_lengths};
+#[cfg(test)]
+pub(super) use encode::encode;
+pub(super) use encode::{encode_into, table_byte_lengths};
 
 pub(super) const REASON_TABLE: usize = ARGUMENT_TABLE + 1;
 const MAPPING_TABLE: usize = REASON_TABLE + 1;

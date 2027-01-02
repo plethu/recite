@@ -15,6 +15,7 @@ use super::identity::expansion_limit;
 use super::schema::WIDTHS;
 use super::strings::StringBudget;
 
+mod body_size;
 mod encode;
 #[cfg(test)]
 mod tests;

@@ -92,6 +92,7 @@ impl<'a> DialogueRef<'a> {
         )
     }
 
+    #[inline]
     pub fn metadata(self, range: MetadataRange) -> Read<Rows<'a, MetadataView<'a>>> {
         let len = self.0.read(
             |asset| asset.metadata.len(),
@@ -103,6 +104,7 @@ impl<'a> DialogueRef<'a> {
         }))
     }
 
+    #[inline]
     pub fn metadata_entry(self, index: MetadataIndex) -> Read<MetadataView<'a>> {
         let ordinal = index.as_u32() as usize;
         self.0.read(

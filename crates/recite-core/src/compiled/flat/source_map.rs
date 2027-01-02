@@ -3,6 +3,8 @@ use crate::compiled::{
     CompiledSourceFile, CompiledSourceMapEntry, SourceFileIndex, SourceMapIndex,
 };
 
+use super::row_writer::RowWriter;
+
 use super::source_files::{SOURCE_MAP_TABLE, SourceFiles, SourceFilesError};
 use super::strings::StringBudget;
 use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size};
@@ -56,7 +58,8 @@ impl<'a> SourceMap<'a> {
         let sources = SourceFiles::read(envelope, &mut budget).map_err(SourceMapError::Files)?;
         let map = Self { table, sources };
         for ordinal in 0..map.len() {
-            map.get(SourceMapIndex::new(ordinal))?;
+            let span = map.get(SourceMapIndex::new(ordinal))?;
+            check_order(span.start, span.end)?;
         }
         *remaining = budget;
         Ok(map)
@@ -76,7 +79,7 @@ impl<'a> SourceMap<'a> {
     ) -> Result<SourceMapEntryView<'a>, SourceMapError> {
         let row = self
             .table
-            .row(entry.as_u32())
+            .fixed_row::<{ SOURCE_MAP_WIDTH as usize }>(entry.as_u32())
             .ok_or(SourceMapError::Table)?;
         let words: &[[u8; 4]; 5] = row
             .as_chunks::<4>()
@@ -95,7 +98,6 @@ impl<'a> SourceMap<'a> {
             (0, 0) => None,
             (line, column) => Some(position(line, column)?),
         };
-        check_order(start, end)?;
         Ok(SourceMapEntryView {
             source_file,
             file,
@@ -120,13 +122,22 @@ pub(super) fn table_byte_len(count: usize) -> Result<usize, EnvelopeError> {
     index(row_bytes(wire_size(count)?, SOURCE_MAP_WIDTH)?)
 }
 
+#[cfg(test)]
 pub(super) fn encode(
     entries: &[CompiledSourceMapEntry],
     sources: &[CompiledSourceFile],
 ) -> Result<Vec<u8>, SourceMapError> {
-    let mut rows = Vec::new();
-    rows.try_reserve_exact(table_byte_len(entries.len())?)
-        .map_err(|_| EnvelopeError::Allocation)?;
+    super::row_writer::test_rows([table_byte_len(entries.len())?], |rows| {
+        encode_into(entries, sources, &mut rows[0])
+    })
+    .map(|[rows]| rows)
+}
+
+pub(super) fn encode_into(
+    entries: &[CompiledSourceMapEntry],
+    sources: &[CompiledSourceFile],
+    rows: &mut RowWriter<'_>,
+) -> Result<(), SourceMapError> {
     for entry in entries {
         let source = entry.source_file.as_u32();
         let file = sources.get(index(source)?).ok_or(SourceMapError::Source)?;
@@ -138,8 +149,8 @@ pub(super) fn encode(
         check_order(start, end)?;
         let (end_line, end_column) = end.map_or((0, 0), |pos| (pos.line(), pos.column()));
         for value in [source, start.line(), start.column(), end_line, end_column] {
-            rows.extend_from_slice(&value.to_le_bytes());
+            rows.extend_from_slice(&value.to_le_bytes())?;
         }
     }
-    Ok(rows)
+    Ok(())
 }

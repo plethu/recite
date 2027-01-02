@@ -5,8 +5,9 @@ use crate::compiled::{
 };
 use crate::lexical::has_name_shape;
 
+use super::super::row_writer::RowWriter;
+
 use super::super::argument::{ARGUMENT_WIDTH, encode as encode_argument};
-use super::super::reserve_tables;
 use super::super::strings::append_body_string;
 use super::super::{EnvelopeError, add_size, index, row_bytes, wire_size};
 use super::{
@@ -72,14 +73,25 @@ impl Sizes {
     }
 }
 
+#[cfg(test)]
 pub(in super::super) fn encode(
     roots: &[Root<'_>],
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 4], ConditionError> {
-    let mut tables = reserve_tables(table_byte_lengths(roots)?)?;
+    super::super::row_writer::test_rows(table_byte_lengths(roots)?, |rows| {
+        encode_into(roots, pool, pool_offset, rows)
+    })
+}
+
+pub(in super::super) fn encode_into(
+    roots: &[Root<'_>],
+    pool: &mut String,
+    pool_offset: u32,
+    tables: &mut [RowWriter<'_>; 4],
+) -> Result<(), ConditionError> {
     let initial_len = pool.len();
-    let [root_rows, node_rows, call_rows, arg_rows] = &mut tables;
+    let [root_rows, node_rows, call_rows, arg_rows] = tables;
     let mut writer = Writer {
         root_rows,
         node_rows,
@@ -94,25 +106,25 @@ pub(in super::super) fn encode(
             return Err(error);
         }
     }
-    Ok(tables)
+    Ok(())
 }
 
-struct Writer<'a> {
-    root_rows: &'a mut Vec<u8>,
-    node_rows: &'a mut Vec<u8>,
-    call_rows: &'a mut Vec<u8>,
-    arg_rows: &'a mut Vec<u8>,
+struct Writer<'a, 'table> {
+    root_rows: &'a mut RowWriter<'table>,
+    node_rows: &'a mut RowWriter<'table>,
+    call_rows: &'a mut RowWriter<'table>,
+    arg_rows: &'a mut RowWriter<'table>,
     pool: &'a mut String,
     pool_offset: u32,
 }
 
-impl Writer<'_> {
+impl Writer<'_, '_> {
     fn root(&mut self, root: Root<'_>) -> Result<(), ConditionError> {
         let (tag, target) = match root {
             Root::Expression(expression) => (EXPRESSION_ROOT, self.expression(expression, 0)?),
             Root::DirectCall(call) => (DIRECT_CALL_ROOT, self.call(call)?),
         };
-        append_words(self.root_rows, [tag, target]);
+        append_words(self.root_rows, [tag, target])?;
         Ok(())
     }
 
@@ -125,12 +137,12 @@ impl Writer<'_> {
         match expression {
             CompiledConditionExpression::Call(call) => {
                 let call = self.call(call)?;
-                append_words(self.node_rows, [CALL, add_size(node, 1)?, call]);
+                append_words(self.node_rows, [CALL, add_size(node, 1)?, call])?;
             }
             _ => {
                 let (tag, children) = group(expression, depth)?;
                 let start = self.node_rows.len();
-                append_words(self.node_rows, [tag, 0, wire_size(children.len())?]);
+                append_words(self.node_rows, [tag, 0, wire_size(children.len())?])?;
                 for child in children {
                     self.expression(child, depth + 1)?;
                 }
@@ -152,13 +164,13 @@ impl Writer<'_> {
             self.pool,
             self.pool_offset,
             &call.function,
-        )?);
-        append_words(self.call_rows, [start, count]);
+        )?)?;
+        append_words(self.call_rows, [start, count])?;
         for arg in &call.args {
             self.arg_rows.extend_from_slice(
                 &encode_argument(arg, self.pool, self.pool_offset)
                     .map_err(ConditionError::Argument)?,
-            );
+            )?;
         }
         Ok(ordinal)
     }
@@ -187,8 +199,12 @@ fn group(
     Ok((tag, children))
 }
 
-fn append_words(rows: &mut Vec<u8>, words: impl IntoIterator<Item = u32>) {
+fn append_words(
+    rows: &mut RowWriter<'_>,
+    words: impl IntoIterator<Item = u32>,
+) -> Result<(), EnvelopeError> {
     for word in words {
-        rows.extend_from_slice(&word.to_le_bytes());
+        rows.extend_from_slice(&word.to_le_bytes())?;
     }
+    Ok(())
 }

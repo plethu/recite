@@ -3,7 +3,8 @@ use crate::compiled::{
     CompiledChoice, CompiledInterpolationBinding, CompiledInterpolationMode, CompiledLine,
 };
 
-use super::super::reserve_tables;
+use super::super::row_writer::RowWriter;
+
 use super::super::strings::{STRING_REF_LEN, append_body_string};
 use super::super::{EnvelopeError, row_bytes};
 use super::validate::visit_occurrences;
@@ -34,14 +35,25 @@ pub(in super::super) fn table_byte_lengths(
     ])
 }
 
+#[cfg(test)]
 pub(in super::super) fn encode(
     lines: &[CompiledLine],
     choices: &[CompiledChoice],
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 3]> {
-    let lengths = table_byte_lengths(lines, choices)?;
-    let tables = reserve_tables(lengths)?;
+    super::super::row_writer::test_rows(table_byte_lengths(lines, choices)?, |rows| {
+        encode_into(lines, choices, pool, pool_offset, rows)
+    })
+}
+
+pub(in super::super) fn encode_into(
+    lines: &[CompiledLine],
+    choices: &[CompiledChoice],
+    pool: &mut String,
+    pool_offset: u32,
+    tables: &mut [RowWriter<'_>; 3],
+) -> Result<()> {
     let original_len = pool.len();
     let result = (|| {
         let mut writer = Writer {
@@ -80,7 +92,7 @@ pub(in super::super) fn encode(
                 bindings: &choice.interpolation_bindings,
             })?;
         }
-        Ok(writer.tables)
+        Ok(())
     })();
     if result.is_err() {
         pool.truncate(original_len);
@@ -95,16 +107,16 @@ struct Input<'a> {
     bindings: &'a [CompiledInterpolationBinding],
 }
 
-struct Writer<'a> {
-    tables: [Vec<u8>; 3],
+struct Writer<'a, 'table> {
+    tables: &'a mut [RowWriter<'table>; 3],
     pool: &'a mut String,
     pool_offset: u32,
     next_binding: u32,
 }
 
-impl Writer<'_> {
+impl Writer<'_, '_> {
     fn row(&mut self, input: &Input<'_>) -> Result<()> {
-        let [descriptors, bindings, ordinals] = &mut self.tables;
+        let [descriptors, bindings, ordinals] = &mut *self.tables;
         let legacy = input.mode == CompiledInterpolationMode::Legacy;
         let flags = match (legacy, input.plural) {
             (true, Some(_)) => return Err(InterpolationError::Plural),
@@ -113,23 +125,23 @@ impl Writer<'_> {
             (false, Some(_)) => HAS_PLURAL,
             (false, None) => 0,
         };
-        descriptors.extend_from_slice(&flags.to_le_bytes());
+        descriptors.extend_from_slice(&flags.to_le_bytes())?;
         descriptors.extend_from_slice(&append_body_string(
             self.pool,
             self.pool_offset,
             input.singular.decoded,
-        )?);
+        )?)?;
         if legacy {
             if input.singular.authored != input.singular.decoded {
                 return Err(InterpolationError::Text);
             }
-            descriptors.extend_from_slice(&[0; STRING_REF_LEN]);
+            descriptors.extend_from_slice(&[0; STRING_REF_LEN])?;
         } else {
             descriptors.extend_from_slice(&append_body_string(
                 self.pool,
                 self.pool_offset,
                 input.singular.authored,
-            )?);
+            )?)?;
         }
         if let Some(pair) = input.plural {
             for text in [pair.decoded, pair.authored] {
@@ -137,14 +149,14 @@ impl Writer<'_> {
                     self.pool,
                     self.pool_offset,
                     text,
-                )?);
+                )?)?;
             }
         } else {
-            descriptors.extend_from_slice(&[0; 2 * STRING_REF_LEN]);
+            descriptors.extend_from_slice(&[0; 2 * STRING_REF_LEN])?;
         }
         let count = wire_size(input.bindings.len())?;
-        descriptors.extend_from_slice(&self.next_binding.to_le_bytes());
-        descriptors.extend_from_slice(&count.to_le_bytes());
+        descriptors.extend_from_slice(&self.next_binding.to_le_bytes())?;
+        descriptors.extend_from_slice(&count.to_le_bytes())?;
         self.next_binding = add_size(self.next_binding, count)?;
         if legacy {
             return Ok(());
@@ -154,7 +166,11 @@ impl Writer<'_> {
         let start = bindings.len();
         for binding in input.bindings {
             for text in [&binding.name, &binding.value] {
-                bindings.extend_from_slice(&append_body_string(self.pool, self.pool_offset, text)?);
+                bindings.extend_from_slice(&append_body_string(
+                    self.pool,
+                    self.pool_offset,
+                    text,
+                )?)?;
             }
             let kind: u32 = match binding.value_type {
                 InterpolationType::String => 0,
@@ -162,14 +178,18 @@ impl Writer<'_> {
                 InterpolationType::Float => 2,
                 InterpolationType::Boolean => 3,
             };
-            bindings.extend_from_slice(&kind.to_le_bytes());
-            bindings.extend_from_slice(&[0; 8]);
+            bindings.extend_from_slice(&kind.to_le_bytes())?;
+            bindings.extend_from_slice(&[0; 8])?;
         }
         write_witnesses(input, &mut bindings[start..], ordinals)
     }
 }
 
-fn write_witnesses(input: &Input<'_>, bindings: &mut [u8], ordinals: &mut Vec<u8>) -> Result<()> {
+fn write_witnesses(
+    input: &Input<'_>,
+    bindings: &mut [u8],
+    ordinals: &mut RowWriter<'_>,
+) -> Result<()> {
     let mut sorted = Vec::new();
     sorted
         .try_reserve_exact(input.bindings.len())
@@ -199,7 +219,7 @@ fn write_witnesses(input: &Input<'_>, bindings: &mut [u8], ordinals: &mut Vec<u8
     )?;
     let rows = bindings.as_chunks_mut::<BINDING_LEN>().0;
     for (_, ordinal, witness) in sorted {
-        ordinals.extend_from_slice(&ordinal.to_le_bytes());
+        ordinals.extend_from_slice(&ordinal.to_le_bytes())?;
         let (tag, offset): (u32, u32) = match witness {
             Witness::Unused => (0, 0),
             Witness::Singular(offset) => (1, offset),

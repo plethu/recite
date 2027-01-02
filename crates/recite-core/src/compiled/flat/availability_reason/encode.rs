@@ -3,6 +3,8 @@ use crate::compiled::{
     CompiledConditionAvailabilityReason,
 };
 
+use super::super::row_writer::RowWriter;
+
 use super::super::lookup;
 use super::super::scalar;
 use super::super::strings::append_body_string;
@@ -38,13 +40,25 @@ pub(in super::super) fn table_byte_lengths(
     Ok(lengths)
 }
 
+#[cfg(test)]
 pub(in super::super) fn encode(
     reasons: &[CompiledAvailabilityReason],
     mappings: &[CompiledConditionAvailabilityReason],
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 5], AvailabilityReasonError> {
-    let [reasons_len, mappings_len, bindings_len, _, _] = table_byte_lengths(reasons, mappings)?;
+    super::super::row_writer::test_rows(table_byte_lengths(reasons, mappings)?, |rows| {
+        encode_into(reasons, mappings, pool, pool_offset, rows)
+    })
+}
+
+pub(in super::super) fn encode_into(
+    reasons: &[CompiledAvailabilityReason],
+    mappings: &[CompiledConditionAvailabilityReason],
+    pool: &mut String,
+    pool_offset: u32,
+    tables: &mut [RowWriter<'_>; 5],
+) -> Result<(), AvailabilityReasonError> {
     let reason_order = sorted_entries(
         reasons.iter().map(|reason| reason.id.as_str()),
         AvailabilityReasonError::Id,
@@ -54,8 +68,13 @@ pub(in super::super) fn encode(
         AvailabilityReasonError::Function,
     )?;
 
-    let [mut reason_rows, mut mapping_rows, mut binding_rows] =
-        super::super::reserve_tables([reasons_len, mappings_len, bindings_len])?;
+    let [
+        reason_rows,
+        mapping_rows,
+        binding_rows,
+        reason_lookup,
+        mapping_lookup,
+    ] = tables;
 
     let initial_len = pool.len();
     let result = (|| {
@@ -65,12 +84,12 @@ pub(in super::super) fn encode(
                 pool,
                 pool_offset,
                 reason.id.as_str(),
-            )?);
+            )?)?;
             reason_rows.extend_from_slice(&append_body_string(
                 pool,
                 pool_offset,
                 &reason.template,
-            )?);
+            )?)?;
         }
 
         let mut start = 0;
@@ -87,40 +106,38 @@ pub(in super::super) fn encode(
                 pool,
                 pool_offset,
                 &mapping.function,
-            )?);
+            )?)?;
             for word in [target, start, count] {
-                mapping_rows.extend_from_slice(&word.to_le_bytes());
+                mapping_rows.extend_from_slice(&word.to_le_bytes())?;
             }
             start = add_size(start, count)?;
             for arg in &mapping.args {
                 if arg.name.is_empty() {
                     return Err(AvailabilityReasonError::ArgumentName);
                 }
-                binding_rows.extend_from_slice(&append_body_string(pool, pool_offset, &arg.name)?);
+                binding_rows.extend_from_slice(&append_body_string(
+                    pool,
+                    pool_offset,
+                    &arg.name,
+                )?)?;
                 match &arg.value {
                     CompiledAvailabilityReasonArgValue::ConditionArg(ordinal) => {
                         for word in [CONDITION_ARG, *ordinal, 0] {
-                            binding_rows.extend_from_slice(&word.to_le_bytes());
+                            binding_rows.extend_from_slice(&word.to_le_bytes())?;
                         }
                     }
                     CompiledAvailabilityReasonArgValue::Literal(value) => {
                         binding_rows.extend_from_slice(
                             &scalar::encode(value, pool, pool_offset)
                                 .map_err(AvailabilityReasonError::Scalar)?,
-                        );
+                        )?;
                     }
                 }
             }
         }
-        let reason_lookup = lookup::encode(reason_order.into_iter(), pool, pool_offset)?;
-        let mapping_lookup = lookup::encode(mapping_order.into_iter(), pool, pool_offset)?;
-        Ok([
-            reason_rows,
-            mapping_rows,
-            binding_rows,
-            reason_lookup,
-            mapping_lookup,
-        ])
+        lookup::encode_into(reason_order.into_iter(), pool, pool_offset, reason_lookup)?;
+        lookup::encode_into(mapping_order.into_iter(), pool, pool_offset, mapping_lookup)?;
+        Ok(())
     })();
     if result.is_err() {
         pool.truncate(initial_len);

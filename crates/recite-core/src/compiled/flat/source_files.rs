@@ -1,7 +1,8 @@
 use crate::compiled::{BLAKE3_DIGEST_LEN, CompiledSourceFile, SourceFileIndex};
 
+use super::row_writer::RowWriter;
+
 use super::lookup::CHOICE_LOOKUP_TABLE;
-use super::reserve_tables;
 use super::strings::{BodyPool, StringBudget, append_body_string};
 use super::{
     Envelope, EnvelopeError, Table, add_size, file_range, index, row_bytes, wire_size, word,
@@ -116,8 +117,14 @@ impl<'a> SourceFiles<'a> {
     }
 
     pub(super) fn path(&self, source: SourceFileIndex) -> Option<&'a str> {
-        let row = self.row(source)?;
-        self.pool.get(row.path_offset, row.path_len)
+        let row = self
+            .files
+            .fixed_row::<{ FILE_WIDTH as usize }>(source.as_u32())?;
+        let [offset, len] = row.first_chunk::<8>()?.as_chunks::<4>().0 else {
+            return None;
+        };
+        self.pool
+            .get(u32::from_le_bytes(*offset), u32::from_le_bytes(*len))
     }
 
     fn row(&self, source: SourceFileIndex) -> Option<FileRow> {
@@ -230,12 +237,23 @@ fn table_lengths(
     Ok([files, index(digest_bytes)?, sorted])
 }
 
+#[cfg(test)]
 pub(super) fn encode(
     sources: &[CompiledSourceFile],
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 3], SourceFilesError> {
-    let lengths = table_byte_lengths(sources)?;
+    super::row_writer::test_rows(table_byte_lengths(sources)?, |rows| {
+        encode_into(sources, pool, pool_offset, rows)
+    })
+}
+
+pub(super) fn encode_into(
+    sources: &[CompiledSourceFile],
+    pool: &mut String,
+    pool_offset: u32,
+    tables: &mut [RowWriter<'_>; 3],
+) -> Result<(), SourceFilesError> {
     let mut order = Vec::new();
     order
         .try_reserve_exact(sources.len())
@@ -251,10 +269,9 @@ pub(super) fn encode(
         return Err(SourceFilesError::Path);
     }
 
-    let mut tables = reserve_tables(lengths)?;
-    let [files, digests, sorted] = &mut tables;
+    let [files, digests, sorted] = tables;
     for (_, ordinal) in order {
-        sorted.extend_from_slice(&u32::to_le_bytes(ordinal));
+        sorted.extend_from_slice(&u32::to_le_bytes(ordinal))?;
     }
 
     let initial_len = pool.len();
@@ -264,22 +281,22 @@ pub(super) fn encode(
             return Err(error.into());
         }
     }
-    Ok(tables)
+    Ok(())
 }
 
 fn append_file(
-    files: &mut Vec<u8>,
-    digests: &mut Vec<u8>,
+    files: &mut RowWriter<'_>,
+    digests: &mut RowWriter<'_>,
     source: &CompiledSourceFile,
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<(), EnvelopeError> {
     let algorithm = source.fingerprint.algorithm().as_str();
     let digest = source.fingerprint.digest().as_bytes();
-    files.extend_from_slice(&append_body_string(pool, pool_offset, &source.path)?);
-    files.extend_from_slice(&append_body_string(pool, pool_offset, algorithm)?);
-    files.extend_from_slice(&wire_size(digests.len())?.to_le_bytes());
-    files.extend_from_slice(&wire_size(digest.len())?.to_le_bytes());
-    digests.extend_from_slice(digest);
+    files.extend_from_slice(&append_body_string(pool, pool_offset, &source.path)?)?;
+    files.extend_from_slice(&append_body_string(pool, pool_offset, algorithm)?)?;
+    files.extend_from_slice(&wire_size(digests.len())?.to_le_bytes())?;
+    files.extend_from_slice(&wire_size(digest.len())?.to_le_bytes())?;
+    digests.extend_from_slice(digest)?;
     Ok(())
 }

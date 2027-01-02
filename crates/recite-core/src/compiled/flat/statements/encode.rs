@@ -3,8 +3,9 @@ use crate::compiled::{
     CompiledStatementKind, LineIndex,
 };
 
+use super::super::row_writer::RowWriter;
+
 use super::super::condition::Root;
-use super::super::reserve_tables;
 use super::super::strings::append_body_string;
 use super::super::{add_size, index, row_bytes, wire_size};
 use super::ownership::{check_index, checked_range};
@@ -35,13 +36,27 @@ pub(in super::super) fn table_byte_lengths(statements: usize, arms: usize) -> Re
     ])
 }
 
+use super::super::EnvelopeError;
+#[cfg(test)]
 pub(in super::super) fn encode(
     dialogue: &CompiledDialogue,
     consumed_roots: u32,
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 2]> {
-    let lengths = table_byte_lengths(dialogue.statements.len(), dialogue.match_arms.len())?;
+    super::super::row_writer::test_rows(
+        table_byte_lengths(dialogue.statements.len(), dialogue.match_arms.len())?,
+        |rows| encode_into(dialogue, consumed_roots, pool, pool_offset, rows),
+    )
+}
+
+pub(in super::super) fn encode_into(
+    dialogue: &CompiledDialogue,
+    consumed_roots: u32,
+    pool: &mut String,
+    pool_offset: u32,
+    tables: &mut [RowWriter<'_>; 2],
+) -> Result<()> {
     let owners = Owners::plan(dialogue)?;
     let counts = ReferencedCounts {
         blocks: wire_size(dialogue.blocks.len())?,
@@ -50,17 +65,16 @@ pub(in super::super) fn encode(
         effects: wire_size(dialogue.effects.len())?,
         source_maps: wire_size(dialogue.source_maps.len())?,
     };
-    let mut tables = reserve_tables(lengths)?;
-    let [statements, arms] = &mut tables;
+    let [statements, arms] = tables;
     let mut next_root = consumed_roots;
     for (statement, owner) in dialogue.statements.iter().zip(owners.statements) {
         check_index(statement.source_map.as_u32(), counts.source_maps)?;
         push(
             statements,
             statement_words(&statement.kind, counts, &mut next_root)?,
-        );
-        push(statements, [statement.source_map.as_u32()]);
-        push(statements, owner.words());
+        )?;
+        push(statements, [statement.source_map.as_u32()])?;
+        push(statements, owner.words())?;
     }
 
     let initial_len = pool.len();
@@ -74,10 +88,10 @@ pub(in super::super) fn encode(
             nonempty = add_size(nonempty, u32::from(!arm.statements.is_empty()))?;
             check_index(arm.source_map.as_u32(), counts.source_maps)?;
             match &arm.pattern {
-                CompiledMatchPattern::Wildcard => push(arms, [WILDCARD, 0, 0]),
+                CompiledMatchPattern::Wildcard => push(arms, [WILDCARD, 0, 0])?,
                 CompiledMatchPattern::Variant(value) => {
-                    push(arms, [VARIANT]);
-                    arms.extend_from_slice(&append_body_string(pool, pool_offset, value)?);
+                    push(arms, [VARIANT])?;
+                    arms.extend_from_slice(&append_body_string(pool, pool_offset, value)?)?;
                 }
             }
             push(
@@ -89,14 +103,14 @@ pub(in super::super) fn encode(
                     owner.map_or(ABSENT, |owner| owner.as_u32()),
                     nonempty,
                 ],
-            );
+            )?;
             Ok::<_, StatementError>(())
         });
     if result.is_err() {
         pool.truncate(initial_len);
     }
     result?;
-    Ok(tables)
+    Ok(())
 }
 
 fn statement_words(
@@ -172,8 +186,12 @@ fn take_root(next: &mut u32) -> Result<u32> {
     Ok(root)
 }
 
-fn push<const N: usize>(table: &mut Vec<u8>, words: [u32; N]) {
+fn push<const N: usize>(
+    table: &mut RowWriter<'_>,
+    words: [u32; N],
+) -> std::result::Result<(), EnvelopeError> {
     for word in words {
-        table.extend_from_slice(&word.to_le_bytes());
+        table.extend_from_slice(&word.to_le_bytes())?;
     }
+    Ok(())
 }

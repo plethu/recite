@@ -3,8 +3,9 @@ use std::{ops::Range, slice};
 use crate::compiled::{CompiledMetadataEntry, MetadataIndex, SourceMapIndex};
 use crate::{ScalarValue, Value};
 
+use super::row_writer::RowWriter;
+
 use super::block_speaker::SPEAKER_TABLE;
-use super::reserve_tables;
 use super::scalar::{self, SCALAR_LEN, SCALAR_WIDTH, ScalarError, ScalarView};
 use super::source_files::SOURCE_MAP_TABLE;
 use super::strings::{BodyPool, StringBudget, append_body_string};
@@ -122,7 +123,7 @@ impl<'a> MetadataRows<'a> {
     ) -> Result<(), MetadataError> {
         let mut next = 0;
         for ordinal in 0..self.entries.row_count {
-            let row = self.row(MetadataIndex::new(ordinal))?;
+            let row = self.row::<true>(MetadataIndex::new(ordinal))?;
             if row.scalars.start != next || row.scalars.end > scalar_count {
                 return Err(MetadataError::ScalarRange);
             }
@@ -145,10 +146,13 @@ impl<'a> MetadataRows<'a> {
         Ok(())
     }
 
-    fn row(&self, entry: MetadataIndex) -> Result<MetadataRow<'a>, MetadataError> {
+    fn row<const VALIDATE: bool>(
+        &self,
+        entry: MetadataIndex,
+    ) -> Result<MetadataRow<'a>, MetadataError> {
         let bytes = self
             .entries
-            .row(entry.as_u32())
+            .fixed_row::<{ METADATA_WIDTH as usize }>(entry.as_u32())
             .ok_or(MetadataError::Table)?;
         let words: &[[u8; 4]; 6] = bytes
             .as_chunks::<4>()
@@ -159,10 +163,10 @@ impl<'a> MetadataRows<'a> {
         let key = self
             .pool
             .get(offset, len)
-            .filter(|key| !key.is_empty())
+            .filter(|key| !VALIDATE || !key.is_empty())
             .ok_or(MetadataError::Key)?;
         let kind = match tag {
-            SCALAR if count == 1 => ValueKind::Scalar,
+            SCALAR if !VALIDATE || count == 1 => ValueKind::Scalar,
             SCALAR => return Err(MetadataError::ScalarRange),
             ARRAY => ValueKind::Array,
             _ => return Err(MetadataError::Tag),
@@ -181,7 +185,7 @@ impl<'a> MetadataRows<'a> {
     }
 
     pub(super) fn get(&self, entry: MetadataIndex) -> Result<MetadataView<'a>, MetadataError> {
-        let row = self.row(entry)?;
+        let row = self.row::<false>(entry)?;
         let value = match row.kind {
             ValueKind::Scalar => {
                 let bytes = self
@@ -233,14 +237,26 @@ pub(super) fn table_byte_lengths(
     ])
 }
 
+#[cfg(test)]
 pub(super) fn encode(
     entries: &[CompiledMetadataEntry],
     source_map_count: u32,
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 2], MetadataError> {
-    let mut tables = reserve_tables(table_byte_lengths(entries)?)?;
-    let [metadata, scalar_rows] = &mut tables;
+    super::row_writer::test_rows(table_byte_lengths(entries)?, |rows| {
+        encode_into(entries, source_map_count, pool, pool_offset, rows)
+    })
+}
+
+pub(super) fn encode_into(
+    entries: &[CompiledMetadataEntry],
+    source_map_count: u32,
+    pool: &mut String,
+    pool_offset: u32,
+    tables: &mut [RowWriter<'_>; 2],
+) -> Result<(), MetadataError> {
+    let [metadata, scalar_rows] = tables;
     let initial_len = pool.len();
     let result = (|| {
         let mut start = 0;
@@ -254,14 +270,14 @@ pub(super) fn encode(
                 .map_or(NO_SOURCE_MAP, SourceMapIndex::as_u32);
             let (tag, values) = value_parts(&entry.value);
             let count = wire_size(values.len())?;
-            metadata.extend_from_slice(&append_body_string(pool, pool_offset, &entry.key)?);
+            metadata.extend_from_slice(&append_body_string(pool, pool_offset, &entry.key)?)?;
             for word in [source_map, tag, start, count] {
-                metadata.extend_from_slice(&word.to_le_bytes());
+                metadata.extend_from_slice(&word.to_le_bytes())?;
             }
             for value in values {
                 scalar_rows.extend_from_slice(
                     &scalar::encode(value, pool, pool_offset).map_err(MetadataError::Scalar)?,
-                );
+                )?;
             }
             start = add_size(start, count)?;
         }
@@ -271,7 +287,7 @@ pub(super) fn encode(
         pool.truncate(initial_len);
     }
     result?;
-    Ok(tables)
+    Ok(())
 }
 
 fn value_parts(value: &Value) -> (u32, &[ScalarValue]) {

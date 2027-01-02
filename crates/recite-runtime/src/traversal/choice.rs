@@ -9,7 +9,7 @@ use crate::session::{PendingPromptChoice, SessionPhase};
 use crate::{DialogueError, DialogueSession};
 
 use super::AssetView;
-use super::advance::next_with_locale;
+use super::advance::next_in_asset;
 use super::availability::choice_availability;
 use super::flow::{enter_block, finish_scene};
 use super::output::{LocaleLookup, LocaleResolution, dialogue_choice};
@@ -58,8 +58,7 @@ fn choose_with_locale(
     context: &dyn DialogueContext,
     locale: LocaleLookup<'_>,
 ) -> Result<DialogueEvent, DialogueError> {
-    let asset_view = AssetView::new(asset)?;
-    asset_view.ensure_session_matches(session)?;
+    let asset_view = AssetView::matching(asset, session)?;
 
     let prompt = match &session.phase {
         SessionPhase::AwaitingChoice(prompt) => prompt,
@@ -97,7 +96,7 @@ fn choose_with_locale(
     match target {
         CompiledDivertTarget::Block(block_index) => {
             enter_block(asset_view, session, block_index, locale.trace)?;
-            next_with_locale(asset, session, context, locale)
+            next_in_asset(asset_view, session, context, locale)
         }
         CompiledDivertTarget::End => finish_scene(session),
     }
@@ -131,17 +130,13 @@ pub(super) fn prompt_choices(
             locale,
         )?;
 
-        events.push(dialogue_choice(
-            asset,
-            &choice,
-            availability.clone(),
-            locale,
-        )?);
+        let event = dialogue_choice(asset, &choice, availability.clone(), locale)?;
         pending.push(PendingPromptChoice {
-            id: ChoiceId::new(choice.id)?,
+            id: event.id.clone(),
             target: choice.target,
             availability,
         });
+        events.push(event);
     }
 
     Ok(PromptChoices { events, pending })

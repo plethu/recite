@@ -11,13 +11,19 @@ macro_rules! define_id {
         impl $name {
             pub fn new(value: impl Into<String>) -> Result<Self, CoreValueError> {
                 let value = value.into();
-                if value.trim().is_empty() {
+                Self::validate(&value)?;
+                Ok(Self(CompactString::from(value)))
+            }
+
+            #[inline]
+            fn validate(value: &str) -> Result<(), CoreValueError> {
+                if value.trim_start().is_empty() {
                     return Err(CoreValueError::EmptyId {
                         kind: stringify!($name),
                     });
                 }
 
-                Ok(Self(CompactString::from(value)))
+                Ok(())
             }
 
             #[must_use]
@@ -41,8 +47,10 @@ macro_rules! define_id {
         impl TryFrom<&str> for $name {
             type Error = CoreValueError;
 
+            #[inline]
             fn try_from(value: &str) -> Result<Self, Self::Error> {
-                Self::new(value)
+                Self::validate(value)?;
+                Ok(Self(CompactString::new(value)))
             }
         }
 

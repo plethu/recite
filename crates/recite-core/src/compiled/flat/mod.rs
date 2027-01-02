@@ -11,6 +11,7 @@ mod interpolation;
 mod lookup;
 mod materialize;
 mod metadata;
+mod row_writer;
 mod scalar;
 mod scene;
 mod scene_header;
@@ -166,17 +167,39 @@ pub(super) fn write(
     body_strings: &str,
     header_strings: &str,
 ) -> Result<Vec<u8>, EnvelopeError> {
-    let mut entries = [DirectoryEntry::default(); MAX_TABLES];
-    // A scene header can replace the pool suffix without moving any table or body string.
-    let pool_offset = layout(
+    let mut output = plan_output(
         row_widths,
         tables.iter().map(|rows| rows.len()),
-        &mut entries,
+        body_strings.len(),
+        header_strings.len(),
     )?;
-    let entries = &entries[..tables.len()];
-    let count = wire_size(entries.len())?;
-    let header_offset = add_size(pool_offset, wire_size(body_strings.len())?)?;
-    let file_len = add_size(header_offset, wire_size(header_strings.len())?)?;
+    {
+        let rows = output.rows::<MAX_TABLES>()?;
+        for (mut row, bytes) in rows.into_iter().zip(tables) {
+            row.extend_from_slice(bytes)?;
+        }
+    }
+    Ok(output.finish(body_strings, header_strings))
+}
+
+pub(super) struct PlannedOutput {
+    bytes: Vec<u8>,
+    entries: [DirectoryEntry; MAX_TABLES],
+    count: usize,
+    pub(super) pool_offset: u32,
+}
+
+pub(super) fn plan_output(
+    row_widths: &[u32],
+    table_lengths: impl ExactSizeIterator<Item = usize>,
+    body_len: usize,
+    header_len: usize,
+) -> Result<PlannedOutput, EnvelopeError> {
+    let mut entries = [DirectoryEntry::default(); MAX_TABLES];
+    let pool_offset = layout(row_widths, table_lengths, &mut entries)?;
+    let count = wire_size(row_widths.len())?;
+    let header_offset = add_size(pool_offset, wire_size(body_len)?)?;
+    let file_len = add_size(header_offset, wire_size(header_len)?)?;
     let pool_len = file_len - pool_offset;
     let mut bytes = Vec::new();
     bytes
@@ -195,30 +218,49 @@ pub(super) fn write(
     ] {
         bytes.extend_from_slice(&value.to_le_bytes());
     }
-    for entry in entries.iter() {
+    for entry in &entries[..row_widths.len()] {
         for value in [entry.offset, entry.len, entry.count, entry.width] {
             bytes.extend_from_slice(&value.to_le_bytes());
         }
     }
-    for (entry, &rows) in entries.iter().zip(tables) {
-        bytes.resize(index(entry.offset)?, 0);
-        bytes.extend_from_slice(rows);
-    }
-    bytes.extend_from_slice(body_strings.as_bytes());
-    bytes.extend_from_slice(header_strings.as_bytes());
-    Ok(bytes)
+    bytes.resize(index(pool_offset)?, 0);
+    Ok(PlannedOutput {
+        bytes,
+        entries,
+        count: row_widths.len(),
+        pool_offset,
+    })
 }
 
-pub(super) fn reserve_tables<const N: usize>(
-    lengths: [usize; N],
-) -> Result<[Vec<u8>; N], EnvelopeError> {
-    let mut tables = std::array::from_fn(|_| Vec::new());
-    for (table, len) in tables.iter_mut().zip(lengths) {
-        table
-            .try_reserve_exact(len)
-            .map_err(|_| EnvelopeError::Allocation)?;
+impl PlannedOutput {
+    fn rows<const N: usize>(&mut self) -> Result<[row_writer::RowWriter<'_>; N], EnvelopeError> {
+        if N < self.count {
+            return Err(EnvelopeError::Schema);
+        }
+        let mut offset = PREFIX_LEN + self.count * ENTRY_LEN;
+        let mut bytes = self.bytes.get_mut(offset..).ok_or(EnvelopeError::Table)?;
+        let entries = &self.entries[..self.count];
+        let mut rows: [row_writer::RowWriter<'_>; N] = std::array::from_fn(|_| Default::default());
+        for (entry, row) in entries.iter().zip(&mut rows) {
+            let start = index(entry.offset)?;
+            let (_, rest) = bytes
+                .split_at_mut_checked(start - offset)
+                .ok_or(EnvelopeError::Table)?;
+            let (table, rest) = rest
+                .split_at_mut_checked(index(entry.len)?)
+                .ok_or(EnvelopeError::Table)?;
+            *row = row_writer::RowWriter::new(table);
+            bytes = rest;
+            offset = index(entry.end()?)?;
+        }
+        Ok(rows)
     }
-    Ok(tables)
+
+    pub(super) fn finish(mut self, body_strings: &str, header_strings: &str) -> Vec<u8> {
+        self.bytes.extend_from_slice(body_strings.as_bytes());
+        self.bytes.extend_from_slice(header_strings.as_bytes());
+        self.bytes
+    }
 }
 
 pub(super) fn checked_range(start: u32, len: u32, count: u32) -> Option<std::ops::Range<u32>> {
@@ -226,6 +268,7 @@ pub(super) fn checked_range(start: u32, len: u32, count: u32) -> Option<std::ops
     (end <= count).then_some(start..end)
 }
 
+#[cfg(test)]
 pub(super) fn body_pool_offset(
     row_widths: &[u32],
     table_byte_lengths: &[usize],
@@ -265,6 +308,12 @@ fn layout(
 }
 
 impl<'a> Table<'a> {
+    #[inline]
+    fn fixed_row<const N: usize>(&self, row_index: u32) -> Option<&'a [u8; N]> {
+        debug_assert_eq!(self.row_width as usize, N);
+        self.rows.as_chunks::<N>().0.get(index(row_index).ok()?)
+    }
+
     pub(super) fn row(&self, row_index: u32) -> Option<&'a [u8]> {
         if row_index >= self.row_count || self.row_width == 0 {
             return None;

@@ -1,3 +1,4 @@
+use super::super::row_writer::RowWriter;
 use crate::compiled::{CompiledAssetHeader, CompiledDialogue, SchemaFingerprint};
 
 use super::super::availability_reason::{self, REASON_TABLE};
@@ -8,12 +9,12 @@ use super::super::interpolation::{self, DESCRIPTOR_TABLE};
 use super::super::lookup::{self, BLOCK_LOOKUP_TABLE, CHOICE_LOOKUP_TABLE, LINE_LOOKUP_TABLE};
 use super::super::metadata::{self, METADATA_TABLE};
 use super::super::scene_header::{EncodedSceneHeader, SCENE_HEADER_WIDTHS};
-use super::super::schema::{TABLE_COUNT, WIDTHS, place, place_rows};
+use super::super::schema::{TABLE_COUNT, WIDTHS, place};
 use super::super::source_files::{self, SOURCE_FILE_TABLE, SOURCE_MAP_TABLE};
 use super::super::source_map;
 use super::super::statements::{self, STATEMENT_TABLE};
 use super::super::text_rows::{self, LINE_TABLE};
-use super::super::{Envelope, EnvelopeError, TABLE_ALIGNMENT, body_pool_offset, wire_size, write};
+use super::super::{Envelope, EnvelopeError, TABLE_ALIGNMENT, plan_output, wire_size, write};
 use super::{Scene, SceneError};
 
 pub(in super::super) fn encode(dialogue: &CompiledDialogue) -> Result<Vec<u8>, SceneError> {
@@ -86,18 +87,37 @@ fn encode_first(
 ) -> Result<(Vec<u8>, usize), SceneError> {
     let header =
         EncodedSceneHeader::encode(header, dialogue.default_block).map_err(SceneError::Header)?;
+    let choice_roots = text_rows::condition_roots(&dialogue.choices).count();
+    let statement_roots = statements::condition_roots(&dialogue.statements).count();
+    let root_count = choice_roots
+        .checked_add(statement_roots)
+        .ok_or(EnvelopeError::Size)?;
+    wire_size(root_count)?;
+    let consumed = wire_size(choice_roots)?;
     let mut roots = Vec::new();
-    append_roots(&mut roots, text_rows::condition_roots(&dialogue.choices))?;
-    let consumed = wire_size(roots.len())?;
-    append_roots(
-        &mut roots,
-        statements::condition_roots(&dialogue.statements),
-    )?;
+    roots
+        .try_reserve_exact(root_count)
+        .map_err(|_| EnvelopeError::Allocation)?;
+    roots.extend(text_rows::condition_roots(&dialogue.choices));
+    roots.extend(statements::condition_roots(&dialogue.statements));
     let lengths = table_lengths(dialogue, &header, &roots)?;
-    let offset = body_pool_offset(&WIDTHS, &lengths)?;
+    let body_len = super::body_size::body_byte_len(dialogue, &roots)?;
+    let mut output = plan_output(
+        &WIDTHS,
+        lengths.into_iter(),
+        body_len,
+        header.header_strings.len(),
+    )?;
+    let offset = output.pool_offset;
     let mut pool = String::new();
+    pool.try_reserve_exact(body_len)
+        .map_err(|_| EnvelopeError::Allocation)?;
+    let mut tables = output.rows::<TABLE_COUNT>()?;
+    for (table, header_bytes) in tables.iter_mut().zip(header.tables()) {
+        table.extend_from_slice(header_bytes)?;
+    }
 
-    let blocks_lookup = lookup::encode(
+    lookup::encode_into(
         dialogue
             .block_lookup
             .as_slice()
@@ -105,8 +125,9 @@ fn encode_first(
             .map(|entry| (entry.id.as_str(), entry.index.as_u32())),
         &mut pool,
         offset,
+        &mut tables[BLOCK_LOOKUP_TABLE],
     )?;
-    let lines_lookup = lookup::encode(
+    lookup::encode_into(
         dialogue
             .line_lookup
             .as_slice()
@@ -114,8 +135,9 @@ fn encode_first(
             .map(|entry| (entry.id.as_str(), entry.index.as_u32())),
         &mut pool,
         offset,
+        &mut tables[LINE_LOOKUP_TABLE],
     )?;
-    let choices_lookup = lookup::encode(
+    lookup::encode_into(
         dialogue
             .choice_lookup
             .as_slice()
@@ -123,69 +145,96 @@ fn encode_first(
             .map(|entry| (entry.id.as_str(), entry.index.as_u32())),
         &mut pool,
         offset,
+        &mut tables[CHOICE_LOOKUP_TABLE],
     )?;
 
-    let sources =
-        source_files::encode(&dialogue.sources, &mut pool, offset).map_err(SceneError::Sources)?;
-    let spans = source_map::encode(&dialogue.source_maps, &dialogue.sources)
-        .map_err(SceneError::SourceMap)?;
-    let blocks = block_speaker::encode(&dialogue.blocks, &dialogue.speakers, &mut pool, offset)?;
-    let metadata = metadata::encode(
-        &dialogue.metadata,
-        wire_size(dialogue.source_maps.len())?,
+    source_files::encode_into(
+        &dialogue.sources,
         &mut pool,
         offset,
+        group(&mut tables, SOURCE_FILE_TABLE)?,
+    )
+    .map_err(SceneError::Sources)?;
+    source_map::encode_into(
+        &dialogue.source_maps,
+        &dialogue.sources,
+        &mut tables[SOURCE_MAP_TABLE],
+    )
+    .map_err(SceneError::SourceMap)?;
+    block_speaker::encode_into(
+        &dialogue.blocks,
+        &dialogue.speakers,
+        &mut pool,
+        offset,
+        group(&mut tables, BLOCK_TABLE)?,
+    )?;
+    let source_map_count = wire_size(dialogue.source_maps.len())?;
+    metadata::encode_into(
+        &dialogue.metadata,
+        source_map_count,
+        &mut pool,
+        offset,
+        group(&mut tables, METADATA_TABLE)?,
     )
     .map_err(SceneError::Metadata)?;
-    let effects = effect::encode(
+    effect::encode_into(
         &dialogue.effects,
-        wire_size(dialogue.source_maps.len())?,
+        source_map_count,
         &mut pool,
         offset,
+        group(&mut tables, EFFECT_TABLE)?,
     )
     .map_err(SceneError::Effects)?;
-    let condition_rows =
-        condition::encode(&roots, &mut pool, offset).map_err(SceneError::Conditions)?;
-    let reasons = availability_reason::encode(
+    condition::encode_into(&roots, &mut pool, offset, group(&mut tables, ROOT_TABLE)?)
+        .map_err(SceneError::Conditions)?;
+    availability_reason::encode_into(
         &dialogue.availability_reasons,
         &dialogue.condition_availability_reasons,
         &mut pool,
         offset,
+        group(&mut tables, REASON_TABLE)?,
     )
     .map_err(SceneError::Reasons)?;
-    let interpolation =
-        interpolation::encode(&dialogue.lines, &dialogue.choices, &mut pool, offset)
-            .map_err(SceneError::Interpolation)?;
-    let text = text_rows::encode(&dialogue.lines, &dialogue.choices, &mut pool, offset)
-        .map_err(SceneError::Text)?;
-    let statements = statements::encode(dialogue, consumed, &mut pool, offset)
-        .map_err(SceneError::Statements)?;
+    interpolation::encode_into(
+        &dialogue.lines,
+        &dialogue.choices,
+        &mut pool,
+        offset,
+        group(&mut tables, DESCRIPTOR_TABLE)?,
+    )
+    .map_err(SceneError::Interpolation)?;
+    text_rows::encode_into(
+        &dialogue.lines,
+        &dialogue.choices,
+        &mut pool,
+        offset,
+        group(&mut tables, LINE_TABLE)?,
+    )
+    .map_err(SceneError::Text)?;
+    statements::encode_into(
+        dialogue,
+        consumed,
+        &mut pool,
+        offset,
+        group(&mut tables, STATEMENT_TABLE)?,
+    )
+    .map_err(SceneError::Statements)?;
 
-    let mut tables: [&[u8]; TABLE_COUNT] = [&[]; TABLE_COUNT];
-    place(&mut tables, 0, header.tables());
-    place(
-        &mut tables,
-        BLOCK_LOOKUP_TABLE,
-        [&blocks_lookup, &lines_lookup, &choices_lookup],
-    );
-    place_rows(&mut tables, SOURCE_FILE_TABLE, &sources);
-    tables[SOURCE_MAP_TABLE] = &spans;
-    place_rows(&mut tables, BLOCK_TABLE, &blocks);
-    place_rows(&mut tables, METADATA_TABLE, &metadata);
-    place_rows(&mut tables, EFFECT_TABLE, &effects);
-    place_rows(&mut tables, ROOT_TABLE, &condition_rows);
-    place_rows(&mut tables, REASON_TABLE, &reasons);
-    place_rows(&mut tables, DESCRIPTOR_TABLE, &interpolation);
-    place_rows(&mut tables, LINE_TABLE, &text);
-    place_rows(&mut tables, STATEMENT_TABLE, &statements);
-    if tables.map(<[u8]>::len) != lengths {
+    if tables.iter().any(|row| !row.is_complete()) || pool.len() != body_len {
         return Err(EnvelopeError::Table.into());
     }
-    let bytes = write(&WIDTHS, &tables, &pool, &header.header_strings)?;
+    let bytes = output.finish(&pool, &header.header_strings);
     let envelope = Envelope::read(&bytes, &WIDTHS)?;
     let scene = Scene::read_checked_tables(&envelope)?;
     let minimum_len = scene.required_file_len(0)?;
     Ok((fund_expansion(bytes, minimum_len)?, minimum_len))
+}
+
+fn group<'rows, 'bytes, const N: usize>(
+    rows: &'rows mut [RowWriter<'bytes>; TABLE_COUNT],
+    start: usize,
+) -> Result<&'rows mut [RowWriter<'bytes>; N], EnvelopeError> {
+    rows[start..].first_chunk_mut().ok_or(EnvelopeError::Table)
 }
 
 fn fund_expansion(mut bytes: Vec<u8>, minimum_len: usize) -> Result<Vec<u8>, SceneError> {
@@ -196,19 +245,6 @@ fn fund_expansion(mut bytes: Vec<u8>, minimum_len: usize) -> Result<Vec<u8>, Sce
         bytes.resize(minimum_len, 0);
     }
     Ok(bytes)
-}
-
-fn append_roots<'a>(
-    roots: &mut Vec<Root<'a>>,
-    pending: impl Iterator<Item = Root<'a>>,
-) -> Result<(), EnvelopeError> {
-    for root in pending {
-        roots
-            .try_reserve(1)
-            .map_err(|_| EnvelopeError::Allocation)?;
-        roots.push(root);
-    }
-    Ok(())
 }
 
 fn table_lengths(

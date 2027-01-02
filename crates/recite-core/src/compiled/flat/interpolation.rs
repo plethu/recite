@@ -14,7 +14,9 @@ mod validate;
 #[cfg(test)]
 mod tests;
 
-pub(super) use encode::{encode, table_byte_lengths};
+#[cfg(test)]
+pub(super) use encode::encode;
+pub(super) use encode::{encode_into, table_byte_lengths};
 
 pub(super) const DESCRIPTOR_TABLE: usize = MAPPING_LOOKUP_TABLE + 1;
 pub(super) const ORDINAL_TABLE: usize = DESCRIPTOR_TABLE + INTERPOLATION_WIDTHS.len() - 1;
@@ -87,10 +89,17 @@ pub(super) struct InterpolationRows<'a> {
     ordinals: &'a [[u8; ORDINAL_LEN]],
 }
 
-fn read_text<'a>(pool: BodyPool<'a>, row: &[u8], position: usize) -> Result<&'a str> {
+#[inline]
+fn read_text<'a, const VALIDATE: bool>(
+    pool: BodyPool<'a>,
+    row: &[u8],
+    position: usize,
+) -> Result<&'a str> {
     let offset = required_word(row, position)?;
     let len = required_word(row, position + 4)?;
-    add_size(offset, len)?;
+    if VALIDATE {
+        add_size(offset, len)?;
+    }
     pool.get(offset, len).ok_or(InterpolationError::String)
 }
 
@@ -110,8 +119,8 @@ impl<'a> Bindings<'a> {
 
     fn decode(&self, row: &[u8; BINDING_LEN]) -> Result<BindingView<'a>> {
         Ok(BindingView {
-            name: read_text(self.pool, row, 0)?,
-            value: read_text(self.pool, row, 8)?,
+            name: read_text::<true>(self.pool, row, 0)?,
+            value: read_text::<true>(self.pool, row, 8)?,
             value_type: match required_word(row, 16)? {
                 0 => InterpolationType::String,
                 1 => InterpolationType::Integer,
@@ -169,7 +178,7 @@ impl<'a> InterpolationRows<'a> {
     }
 
     pub(super) fn get(&self, ordinal: u32) -> Option<InterpolationView<'a>> {
-        self.descriptor(index(ordinal).ok()?)
+        self.descriptor::<false>(index(ordinal).ok()?)
             .ok()
             .map(|(view, _)| view)
     }
@@ -192,7 +201,11 @@ impl<'a> InterpolationRows<'a> {
         })
     }
 
-    fn descriptor(&self, row_index: usize) -> Result<(InterpolationView<'a>, Range<usize>)> {
+    #[inline]
+    fn descriptor<const VALIDATE: bool>(
+        &self,
+        row_index: usize,
+    ) -> Result<(InterpolationView<'a>, Range<usize>)> {
         let row = self
             .descriptors
             .get(row_index)
@@ -203,20 +216,24 @@ impl<'a> InterpolationRows<'a> {
             LEGACY => CompiledInterpolationMode::Legacy,
             _ => return Err(InterpolationError::Flags),
         };
-        let decoded = read_text(self.pool, row, 4)?;
+        let decoded = read_text::<VALIDATE>(self.pool, row, 4)?;
         let authored = if mode == CompiledInterpolationMode::Legacy {
-            require_zero(&row[12..20])?;
+            if VALIDATE {
+                require_zero(&row[12..20])?;
+            }
             decoded
         } else {
-            read_text(self.pool, row, 12)?
+            read_text::<VALIDATE>(self.pool, row, 12)?
         };
         let plural = if flags & HAS_PLURAL != 0 {
             Some(TextPair {
-                decoded: read_text(self.pool, row, 20)?,
-                authored: read_text(self.pool, row, 28)?,
+                decoded: read_text::<VALIDATE>(self.pool, row, 20)?,
+                authored: read_text::<VALIDATE>(self.pool, row, 28)?,
             })
         } else {
-            require_zero(&row[20..36])?;
+            if VALIDATE {
+                require_zero(&row[20..36])?;
+            }
             None
         };
         let start = required_word(row, 36)?;

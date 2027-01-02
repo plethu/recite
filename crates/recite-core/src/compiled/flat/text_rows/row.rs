@@ -95,14 +95,17 @@ impl<'a> Rows<'a> {
     }
 
     pub(super) fn line(&self, ordinal: u32) -> Result<LineView<'a>> {
-        let row = self.lines.row(ordinal).ok_or(TextRowError::Table)?;
-        let speaker = optional_index(field(row, 20)?).map(SpeakerIndex::new);
+        let row = self
+            .lines
+            .fixed_row::<{ TEXT_ROW_WIDTHS[0] as usize }>(ordinal)
+            .ok_or(TextRowError::Table)?;
+        let [offset, len, start, count, source_map, speaker] = words(row)?;
         Ok(LineView {
-            id: self.string(row, 0)?,
+            id: self.pool.get(offset, len).ok_or(TextRowError::String)?,
             interpolation: self.interpolation.get(ordinal).ok_or(TextRowError::Table)?,
-            speaker,
-            metadata: metadata(row)?,
-            source_map: SourceMapIndex::new(field(row, 16)?),
+            speaker: optional_index(speaker).map(SpeakerIndex::new),
+            metadata: MetadataRange::new(MetadataIndex::new(start), count),
+            source_map: SourceMapIndex::new(source_map),
         })
     }
 
@@ -187,4 +190,14 @@ fn metadata(row: &[u8]) -> Result<MetadataRange> {
         MetadataIndex::new(field(row, 8)?),
         field(row, 12)?,
     ))
+}
+
+#[inline]
+fn words<const N: usize>(row: &[u8]) -> Result<[u32; N]> {
+    let words: &[[u8; 4]; N] = row
+        .as_chunks::<4>()
+        .0
+        .try_into()
+        .map_err(|_| TextRowError::Table)?;
+    Ok(words.map(u32::from_le_bytes))
 }

@@ -66,6 +66,7 @@ pub(super) fn place<T: Copy, const N: usize>(target: &mut [T], start: usize, val
     target[start..start + N].copy_from_slice(&values);
 }
 
+#[cfg(test)]
 pub(super) fn place_rows<'a, const N: usize>(
     target: &mut [&'a [u8]],
     start: usize,

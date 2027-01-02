@@ -13,10 +13,11 @@ impl<'a> BodyPool<'a> {
         Self { offset, text }
     }
 
+    #[inline]
     pub(super) fn get(self, offset: u32, len: u32) -> Option<&'a str> {
-        let end = offset.checked_add(len)?;
-        let start = index(offset.checked_sub(self.offset)?).ok()?;
-        let end = index(end.checked_sub(self.offset)?).ok()?;
+        let start = offset.checked_sub(self.offset)?;
+        let end = index(start.checked_add(len)?).ok()?;
+        let start = index(start).ok()?;
         self.text.get(start..end)
     }
 }

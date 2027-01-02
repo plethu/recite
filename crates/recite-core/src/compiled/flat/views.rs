@@ -66,6 +66,7 @@ impl<'a, 'bytes: 'a> From<&'a FlatDialogue<'bytes>> for DialogueRef<'a> {
 
 impl<'a> DialogueRef<'a> {
     /// Read the logical header. Owned payloads may contain an unsupported version.
+    #[inline]
     pub fn header(self) -> CompiledAssetHeaderView<'a> {
         let dialogue = match self.0 {
             Storage::Owned(dialogue) => dialogue,

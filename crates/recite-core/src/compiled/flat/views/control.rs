@@ -90,6 +90,7 @@ impl<'a> DialogueRef<'a> {
         })
     }
 
+    #[inline]
     pub fn statements_in(self, range: StatementRange) -> Read<Rows<'a, StatementView<'a>>> {
         let window = bounds(
             "statements",
@@ -102,6 +103,7 @@ impl<'a> DialogueRef<'a> {
         }))
     }
 
+    #[inline]
     pub fn statement(self, index: StatementIndex) -> Read<StatementView<'a>> {
         let at_index = index.as_u32() as usize;
         self.0.read(
@@ -128,6 +130,7 @@ impl<'a> DialogueRef<'a> {
         )
     }
 
+    #[inline]
     pub fn match_arms(self, range: MatchArmRange) -> Read<Rows<'a, MatchArmView<'a>>> {
         let len = self.0.read(
             |asset| asset.match_arms.len(),
@@ -139,6 +142,7 @@ impl<'a> DialogueRef<'a> {
         }))
     }
 
+    #[inline]
     pub fn match_arm(self, index: MatchArmIndex) -> Read<MatchArmView<'a>> {
         let at_index = index.as_u32() as usize;
         self.0.read(

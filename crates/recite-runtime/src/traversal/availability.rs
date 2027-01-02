@@ -231,7 +231,7 @@ fn reason_for_id_with_args(
             .map(|arg| availability_value_text(&arg.value)))
     })?;
     Ok(Some(ChoiceAvailabilityReason {
-        id: recite_core::AvailabilityReasonId::new(reason.id)?,
+        id: recite_core::AvailabilityReasonId::try_from(reason.id)?,
         source_text,
         text,
         origin,

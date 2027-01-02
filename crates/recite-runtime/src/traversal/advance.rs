@@ -47,15 +47,26 @@ pub fn next_with<'a>(
     )
 }
 
-pub(super) fn next_with_locale(
+fn next_with_locale(
     asset: DialogueRef<'_>,
     session: &mut DialogueSession,
     context: &dyn DialogueContext,
     locale: LocaleLookup<'_>,
 ) -> Result<DialogueEvent, DialogueError> {
-    let asset_view = AssetView::new(asset)?;
-    asset_view.ensure_session_matches(session)?;
+    next_in_asset(
+        AssetView::matching(asset, session)?,
+        session,
+        context,
+        locale,
+    )
+}
 
+pub(super) fn next_in_asset(
+    asset_view: AssetView<'_>,
+    session: &mut DialogueSession,
+    context: &dyn DialogueContext,
+    locale: LocaleLookup<'_>,
+) -> Result<DialogueEvent, DialogueError> {
     match &mut session.phase {
         SessionPhase::Running => {}
         SessionPhase::Ended => return Err(DialogueError::SessionEnded),

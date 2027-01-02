@@ -4,8 +4,9 @@ use crate::compiled::{
     SourceMapIndex,
 };
 
+use super::super::row_writer::RowWriter;
+
 use super::super::condition::Root;
-use super::super::reserve_tables;
 use super::super::strings::{STRING_REF_LEN, append_body_string};
 use super::super::{EnvelopeError, add_size, index, row_bytes, wire_size};
 use super::row::{
@@ -36,22 +37,33 @@ pub(in super::super) fn table_byte_lengths(
     ])
 }
 
+#[cfg(test)]
 pub(in super::super) fn encode(
     lines: &[CompiledLine],
     choices: &[CompiledChoice],
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 2]> {
-    let mut tables = reserve_tables(table_byte_lengths(lines.len(), choices.len())?)?;
+    super::super::row_writer::test_rows(table_byte_lengths(lines.len(), choices.len())?, |rows| {
+        encode_into(lines, choices, pool, pool_offset, rows)
+    })
+}
 
+pub(in super::super) fn encode_into(
+    lines: &[CompiledLine],
+    choices: &[CompiledChoice],
+    pool: &mut String,
+    pool_offset: u32,
+    tables: &mut [RowWriter<'_>; 2],
+) -> Result<()> {
     let initial_len = pool.len();
     let result: Result<()> = (|| {
-        let [line_table, choice_table] = &mut tables;
+        let [line_table, choice_table] = tables;
         let mut writer = Writer { pool, pool_offset };
         for line in lines {
             writer.common(line_table, line.id.as_str(), line.metadata, line.source_map)?;
             let speaker = line.speaker.map(|speaker| speaker.as_u32());
-            push_words(line_table, [encode_index(speaker)?]);
+            push_words(line_table, [encode_index(speaker)?])?;
         }
         let mut next_root = 0;
         for choice in choices {
@@ -70,7 +82,7 @@ pub(in super::super) fn encode(
         pool.truncate(initial_len);
     }
     result?;
-    Ok(tables)
+    Ok(())
 }
 
 struct Writer<'a> {
@@ -81,7 +93,7 @@ struct Writer<'a> {
 impl Writer<'_> {
     fn common(
         &mut self,
-        table: &mut Vec<u8>,
+        table: &mut RowWriter<'_>,
         id: &str,
         metadata: MetadataRange,
         source_map: SourceMapIndex,
@@ -90,11 +102,16 @@ impl Writer<'_> {
         push_words(
             table,
             [metadata.start.as_u32(), metadata.len, source_map.as_u32()],
-        );
+        )?;
         Ok(())
     }
 
-    fn choice(&mut self, table: &mut Vec<u8>, choice: &CompiledChoice, root: u32) -> Result<()> {
+    fn choice(
+        &mut self,
+        table: &mut RowWriter<'_>,
+        choice: &CompiledChoice,
+        root: u32,
+    ) -> Result<()> {
         self.common(
             table,
             choice.id.as_str(),
@@ -108,29 +125,29 @@ impl Writer<'_> {
             .map(AvailabilityReasonId::as_str);
         let flags = (u32::from(requirement_text.is_some()) * HAS_REQUIREMENT_TEXT)
             | (u32::from(reason.is_some()) * HAS_REASON_OVERRIDE);
-        push_words(table, [root, flags]);
+        push_words(table, [root, flags])?;
         self.string(table, requirement_text)?;
         self.string(table, reason)?;
         let target = match choice.target {
             CompiledDivertTarget::Block(block) => [TARGET_BLOCK, block.as_u32()],
             CompiledDivertTarget::End => [TARGET_END, 0],
         };
-        push_words(table, target);
+        push_words(table, target)?;
         let (echo, line_id) = match &choice.echo {
             CompiledChoiceEcho::None => (ECHO_NONE, None),
             CompiledChoiceEcho::SelectedText => (ECHO_SELECTED, None),
             CompiledChoiceEcho::ExplicitLine(id) => (ECHO_EXPLICIT, Some(id.as_str())),
         };
-        push_words(table, [echo]);
+        push_words(table, [echo])?;
         self.string(table, line_id)
     }
 
-    fn string(&mut self, table: &mut Vec<u8>, text: Option<&str>) -> Result<()> {
+    fn string(&mut self, table: &mut RowWriter<'_>, text: Option<&str>) -> Result<()> {
         let reference = match text {
             Some(text) => append_body_string(self.pool, self.pool_offset, text)?,
             None => [0; STRING_REF_LEN],
         };
-        table.extend_from_slice(&reference);
+        table.extend_from_slice(&reference)?;
         Ok(())
     }
 }
@@ -143,8 +160,12 @@ fn encode_index(index: Option<u32>) -> Result<u32> {
     }
 }
 
-fn push_words<const N: usize>(table: &mut Vec<u8>, words: [u32; N]) {
+fn push_words<const N: usize>(
+    table: &mut RowWriter<'_>,
+    words: [u32; N],
+) -> std::result::Result<(), EnvelopeError> {
     for value in words {
-        table.extend_from_slice(&value.to_le_bytes());
+        table.extend_from_slice(&value.to_le_bytes())?;
     }
+    Ok(())
 }
