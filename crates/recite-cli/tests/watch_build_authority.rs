@@ -8,7 +8,7 @@ use recite_compiler::authoring::{
     BuildPreparedHandle, BuildPublisher, BuildResultFailure, PreparedPublishIdentity,
     PublishAbortReason, PublishFailure, PublishOutcome, SnapshotGeneration,
 };
-use recite_core::compiled::decode_compiled_dialogue_messagepack;
+use recite_core::compiled::FlatDialogue;
 use tempfile::TempDir;
 
 fn require<T, E: Display>(result: Result<T, E>, context: &str) -> T {
@@ -207,7 +207,7 @@ fn multiple_targets_are_ordered_and_repeatable_in_memory() {
     );
     for candidate in &first {
         let asset = require(
-            decode_compiled_dialogue_messagepack(candidate.bytes()),
+            FlatDialogue::read(candidate.bytes()).and_then(|asset| asset.materialize_dialogue()),
             "decode candidate",
         );
         assert_eq!(asset.header.asset_id.as_str(), candidate.target().as_str());

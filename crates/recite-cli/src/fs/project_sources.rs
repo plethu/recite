@@ -1,14 +1,14 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use recite_core::compiled::{CompiledSourceFile, project_source_candidates};
+use recite_core::compiled::project_source_candidates;
 
 use crate::error::CliError;
 
 pub(super) fn read_project_sources(
     project_root: &Path,
     asset_path: &Path,
-    sources: &[CompiledSourceFile],
+    sources: &[&str],
 ) -> Result<Vec<(String, Option<String>)>, CliError> {
     sources
         .iter()
@@ -16,9 +16,9 @@ pub(super) fn read_project_sources(
             let current_source = read_source_candidates(project_source_candidates(
                 project_root,
                 asset_path,
-                &source.path,
+                source,
             ))?;
-            Ok((source.path.clone(), current_source))
+            Ok(((*source).to_owned(), current_source))
         })
         .collect()
 }
@@ -28,7 +28,7 @@ pub(super) fn read_project_sources(
 pub(super) fn added_project_sources(
     project_root: &Path,
     asset_path: &Path,
-    sources: &[CompiledSourceFile],
+    sources: &[&str],
 ) -> Vec<String> {
     let Ok(project) = recite_config::discover_project(project_root) else {
         return Vec::new();
@@ -36,7 +36,7 @@ pub(super) fn added_project_sources(
     let built = sources
         .iter()
         .filter_map(|source| {
-            project_source_candidates(project_root, asset_path, &source.path)
+            project_source_candidates(project_root, asset_path, source)
                 .into_iter()
                 .find_map(|candidate| fs::canonicalize(candidate).ok())
         })

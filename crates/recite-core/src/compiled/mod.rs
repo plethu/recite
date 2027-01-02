@@ -21,7 +21,8 @@ pub use fingerprint::{
     canonical_source_fingerprint,
 };
 pub use flat::{
-    CompiledAssetHeaderView, FlatAssetError, FlatDialogue, encode_compiled_dialogue, views,
+    CompiledAssetHeaderView, FlatAssetError, FlatDialogue, encode_compiled_dialogue,
+    encode_compiled_dialogue_under, views,
 };
 pub use header::{
     COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0, CompiledAssetEncoding,
@@ -33,8 +34,7 @@ pub use lookup::{
 };
 pub use messagepack::{
     CompiledAssetDecodeError, CompiledAssetEncodeError, decode_compiled_dialogue_messagepack,
-    encode_compiled_dialogue_messagepack, encode_compiled_dialogue_messagepack_under,
-    messagepack_array_len, messagepack_u16, split_compiled_dialogue_messagepack,
+    encode_compiled_dialogue_messagepack, messagepack_array_len, messagepack_u16,
     validate_compiled_dialogue,
 };
 pub use rows::{

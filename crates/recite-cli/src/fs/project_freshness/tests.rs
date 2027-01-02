@@ -84,7 +84,7 @@ fn shared_assets_keep_source_freshness_and_scene_specific_checks() {
     .asset
     .expect("asset");
     for name in ["z.recitec", "a.recitec"] {
-        fs::write(root.path().join(name), &compiled.messagepack).expect("asset");
+        fs::write(root.path().join(name), &compiled.bytes).expect("asset");
     }
     let text = manifest(["z.recitec", "a.recitec", "z.recitec"])
         .source_text()

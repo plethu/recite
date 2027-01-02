@@ -99,12 +99,10 @@ fn operational_errors_preserve_specific_paths_categories_and_human_context() {
         (
             CliError::DecodeAsset {
                 path: "bad.recitec".into(),
-                source: recite_core::compiled::CompiledAssetDecodeError::MalformedAsset(
-                    "bad rows".into(),
-                ),
+                source: recite_core::compiled::FlatAssetError::CorruptFlat("bad rows".into()),
             },
             json!({"category":"asset","code":"decode_asset","operation":"load_asset","path":{"encoding":"utf8","value":"bad.recitec"}}),
-            "failed to decode compiled asset bad.recitec: malformed compiled asset: bad rows",
+            "failed to decode compiled asset bad.recitec: corrupt flat compiled asset (bad rows)",
         ),
         (
             CliError::UiCatalog {

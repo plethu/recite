@@ -9,33 +9,33 @@ use crate::compiled::SpeakerIndex;
 use crate::compiled::{CompiledAssetHeader, CompiledDialogue};
 use serde::Serialize;
 
-pub(in crate::compiled) struct MsgDialogue<'a, T>(pub(in crate::compiled) &'a T);
+pub(in crate::compiled) struct MsgDialogue<'a, T> {
+    rows: &'a T,
+    ignore_asset_ids: bool,
+}
 
-/// What an encoded dialogue starts with: its tuple's length, then its header. The tables follow.
-pub(super) struct MsgPrefix<'a>(pub(super) &'a CompiledAssetHeader);
-
-impl Serialize for MsgPrefix<'_> {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        use serde::ser::SerializeTuple;
-        let mut tuple =
-            serializer.serialize_tuple(crate::compiled::V0_COMPILED_DIALOGUE_FIELDS as usize)?;
-        tuple.serialize_element(&MsgHeader::from(self.0))?;
-        tuple.end()
+impl<'a, T> MsgDialogue<'a, T> {
+    pub(in crate::compiled) fn ignoring_asset_ids(rows: &'a T) -> Self {
+        Self {
+            rows,
+            ignore_asset_ids: true,
+        }
     }
 }
 
 impl<'a, T> From<&'a T> for MsgDialogue<'a, T> {
     fn from(dialogue: &'a T) -> Self {
-        Self(dialogue)
+        Self {
+            rows: dialogue,
+            ignore_asset_ids: false,
+        }
     }
 }
 
 macro_rules! dialogue_fields {
     ($($name:ident),+ $(,)?) => {
         pub(in crate::compiled) trait DialogueRows {
+            fn header(&self) -> MsgHeader<'_>;
             $(fn $name(&self) -> impl Serialize + '_;)+
         }
 
@@ -43,7 +43,13 @@ macro_rules! dialogue_fields {
             fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
                 use serde::ser::SerializeTuple;
                 let mut tuple = serializer.serialize_tuple(crate::compiled::V0_COMPILED_DIALOGUE_FIELDS as usize)?;
-                $(tuple.serialize_element(&self.0.$name())?;)+
+                let mut header = self.rows.header();
+                if self.ignore_asset_ids {
+                    header.5 = "";
+                    header.6 = "";
+                }
+                tuple.serialize_element(&header)?;
+                $(tuple.serialize_element(&self.rows.$name())?;)+
                 tuple.end()
             }
         }
@@ -51,7 +57,6 @@ macro_rules! dialogue_fields {
 }
 
 dialogue_fields!(
-    header,
     default_block,
     sources,
     blocks,
@@ -71,7 +76,7 @@ dialogue_fields!(
 );
 
 impl DialogueRows for CompiledDialogue {
-    fn header(&self) -> impl Serialize + '_ {
+    fn header(&self) -> MsgHeader<'_> {
         MsgHeader::from(&self.header)
     }
     fn default_block(&self) -> impl Serialize + '_ {

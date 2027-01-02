@@ -8,7 +8,7 @@ use crate::args::{PlayArgs, PlayUi};
 use crate::dialogue_locale::{LoadedDialoguePreview, dialogue_preview_from_play_args};
 use crate::error::{CliError, ProjectDefaultError};
 use crate::i18n::{Messages, MsgId};
-use crate::runtime_fixture::{dialogue_preview_from_fixture, load_compiled_asset};
+use crate::runtime_fixture::{dialogue_preview_from_fixture, materialize_fixture_dialogue};
 use crate::tui::TuiSettings;
 use recite_fixture::RuntimeFixture;
 use record::{FixtureFile, Recording};
@@ -54,7 +54,7 @@ pub(crate) fn run_play_command(
         }
         .into());
     } else {
-        let asset = load_compiled_asset(&target)?;
+        let asset = materialize_fixture_dialogue(&target)?;
         (
             asset,
             crate::fs::start_block(&target, args.block.as_deref())?,

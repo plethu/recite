@@ -21,7 +21,7 @@ const HAS_SCHEMA_FINGERPRINT: u32 = 1;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum SceneHeaderError {
     Table,
-    Versions,
+    Versions { format: u32, compatibility: u32 },
     Flags,
     Strings,
     Fingerprint,
@@ -280,7 +280,10 @@ fn check_versions(format: u32, compatibility: u32) -> Result<(), SceneHeaderErro
     if format != u32::from(COMPILED_ASSET_FORMAT_VERSION_V0)
         || compatibility != u32::from(COMPILER_COMPATIBILITY_VERSION_V0)
     {
-        return Err(SceneHeaderError::Versions);
+        return Err(SceneHeaderError::Versions {
+            format,
+            compatibility,
+        });
     }
     Ok(())
 }

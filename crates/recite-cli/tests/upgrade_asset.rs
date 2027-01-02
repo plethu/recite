@@ -65,9 +65,9 @@ fn released_asset_upgrades_in_place_and_resumes_its_save() {
     );
     let asset = view.materialize_dialogue().unwrap();
     assert_eq!(asset, original);
-    let mut session = decode_session_messagepack(&asset, SAVE).unwrap();
+    let mut session = decode_session_messagepack(&view, SAVE).unwrap();
     let DialogueEvent::Line(line) = next_with(
-        &asset,
+        &view,
         &mut session,
         &EmptyDialogueContext,
         LocaleResolution::new(),

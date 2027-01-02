@@ -1,6 +1,6 @@
 use std::{collections::BTreeSet, error::Error, io};
 
-use recite_core::{ChoiceId, EffectId, compiled::CompiledDialogue};
+use recite_core::{ChoiceId, EffectId, compiled::DialogueRef};
 use recite_runtime::{
     ConditionArgument, ConditionEvaluationError, ConditionQuery, ConditionValue, DialogueArgument,
     DialogueContext, DialogueEvent, DialogueSession, EffectAck, EffectMode, acknowledge_effect,
@@ -45,7 +45,7 @@ struct Save {
 }
 
 pub(super) struct Desk<'a> {
-    asset: &'a CompiledDialogue,
+    asset: DialogueRef<'a>,
     session: DialogueSession,
     pub(super) history: DeskHistory,
     // The session can have only one unacknowledged blocking request.
@@ -54,9 +54,10 @@ pub(super) struct Desk<'a> {
 
 impl<'a> Desk<'a> {
     pub(super) fn start(
-        asset: &'a CompiledDialogue,
+        asset: impl Into<DialogueRef<'a>>,
         history: DeskHistory,
     ) -> Result<Self, Box<dyn Error>> {
+        let asset = asset.into();
         Ok(Self {
             asset,
             session: start_scene(asset, None)?,
@@ -128,9 +129,10 @@ impl<'a> Desk<'a> {
     }
 
     pub(super) fn restore(
-        asset: &'a CompiledDialogue,
+        asset: impl Into<DialogueRef<'a>>,
         bytes: &[u8],
     ) -> Result<Self, Box<dyn Error>> {
+        let asset = asset.into();
         let saved: Save = serde_json::from_slice(bytes)?;
         let session = restore_session(asset, &saved.session)?;
         if let Some(applied) = &saved.applied_pending

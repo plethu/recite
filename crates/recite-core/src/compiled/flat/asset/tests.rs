@@ -95,10 +95,26 @@ fn repeated_paths_and_mapped_reasons_receive_only_the_required_padding() {
                 renamed.header.asset_id.as_str()
             ))
             .unwrap();
-            let flat = encode_compiled_dialogue(&CompiledDialogue::new(renamed)).unwrap();
-            assert!(flat.len() > exact.div_ceil(32));
-            assert!(Envelope::read(&flat, &WIDTHS).is_ok());
-            FlatDialogue::read(&flat).unwrap();
+            let renamed = CompiledDialogue::new(renamed);
+            let outputs = encode_compiled_dialogue_under(
+                &owned,
+                &[owned.header.clone(), renamed.header.clone()],
+            )
+            .unwrap();
+            assert_eq!(outputs[0].len(), exact.div_ceil(32));
+            assert_eq!(outputs[1], encode_compiled_dialogue(&renamed).unwrap());
+            assert!(outputs[1].len() > exact.div_ceil(32));
+            assert!(Envelope::read(&outputs[1], &WIDTHS).is_ok());
+            assert_eq!(
+                FlatDialogue::read(&outputs[0])
+                    .unwrap()
+                    .fingerprint_ignoring_asset_ids()
+                    .unwrap(),
+                FlatDialogue::read(&outputs[1])
+                    .unwrap()
+                    .fingerprint_ignoring_asset_ids()
+                    .unwrap(),
+            );
         }
     }
 }
@@ -286,4 +302,75 @@ fn oversized_flat_tables_report_the_wire_limit_without_allocating() {
         encoding_error(EnvelopeError::Allocation.into()),
         FlatAssetError::Encoding(_)
     ));
+}
+
+#[test]
+fn multi_header_layouts_match_independent_flat_encoding() {
+    use crate::compiled::{
+        CompilerVersion, ContentFingerprint, FingerprintAlgorithm, FingerprintDigest,
+        SchemaFingerprint, SourceMapId,
+    };
+    let dialogue = CompiledDialogue::new(all_tables());
+    let mut resized = dialogue.header.clone();
+    resized.asset_id = CompiledAssetId::new("longer/alt.recitec").unwrap();
+    resized.source_map_id = SourceMapId::new("other.map").unwrap();
+    let custom = |digest_len| {
+        let mut header = resized.clone();
+        header.schema_fingerprint = SchemaFingerprint::Fingerprint(
+            ContentFingerprint::new(
+                FingerprintAlgorithm::new("custom").unwrap(),
+                FingerprintDigest::new(vec![3; digest_len]).unwrap(),
+            )
+            .unwrap(),
+        );
+        header
+    };
+    let mut without_schema = resized.clone();
+    without_schema.schema_fingerprint = SchemaFingerprint::NoSchema;
+    let mut revised = resized.clone();
+    revised.compiler_version = CompilerVersion::new("changed compiler").unwrap();
+    let headers = [
+        custom(57),
+        dialogue.header.clone(),
+        without_schema,
+        resized.clone(),
+        revised,
+        custom(58),
+    ];
+
+    let outputs = encode_compiled_dialogue_under(&dialogue, &headers).unwrap();
+    assert_eq!(
+        outputs,
+        encode_compiled_dialogue_under(&dialogue, &headers).unwrap()
+    );
+    assert_eq!(
+        encode_compiled_dialogue_under(&dialogue, &[]).unwrap(),
+        Vec::<Vec<u8>>::new()
+    );
+    for (header, output) in headers.iter().zip(&outputs) {
+        let mut payload = dialogue.clone().into_payload();
+        payload.header = header.clone();
+        let expected = CompiledDialogue::new(payload);
+        assert_eq!(*output, encode_compiled_dialogue(&expected).unwrap());
+        let flat = FlatDialogue::read(output).unwrap();
+        assert_eq!(flat.materialize_dialogue().unwrap(), expected);
+        assert_eq!(
+            flat.content_fingerprint(),
+            expected.content_fingerprint().unwrap()
+        );
+    }
+    let fingerprint = |index: usize| {
+        FlatDialogue::read(&outputs[index])
+            .unwrap()
+            .fingerprint_ignoring_asset_ids()
+            .unwrap()
+    };
+    assert_eq!(fingerprint(1), fingerprint(3));
+    for index in [0, 2, 4, 5] {
+        assert_ne!(fingerprint(index), fingerprint(1));
+    }
+
+    let mut invalid = dialogue.header.clone();
+    invalid.compiler_compatibility_version = u16::MAX;
+    assert!(encode_compiled_dialogue_under(&dialogue, &[resized, invalid]).is_err());
 }

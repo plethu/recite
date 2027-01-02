@@ -132,6 +132,6 @@ pub(super) fn fixture_asset_with_schema(
         &report
             .asset
             .ok_or_else(|| io::Error::other("missing compiled fixture"))?
-            .messagepack,
+            .bytes,
     )?)
 }

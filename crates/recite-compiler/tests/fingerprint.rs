@@ -10,7 +10,7 @@ use recite_core::{
     compiled::{
         CompiledAssetId, CompiledDialogue, CompiledDialoguePayload, CompilerVersion,
         ContentFingerprint, SchemaFingerprint, SourceMapId,
-        canonical_compiled_dialogue_fingerprint, encode_compiled_dialogue_messagepack,
+        canonical_compiled_dialogue_fingerprint, encode_compiled_dialogue,
     },
     schema::{ProjectSchema, load_schema_manifest_str},
 };
@@ -76,9 +76,8 @@ fn compile_with_schema(
 #[test]
 fn compiler_output_uses_the_core_encoder_byte_for_byte() -> Result<(), String> {
     let asset = compile_fixture("fixtures/recite/valid/core_language_spike.recite")?;
-    let encoded =
-        encode_compiled_dialogue_messagepack(&asset.dialogue).map_err(|error| error.to_string())?;
-    assert_eq!(encoded, asset.messagepack);
+    let encoded = encode_compiled_dialogue(&asset.dialogue).map_err(|error| error.to_string())?;
+    assert_eq!(encoded, asset.bytes);
     Ok(())
 }
 

@@ -2,6 +2,8 @@
 
 #[path = "asset.rs"]
 mod asset;
+#[path = "asset_bytes_compile.rs"]
+mod asset_bytes_compile;
 #[path = "authoring_block_files.rs"]
 mod authoring_block_files;
 #[path = "authoring_block_names.rs"]
@@ -98,8 +100,6 @@ mod fixture_support;
 mod formatting;
 #[path = "generated_programs.rs"]
 mod generated_programs;
-#[path = "messagepack_compile.rs"]
-mod messagepack_compile;
 #[path = "model_compile.rs"]
 mod model_compile;
 #[path = "named_arguments.rs"]

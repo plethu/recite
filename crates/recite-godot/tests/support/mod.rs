@@ -53,7 +53,7 @@ pub(crate) fn compile_bytes(path: &str, asset_id: &str, source: impl Into<String
         );
     }
     match report.asset {
-        Some(asset) => asset.messagepack,
+        Some(asset) => asset.bytes,
         None => panic!("compiler should emit an asset"),
     }
 }

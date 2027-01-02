@@ -2,7 +2,7 @@ use std::alloc::System;
 use std::hint::black_box;
 
 use recite_core::compiled::{
-    CompiledDialogue, canonical_compiled_dialogue_fingerprint, decode_compiled_dialogue_messagepack,
+    CompiledDialogue, FlatDialogue, canonical_compiled_dialogue_fingerprint,
 };
 use recite_runtime::{DialogueEvent, DialogueSession};
 use serde::Serialize;
@@ -94,7 +94,7 @@ fn build_fixture_report(
     let driver = runtime.driver();
     let cold = CompiledDialogue::new(compiled.asset().dialogue.clone().into_payload());
     let mut operations = vec![measure_operation(allocator, "asset_decode", || {
-        decode_compiled_dialogue_messagepack(&compiled.asset().messagepack)
+        FlatDialogue::read(&compiled.asset().bytes)
             .map_err(|error| crate::error(format!("invalid allocation-probe asset: {error}")))
     })?];
     operations.push(measure_operation(allocator, "asset_fingerprint", || {
@@ -106,7 +106,11 @@ fn build_fixture_report(
             .map_err(|error| crate::error(error.to_string()))?
             .digest()
             .as_bytes(),
-        blake3::hash(&compiled.asset().messagepack).as_bytes(),
+        FlatDialogue::read(&compiled.asset().bytes)
+            .map_err(|error| crate::error(error.to_string()))?
+            .content_fingerprint()
+            .digest()
+            .as_bytes(),
     );
     operations.extend(runtime_operations(&driver, allocator)?);
 

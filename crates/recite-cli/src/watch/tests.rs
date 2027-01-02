@@ -5,7 +5,7 @@ use std::time::Duration;
 use notify::event::{AccessKind, AccessMode};
 use notify::{Event, EventKind};
 use recite_compiler::authoring::BuildTelemetry;
-use recite_core::compiled::decode_compiled_dialogue_messagepack;
+use recite_core::compiled::FlatDialogue;
 use tempfile::TempDir;
 
 use super::build::{BuildStatus, build_once as build_once_with_messages};
@@ -93,7 +93,9 @@ fn build_once_writes_manifest_assets_from_project_sources() {
         }
     );
     let asset = fs::read(temp.path().join("compiled/dialogue.recitec")).expect("asset");
-    let asset = decode_compiled_dialogue_messagepack(&asset).expect("decode asset");
+    let asset = FlatDialogue::read(&asset)
+        .and_then(|asset| asset.materialize_dialogue())
+        .expect("decode asset");
     assert_eq!(asset.header.asset_id.as_str(), "compiled/dialogue.recitec");
     assert_eq!(
         asset.header.source_map_id.as_str(),

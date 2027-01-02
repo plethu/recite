@@ -8,7 +8,7 @@ use crate::support;
 use support::*;
 
 #[test]
-fn compile_writes_messagepack_only_after_clean_validation() {
+fn compile_writes_flat_bytes_only_after_clean_validation() {
     let temp = TempDir::new().expect("tempdir");
     let valid = write_recite(
         temp.path(),
@@ -24,10 +24,8 @@ fn compile_writes_messagepack_only_after_clean_validation() {
         .arg(&valid)
         .assert_success();
     let bytes = fs::read(&output_path).expect("compiled asset written");
-    assert!(
-        !bytes.is_empty(),
-        "compiled asset should contain MessagePack"
-    );
+    assert!(bytes.starts_with(b"RECITEF\0"));
+    recite_core::compiled::FlatDialogue::read(&bytes).expect("compiled asset validates");
 
     let invalid = write_recite(
         temp.path(),
@@ -273,7 +271,8 @@ fn asset_id_does_not_depend_on_whether_the_output_directory_exists() {
 fn asset_ids_name_the_output_from_the_project_root_or_by_file_name() {
     let asset_id = |path: &std::path::Path| {
         let bytes = fs::read(path).expect("compiled asset");
-        let asset = recite_core::compiled::decode_compiled_dialogue_messagepack(&bytes)
+        let asset = recite_core::compiled::FlatDialogue::read(&bytes)
+            .and_then(|asset| asset.materialize_dialogue())
             .expect("decode asset");
         asset.header.asset_id.as_str().to_owned()
     };
@@ -307,7 +306,7 @@ fn asset_ids_name_the_output_from_the_project_root_or_by_file_name() {
 
 #[test]
 fn compilation_keeps_the_authored_requirement_and_equivalent_operators() {
-    use recite_core::compiled::decode_compiled_dialogue_messagepack;
+    use recite_core::compiled::FlatDialogue;
 
     let (_temp, root) = v1_pack();
     let path = root.join("src/arrival.recite");
@@ -325,7 +324,8 @@ fn compilation_keeps_the_authored_requirement_and_equivalent_operators() {
             .args(["compile", "src", "--output", "operators.recitec"]))
         .assert_success();
         let bytes = fs::read(root.join("operators.recitec")).expect("compiled asset");
-        decode_compiled_dialogue_messagepack(&bytes)
+        FlatDialogue::read(&bytes)
+            .and_then(|asset| asset.materialize_dialogue())
             .expect("decode compiled asset")
             .into_payload()
             .choices

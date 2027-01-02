@@ -1,7 +1,7 @@
 use crate::compiled::{
     BlockIndex, COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0,
-    CompiledAssetEncodeError, CompiledDialogue, ContentFingerprint, DialogueRef, LineIndex,
-    SourceDigest, SourceFileIndex, V0_COMPILED_DIALOGUE_FIELDS,
+    CompiledAssetEncodeError, CompiledAssetHeader, CompiledDialogue, ContentFingerprint,
+    DialogueRef, LineIndex, SourceDigest, SourceFileIndex, V0_COMPILED_DIALOGUE_FIELDS,
     messagepack::messagepack_asset_format_versions, messagepack_array_len,
     validate_compiled_dialogue,
 };
@@ -22,6 +22,12 @@ pub enum FlatAssetError {
         "unsupported compiled asset format; use a compatible Recite build or upgrade the asset"
     )]
     UnsupportedFormat,
+    #[error("unsupported compiled asset format version {0}; use a compatible Recite build")]
+    UnsupportedEnvelopeVersion(u32),
+    #[error(
+        "unsupported compiled asset logical version {format} or compiler compatibility version {compatibility}; use a compatible Recite build"
+    )]
+    UnsupportedLogicalVersion { format: u32, compatibility: u32 },
     #[error("corrupt flat compiled asset ({0})")]
     CorruptFlat(String),
     #[error("canonical string expansion exceeds the {limit}-byte limit")]
@@ -51,6 +57,18 @@ impl FlatAssetError {
 pub fn encode_compiled_dialogue(dialogue: &CompiledDialogue) -> Result<Vec<u8>, FlatAssetError> {
     validate_compiled_dialogue(dialogue)?;
     scene::encode(dialogue).map_err(encoding_error)
+}
+
+/// Encode the same dialogue under each header, in input order.
+pub fn encode_compiled_dialogue_under(
+    dialogue: &CompiledDialogue,
+    headers: &[CompiledAssetHeader],
+) -> Result<Vec<Vec<u8>>, FlatAssetError> {
+    validate_compiled_dialogue(dialogue)?;
+    for header in headers {
+        super::super::messagepack::check_format(header)?;
+    }
+    scene::encode_under(dialogue, headers).map_err(encoding_error)
 }
 
 fn encoding_error(error: SceneError) -> FlatAssetError {
@@ -95,9 +113,17 @@ impl<'a> FlatDialogue<'a> {
             });
         }
         let scene = Scene::read(bytes).map_err(|error| match error {
-            SceneError::Envelope(EnvelopeError::Version | EnvelopeError::Features) => {
-                FlatAssetError::UnsupportedFormat
+            SceneError::Envelope(EnvelopeError::Version(version)) => {
+                FlatAssetError::UnsupportedEnvelopeVersion(version)
             }
+            SceneError::Header(super::scene_header::SceneHeaderError::Versions {
+                format,
+                compatibility,
+            }) => FlatAssetError::UnsupportedLogicalVersion {
+                format,
+                compatibility,
+            },
+            SceneError::Envelope(EnvelopeError::Features) => FlatAssetError::UnsupportedFormat,
             SceneError::ExpansionSize | SceneError::Envelope(EnvelopeError::FileSize) => {
                 FlatAssetError::AssetTooLarge
             }
@@ -126,6 +152,13 @@ impl<'a> FlatDialogue<'a> {
     /// The canonical logical identity used by saves.
     pub fn content_fingerprint(&self) -> &ContentFingerprint {
         &self.identity
+    }
+
+    /// Compare project scene payloads independently of the two IDs assigned at publication.
+    pub fn fingerprint_ignoring_asset_ids(&self) -> Result<ContentFingerprint, FlatAssetError> {
+        self.scene
+            .fingerprint_ignoring_asset_ids()
+            .map_err(Into::into)
     }
 
     /// Resolve a block identifier through the asset's sorted lookup table.

@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
-    compiled::{CompiledAssetId, CompiledDialogue, CompilerVersion, SourceMapId},
+    compiled::{CompiledAssetId, CompiledDialogue, CompilerVersion, DialogueRef, SourceMapId},
     schema::{ProjectSchema, load_schema_manifest_str},
 };
 use recite_runtime::{
@@ -112,18 +112,19 @@ fn evaluate(query: ConditionQuery<'_>) -> Result<ConditionValue, ConditionEvalua
 /// Advances at most `steps` times, taking the first available choice of each
 /// prompt and acknowledging blocking effects. Errors end play; they must
 /// never panic.
-pub fn play(asset: &CompiledDialogue, session: &mut DialogueSession, steps: usize) {
+pub fn play<'a>(asset: impl Into<DialogueRef<'a>>, session: &mut DialogueSession, steps: usize) {
     play_with(asset, session, steps, &mut |_| {});
 }
 
 /// [`play`], visiting the session before the first advance and after every
 /// event, where a host could save it.
-pub fn play_with(
-    asset: &CompiledDialogue,
+pub fn play_with<'a>(
+    asset: impl Into<DialogueRef<'a>>,
     session: &mut DialogueSession,
     steps: usize,
     visit: &mut dyn FnMut(&DialogueSession),
 ) {
+    let asset = asset.into();
     let mut values = InterpolationValues::new();
     values.insert("count".to_owned(), recite_core::ScalarValue::Integer(2));
     let resolution = || LocaleResolution::new().with_values(&values);

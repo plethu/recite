@@ -77,7 +77,7 @@ fn main() {
         write(
             "compiled_asset",
             format!("program-{index:02}.recitec"),
-            &output.messagepack,
+            &output.bytes,
         );
         // Saves at every boundary of one run, against this program's asset.
         let asset = output.dialogue;

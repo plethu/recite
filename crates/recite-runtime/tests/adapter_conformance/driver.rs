@@ -5,8 +5,8 @@ use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest, com
 use recite_core::{
     ChoiceId, EffectId, LocaleId,
     compiled::{
-        CompiledAssetId, CompiledDialogue, CompilerVersion, ContentFingerprint, SchemaFingerprint,
-        SourceMapId, canonical_source_fingerprint, decode_compiled_dialogue_messagepack,
+        CompiledAssetId, CompiledDialogue, CompilerVersion, ContentFingerprint, FlatDialogue,
+        SchemaFingerprint, SourceMapId, canonical_source_fingerprint,
     },
 };
 use recite_runtime::{
@@ -438,7 +438,7 @@ impl ReferenceDriver {
             BytesCase::TruncatedMessagepack => vec![0x91, 0x92, 0x93],
         };
 
-        match decode_compiled_dialogue_messagepack(&bytes) {
+        match FlatDialogue::read(&bytes).and_then(|asset| asset.materialize_dialogue()) {
             Ok(_) => StepResult::Ok(self.empty_outcome()),
             Err(error) => self.error(CATEGORY_ASSET_LOAD_OR_DECODE_ERROR, error.to_string()),
         }

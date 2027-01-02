@@ -154,8 +154,8 @@ and [JavaScript](/adapters/javascript/#effects-and-conditions).
 
 ### `recite compile --output <OUTPUT> [--schema <SCHEMA>] [PATHS]...`
 
-Compiles validated source into a deterministic MessagePack `.recitec` asset. Identical inputs and
-compile options produce byte-identical output.
+Compiles validated source into a deterministic flat `.recitec` asset. Identical inputs and compile
+options produce byte-identical output.
 
 ### `recite upgrade FILE.recitec [--dry-run] [-o FILE]`
 

@@ -1,7 +1,8 @@
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::compiled::{
-    CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId,
-    decode_compiled_dialogue_messagepack,
+    CompiledAssetId, CompilerVersion, FlatDialogue, SchemaFingerprint, SourceMapId,
+    decode_compiled_dialogue_messagepack, encode_compiled_dialogue,
+    encode_compiled_dialogue_messagepack,
 };
 use recite_runtime::{
     DialogueEvent, DialogueSessionOptions, EmptyDialogueContext, LocaleResolution, choose,
@@ -70,13 +71,13 @@ fn legacy_wire_rows_preserve_braced_line_and_choice_text_across_snapshot() {
         ),
     )
     .unwrap_or_else(|error| panic!("legacy source compiles: {error:?}"));
-    let mut wire: serde_value::Value = rmp_serde::from_slice(
-        &report
-            .asset
-            .unwrap_or_else(|| panic!("legacy source produces an asset"))
-            .messagepack,
-    )
-    .unwrap_or_else(|error| panic!("current wire decodes for test mutation: {error}"));
+    let dialogue = report
+        .asset
+        .expect("legacy source produces an asset")
+        .dialogue;
+    let canonical = encode_compiled_dialogue_messagepack(&dialogue).expect("canonical bytes");
+    let mut wire: serde_value::Value =
+        rmp_serde::from_slice(&canonical).expect("canonical wire decodes for test mutation");
     let serde_value::Value::Seq(fields) = &mut wire else {
         panic!("compiled dialogue is a tuple");
     };
@@ -98,8 +99,10 @@ fn legacy_wire_rows_preserve_braced_line_and_choice_text_across_snapshot() {
     choice.truncate(9);
     let bytes =
         rmp_serde::to_vec(&wire).unwrap_or_else(|error| panic!("legacy wire encodes: {error}"));
-    let asset = decode_compiled_dialogue_messagepack(&bytes)
+    let legacy = decode_compiled_dialogue_messagepack(&bytes)
         .unwrap_or_else(|error| panic!("legacy wire decodes: {error}"));
+    let flat = encode_compiled_dialogue(&legacy).expect("legacy wire converts");
+    let asset = FlatDialogue::read(&flat).expect("converted asset loads");
 
     let provider = LegacyLocaleProvider;
     let locale = recite_core::LocaleId::new("en-GB")

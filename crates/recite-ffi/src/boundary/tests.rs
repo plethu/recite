@@ -39,10 +39,7 @@ fn asset_handle() -> u64 {
         ),
     )
     .expect("compiles");
-    let bytes = report
-        .asset
-        .expect("valid source emits an asset")
-        .messagepack;
+    let bytes = report.asset.expect("valid source emits an asset").bytes;
     let mut handle = 0;
     let status = unsafe { recite_asset_load(bytes.as_ptr(), bytes.len(), &raw mut handle) };
     assert_eq!(status, ReciteStatus::Ok);

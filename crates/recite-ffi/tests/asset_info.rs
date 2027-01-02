@@ -192,3 +192,53 @@ fn asset_calls_lists_each_effect_and_condition_with_its_arguments() {
         ReciteStatus::InvalidHandle
     );
 }
+
+#[test]
+fn native_byte_ingress_rejects_legacy_and_restores_its_save_after_conversion() {
+    use recite_core::compiled::{decode_compiled_dialogue_messagepack, encode_compiled_dialogue};
+    use recite_ffi::{recite_last_error_message, recite_session_free, recite_session_restore};
+    use std::ffi::CStr;
+
+    let legacy = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
+    let save = include_bytes!("../../../tests/support/literal_brackets_0_3_1.save.bin");
+    let mut asset = 0;
+    assert_eq!(
+        unsafe { recite_asset_load(legacy.as_ptr(), legacy.len(), &raw mut asset) },
+        ReciteStatus::AssetLoadOrDecode
+    );
+    assert_eq!(asset, 0);
+    let detail = unsafe { CStr::from_ptr(recite_last_error_message()) };
+    assert!(
+        detail
+            .to_string_lossy()
+            .contains("recite upgrade FILE.recitec")
+    );
+
+    let original = decode_compiled_dialogue_messagepack(legacy).unwrap();
+    let converted = encode_compiled_dialogue(&original).unwrap();
+    assert_eq!(
+        unsafe { recite_asset_load(converted.as_ptr(), converted.len(), &raw mut asset) },
+        ReciteStatus::Ok
+    );
+    drop(converted);
+    let mut session = 0;
+    let mut batch = ReciteBuffer::null();
+    assert_eq!(
+        unsafe {
+            recite_session_restore(
+                asset,
+                save.as_ptr(),
+                save.len(),
+                &raw mut session,
+                &raw mut batch,
+            )
+        },
+        ReciteStatus::Ok
+    );
+    let decoded = support::decode_batch(&batch);
+    assert_eq!(decoded["events"][0]["id"], "note");
+    assert_eq!(decoded["events"][0]["text"], r"Read \[sic\] now.");
+    unsafe { recite_buffer_free(&raw mut batch) };
+    recite_asset_free(asset);
+    recite_session_free(session);
+}

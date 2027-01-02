@@ -3,7 +3,7 @@ use recite_build::{
 };
 use recite_compiler::authoring::{BuildControl, BuildEngine};
 use recite_config::discover_project;
-use recite_core::compiled::decode_compiled_dialogue_messagepack;
+use recite_core::compiled::FlatDialogue;
 
 use crate::support::project;
 
@@ -25,7 +25,8 @@ fn one_build_gives_each_asset_exactly_as_the_engine_writes_it()
         let candidates = ProjectBuildEngine::new(&request)
             .build(request.build_request(), &BuildControl::new())?;
         for (candidate, asset) in candidates.iter().zip(&targets) {
-            let written = decode_compiled_dialogue_messagepack(candidate.bytes())?;
+            let written = FlatDialogue::read(candidate.bytes())
+                .and_then(|asset| asset.materialize_dialogue())?;
             let ours = build.clone().into_asset(asset)?.ok_or("asset missing")?;
             assert_eq!(ours, written, "{asset}");
         }

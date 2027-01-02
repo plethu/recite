@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use recite_core::compiled::decode_compiled_dialogue_messagepack;
+use recite_core::compiled::FlatDialogue;
 use tempfile::TempDir;
 
 use crate::support;
@@ -88,7 +88,9 @@ participants = ["hazel"]
     );
 
     let bytes = fs::read(&asset).expect("compiled asset");
-    let decoded = decode_compiled_dialogue_messagepack(&bytes).expect("decode asset");
+    let decoded = FlatDialogue::read(&bytes)
+        .and_then(|asset| asset.materialize_dialogue())
+        .expect("decode asset");
     let first_candidate = asset
         .parent()
         .expect("asset parent")

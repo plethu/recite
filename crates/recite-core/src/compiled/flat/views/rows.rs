@@ -69,6 +69,16 @@ impl<'a> DialogueRef<'a> {
         )
     }
 
+    pub fn speakers(self) -> Rows<'a, &'a str> {
+        let len = self.0.read(
+            |asset| asset.speakers.len(),
+            |scene| scene.blocks.speaker_count() as usize,
+        );
+        Rows::new(self, "speaker", 0..len, |asset, index| {
+            asset.speaker(SpeakerIndex::new(index))
+        })
+    }
+
     pub fn speaker(self, index: SpeakerIndex) -> Read<&'a str> {
         let index_usize = index.as_u32() as usize;
         self.0.read(

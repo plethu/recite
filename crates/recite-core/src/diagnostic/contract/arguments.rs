@@ -53,8 +53,8 @@ pub struct Actual { actual: usize }
 pub struct Asset { asset: String }
 pub struct AssetSource { asset: String, source: String }
 pub struct AssetSourcesCount { asset: String, sources: String, count: usize }
-pub struct AssetVersion { asset: String, version: u16 }
-pub struct AssetVersionExpected { asset: String, version: u16, expected: u16 }
+pub struct AssetVersion { asset: String, version: u32 }
+pub struct AssetVersionExpected { asset: String, version: u32, expected: u32 }
 pub struct BlockCount { block: String, count: usize }
 pub struct BlockCountLandmark { block: String, count: usize, landmark: String }
 pub struct BlockCountLanguages { block: String, count: usize, languages: String }

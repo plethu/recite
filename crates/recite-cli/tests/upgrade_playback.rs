@@ -9,7 +9,7 @@ use crate::support::*;
 
 #[test]
 fn upgrade_preserves_plural_metadata_and_literal_brackets_in_playback() {
-    use recite_core::{ScalarValue, Value, compiled::decode_compiled_dialogue_messagepack};
+    use recite_core::{ScalarValue, Value, compiled::FlatDialogue};
     use recite_runtime::{DialogueEvent, EmptyDialogueContext, next, start_scene};
 
     let temp = TempDir::new().expect("tempdir");
@@ -27,7 +27,9 @@ fn upgrade_preserves_plural_metadata_and_literal_brackets_in_playback() {
     let play = || {
         let path = compile_project_asset(root, &scene, "door.recitec", None);
         let bytes = fs::read(path).expect("compiled scene");
-        let asset = decode_compiled_dialogue_messagepack(&bytes).expect("decode scene");
+        let asset = FlatDialogue::read(&bytes)
+            .and_then(|asset| asset.materialize_dialogue())
+            .expect("decode scene");
         let mut session = start_scene(&asset, None).expect("start");
         next(&asset, &mut session, &EmptyDialogueContext).expect("play")
     };

@@ -57,7 +57,7 @@ pub(crate) fn compile_to_bytes_with_schema_and_compiler(
         "test source should compile cleanly: {:?}",
         report.diagnostics
     );
-    report.asset.expect("compiler emits an asset").messagepack
+    report.asset.expect("compiler emits an asset").bytes
 }
 
 pub(crate) fn cstr(s: &str) -> CString {

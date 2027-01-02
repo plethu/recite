@@ -97,7 +97,7 @@ fn compile(
     let bytes = report
         .asset
         .ok_or_else(|| io::Error::other("no compiled dialogue"))?
-        .messagepack;
+        .bytes;
     Ok(ReciteDialogueAsset::from_bytes(&bytes)?)
 }
 

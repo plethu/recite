@@ -16,7 +16,7 @@ use crate::fs::{
 use crate::i18n::Messages;
 use crate::runtime_fixture::{
     RuntimeFixtureOptions, RuntimeInputs, dialogue_preview_from_fixture, execute_runtime_fixture,
-    load_compiled_asset, trace_document,
+    materialize_fixture_dialogue, trace_document,
 };
 
 use super::command::StructuredCommand;
@@ -251,10 +251,10 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
         }
     };
     let options = compile_options(sources.asset_id(output), schema.as_deref())?;
-    let mut report = CompileRequest::new(inputs, options, schema.as_deref()).messagepack()?;
+    let mut report = CompileRequest::new(inputs, options, schema.as_deref()).asset_bytes()?;
     sources.relocate(&mut report.diagnostics);
     records.extend(diagnostic_records(&report.diagnostics)?);
-    let Some(messagepack) = report.messagepack else {
+    let Some(bytes) = report.bytes else {
         return Ok(StructuredOutcome::content_diagnostics(
             ContentDiagnosticData::Compile {
                 diagnostics: records,
@@ -262,7 +262,7 @@ fn compile(args: &CompileArgs) -> Result<StructuredOutcome, CliError> {
         ));
     };
 
-    naming_output(output, write_staged_asset(output, &messagepack))?;
+    naming_output(output, write_staged_asset(output, &bytes))?;
     let artifact = artifact_metadata(output)?;
     Ok(StructuredOutcome::success(SuccessData::Compile {
         diagnostics: records,
@@ -333,7 +333,7 @@ fn run_inputs(
     inputs: &RuntimeInputs,
     options: RuntimeFixtureOptions,
 ) -> Result<StructuredOutcome, CliError> {
-    let asset = load_compiled_asset(&inputs.asset)?;
+    let asset = materialize_fixture_dialogue(&inputs.asset)?;
     let fixture = recite_fixture::load_fixture(&inputs.fixture)?;
     let dialogue_preview = dialogue_preview_from_fixture(&fixture)?
         .map(crate::dialogue_locale::LoadedDialoguePreview::load)

@@ -42,7 +42,7 @@ fn lookups<'s, 'a>(lookup: &'s Lookup<'a>) -> impl Serialize + use<'s, 'a> {
 }
 
 impl DialogueRows for Scene<'_> {
-    fn header(&self) -> impl Serialize + '_ {
+    fn header(&self) -> MsgHeader<'_> {
         let header = &self.header;
         let schema = match header.schema_fingerprint {
             SchemaFingerprintView::NoSchema => None,

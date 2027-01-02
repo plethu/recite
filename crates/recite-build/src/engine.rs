@@ -8,8 +8,7 @@ use recite_compiler::{
 use recite_core::{
     Diagnostic,
     compiled::{
-        CompiledAssetHeader, CompiledDialogue, SchemaFingerprint,
-        encode_compiled_dialogue_messagepack_under,
+        CompiledAssetHeader, CompiledDialogue, SchemaFingerprint, encode_compiled_dialogue_under,
     },
 };
 
@@ -124,19 +123,18 @@ impl BuildEngine for ProjectBuildEngine {
             .iter()
             .map(|target| asset_header(target.asset_id(), request.fingerprints().schema()))
             .collect::<Result<Vec<_>, _>>()?;
-        let encoded =
-            encode_compiled_dialogue_messagepack_under(&dialogue, &headers).map_err(|_| {
-                BuildFailure::Engine {
-                    reason: BuildFailureReason::InvalidOutput,
-                }
-            })?;
+        let encoded = encode_compiled_dialogue_under(&dialogue, &headers).map_err(|_| {
+            BuildFailure::Engine {
+                reason: BuildFailureReason::InvalidOutput,
+            }
+        })?;
         let mut candidates = Vec::with_capacity(self.targets.len());
-        for (index, (target, messagepack)) in self.targets.iter().zip(encoded).enumerate() {
+        for (index, (target, bytes)) in self.targets.iter().zip(encoded).enumerate() {
             // A build cancelled during compilation still returns its first candidate.
             if index != 0 && control.cancellation().is_some() {
                 break;
             }
-            candidates.push(BuildCandidate::new(target.target().clone(), messagepack));
+            candidates.push(BuildCandidate::new(target.target().clone(), bytes));
             if control.cancellation().is_some() {
                 break;
             }

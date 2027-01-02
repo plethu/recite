@@ -43,7 +43,7 @@ fn fixture_asset() -> TestResult<ReciteDialogueAsset> {
     .asset()?;
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
     let asset = report.asset.ok_or("missing compiled multilingual scene")?;
-    Ok(ReciteDialogueAsset::from_bytes(&asset.messagepack)?)
+    Ok(ReciteDialogueAsset::from_bytes(&asset.bytes)?)
 }
 
 #[test]

@@ -53,7 +53,7 @@ fn compiled(source: &str) -> Vec<u8> {
     let report =
         compile_inputs([CompileInput::new("till.recite", source)], options).expect("compiles");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
-    report.asset.expect("asset").messagepack
+    report.asset.expect("asset").bytes
 }
 
 fn asset(source: &str) -> ReciteDialogueAsset {

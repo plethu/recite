@@ -9,7 +9,9 @@ use recite_core::diagnostic_contracts::arguments;
 use recite_core::diagnostic_contracts::project as project_contracts;
 use recite_core::{
     Diagnostic,
-    compiled::{SchemaFingerprint, decode_compiled_dialogue_messagepack},
+    compiled::{
+        DialogueRef, FlatAssetError, FlatDialogue, SchemaFingerprint, views::DialogueReadError,
+    },
     project::{ProjectAssetFreshness, ProjectManifestSource},
 };
 use std::{collections::BTreeMap, fs, path::Path};
@@ -42,7 +44,7 @@ pub(crate) fn validate_project_asset_freshness(
             }
             continue;
         };
-        let asset = match decode_compiled_dialogue_messagepack(&bytes) {
+        let asset = match FlatDialogue::read(&bytes) {
             Ok(asset) => asset,
             Err(error) => {
                 for index in group {
@@ -57,17 +59,26 @@ pub(crate) fn validate_project_asset_freshness(
                 continue;
             }
         };
-        drop(bytes);
-        let current_sources = read_project_sources(project_root, &asset_path, &asset.sources)?;
-        let added = added_project_sources(project_root, &asset_path, &asset.sources);
+        let asset = DialogueRef::from(&asset);
+        let decode = |error: DialogueReadError| CliError::DecodeAsset {
+            path: asset_path.clone(),
+            source: FlatAssetError::CorruptFlat(error.to_string()),
+        };
+        let paths = asset
+            .sources()
+            .iter()
+            .map(|source| source.map(|source| source.path))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(decode)?;
+        let current_sources = read_project_sources(project_root, &asset_path, &paths)?;
+        let added = added_project_sources(project_root, &asset_path, &paths);
         let current_map = current_sources
             .iter()
             .map(|(path, text)| (path.as_str(), text.as_deref()))
             .collect();
-        let assessment = ProjectAssetFreshness::new(&asset, &current_map, current_schema.cloned())
+        let assessment = ProjectAssetFreshness::read(asset, &current_map, current_schema)
+            .map_err(decode)?
             .with_added_sources(added);
-        drop(current_map);
-        drop(current_sources);
         for index in group {
             diagnostics[index] = assessment.validate_scene_source(source, index, &scenes[index]);
         }

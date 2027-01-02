@@ -72,15 +72,9 @@ pub(crate) fn compile_project_asset(
 
 pub(crate) fn corrupt_compiler_compatibility(asset: &Path) {
     let mut bytes = fs::read(asset).expect("compiled asset bytes");
-    assert_eq!(bytes[0], 0xdc, "compiled dialogue uses array16");
-    assert_eq!(
-        &bytes[1..3],
-        &[0, 17],
-        "compiled dialogue is a 17-field array"
-    );
-    assert_eq!(bytes[3], 0x98, "asset header is an 8-field array");
-    assert_eq!(bytes[4], 0, "format version starts at v0");
-    bytes[5] = 1;
+    assert!(bytes.starts_with(b"RECITEF\0"));
+    let header_offset = u32::from_le_bytes(bytes[40..44].try_into().unwrap()) as usize;
+    bytes[header_offset + 4..header_offset + 8].copy_from_slice(&1u32.to_le_bytes());
     fs::write(asset, bytes).expect("corrupt compiler compatibility");
 }
 

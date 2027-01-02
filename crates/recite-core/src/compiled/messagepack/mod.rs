@@ -12,7 +12,7 @@ use super::{
 
 pub(super) use probe::messagepack_asset_format_versions;
 use validate::{ValidationMode, validate_dialogue};
-use wire::{MsgDialogue, MsgHeader};
+use wire::MsgDialogue;
 
 /// Error returned when encoding a compiled dialogue into canonical v0 bytes.
 #[non_exhaustive]
@@ -105,21 +105,6 @@ pub fn decode_compiled_dialogue_messagepack(
     Ok(dialogue)
 }
 
-/// The header of an encoded asset, and the bytes of the tables after it. A project writes the same
-/// tables under every scene's header, so assets with equal tables hold the same dialogue. The
-/// tables aren't checked.
-pub fn split_compiled_dialogue_messagepack(
-    bytes: &[u8],
-) -> Result<(CompiledAssetHeader, &[u8]), CompiledAssetDecodeError> {
-    check_encoded_format(bytes)?;
-    let (_, start) = messagepack_array_len(bytes)
-        .ok_or_else(|| malformed("the asset isn't a MessagePack array".to_owned()))?;
-    let mut rest = &bytes[start..];
-    let header = MsgHeader::deserialize(&mut rmp_serde::Deserializer::new(&mut rest))
-        .map_err(|error| malformed(error.to_string()))?;
-    Ok((header.try_into()?, rest))
-}
-
 fn check_encoded_format(bytes: &[u8]) -> Result<(), CompiledAssetDecodeError> {
     match messagepack_asset_format_versions(bytes) {
         Some((format_version, compiler_compatibility_version))
@@ -137,9 +122,8 @@ fn check_encoded_format(bytes: &[u8]) -> Result<(), CompiledAssetDecodeError> {
 
 /// Encode a compiled dialogue using the canonical v0 wire contract.
 ///
-/// This is the sole encoder authority for compiled dialogue bytes. The
-/// compiler delegates here, and callers may use the exact bytes for durable
-/// content identity without introducing a second semantic serialization.
+/// These bytes define canonical logical identity. Runtime assets use
+/// [`super::encode_compiled_dialogue`].
 pub fn encode_compiled_dialogue_messagepack(
     dialogue: &CompiledDialogue,
 ) -> Result<Vec<u8>, CompiledAssetEncodeError> {
@@ -154,32 +138,6 @@ pub fn encode_compiled_dialogue_messagepack(
             Err(error)
         }
     }
-}
-
-/// The canonical bytes of `dialogue` under each of `headers`, each what
-/// [`encode_compiled_dialogue_messagepack`] gives the dialogue with that header. A project writes
-/// the same tables under every scene's header, so they are validated and encoded once.
-pub fn encode_compiled_dialogue_messagepack_under(
-    dialogue: &CompiledDialogue,
-    headers: &[CompiledAssetHeader],
-) -> Result<Vec<Vec<u8>>, CompiledAssetEncodeError> {
-    let encoded = encode_compiled_dialogue_messagepack(dialogue)?;
-    let tables = encoded
-        .strip_prefix(encode::serialize_prefix(&dialogue.header)?.as_slice())
-        .ok_or_else(|| {
-            CompiledAssetEncodeError::MessagePack(
-                "the encoded header is not where the tables begin".to_owned(),
-            )
-        })?;
-    headers
-        .iter()
-        .map(|header| {
-            check_format(header)?;
-            let mut bytes = encode::serialize_prefix(header)?;
-            bytes.extend_from_slice(tables);
-            Ok(bytes)
-        })
-        .collect()
 }
 
 pub(in crate::compiled) fn encode_compiled_dialogue_messagepack_uncached(
@@ -206,7 +164,7 @@ pub fn validate_compiled_dialogue(
     validate_dialogue(dialogue, ValidationMode::Canonical).map_err(CompiledAssetEncodeError::from)
 }
 
-fn check_format(header: &CompiledAssetHeader) -> Result<(), CompiledAssetEncodeError> {
+pub(super) fn check_format(header: &CompiledAssetHeader) -> Result<(), CompiledAssetEncodeError> {
     if header.format_version != COMPILED_ASSET_FORMAT_VERSION_V0
         || header.compiler_compatibility_version != COMPILER_COMPATIBILITY_VERSION_V0
     {

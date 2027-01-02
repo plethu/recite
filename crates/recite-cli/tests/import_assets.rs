@@ -62,9 +62,9 @@ fn import_encodes_each_scene_as_an_independent_compile_would() {
             .iter()
             .map(|(path, text)| CompileInput::new(*path, text));
         let expected = CompileRequest::new(inputs, options, Some(&schema))
-            .messagepack()
+            .asset_bytes()
             .expect("independent compile")
-            .messagepack
+            .bytes
             .expect("compiled bytes");
         assert_eq!(fs::read(project.join(path)).expect(path), expected);
     }

@@ -7,7 +7,7 @@ use std::process::Command;
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::compiled::{
     CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint, SourceMapId,
-    encode_compiled_dialogue_messagepack,
+    encode_compiled_dialogue,
 };
 use recite_runtime::{
     DialogueEvent, EmptyDialogueContext, choose, next, snapshot::encode_session_messagepack,
@@ -99,11 +99,8 @@ fn compile(source: &str) -> CompiledDialogue {
 }
 
 fn write_asset(path: &Path, dialogue: &CompiledDialogue) {
-    std::fs::write(
-        path,
-        encode_compiled_dialogue_messagepack(dialogue).expect("encodes"),
-    )
-    .expect("writes asset");
+    std::fs::write(path, encode_compiled_dialogue(dialogue).expect("encodes"))
+        .expect("writes asset");
 }
 
 #[test]

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use recite_adapter::LoadedDialogue;
-use recite_core::compiled::{DialogueRef, decode_compiled_dialogue_messagepack};
+use recite_core::compiled::DialogueRef;
 use recite_runtime::{ConditionExpectedType, ConditionQuery, DialogueArgument};
 
 use crate::adapter_error::{AdapterError, AdapterErrorKind, AdapterResult};
@@ -13,7 +13,7 @@ pub struct ReciteDialogueAsset {
 
 impl ReciteDialogueAsset {
     pub fn load_from_bytes(bytes: &[u8]) -> AdapterResult<Self> {
-        Ok(LoadedDialogue::new(decode_compiled_dialogue_messagepack(bytes)?)?.into())
+        Ok(LoadedDialogue::from_bytes(bytes)?.into())
     }
 
     pub fn load_from_path(path: impl AsRef<Path>) -> AdapterResult<Self> {
@@ -24,7 +24,11 @@ impl ReciteDialogueAsset {
                 format!("failed to read `{}`: {error}", path.display()),
             )
         })?;
-        Self::load_from_bytes(&bytes)
+        Self::load_from_vec(bytes)
+    }
+
+    pub(crate) fn load_from_vec(bytes: Vec<u8>) -> AdapterResult<Self> {
+        Ok(LoadedDialogue::from_vec(bytes)?.into())
     }
 
     #[must_use]

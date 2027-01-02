@@ -45,6 +45,15 @@ impl DiagnosticArgumentField for u16 {
     }
 }
 
+/// Format and compatibility versions.
+impl DiagnosticArgumentField for u32 {
+    const TYPE: DiagnosticArgumentType = DiagnosticArgumentType::Integer;
+
+    fn into_argument_value(self) -> DiagnosticArgumentValue {
+        DiagnosticArgumentValue::Integer(i64::from(self))
+    }
+}
+
 /// The complete named arguments of one presentation signature.
 ///
 /// Implementations come from `diagnostic_arguments!`, which derives the

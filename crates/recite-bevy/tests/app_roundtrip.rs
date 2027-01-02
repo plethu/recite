@@ -31,7 +31,7 @@ fn compiled(source: &str, asset_id: &str) -> Result<Vec<u8>, Box<dyn std::error:
     Ok(report
         .asset
         .ok_or_else(|| std::io::Error::other("missing compiled fixture"))?
-        .messagepack)
+        .bytes)
 }
 
 #[test]

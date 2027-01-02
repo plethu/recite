@@ -1,4 +1,5 @@
-use recite_core::compiled::CompiledDialogue;
+use recite_adapter::LoadedDialogue;
+use recite_core::compiled::DialogueRef;
 use recite_runtime::{
     DialogueEvent, DialogueSession, DialogueSessionOptions, EffectAck, EffectMode,
     LocaleResolution, acknowledge_effect, choose, next, next_with,
@@ -14,7 +15,7 @@ use crate::{BenchmarkResult, error};
 
 #[derive(Clone, Debug)]
 pub struct RuntimeProject {
-    dialogue: CompiledDialogue,
+    dialogue: LoadedDialogue,
     fixture: RuntimeFixture,
     catalog: CatalogProvider,
 }
@@ -24,7 +25,8 @@ impl RuntimeProject {
         let fixture = RuntimeFixture::load(&project.runtime_fixture_source()?)?;
         let catalog = CatalogProvider::load(project, &fixture)?;
         Ok(Self {
-            dialogue: compiled.asset().dialogue.clone(),
+            dialogue: LoadedDialogue::from_bytes(&compiled.asset().bytes)
+                .map_err(|error| crate::error(error.to_string()))?,
             fixture,
             catalog,
         })
@@ -33,21 +35,16 @@ impl RuntimeProject {
     #[must_use]
     pub fn driver(&self) -> TraversalDriver<'_> {
         TraversalDriver {
-            asset: &self.dialogue,
+            asset: self.dialogue.dialogue(),
             fixture: &self.fixture,
             catalog: &self.catalog,
         }
-    }
-
-    #[must_use]
-    pub fn dialogue(&self) -> &CompiledDialogue {
-        &self.dialogue
     }
 }
 
 #[derive(Clone, Copy)]
 pub struct TraversalDriver<'a> {
-    asset: &'a CompiledDialogue,
+    asset: DialogueRef<'a>,
     fixture: &'a RuntimeFixture,
     catalog: &'a CatalogProvider,
 }

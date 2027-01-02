@@ -91,7 +91,7 @@ pub struct ProjectByteReport {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct CompiledAssetMemoryReport {
-    pub messagepack_bytes: usize,
+    pub asset_bytes: usize,
     pub blocks: usize,
     pub lines: usize,
     pub choices: usize,
@@ -164,7 +164,7 @@ fn build_fixture_profile(
         counts,
         project_bytes,
         compiled_asset: CompiledAssetMemoryReport {
-            messagepack_bytes: compiled.asset().messagepack.len(),
+            asset_bytes: compiled.asset().bytes.len(),
             blocks: dialogue.blocks.len(),
             lines: dialogue.lines.len(),
             choices: dialogue.choices.len(),

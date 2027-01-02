@@ -6,7 +6,7 @@ use recite_benchmarks::compiler::CompilerProject;
 use recite_benchmarks::project::BenchmarkProject;
 use recite_benchmarks::runtime::RuntimeProject;
 use recite_benchmarks::{BenchmarkFixture, BenchmarkResult};
-use recite_core::compiled::{CompiledDialogue, decode_compiled_dialogue_messagepack};
+use recite_core::compiled::{CompiledDialogue, FlatDialogue};
 
 fn runtime_benchmarks(criterion: &mut Criterion) {
     for fixture in load_runtime_projects() {
@@ -39,7 +39,7 @@ fn bench_asset_decode(criterion: &mut Criterion, fixture: &RuntimeFixture) {
                     || (),
                     |()| {
                         black_box(
-                            decode_compiled_dialogue_messagepack(black_box(&fixture.bytes))
+                            FlatDialogue::read(black_box(&fixture.bytes))
                                 .unwrap_or_else(|error| panic!("invalid benchmark asset: {error}")),
                         )
                     },
@@ -56,7 +56,7 @@ fn bench_asset_preparation(criterion: &mut Criterion, fixture: &RuntimeFixture) 
             BenchmarkId::from_parameter(fixture.fixture.as_str()),
             |bencher| {
                 bencher.iter_batched(
-                    || fixture.project.dialogue().clone().into_payload(),
+                    || fixture.authored.clone().into_payload(),
                     |payload| {
                         let asset = match CompiledDialogue::prepare(black_box(payload)) {
                             Ok(asset) => asset,
@@ -271,6 +271,7 @@ struct RuntimeFixture {
     fixture: BenchmarkFixture,
     project: RuntimeProject,
     bytes: Vec<u8>,
+    authored: CompiledDialogue,
 }
 
 fn load_runtime_projects() -> Vec<RuntimeFixture> {
@@ -288,7 +289,8 @@ fn load_runtime_projects_result() -> BenchmarkResult<Vec<RuntimeFixture>> {
             Ok(RuntimeFixture {
                 fixture,
                 project: runtime,
-                bytes: compiled.asset().messagepack.clone(),
+                bytes: compiled.asset().bytes.clone(),
+                authored: compiled.asset().dialogue.clone(),
             })
         })
         .collect()

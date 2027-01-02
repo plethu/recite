@@ -32,7 +32,7 @@ pub(crate) fn published_dialogue(
     let Some(first) = assets.first() else {
         return Ok(None);
     };
-    let dialogue = recite_build::read_compiled_asset(&project_root.join(first))?;
+    let dialogue = recite_build::materialize_compiled_asset(&project_root.join(first))?;
     Ok(Some(DialogueBuild::new(dialogue, assets)))
 }
 

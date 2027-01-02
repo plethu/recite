@@ -96,7 +96,8 @@ pub(super) fn validate(built: Built) {
     let [candidate] = built.candidates.as_slice() else {
         panic!("one asset");
     };
-    let dialogue = recite_core::compiled::decode_compiled_dialogue_messagepack(candidate.bytes())
+    let dialogue = recite_core::compiled::FlatDialogue::read(candidate.bytes())
+        .and_then(|asset| asset.materialize_dialogue())
         .unwrap_or_else(|e| panic!("asset: {e}"));
     assert_eq!(dialogue.lines.len(), built.input.files * 25);
     assert_eq!(dialogue.blocks.len(), built.input.files);

@@ -8,6 +8,11 @@ versions before 1.0.
 
 ## [Unreleased]
 
+- **Breaking in 0.4.0.** Builds and game loaders now use flat `.recitec` assets. Convert an existing
+  MessagePack asset with `recite upgrade FILE.recitec` to keep its save identity without
+  recompiling. Rust compiler callers use `CompileRequest::asset_bytes` and the `bytes` output field.
+  Session saves and FFI payloads keep their existing formats.
+
 - Run `recite lsp` to start the language server. The installers, Homebrew and Nix also provide
   `recite-lsp` for existing editor configurations. If you installed the separate Homebrew server,
   run `brew uninstall recite-lsp` before upgrading `recite`.
@@ -172,8 +177,8 @@ versions before 1.0.
   - `DialogueBuild::first_asset_missing_from` returns the first asset ID that one build writes and
     another doesn't.
   - `recite_config::find_project_root` finds a project's directory without reading its files.
-  - `recite_core::compiled::encode_compiled_dialogue_messagepack_under` encodes one dialogue under
-    several asset headers.
+  - `recite_core::compiled::encode_compiled_dialogue_under` encodes one dialogue under several asset
+    headers.
   - In `recite_core::po`, `PoDocument::restricted_to` cuts a catalogue down to the given contexts,
     so those entries refresh as they would in the whole catalogue.
   - `recite_compiler::pot::extract_accepted_pot` extracts entries from sources a build has already

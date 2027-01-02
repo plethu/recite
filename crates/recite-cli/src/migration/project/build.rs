@@ -2,8 +2,7 @@
 use recite_compiler::compile::{CompileError, CompileInput, CompileOptions, CompileRequest};
 use recite_core::{
     compiled::{
-        CompiledAssetEncodeError, CompiledDialogue, encode_compiled_dialogue_messagepack,
-        encode_compiled_dialogue_messagepack_under,
+        CompiledDialogue, FlatAssetError, encode_compiled_dialogue, encode_compiled_dialogue_under,
     },
     project::{
         ProjectManifest, validate_project_manifest_source, validate_project_scene_references,
@@ -56,10 +55,9 @@ fn readiness(playable: bool) -> Readiness {
 }
 
 fn encode_assets(dialogue: &CompiledDialogue, scenes: &[Scene<'_>]) -> Result<Assets, CliError> {
-    let serialization =
-        |error: CompiledAssetEncodeError| CompileError::Serialization(error.to_string());
+    let serialization = |error: FlatAssetError| CompileError::Serialization(error.to_string());
     if let [scene] = scenes {
-        let bytes = encode_compiled_dialogue_messagepack(dialogue).map_err(serialization)?;
+        let bytes = encode_compiled_dialogue(dialogue).map_err(serialization)?;
         return Ok(vec![(scene.asset.clone(), bytes)]);
     }
 
@@ -70,8 +68,7 @@ fn encode_assets(dialogue: &CompiledDialogue, scenes: &[Scene<'_>]) -> Result<As
             CompileOptions::for_asset(&scene.asset, dialogue.header.schema_fingerprint.clone())?;
         headers.push(options.into());
     }
-    let bytes =
-        encode_compiled_dialogue_messagepack_under(dialogue, &headers).map_err(serialization)?;
+    let bytes = encode_compiled_dialogue_under(dialogue, &headers).map_err(serialization)?;
     Ok(scenes
         .iter()
         .zip(bytes)

@@ -6,9 +6,7 @@ use recite_compiler::{
     },
     compile::{CompileInput, CompileOptions, CompileRequest},
 };
-use recite_core::compiled::{
-    CompiledAssetId, CompilerVersion, SourceMapId, decode_compiled_dialogue_messagepack,
-};
+use recite_core::compiled::{CompiledAssetId, CompilerVersion, FlatDialogue, SourceMapId};
 
 use crate::support;
 use support::project;
@@ -43,13 +41,14 @@ fn shared_compilation_matches_independent_outputs_and_captured_inputs()
                 );
                 let independent = match request.schema() {
                     Some(schema) => {
-                        CompileRequest::new(inputs.clone(), options, Some(schema)).messagepack()?
+                        CompileRequest::new(inputs.clone(), options, Some(schema)).asset_bytes()?
                     }
-                    None => CompileRequest::new(inputs.clone(), options, None).messagepack()?,
+                    None => CompileRequest::new(inputs.clone(), options, None).asset_bytes()?,
                 };
                 assert!(independent.is_ok(), "{:?}", independent.diagnostics);
-                assert_eq!(Some(candidate.bytes()), independent.messagepack.as_deref());
-                let asset = decode_compiled_dialogue_messagepack(candidate.bytes())?;
+                assert_eq!(Some(candidate.bytes()), independent.bytes.as_deref());
+                let asset = FlatDialogue::read(candidate.bytes())
+                    .and_then(|asset| asset.materialize_dialogue())?;
                 assert_eq!(asset.header.asset_id.as_str(), target.asset_id());
                 fingerprints.push(
                     asset

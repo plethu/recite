@@ -29,20 +29,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let asset = output.asset();
         if let Some(directory) = &capture_dir {
             let stem = fixture.asset_stem();
-            fs::write(
-                directory.join(format!("{stem}.recitec")),
-                &asset.messagepack,
-            )?;
+            fs::write(directory.join(format!("{stem}.recitec")), &asset.bytes)?;
             fs::write(
                 directory.join(format!("{stem}.json")),
                 asset.inspection_json.as_bytes(),
             )?;
         }
+        let identity = asset.dialogue.content_fingerprint().map_err(Clone::clone)?;
+        let asset_hash = blake3::Hash::from_slice(identity.digest().as_bytes())?;
         operations.push(serde_json::json!({
             "fixture": fixture.as_str(),
             "operation": "compile_with_schema",
-            "asset_bytes": asset.messagepack.len(),
-            "asset_hash": blake3::hash(&asset.messagepack).to_hex().to_string(),
+            "asset_bytes": asset.bytes.len(),
+            "asset_hash": asset_hash.to_hex().to_string(),
             "inspection_json_bytes": asset.inspection_json.len(),
             "inspection_json_hash": blake3::hash(asset.inspection_json.as_bytes()).to_hex().to_string(),
             "stats": stats,

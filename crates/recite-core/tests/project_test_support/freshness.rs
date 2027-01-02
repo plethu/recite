@@ -2,9 +2,10 @@ use recite_core::{
     BlockId, SpeakerId,
     compiled::{
         BlockIndex, BlockLookupEntry, BlockLookupTable, ChoiceLookupTable, CompiledAssetHeader,
-        CompiledAssetId, CompiledDialogue, CompiledDialoguePayload, CompiledSourceFile,
-        CompiledSpeaker, CompilerVersion, LineLookupTable, SchemaFingerprint, SourceMapId,
-        canonical_source_fingerprint,
+        CompiledAssetId, CompiledBlock, CompiledDialogue, CompiledDialoguePayload,
+        CompiledSourceFile, CompiledSpeaker, CompilerVersion, LineLookupTable, MetadataIndex,
+        SchemaFingerprint, SourceFileIndex, SourceMapId, SourceMapIndex, StatementIndex,
+        TableRange, canonical_source_fingerprint,
     },
     project::ProjectManifest,
 };
@@ -52,7 +53,17 @@ pub(crate) fn asset_with(
         },
         default_block: BlockIndex::new(0),
         sources,
-        blocks: Vec::new(),
+        blocks: blocks
+            .iter()
+            .map(|entry| CompiledBlock {
+                id: entry.id.clone(),
+                source_file: SourceFileIndex::new(0),
+                statements: TableRange::new(StatementIndex::new(0), 0),
+                metadata: TableRange::new(MetadataIndex::new(0), 0),
+                default_speaker: None,
+                source_map: SourceMapIndex::new(0),
+            })
+            .collect(),
         statements: Vec::new(),
         match_arms: Vec::new(),
         lines: Vec::new(),

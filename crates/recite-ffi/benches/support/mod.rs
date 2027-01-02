@@ -55,8 +55,8 @@ impl HostFixture {
         // SAFETY: the compiled byte buffer and writable output live through the call.
         check(unsafe {
             recite_asset_load(
-                compiled.messagepack.as_ptr(),
-                compiled.messagepack.len(),
+                compiled.bytes.as_ptr(),
+                compiled.bytes.len(),
                 &raw mut asset,
             )
         });

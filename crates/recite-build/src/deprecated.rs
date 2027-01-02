@@ -7,7 +7,9 @@ use recite_config::{ProjectDiscoveryReport, discover_project};
 use recite_core::compiled::CompiledDialogue;
 
 use crate::ProjectBuildPreparationError;
-use crate::assets::{AssetError, Baseline, assets_at_revision, build_assets, read_compiled_asset};
+use crate::assets::{
+    AssetError, Baseline, assets_at_revision, build_assets, materialize_compiled_asset,
+};
 
 /// Compiled assets keyed by asset ID, in build-target order.
 #[deprecated(
@@ -27,7 +29,7 @@ pub fn load_baseline(
     control: &BuildControl,
 ) -> Result<Vec<(String, CompiledDialogue)>, AssetError> {
     match baseline {
-        Baseline::Asset(path) => read_compiled_asset(path)
+        Baseline::Asset(path) => materialize_compiled_asset(path)
             .map(|dialogue| vec![(dialogue.header.asset_id.as_str().to_owned(), dialogue)]),
         Baseline::Revision(reference) => assets_at_revision(project, reference, control),
     }
@@ -43,7 +45,7 @@ pub fn load_assets(path: &Path) -> Result<Vec<(String, CompiledDialogue)>, Asset
         let discovery = discover_project(path).map_err(ProjectBuildPreparationError::Discovery)?;
         build_assets(&discovery, &BuildControl::new())
     } else {
-        read_compiled_asset(path)
+        materialize_compiled_asset(path)
             .map(|dialogue| vec![(dialogue.header.asset_id.as_str().to_owned(), dialogue)])
     }
 }

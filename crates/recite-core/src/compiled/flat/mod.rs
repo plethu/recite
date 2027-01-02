@@ -22,7 +22,9 @@ mod strings;
 mod text_rows;
 pub mod views;
 
-pub use asset::{FlatAssetError, FlatDialogue, encode_compiled_dialogue};
+pub use asset::{
+    FlatAssetError, FlatDialogue, encode_compiled_dialogue, encode_compiled_dialogue_under,
+};
 pub use scene_header::CompiledAssetHeaderView;
 
 #[cfg(test)]
@@ -40,7 +42,7 @@ const TABLE_ALIGNMENT: u32 = 8;
 pub(super) enum EnvelopeError {
     Schema,
     Prefix,
-    Version,
+    Version(u32),
     Features,
     Directory,
     Table,
@@ -87,8 +89,9 @@ impl<'a> Envelope<'a> {
         if !prefix.starts_with(MAGIC) || !prefix.ends_with(&[0; 8]) {
             return Err(EnvelopeError::Prefix);
         }
-        if word(prefix, 8) != Some(VERSION) {
-            return Err(EnvelopeError::Version);
+        let version = word(prefix, 8).ok_or(EnvelopeError::Prefix)?;
+        if version != VERSION {
+            return Err(EnvelopeError::Version(version));
         }
         let features = word(prefix, 12).ok_or(EnvelopeError::Prefix)?;
         if features & !SUPPORTED_FEATURES != 0 {

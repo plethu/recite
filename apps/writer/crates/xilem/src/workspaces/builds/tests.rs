@@ -4,7 +4,7 @@ use crate::{
     keyed::keyed,
     tests::support::mounted::{Drive, mount},
 };
-use recite_core::compiled::decode_compiled_dialogue_messagepack;
+use recite_core::compiled::FlatDialogue;
 use std::fmt::Write as _;
 use xilem::{WidgetView, masonry::widgets::Passthrough};
 
@@ -49,10 +49,10 @@ out
     mounted.activate("Build saved files");
     finish_build(mounted.state_mut());
     assert!(directory.path().join("build/scene5.recitec").is_file());
-    let saved = decode_compiled_dialogue_messagepack(
-        &fs::read(directory.path().join("build/scene5.recitec")).unwrap(),
-    )
-    .unwrap();
+    let saved =
+        FlatDialogue::read(&fs::read(directory.path().join("build/scene5.recitec")).unwrap())
+            .and_then(|asset| asset.materialize_dialogue())
+            .unwrap();
     assert_eq!(saved.lines[0].source_text, "Hello.");
     assert!(!directory.path().join("build/scene0.recitec").exists());
     assert_eq!(
@@ -91,7 +91,9 @@ out
     );
     for index in 0..6 {
         let bytes = fs::read(directory.path().join(format!("build/scene{index}.recitec"))).unwrap();
-        let generated = decode_compiled_dialogue_messagepack(&bytes).unwrap();
+        let generated = FlatDialogue::read(&bytes)
+            .and_then(|asset| asset.materialize_dialogue())
+            .unwrap();
         assert_eq!(generated.lines[0].source_text, "Pending build manuscript.");
     }
 }

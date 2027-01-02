@@ -6,7 +6,7 @@ use std::{collections::BTreeMap, fs};
 use recite_compiler::compile::{CompileInput, compile_inputs};
 use recite_core::{
     Diagnostic, DiagnosticArgumentValue, DiagnosticSeverity, SourcePosition, SourceSpan,
-    compiled::{SchemaFingerprint, decode_compiled_dialogue_messagepack},
+    compiled::{FlatDialogue, SchemaFingerprint},
     project::ProjectManifest,
 };
 use tempfile::TempDir;
@@ -156,7 +156,7 @@ fn malformed_asset_producer_emits_exact_recordable_project007() {
     let root = TempDir::new().expect("tempdir");
     let bytes = [1, 2, 3];
     fs::write(root.path().join("dialogue.recitec"), bytes).expect("malformed asset");
-    let detail = decode_compiled_dialogue_messagepack(&bytes)
+    let detail = FlatDialogue::read(&bytes)
         .expect_err("malformed bytes must fail to decode")
         .to_string();
     let diagnostic = producer_diagnostic(&root, "dialogue.recitec");
@@ -196,10 +196,9 @@ fn unsupported_format_producer_emits_exact_recordable_project007() {
     )
     .expect("compile asset");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
-    let mut bytes = report.asset.expect("compiled asset").messagepack;
-    assert!(bytes.len() >= 6, "compiled asset header must be present");
-    assert_eq!(bytes[4], 0, "compiled asset starts at format version v0");
-    bytes[4] = 1;
+    let mut bytes = report.asset.expect("compiled asset").bytes;
+    assert_eq!(&bytes[..8], b"RECITEF\0");
+    bytes[8..12].copy_from_slice(&2u32.to_le_bytes());
     fs::write(&asset_path, bytes).expect("unsupported format asset");
     let diagnostic = producer_diagnostic(&root, "dialogue.recitec");
 
@@ -215,7 +214,7 @@ fn unsupported_format_producer_emits_exact_recordable_project007() {
                 "asset".to_owned(),
                 DiagnosticArgumentValue::String("dialogue.recitec".to_owned()),
             ),
-            ("version".to_owned(), DiagnosticArgumentValue::Integer(1)),
+            ("version".to_owned(), DiagnosticArgumentValue::Integer(2)),
         ]),
     );
 }
@@ -238,17 +237,9 @@ fn stale_compatibility_producer_emits_exact_recordable_fresh003() {
     )
     .expect("compile asset");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
-    let mut bytes = report.asset.expect("compiled asset").messagepack;
-    assert!(
-        bytes.len() >= 6,
-        "compiled dialogue header must include the compatibility field"
-    );
-    assert_eq!(
-        &bytes[..6],
-        &[0xdc, 0, 17, 0x98, 0, 0],
-        "compiled dialogue header layout changed"
-    );
-    bytes[5] = 1;
+    let mut bytes = report.asset.expect("compiled asset").bytes;
+    let header = u32::from_le_bytes(bytes[40..44].try_into().unwrap()) as usize;
+    bytes[header + 4..header + 8].copy_from_slice(&1u32.to_le_bytes());
     fs::write(&asset_path, bytes).expect("stale asset");
     let diagnostic = producer_diagnostic(&root, "dialogue.recitec");
 

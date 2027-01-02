@@ -6,7 +6,7 @@ use recite_cli::watch::{ProjectBuildEngine, ProjectBuildPreparation, ProjectBuil
 use recite_compiler::authoring::{
     BuildControl, BuildEngine, BuildInputAuthority, BuildInputKind, FreshnessStatus,
 };
-use recite_core::compiled::decode_compiled_dialogue_messagepack;
+use recite_core::compiled::FlatDialogue;
 use recite_core::{StableId, StatementHeader};
 use tempfile::TempDir;
 
@@ -154,7 +154,7 @@ fn engine_is_deterministic_and_keeps_candidates_in_memory() {
     assert_eq!(first, second);
     assert_eq!(first.len(), 1);
     let asset = require(
-        decode_compiled_dialogue_messagepack(first[0].bytes()),
+        FlatDialogue::read(first[0].bytes()).and_then(|asset| asset.materialize_dialogue()),
         "asset",
     );
     assert_eq!(asset.header.asset_id.as_str(), "compiled/dialogue.recitec");

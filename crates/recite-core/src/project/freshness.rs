@@ -93,11 +93,11 @@ fn validate_scene(
         }
     }
 
-    let changed = assessment
+    let changed: Vec<String> = assessment
         .source_issues
         .iter()
         .filter(|(_, issue)| matches!(issue, SourceIssue::Stale))
-        .map(|(source, _)| source.path.clone())
+        .map(|(source, _)| (*source).to_owned())
         .collect::<Vec<_>>();
     for (contract, sources, message) in [
         (
@@ -138,12 +138,12 @@ fn validate_scene(
             diagnostics.push(project_contracts::MISSING_SOURCE_ASSET.error(
                 format!(
                     "compiled asset '{}' references missing source '{}'",
-                    scene.asset, compiled_source.path
+                    scene.asset, compiled_source
                 ),
                 scene_key_span(file, source, spans, scene_index, "asset"),
                 arguments::AssetSource {
                     asset: scene.asset.clone(),
-                    source: compiled_source.path.clone(),
+                    source: (*compiled_source).to_owned(),
                 },
             ));
         }
@@ -166,37 +166,39 @@ fn validate_scene(
         );
     }
 
-    if assessment.asset.header.compiler_compatibility_version != COMPILER_COMPATIBILITY_VERSION_V0 {
+    let header = assessment.asset.header();
+    if header.compiler_compatibility_version() != COMPILER_COMPATIBILITY_VERSION_V0 {
         diagnostics.push(
             freshness_contracts::STALE_COMPILER
                 .error(
                     format!(
                         "compiled asset '{}' uses compiler compatibility version {}, expected {}",
                         scene.asset,
-                        assessment.asset.header.compiler_compatibility_version,
+                        header.compiler_compatibility_version(),
                         COMPILER_COMPATIBILITY_VERSION_V0
                     ),
                     scene_key_span(file, source, spans, scene_index, "asset"),
                     arguments::AssetVersionExpected {
                         asset: scene.asset.clone(),
-                        version: assessment.asset.header.compiler_compatibility_version,
-                        expected: COMPILER_COMPATIBILITY_VERSION_V0,
+                        version: u32::from(header.compiler_compatibility_version()),
+                        expected: u32::from(COMPILER_COMPATIBILITY_VERSION_V0),
                     },
                 )
                 .with_registered_remediation_help(),
         );
     }
 
-    if assessment.asset.header.format_version != COMPILED_ASSET_FORMAT_VERSION_V0 {
+    if header.format_version() != COMPILED_ASSET_FORMAT_VERSION_V0 {
         diagnostics.push(project_contracts::UNSUPPORTED_ASSET_VERSION.error(
             format!(
                 "compiled asset '{}' uses unsupported format version {}",
-                scene.asset, assessment.asset.header.format_version
+                scene.asset,
+                header.format_version()
             ),
             scene_key_span(file, source, spans, scene_index, "asset"),
             arguments::AssetVersion {
                 asset: scene.asset.clone(),
-                version: assessment.asset.header.format_version,
+                version: u32::from(header.format_version()),
             },
         ));
     }

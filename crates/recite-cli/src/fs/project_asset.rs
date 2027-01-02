@@ -4,37 +4,35 @@ use recite_core::diagnostic_contracts::project as project_contracts;
 use recite_core::{
     Diagnostic, SourceSpan,
     compiled::{
-        COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0,
-        CompiledAssetDecodeError,
+        COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0, FlatAssetError,
     },
 };
 
 pub(super) fn asset_decode_diagnostic(
-    error: &CompiledAssetDecodeError,
+    error: &FlatAssetError,
     scene_id: &str,
     asset_name: &str,
     asset_span: SourceSpan,
 ) -> Diagnostic {
     match error {
-        CompiledAssetDecodeError::UnsupportedFormat {
-            format_version,
-            compiler_compatibility_version,
-        } if *format_version == COMPILED_ASSET_FORMAT_VERSION_V0
-            && *compiler_compatibility_version != COMPILER_COMPATIBILITY_VERSION_V0 =>
+        FlatAssetError::UnsupportedLogicalVersion { format, compatibility }
+            if *format == u32::from(COMPILED_ASSET_FORMAT_VERSION_V0)
+                && *compatibility != u32::from(COMPILER_COMPATIBILITY_VERSION_V0) =>
         {
             freshness_contracts::STALE_COMPILER.error(
                 format!(
-                    "compiled asset '{asset_name}' uses compiler compatibility version {compiler_compatibility_version}, expected {COMPILER_COMPATIBILITY_VERSION_V0}"
+                    "compiled asset '{asset_name}' uses compiler compatibility version {compatibility}, expected {COMPILER_COMPATIBILITY_VERSION_V0}"
                 ),
                 asset_span,
                 arguments::AssetVersionExpected {
                     asset: asset_name.to_owned(),
-                    version: *compiler_compatibility_version,
-                    expected: COMPILER_COMPATIBILITY_VERSION_V0,
+                    version: *compatibility,
+                    expected: u32::from(COMPILER_COMPATIBILITY_VERSION_V0),
                 },
             )
         }
-        CompiledAssetDecodeError::UnsupportedFormat { format_version, .. } => {
+        FlatAssetError::UnsupportedEnvelopeVersion(format_version)
+        | FlatAssetError::UnsupportedLogicalVersion { format: format_version, .. } => {
             project_contracts::UNSUPPORTED_ASSET_VERSION.error(
                 format!(
                     "compiled asset '{asset_name}' uses unsupported format version {format_version}"

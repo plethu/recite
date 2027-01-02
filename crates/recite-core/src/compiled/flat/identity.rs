@@ -49,11 +49,20 @@ impl Scene<'_> {
         hash_canonical(HASH_BUFFER_CAPACITY, |writer| self.write_canonical(writer))
     }
 
+    pub(super) fn fingerprint_ignoring_asset_ids(
+        &self,
+    ) -> Result<ContentFingerprint, CompiledAssetEncodeError> {
+        hash_canonical(HASH_BUFFER_CAPACITY, |writer| {
+            rmp_serde::encode::write(writer, &MsgDialogue::ignoring_asset_ids(self))
+                .map_err(|error| CompiledAssetEncodeError::MessagePack(error.to_string()))
+        })
+    }
+
     pub(super) fn write_canonical(
         &self,
         writer: &mut impl Write,
     ) -> Result<(), CompiledAssetEncodeError> {
-        rmp_serde::encode::write(writer, &MsgDialogue(self))
+        rmp_serde::encode::write(writer, &MsgDialogue::from(self))
             .map_err(|error| CompiledAssetEncodeError::MessagePack(error.to_string()))
     }
 

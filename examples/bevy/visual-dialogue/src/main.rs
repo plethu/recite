@@ -77,7 +77,7 @@ fn compile() -> Result<(ReciteDialogueAsset, BTreeMap<String, String>), Box<dyn 
     if !report.is_ok() {
         return Err(format!("{:?}", report.diagnostics).into());
     }
-    let bytes = report.asset.ok_or("no compiled dialogue")?.messagepack;
+    let bytes = report.asset.ok_or("no compiled dialogue")?.bytes;
     let speakers = schema
         .schema()
         .speakers

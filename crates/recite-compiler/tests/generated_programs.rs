@@ -54,7 +54,7 @@ fn assert_compiles(program: &Program, schema: &ProjectSchema) -> Result<Vec<u8>,
     );
     report
         .asset
-        .map(|asset| asset.messagepack)
+        .map(|asset| asset.bytes)
         .ok_or_else(|| TestCaseError::fail("a valid program compiles to an asset"))
 }
 

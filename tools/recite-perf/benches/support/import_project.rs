@@ -3,9 +3,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::process::ExitCode;
 
-use recite_core::compiled::{
-    decode_compiled_dialogue_messagepack, split_compiled_dialogue_messagepack,
-};
+use recite_core::compiled::FlatDialogue;
 use serde_json::json;
 use tempfile::TempDir;
 
@@ -81,23 +79,33 @@ pub(crate) fn validate((input, status): (Input, ExitCode)) {
     );
     let first = fs::read(build.join("scene_0.recitec"))
         .unwrap_or_else(|error| panic!("first scene: {error}"));
-    let dialogue = decode_compiled_dialogue_messagepack(&first)
+    let asset =
+        FlatDialogue::read(&first).unwrap_or_else(|error| panic!("valid compiled asset: {error}"));
+    let dialogue = asset
+        .materialize_dialogue()
         .unwrap_or_else(|error| panic!("valid compiled asset: {error}"));
     assert_eq!(dialogue.blocks.len(), BLOCKS);
     assert_eq!(dialogue.lines.len(), BLOCKS * LINES);
     assert!(dialogue.lines.iter().any(|line| {
         line.id.as_str() == "line_11_31" && line.source_text == "Message 31 from station 11."
     }));
-    let (_, tables) = split_compiled_dialogue_messagepack(&first)
+    let fingerprint = asset
+        .fingerprint_ignoring_asset_ids()
         .unwrap_or_else(|error| panic!("first scene tables: {error}"));
     for index in 0..input.scenes {
         let name = format!("scene_{index}.recitec");
         let bytes =
             fs::read(build.join(&name)).unwrap_or_else(|error| panic!("scene asset: {error}"));
-        let (header, scene_tables) = split_compiled_dialogue_messagepack(&bytes)
+        let scene = FlatDialogue::read(&bytes)
             .unwrap_or_else(|error| panic!("scene header and tables: {error}"));
-        assert_eq!(header.asset_id.as_str(), format!("build/{name}"));
-        assert_eq!(header.source_map_id.as_str(), format!("build/{name}.map"));
-        assert_eq!(scene_tables, tables);
+        let header = scene.header();
+        assert_eq!(header.asset_id(), format!("build/{name}"));
+        assert_eq!(header.source_map_id(), format!("build/{name}.map"));
+        assert_eq!(
+            scene
+                .fingerprint_ignoring_asset_ids()
+                .unwrap_or_else(|error| panic!("canonical scene: {error}")),
+            fingerprint
+        );
     }
 }

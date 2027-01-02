@@ -9,7 +9,7 @@ use bevy_ecs::message::{Message, MessageReader, MessageWriter};
 use bevy_ecs::resource::Resource;
 use bevy_reflect::TypePath;
 use recite_adapter::{AdapterError, AdapterErrorKind, LoadedDialogue};
-use recite_core::compiled::{ContentFingerprint, decode_compiled_dialogue_messagepack};
+use recite_core::compiled::ContentFingerprint;
 
 /// Immutable, validated `.recitec` asset in Bevy's native asset cache.
 #[derive(Asset, TypePath, Clone, Debug)]
@@ -20,9 +20,7 @@ pub struct ReciteDialogueAsset {
 
 impl ReciteDialogueAsset {
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, AdapterError> {
-        Self::from_loaded(LoadedDialogue::new(decode_compiled_dialogue_messagepack(
-            bytes,
-        )?)?)
+        Self::from_loaded(LoadedDialogue::from_bytes(bytes)?)
     }
 
     pub fn from_loaded(dialogue: LoadedDialogue) -> Result<Self, AdapterError> {
@@ -71,7 +69,9 @@ impl AssetLoader for ReciteDialogueLoader {
     ) -> Result<Self::Asset, Self::Error> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
-        Ok(ReciteDialogueAsset::from_bytes(&bytes)?)
+        Ok(ReciteDialogueAsset::from_loaded(LoadedDialogue::from_vec(
+            bytes,
+        )?)?)
     }
 
     fn extensions(&self) -> &[&str] {

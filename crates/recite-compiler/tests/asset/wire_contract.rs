@@ -7,7 +7,7 @@
 //! wire layout even when the codecs and arity constants change together.
 
 use recite_core::compiled::{
-    V0_ASSET_HEADER_FIELDS, V0_AVAILABILITY_REASON_ARG_BINDING_FIELDS,
+    FlatDialogue, V0_ASSET_HEADER_FIELDS, V0_AVAILABILITY_REASON_ARG_BINDING_FIELDS,
     V0_AVAILABILITY_REASON_FIELDS, V0_BLOCK_FIELDS, V0_CHOICE_FIELDS, V0_COMPILED_DIALOGUE_FIELDS,
     V0_CONDITION_AVAILABILITY_REASON_FIELDS, V0_CONDITION_CALL_FIELDS, V0_EFFECT_FIELDS,
     V0_FINGERPRINT_FIELDS, V0_IF_STATEMENT_PAYLOAD_FIELDS, V0_LINE_FIELDS, V0_LOOKUP_ENTRY_FIELDS,
@@ -23,28 +23,44 @@ use super::tag_surface::compile_schema_tag_surface_asset;
 #[test]
 fn compiler_output_matches_the_v0_fixed_array_shape() {
     let asset = compile_schema_tag_surface_asset();
-    let wire: WireValue = rmp_serde::from_slice(&asset.messagepack)
-        .expect("compiler output decodes as an untyped MessagePack value");
+    let wire: WireValue = rmp_serde::from_slice(
+        &encode_compiled_dialogue_messagepack(&asset.dialogue).expect("canonical identity bytes"),
+    )
+    .expect("compiler output decodes as an untyped MessagePack value");
     assert_dialogue_shape(&wire);
 
     // The schema fixture covers the row and enum families. The separate
     // value fixture adds the array-valued metadata shape and all scalar tags.
     let value_asset = super::tag_surface::compile_value_tag_surface_asset();
-    let value_wire: WireValue = rmp_serde::from_slice(&value_asset.messagepack)
-        .expect("value-tag output decodes as an untyped MessagePack value");
+    let value_wire: WireValue = rmp_serde::from_slice(
+        &encode_compiled_dialogue_messagepack(&value_asset.dialogue)
+            .expect("canonical identity bytes"),
+    )
+    .expect("value-tag output decodes as an untyped MessagePack value");
     assert_dialogue_shape(&value_wire);
 
     let literal_reason_asset = super::tag_surface::compile_literal_reason_tag_surface_asset();
-    let literal_reason_wire: WireValue = rmp_serde::from_slice(&literal_reason_asset.messagepack)
-        .expect("literal-reason output decodes as an untyped MessagePack value");
+    let literal_reason_wire: WireValue = rmp_serde::from_slice(
+        &encode_compiled_dialogue_messagepack(&literal_reason_asset.dialogue)
+            .expect("canonical identity bytes"),
+    )
+    .expect("literal-reason output decodes as an untyped MessagePack value");
     assert_dialogue_shape(&literal_reason_wire);
     assert_literal_reason_tags(&literal_reason_wire);
 
     for output in [asset, value_asset, literal_reason_asset] {
-        let canonical = encode_compiled_dialogue_messagepack(&output.dialogue)
-            .expect("compiled fixture encodes through the canonical core codec");
         assert_eq!(
-            output.messagepack, canonical,
+            FlatDialogue::read(&output.bytes)
+                .expect("valid runtime bytes")
+                .content_fingerprint()
+                .digest()
+                .as_bytes(),
+            output
+                .dialogue
+                .content_fingerprint()
+                .expect("canonical fingerprint")
+                .digest()
+                .as_bytes(),
             "compiler output must preserve core's canonical bytes"
         );
     }

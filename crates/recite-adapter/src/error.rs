@@ -1,6 +1,6 @@
 use recite_core::{
     InvalidLocaleId,
-    compiled::{CompiledAssetDecodeError, FlatAssetError, views::DialogueReadError},
+    compiled::{FlatAssetError, views::DialogueReadError},
 };
 use recite_runtime::snapshot::DialogueSessionSnapshotError;
 use recite_runtime::{ConditionEvaluationErrorKind, DialogueError};
@@ -106,12 +106,6 @@ pub type AdapterResult<T> = Result<T, AdapterError>;
 impl From<InvalidLocaleId> for AdapterError {
     fn from(error: InvalidLocaleId) -> Self {
         AdapterError::with_detail(AdapterErrorKind::Localisation, error.to_string())
-    }
-}
-
-impl From<CompiledAssetDecodeError> for AdapterError {
-    fn from(error: CompiledAssetDecodeError) -> Self {
-        AdapterError::with_detail(AdapterErrorKind::AssetLoadOrDecode, error.to_string())
     }
 }
 

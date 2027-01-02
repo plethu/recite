@@ -54,7 +54,7 @@ impl MemoryProfileReport {
                 fixture.counts.effects,
                 fixture.counts.conditions,
                 fixture.project_bytes.total,
-                fixture.compiled_asset.messagepack_bytes,
+                fixture.compiled_asset.asset_bytes,
                 fixture.runtime_sessions.max_messagepack_bytes,
                 fixture.lsp_index.estimated_summary_bytes,
                 optional_u64(fixture.compiler_peak_rss_kib),

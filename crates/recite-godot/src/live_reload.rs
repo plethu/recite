@@ -129,7 +129,8 @@ impl ReciteDialogueNode {
         let Some(bytes) = live.rebuilt() else {
             return;
         };
-        let asset = match ReciteDialogueAsset::load_from_bytes(&bytes) {
+        let packed = PackedByteArray::from(bytes.as_slice());
+        let asset = match ReciteDialogueAsset::load_from_vec(bytes) {
             Ok(asset) => asset,
             Err(error) => {
                 godot_warn!("Recite couldn't load {}: {error}", live.file.display());
@@ -142,7 +143,7 @@ impl ReciteDialogueNode {
         // The next conversation started from this resource plays the new version too.
         let mut resource = live.resource.bind_mut();
         if resource.compiled_file().as_ref() == Some(&live.source) {
-            resource.adopt(&bytes, asset.clone());
+            resource.adopt(packed, asset.clone());
         }
         drop(resource);
         self.handlers.check_again(asset.asset_id());

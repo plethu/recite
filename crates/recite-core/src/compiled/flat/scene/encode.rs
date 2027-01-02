@@ -1,4 +1,4 @@
-use crate::compiled::CompiledDialogue;
+use crate::compiled::{CompiledAssetHeader, CompiledDialogue, SchemaFingerprint};
 
 use super::super::availability_reason::{self, REASON_TABLE};
 use super::super::block_speaker::{self, BLOCK_TABLE};
@@ -7,18 +7,85 @@ use super::super::effect::{self, EFFECT_TABLE};
 use super::super::interpolation::{self, DESCRIPTOR_TABLE};
 use super::super::lookup::{self, BLOCK_LOOKUP_TABLE, CHOICE_LOOKUP_TABLE, LINE_LOOKUP_TABLE};
 use super::super::metadata::{self, METADATA_TABLE};
-use super::super::scene_header::EncodedSceneHeader;
+use super::super::scene_header::{EncodedSceneHeader, SCENE_HEADER_WIDTHS};
 use super::super::schema::{TABLE_COUNT, WIDTHS, place, place_rows};
 use super::super::source_files::{self, SOURCE_FILE_TABLE, SOURCE_MAP_TABLE};
 use super::super::source_map;
 use super::super::statements::{self, STATEMENT_TABLE};
 use super::super::text_rows::{self, LINE_TABLE};
-use super::super::{Envelope, EnvelopeError, body_pool_offset, wire_size, write};
+use super::super::{Envelope, EnvelopeError, TABLE_ALIGNMENT, body_pool_offset, wire_size, write};
 use super::{Scene, SceneError};
 
 pub(in super::super) fn encode(dialogue: &CompiledDialogue) -> Result<Vec<u8>, SceneError> {
-    let header = EncodedSceneHeader::encode(&dialogue.header, dialogue.default_block)
-        .map_err(SceneError::Header)?;
+    let (bytes, _) = encode_first(dialogue, &dialogue.header)?;
+    Ok(bytes)
+}
+
+pub(in super::super) fn encode_under(
+    dialogue: &CompiledDialogue,
+    headers: &[CompiledAssetHeader],
+) -> Result<Vec<Vec<u8>>, SceneError> {
+    let mut order = Vec::new();
+    let mut output = Vec::new();
+    order
+        .try_reserve_exact(headers.len())
+        .map_err(|_| EnvelopeError::Allocation)?;
+    output
+        .try_reserve_exact(headers.len())
+        .map_err(|_| EnvelopeError::Allocation)?;
+    order.extend(0..headers.len());
+    output.resize_with(headers.len(), Vec::new);
+    // The next table is aligned, so digest lengths in the same alignment
+    // interval place the body at identical offsets.
+    let digest_span = |index: usize| match &headers[index].schema_fingerprint {
+        SchemaFingerprint::NoSchema => 0,
+        SchemaFingerprint::Fingerprint(value) => value
+            .digest()
+            .as_bytes()
+            .len()
+            .div_ceil(TABLE_ALIGNMENT as usize),
+    };
+    order.sort_unstable_by_key(|&index| digest_span(index));
+    for group in order.chunk_by(|&left, &right| digest_span(left) == digest_span(right)) {
+        let Some((&first, others)) = group.split_first() else {
+            continue;
+        };
+        let (bytes, minimum_len) = encode_first(dialogue, &headers[first])?;
+        if !others.is_empty() {
+            let (envelope, _) = Envelope::read_prefix(&bytes, &WIDTHS)?;
+            let mut tables = [&[][..]; TABLE_COUNT];
+            for (index, table) in tables
+                .iter_mut()
+                .enumerate()
+                .skip(SCENE_HEADER_WIDTHS.len())
+            {
+                *table = envelope.table(index).ok_or(EnvelopeError::Table)?.rows;
+            }
+            for &index in others {
+                let header = EncodedSceneHeader::encode(&headers[index], dialogue.default_block)
+                    .map_err(SceneError::Header)?;
+                let mut tables = tables;
+                place(&mut tables, 0, header.tables());
+                let bytes = write(
+                    &WIDTHS,
+                    &tables,
+                    envelope.body_strings,
+                    &header.header_strings,
+                )?;
+                output[index] = fund_expansion(bytes, minimum_len)?;
+            }
+        }
+        output[first] = bytes;
+    }
+    Ok(output)
+}
+
+fn encode_first(
+    dialogue: &CompiledDialogue,
+    header: &CompiledAssetHeader,
+) -> Result<(Vec<u8>, usize), SceneError> {
+    let header =
+        EncodedSceneHeader::encode(header, dialogue.default_block).map_err(SceneError::Header)?;
     let mut roots = Vec::new();
     append_roots(&mut roots, text_rows::condition_roots(&dialogue.choices))?;
     let consumed = wire_size(roots.len())?;
@@ -114,14 +181,20 @@ pub(in super::super) fn encode(dialogue: &CompiledDialogue) -> Result<Vec<u8>, S
     if tables.map(<[u8]>::len) != lengths {
         return Err(EnvelopeError::Table.into());
     }
-    let mut bytes = write(&WIDTHS, &tables, &pool, &header.header_strings)?;
+    let bytes = write(&WIDTHS, &tables, &pool, &header.header_strings)?;
     let envelope = Envelope::read(&bytes, &WIDTHS)?;
     let scene = Scene::read_checked_tables(&envelope)?;
-    let required = scene.required_file_len(bytes.len())?;
-    bytes
-        .try_reserve_exact(required - bytes.len())
-        .map_err(|_| EnvelopeError::Allocation)?;
-    bytes.resize(required, 0);
+    let minimum_len = scene.required_file_len(0)?;
+    Ok((fund_expansion(bytes, minimum_len)?, minimum_len))
+}
+
+fn fund_expansion(mut bytes: Vec<u8>, minimum_len: usize) -> Result<Vec<u8>, SceneError> {
+    if minimum_len > bytes.len() {
+        bytes
+            .try_reserve_exact(minimum_len - bytes.len())
+            .map_err(|_| EnvelopeError::Allocation)?;
+        bytes.resize(minimum_len, 0);
+    }
     Ok(bytes)
 }
 

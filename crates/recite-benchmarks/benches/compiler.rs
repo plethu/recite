@@ -23,7 +23,7 @@ fn compiler_benchmarks(criterion: &mut Criterion) {
         bench_id_uniqueness(criterion, &fixture);
         bench_markup_validation(criterion, &fixture);
         bench_compile_with_schema(criterion, &fixture);
-        bench_compile_messagepack_with_schema(criterion, &fixture);
+        bench_compile_asset_bytes_with_schema(criterion, &fixture);
         bench_pot_extraction_pressure(criterion, &fixture);
         bench_pot_formatting(criterion, &fixture);
         bench_po_refresh_unchanged(criterion, &fixture);
@@ -112,9 +112,9 @@ fn bench_compile_with_schema(criterion: &mut Criterion, fixture: &CompilerFixtur
         );
 }
 
-fn bench_compile_messagepack_with_schema(criterion: &mut Criterion, fixture: &CompilerFixture) {
+fn bench_compile_asset_bytes_with_schema(criterion: &mut Criterion, fixture: &CompilerFixture) {
     criterion
-        .benchmark_group("compiler/compile_messagepack_with_schema")
+        .benchmark_group("compiler/compile_asset_bytes_with_schema")
         .bench_function(
             BenchmarkId::from_parameter(fixture.fixture.as_str()),
             |bencher| {
@@ -129,10 +129,10 @@ fn bench_compile_messagepack_with_schema(criterion: &mut Criterion, fixture: &Co
                                 fixture.project.options(),
                                 Some(fixture.project.schema()),
                             )
-                            .messagepack(),
+                            .asset_bytes(),
                         );
                         assert!(report.is_ok(), "{:?}", report.diagnostics);
-                        let Some(bytes) = report.messagepack else {
+                        let Some(bytes) = report.bytes else {
                             panic!("valid fixture did not emit MessagePack");
                         };
                         black_box(bytes)
@@ -258,7 +258,7 @@ fn bench_po_refresh_unchanged(criterion: &mut Criterion, fixture: &CompilerFixtu
 }
 
 fn bench_compiled_asset_serialization(criterion: &mut Criterion, fixture: &CompilerFixture) {
-    let bytes = fixture.compiled.asset().messagepack.len() as u64;
+    let bytes = fixture.compiled.asset().bytes.len() as u64;
     let mut group = criterion.benchmark_group("compiler/compiled_asset_serialization");
     group.throughput(Throughput::Bytes(bytes));
     group.bench_function(

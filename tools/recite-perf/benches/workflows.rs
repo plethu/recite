@@ -10,11 +10,11 @@ use adapter_support::AdapterSources;
 use std::hint::black_box;
 
 use gungraun::{library_benchmark, library_benchmark_group, main};
+use recite_adapter::LoadedDialogue;
 use recite_benchmarks::compiler::{CompiledProject, CompilerProject, serialize_compiled_asset};
 use recite_benchmarks::preview::{PreviewEvidenceReport, PreviewProject};
 use recite_benchmarks::runtime::RuntimeProject;
 use recite_benchmarks::{BenchmarkFixture, BenchmarkScale};
-use recite_core::compiled::{CompiledDialogue, decode_compiled_dialogue_messagepack};
 use support::{
     Steps, budget, bytes, compiled, compiler, line, localised_line, must, prompt, runtime,
 };
@@ -43,10 +43,11 @@ fn encode(project: CompiledProject) -> (CompiledProject, Vec<u8>) {
 #[bench::small(args = (BenchmarkFixture::Synthetic(BenchmarkScale::Small)), setup = bytes)]
 #[bench::realistic(args = (BenchmarkFixture::RealisticV1Pack), setup = bytes)]
 #[bench::medium(args = (BenchmarkFixture::Synthetic(BenchmarkScale::Medium)), setup = bytes)]
-fn decode(bytes: Vec<u8>) -> (Vec<u8>, CompiledDialogue) {
-    let result = decode_compiled_dialogue_messagepack(&bytes)
-        .unwrap_or_else(|error| panic!("validated benchmark asset failed: {error}"));
-    black_box((bytes, result))
+fn decode(bytes: Vec<u8>) -> LoadedDialogue {
+    black_box(
+        LoadedDialogue::from_vec(bytes)
+            .unwrap_or_else(|error| panic!("validated benchmark asset failed: {error}")),
+    )
 }
 
 #[library_benchmark(teardown = support::validate_steps)]

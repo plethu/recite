@@ -8,7 +8,7 @@ use recite_core::{
         BLAKE3_DIGEST_LEN, CompiledArgument, CompiledAssetEncoding, CompiledAssetId,
         CompiledChoiceEcho, CompiledConditionExpression, CompiledDialogue, CompiledDivertTarget,
         CompiledInspectionEncoding, CompiledMatchPattern, CompiledStatementKind, CompilerVersion,
-        ContentFingerprint, SchemaFingerprint, SourceMapId, decode_compiled_dialogue_messagepack,
+        ContentFingerprint, FlatDialogue, SchemaFingerprint, SourceMapId,
     },
     schema::load_schema_manifest_str,
 };
@@ -163,18 +163,18 @@ const INLINE_LITERAL_REASON_SCHEMA: &str = r#"
 "#;
 
 #[test]
-fn compiler_generated_messagepack_round_trips_the_v0_tag_surface() {
+fn compiler_generated_flat_asset_round_trips_the_v0_tag_surface() {
     let schema_tag_asset = compile_schema_tag_surface_asset();
-    let decoded_schema_tag_asset =
-        decode_compiled_dialogue_messagepack(&schema_tag_asset.messagepack)
-            .expect("compiler-generated MessagePack tag surface decodes");
+    let decoded_schema_tag_asset = FlatDialogue::read(&schema_tag_asset.bytes)
+        .and_then(|asset| asset.materialize_dialogue())
+        .expect("compiler-generated flat asset tag surface decodes");
     assert_eq!(decoded_schema_tag_asset, schema_tag_asset.dialogue);
     assert_schema_tag_surface_is_covered(&decoded_schema_tag_asset);
 
     let value_tag_asset = compile_value_tag_surface_asset();
-    let decoded_value_tag_asset =
-        decode_compiled_dialogue_messagepack(&value_tag_asset.messagepack)
-            .expect("compiler-generated MessagePack value tags decode");
+    let decoded_value_tag_asset = FlatDialogue::read(&value_tag_asset.bytes)
+        .and_then(|asset| asset.materialize_dialogue())
+        .expect("compiler-generated flat asset value tags decode");
     assert_eq!(decoded_value_tag_asset, value_tag_asset.dialogue);
     assert_value_tag_surface_is_covered(&decoded_value_tag_asset);
 }

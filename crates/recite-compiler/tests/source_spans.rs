@@ -1,7 +1,6 @@
 use recite_compiler::compile::{CompileInput, CompileOptions, compile_inputs};
 use recite_core::compiled::{
-    CompiledAssetId, CompilerVersion, SchemaFingerprint, SourceMapId,
-    decode_compiled_dialogue_messagepack,
+    CompiledAssetId, CompilerVersion, FlatDialogue, SchemaFingerprint, SourceMapId,
 };
 
 #[test]
@@ -63,7 +62,8 @@ fn assert_requirement_source(
         .span;
     assert_eq!(span.file, "main.recite");
     assert_eq!((span.start.line(), span.start.column()), (2, 1));
-    let decoded = decode_compiled_dialogue_messagepack(&asset.messagepack)?;
+    let decoded =
+        FlatDialogue::read(&asset.bytes).and_then(|asset| asset.materialize_dialogue())?;
     assert_eq!(decoded.choices, asset.dialogue.choices);
     Ok(())
 }

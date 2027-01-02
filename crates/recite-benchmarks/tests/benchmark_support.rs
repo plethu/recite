@@ -268,7 +268,7 @@ fn tiny_compiled_asset_serialization_probes_match_compiler_output()
     let compiled = compiler.compile_with_schema()?;
     let bytes = compiler::serialize_compiled_asset(&compiled)?;
 
-    assert_eq!(bytes, compiled.asset().messagepack);
+    assert_eq!(bytes, compiled.asset().bytes);
     assert!(!bytes.is_empty(), "expected some bytes");
     let json = compiler::serialize_inspection_json(&compiled)?;
     assert_eq!(json, compiled.asset().inspection_json);

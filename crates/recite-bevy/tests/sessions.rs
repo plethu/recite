@@ -63,7 +63,7 @@ fn compiled(source: &str) -> ReciteDialogueAsset {
     let report =
         compile_inputs([CompileInput::new("bark.recite", source)], options).expect("compiles");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
-    ReciteDialogueAsset::from_bytes(&report.asset.expect("asset").messagepack).expect("loads")
+    ReciteDialogueAsset::from_bytes(&report.asset.expect("asset").bytes).expect("loads")
 }
 
 fn write<M: Message>(app: &mut App, message: M) {

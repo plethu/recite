@@ -86,7 +86,11 @@ impl UpgradeRefusal {
             Self::Changed => MsgId::CliAssetUpgradeChanged,
             Self::OutputConflict => MsgId::CliAssetUpgradeConflict,
             Self::IdentityMismatch => MsgId::CliAssetUpgradeIdentityMismatch,
-            Self::Flat(FlatAssetError::UnsupportedFormat) => MsgId::CliAssetUpgradeUnsupported,
+            Self::Flat(
+                FlatAssetError::UnsupportedFormat
+                | FlatAssetError::UnsupportedEnvelopeVersion(_)
+                | FlatAssetError::UnsupportedLogicalVersion { .. },
+            ) => MsgId::CliAssetUpgradeUnsupported,
             Self::Flat(FlatAssetError::ExpansionLimit { limit }) => {
                 return messages.format(
                     MsgId::CliAssetUpgradeExpansion,

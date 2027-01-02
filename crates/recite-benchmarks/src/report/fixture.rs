@@ -52,7 +52,7 @@ fn build_fixture_report(
 
     let mut counts = fixture_counts(&project)?;
     counts.conditions = super::compiled_condition_sites(&compiled.asset().dialogue);
-    counts.compiled_asset_bytes = Some(compiled.asset().messagepack.len() as u64);
+    counts.compiled_asset_bytes = Some(compiled.asset().bytes.len() as u64);
     Ok(BenchTargetReport {
         target: project.fixture_label().to_owned(),
         kind: BenchTargetKind::Fixture,

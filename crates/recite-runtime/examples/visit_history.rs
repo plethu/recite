@@ -5,7 +5,7 @@ use std::{
     io::{self, Write as _},
 };
 
-use recite_core::compiled::decode_compiled_dialogue_messagepack;
+use recite_core::compiled::FlatDialogue;
 use recite_runtime::DialogueEvent;
 
 #[path = "visit_history/desk.rs"]
@@ -20,7 +20,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             io::Error::other("usage: visit_history <asset.recitec> <new-save.json>").into(),
         );
     };
-    let asset = decode_compiled_dialogue_messagepack(&fs::read(asset_path)?)?;
+    let bytes = fs::read(asset_path)?;
+    let asset = FlatDialogue::read(&bytes)?;
     let mut desk = Desk::start(&asset, DeskHistory::default())?;
     let mut choices = [
         "ask_chart",

@@ -46,7 +46,7 @@
 //! assert!(report.diagnostics.is_empty());
 //! let asset = report.asset.expect("valid source emits an asset");
 //! assert_eq!(asset.dialogue.lines[0].id.as_str(), "ycxgk0k");
-//! assert!(!asset.messagepack.is_empty());
+//! assert!(!asset.bytes.is_empty());
 //! # Ok(())
 //! # }
 //! ```

@@ -6,15 +6,15 @@ defines when Recite can declare each surface stable and what it will support aft
 
 ## Decision
 
-Keep the current MessagePack contracts, with each surface governed separately:
+Version each binary surface independently:
 
-| Surface                | Current contract                                                                                                                         | Boundary                                                                                                                                                                                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compiled assets        | Deterministic MessagePack v0 (`format_version = 0`, `compiler_compatibility_version = 0`) with fixed arrays and an explicit encoding tag | The compiler, core decoder, adapters, and the [shared wire registry](../crates/recite-core/src/compiled/wire.rs) share this contract.                                                                                                        |
-| Runtime snapshots      | MessagePack encoding of `DialogueSessionSnapshot` with `snapshot_format_version = 1`                                                     | Hosts store snapshot bytes as opaque save data. Exact restore validates the payload fingerprint and identity; resume relocates a save in a patched asset through its stable-ID anchor.                                                       |
-| Preview snapshots      | MessagePack preview envelope with `version = 1`                                                                                          | The envelope preserves preview state and embeds the validated session snapshot.                                                                                                                                                              |
-| FFI output batches     | Named-map MessagePack with `batch_format_version = 0`                                                                                    | The [C ABI boundary](c-abi-boundary-design.md#output-payload-encoding) owns buffer, status, ordering, and host-copy rules; the batch is not the compiled-asset wire.                                                                         |
-| FFI condition payloads | MessagePack argument arrays and tagged result maps; no independent format version                                                        | The ABI owns this payload and its buffer lifetimes. Host result and error storage remains valid after callback return until the next condition callback for that session or the enclosing Recite operation returns, whichever happens first. |
+| Surface                | Current contract                                                                     | Boundary                                                                                                                                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compiled assets        | Validated flat envelope v1                                                           | The runtime reads borrowed tables. Canonical logical identity retains the v0 MessagePack projection.                                                                                                                                         |
+| Runtime snapshots      | MessagePack encoding of `DialogueSessionSnapshot` with `snapshot_format_version = 1` | Hosts store snapshot bytes as opaque save data. Exact restore validates the payload fingerprint and identity; resume relocates a save in a patched asset through its stable-ID anchor.                                                       |
+| Preview snapshots      | MessagePack preview envelope with `version = 1`                                      | The envelope preserves preview state and embeds the validated session snapshot.                                                                                                                                                              |
+| FFI output batches     | Named-map MessagePack with `batch_format_version = 0`                                | The [C ABI boundary](c-abi-boundary-design.md#output-payload-encoding) owns buffer, status, ordering, and host-copy rules; the batch is not the compiled-asset wire.                                                                         |
+| FFI condition payloads | MessagePack argument arrays and tagged result maps; no independent format version    | The ABI owns this payload and its buffer lifetimes. Host result and error storage remains valid after callback return until the next condition callback for that session or the enclosing Recite operation returns, whichever happens first. |
 
 These are five compatibility surfaces, even where they currently use the same codec. They are not
 one shared version: compiled assets expose their format and compiler-compatibility versions,
@@ -44,23 +44,12 @@ be discarded and regenerated. Readers reject malformed snapshots, including thos
 payload identity. A reader must never invent missing identity from the asset supplied during
 restore.
 
-## Why MessagePack remains
+## Legacy compiled assets
 
-MessagePack already has a complete, validated Recite implementation and working host paths. Recite's
-compiled profile supplies determinism and model rules that a generic codec does not. Snapshots and
-FFI retain their separate validation and lifecycles.
-
-Generate current asset and session sizes with `memory_profile_report`. No candidate format has
-comparable Recite measurements. Generic claims such as “zero-copy” or “fast” do not justify
-replacing the implemented boundary.
-
-| Candidate                                                                                | Decision record and primary evidence                                                                                                                                                                      |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Deterministic CBOR](https://www.rfc-editor.org/rfc/rfc8949.html#section-4.2)            | General future escape hatch. Its deterministic profile is credible, but Recite would still own mapping, limits, validation, and migration. External save inspection does not currently justify that work. |
-| [FlatBuffers](https://flatbuffers.dev/evolution/)                                        | Asset-only option, pending measurement. Its direct-read benefit must be demonstrated on Recite's large immutable assets; it is not a snapshot or FFI default.                                             |
-| [Protocol Buffers](https://protobuf.dev/programming-guides/serialization-not-canonical/) | Conditional on generated bindings becoming a product requirement. Non-canonical deterministic output makes it a poor default for asset fingerprints.                                                      |
-| [BSON](https://bsonspec.org/spec.html)                                                   | Reject as a default: its document/Mongo ecosystem and duplicate-key behaviour do not answer Recite's compatibility problem.                                                                               |
-| [Cap'n Proto](https://capnproto.org/otherlang.html)                                      | Reject as a default: schema/toolchain and cross-language support costs are not justified by an unmeasured layout benefit.                                                                                 |
+The offline `recite upgrade FILE.recitec` command converts MessagePack assets to flat bytes without
+recompiling source. The preserved canonical payload identity lets existing saves restore exactly.
+Game loaders accept flat assets. Runtime snapshots and FFI payloads use their existing MessagePack
+contracts.
 
 ## Unpublished format corrections
 

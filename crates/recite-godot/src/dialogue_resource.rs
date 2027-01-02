@@ -37,7 +37,7 @@ impl ReciteDialogueResource {
             return ReciteOperationResult::failure(error);
         }
 
-        let result = self.load_from_rust_bytes(bytes.as_slice());
+        let result = self.load_packed_bytes(bytes);
         if result.bind().is_ok() {
             self.loaded_from = Some(path);
         }
@@ -46,7 +46,7 @@ impl ReciteDialogueResource {
 
     #[func]
     fn load_from_bytes(&mut self, bytes: PackedByteArray) -> Gd<ReciteOperationResult> {
-        let result = self.load_from_rust_bytes(bytes.as_slice());
+        let result = self.load_packed_bytes(bytes);
         if result.bind().is_ok() {
             self.loaded_from = Some(GString::new());
         }
@@ -97,11 +97,11 @@ impl ReciteDialogueResource {
     fn set_compiled_bytes(&mut self, bytes: PackedByteArray) {
         // Godot calls this setter when a saved Resource is deserialized. A
         // rejected refresh must leave both the bytes and decoded asset intact.
-        let _result = self.load_from_rust_bytes(bytes.as_slice());
+        let _result = self.load_packed_bytes(bytes);
     }
 
-    fn load_from_rust_bytes(&mut self, bytes: &[u8]) -> Gd<ReciteOperationResult> {
-        match ReciteDialogueAsset::load_from_bytes(bytes) {
+    fn load_packed_bytes(&mut self, bytes: PackedByteArray) -> Gd<ReciteOperationResult> {
+        match ReciteDialogueAsset::load_from_bytes(bytes.as_slice()) {
             Ok(asset) => {
                 self.adopt(bytes, asset);
                 ReciteOperationResult::success(VarArray::new())
@@ -113,9 +113,9 @@ impl ReciteDialogueResource {
         }
     }
 
-    pub(crate) fn adopt(&mut self, bytes: &[u8], asset: ReciteDialogueAsset) {
+    pub(crate) fn adopt(&mut self, bytes: PackedByteArray, asset: ReciteDialogueAsset) {
         self.asset = Some(asset);
-        self.compiled_bytes = PackedByteArray::from(bytes);
+        self.compiled_bytes = bytes;
         self.last_error = VarDictionary::new();
     }
 

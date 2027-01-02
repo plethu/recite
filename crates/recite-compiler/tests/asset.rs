@@ -9,9 +9,8 @@ use recite_core::{
     compiled::{
         BLAKE3_DIGEST_LEN, COMPILED_ASSET_FORMAT_VERSION_V0, COMPILER_COMPATIBILITY_VERSION_V0,
         CompiledAssetEncoding, CompiledAssetId, CompiledAvailabilityReasonArgValue,
-        CompiledInspectionEncoding, CompiledStatementKind, CompilerVersion, SchemaFingerprint,
-        SourceMapId, StatementIndex, canonical_source_fingerprint,
-        decode_compiled_dialogue_messagepack,
+        CompiledInspectionEncoding, CompiledStatementKind, CompilerVersion, FlatDialogue,
+        SchemaFingerprint, SourceMapId, StatementIndex, canonical_source_fingerprint,
     },
     schema::load_schema_manifest_str,
 };
@@ -181,7 +180,8 @@ fn plural_lines_round_trip_both_source_forms_through_wire_and_inspection() {
         Some("You have {count} letters.")
     );
 
-    let decoded = decode_compiled_dialogue_messagepack(&asset.messagepack)
+    let decoded = FlatDialogue::read(&asset.bytes)
+        .and_then(|asset| asset.materialize_dialogue())
         .expect("plural asset decodes through the v0 wire mirror");
     assert_eq!(decoded.lines, asset.dialogue.lines);
     let inspection: serde_json::Value =
@@ -298,26 +298,28 @@ fn compilation_output_is_deterministic_for_identical_inputs() {
     let first = compile_fixture("fixtures/recite/valid/core_language_spike.recite");
     let second = compile_fixture("fixtures/recite/valid/core_language_spike.recite");
 
-    assert_eq!(first.messagepack, second.messagepack);
+    assert_eq!(first.bytes, second.bytes);
     assert_eq!(first.inspection_json, second.inspection_json);
 
-    let decoded =
-        decode_compiled_dialogue_messagepack(&first.messagepack).expect("messagepack decodes");
+    let decoded = FlatDialogue::read(&first.bytes)
+        .and_then(|asset| asset.materialize_dialogue())
+        .expect("flat asset decodes");
     assert_eq!(decoded.default_block.as_u32(), 0);
 }
 
 #[test]
-fn compiler_generated_messagepack_decodes_to_compiled_dialogue() {
+fn compiler_generated_flat_asset_decodes_to_compiled_dialogue() {
     let asset = compile_fixture("fixtures/recite/valid/core_language_spike.recite");
 
-    let decoded = decode_compiled_dialogue_messagepack(&asset.messagepack)
-        .expect("compiler-generated MessagePack decodes");
+    let decoded = FlatDialogue::read(&asset.bytes)
+        .and_then(|asset| asset.materialize_dialogue())
+        .expect("compiler-generated flat asset decodes");
 
     assert_eq!(decoded, asset.dialogue);
 }
 
 #[test]
-fn compiler_generated_messagepack_decodes_punctuation_metadata_keys() {
+fn compiler_generated_flat_asset_decodes_punctuation_metadata_keys() {
     let report = compile_inputs(
         [CompileInput::new(
             "dialogue/main.recite",
@@ -334,8 +336,9 @@ fn compiler_generated_messagepack_decodes_punctuation_metadata_keys() {
 
     assert!(report.is_ok(), "{:?}", report.diagnostics);
     let asset = report.asset.expect("asset emitted");
-    let decoded = decode_compiled_dialogue_messagepack(&asset.messagepack)
-        .expect("compiler-generated MessagePack decodes");
+    let decoded = FlatDialogue::read(&asset.bytes)
+        .and_then(|asset| asset.materialize_dialogue())
+        .expect("compiler-generated flat asset decodes");
 
     assert_eq!(decoded, asset.dialogue);
     assert_eq!(decoded.metadata[0].key, "ui:portrait");
@@ -366,7 +369,7 @@ fn compilation_order_is_canonical_for_project_inputs() {
         .asset
         .expect("asset emitted");
 
-    assert_eq!(forward.messagepack, reverse.messagepack);
+    assert_eq!(forward.bytes, reverse.bytes);
     assert_eq!(
         forward
             .dialogue

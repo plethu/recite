@@ -12,9 +12,7 @@ use std::time::{Duration, Instant};
 
 use recite_benchmarks::project::BenchmarkProject;
 use recite_benchmarks::{BenchmarkResult, BenchmarkScale};
-use recite_core::compiled::{
-    CompiledDialogue, SchemaFingerprint, decode_compiled_dialogue_messagepack,
-};
+use recite_core::compiled::{CompiledDialogue, FlatDialogue, SchemaFingerprint};
 use serde::Serialize;
 use tempfile::{NamedTempFile, TempDir};
 
@@ -215,7 +213,7 @@ fn edit_manifest(path: &Path, replacement_asset: &str) -> Result<(), Box<dyn Err
 }
 
 fn decode_asset(path: &Path) -> Result<CompiledDialogue, Box<dyn Error>> {
-    Ok(decode_compiled_dialogue_messagepack(&fs::read(path)?)?)
+    Ok(FlatDialogue::read(&fs::read(path)?).and_then(|asset| asset.materialize_dialogue())?)
 }
 
 fn test_error(message: impl Into<String>) -> Box<dyn Error> {

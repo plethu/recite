@@ -11,13 +11,13 @@ use super::{
     lowered::LoweredInput,
     pipeline::{Input, PipelineReport, compile_inputs_with_output},
     report::{
-        CataloguedModel, CataloguedModelCompileReport, CompileReport, CompiledAssetOutput,
-        MessagepackCompileReport, ModelCompileReport,
+        AssetBytesCompileReport, CataloguedModel, CataloguedModelCompileReport, CompileReport,
+        CompiledAssetOutput, ModelCompileReport,
     },
 };
 use crate::{
     authoring::{BuildInputKind, BuildRequest},
-    wire::{serialize_inspection_json, serialize_messagepack},
+    wire::{serialize_asset_bytes, serialize_inspection_json},
 };
 
 /// Raw source input for one file in a compiler invocation.
@@ -98,7 +98,7 @@ impl From<CompileOptions> for CompiledAssetHeader {
 ///
 /// Every output runs the same complete source and schema validation. Errors prevent
 /// output, and warnings are reported with it. Choose the output with [`asset`](Self::asset),
-/// [`messagepack`](Self::messagepack), [`model`](Self::model) or
+/// [`asset_bytes`](Self::asset_bytes), [`model`](Self::model) or
 /// [`catalogued_model`](Self::catalogued_model).
 #[derive(Clone, Debug)]
 pub struct CompileRequest<'a> {
@@ -148,11 +148,11 @@ impl<'a> CompileRequest<'a> {
     /// Compile the runtime asset bytes, the model and deterministic inspection JSON.
     pub fn asset(self) -> Result<CompileReport, CompileError> {
         let report = self.compile(|dialogue, _, _| {
-            let messagepack = serialize_messagepack(&dialogue)?;
+            let bytes = serialize_asset_bytes(&dialogue)?;
             let inspection_json = serialize_inspection_json(&dialogue)?;
             Ok(CompiledAssetOutput {
                 dialogue,
-                messagepack,
+                bytes,
                 inspection_json,
             })
         })?;
@@ -162,15 +162,15 @@ impl<'a> CompileRequest<'a> {
         })
     }
 
-    /// Compile only the runtime-facing canonical MessagePack bytes.
+    /// Compile only the flat runtime asset bytes.
     ///
     /// The bytes match [`asset`](Self::asset); the model and inspection JSON are not
     /// retained.
-    pub fn messagepack(self) -> Result<MessagepackCompileReport, CompileError> {
-        let report = self.compile(|dialogue, _, _| serialize_messagepack(&dialogue))?;
-        Ok(MessagepackCompileReport {
+    pub fn asset_bytes(self) -> Result<AssetBytesCompileReport, CompileError> {
+        let report = self.compile(|dialogue, _, _| serialize_asset_bytes(&dialogue))?;
+        Ok(AssetBytesCompileReport {
             diagnostics: report.diagnostics,
-            messagepack: report.output,
+            bytes: report.output,
         })
     }
 

@@ -1,7 +1,7 @@
 use recite_compiler::compile::{CompileInput, CompileOptions, CompileRequest};
 use recite_core::compiled::{
     CompiledAssetHeader, CompiledAssetId, CompiledDialogue, CompilerVersion, SchemaFingerprint,
-    SourceMapId, encode_compiled_dialogue_messagepack,
+    SourceMapId, encode_compiled_dialogue,
 };
 
 fn options(asset: &str) -> Result<CompileOptions, Box<dyn std::error::Error>> {
@@ -39,12 +39,12 @@ fn moving_tables_between_target_headers_resets_prepared_fingerprints()
             .content_fingerprint()
             .map_err(|error| error.to_string())?
             .clone();
-        let bytes = encode_compiled_dialogue_messagepack(&dialogue)?;
+        let bytes = encode_compiled_dialogue(&dialogue)?;
         assert_eq!(
             Some(&bytes),
             CompileRequest::new(inputs.clone(), self::options(target)?, None)
-                .messagepack()?
-                .messagepack
+                .asset_bytes()?
+                .bytes
                 .as_ref()
         );
         fingerprints.push(fingerprint);

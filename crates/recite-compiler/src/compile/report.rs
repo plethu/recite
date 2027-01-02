@@ -16,22 +16,22 @@ impl CompileReport {
     }
 }
 
-/// Result of compiling only the runtime-facing canonical MessagePack bytes.
+/// Result of compiling only the flat runtime asset bytes.
 ///
 /// Content errors prevent output, just as in [`CompileReport`]. This
 /// operation performs complete compilation and validation without retaining
 /// the compiled model or producing inspection JSON.
 #[non_exhaustive]
 #[derive(Clone, Debug, PartialEq)]
-pub struct MessagepackCompileReport {
+pub struct AssetBytesCompileReport {
     pub diagnostics: Vec<Diagnostic>,
-    pub messagepack: Option<Vec<u8>>,
+    pub bytes: Option<Vec<u8>>,
 }
 
-impl MessagepackCompileReport {
+impl AssetBytesCompileReport {
     #[must_use]
     pub fn is_ok(&self) -> bool {
-        !has_errors(&self.diagnostics) && self.messagepack.is_some()
+        !has_errors(&self.diagnostics) && self.bytes.is_some()
     }
 }
 
@@ -58,7 +58,7 @@ impl ModelCompileReport {
 #[derive(Clone, Debug, PartialEq)]
 pub struct CompiledAssetOutput {
     pub dialogue: CompiledDialogue,
-    pub messagepack: Vec<u8>,
+    pub bytes: Vec<u8>,
     pub inspection_json: String,
 }
 

@@ -6,7 +6,7 @@
 use std::fmt::Write as _;
 
 use recite_compiler::compile::{CompileInput, CompiledAssetOutput, compile_inputs};
-use recite_core::compiled::decode_compiled_dialogue_messagepack;
+use recite_core::compiled::{FlatDialogue, encode_compiled_dialogue_messagepack};
 
 use super::fixture_support::assert_text_snapshot;
 use super::tag_surface::{
@@ -19,7 +19,8 @@ use super::{compile_fixture, options};
 fn schema_tag_surface_messagepack_matches_the_golden_v0_wire_bytes() {
     let asset = compile_schema_tag_surface_asset();
 
-    let decoded = decode_compiled_dialogue_messagepack(&asset.messagepack)
+    let decoded = FlatDialogue::read(&asset.bytes)
+        .and_then(|asset| asset.materialize_dialogue())
         .expect("golden tag-surface asset decodes");
     assert_eq!(decoded, asset.dialogue);
     assert!(
@@ -32,7 +33,10 @@ fn schema_tag_surface_messagepack_matches_the_golden_v0_wire_bytes() {
     );
 
     assert_text_snapshot(
-        &hex_dump(&asset.messagepack),
+        &hex_dump(
+            &encode_compiled_dialogue_messagepack(&asset.dialogue)
+                .expect("canonical identity bytes"),
+        ),
         "compiled_asset_v0_tag_surface_messagepack_hex".to_owned(),
     );
 }
@@ -41,12 +45,16 @@ fn schema_tag_surface_messagepack_matches_the_golden_v0_wire_bytes() {
 fn value_tag_surface_messagepack_matches_the_golden_v0_wire_bytes() {
     let asset = compile_value_tag_surface_asset();
 
-    let decoded = decode_compiled_dialogue_messagepack(&asset.messagepack)
+    let decoded = FlatDialogue::read(&asset.bytes)
+        .and_then(|asset| asset.materialize_dialogue())
         .expect("value golden asset decodes");
     assert_eq!(decoded, asset.dialogue);
 
     assert_text_snapshot(
-        &hex_dump(&asset.messagepack),
+        &hex_dump(
+            &encode_compiled_dialogue_messagepack(&asset.dialogue)
+                .expect("canonical identity bytes"),
+        ),
         "compiled_asset_v0_value_tag_surface_messagepack_hex".to_owned(),
     );
 }
@@ -55,7 +63,8 @@ fn value_tag_surface_messagepack_matches_the_golden_v0_wire_bytes() {
 fn literal_reason_tag_surface_messagepack_matches_the_golden_v0_wire_bytes() {
     let asset = compile_literal_reason_tag_surface_asset();
 
-    let decoded = decode_compiled_dialogue_messagepack(&asset.messagepack)
+    let decoded = FlatDialogue::read(&asset.bytes)
+        .and_then(|asset| asset.materialize_dialogue())
         .expect("literal-reason golden asset decodes");
     assert_eq!(decoded, asset.dialogue);
     assert_eq!(
@@ -81,7 +90,10 @@ fn literal_reason_tag_surface_messagepack_matches_the_golden_v0_wire_bytes() {
     );
 
     assert_text_snapshot(
-        &hex_dump(&asset.messagepack),
+        &hex_dump(
+            &encode_compiled_dialogue_messagepack(&asset.dialogue)
+                .expect("canonical identity bytes"),
+        ),
         "compiled_asset_v0_literal_reason_tag_surface_messagepack_hex".to_owned(),
     );
 }
@@ -115,7 +127,8 @@ fn inspection_json_pins_plural_interpolation_and_authored_unicode() {
 #[test]
 fn inspection_json_pins_escaping_and_numeric_edges() {
     let asset = compile_escaping_and_numeric_edges();
-    let decoded = decode_compiled_dialogue_messagepack(&asset.messagepack)
+    let decoded = FlatDialogue::read(&asset.bytes)
+        .and_then(|asset| asset.materialize_dialogue())
         .expect("numeric and escaping asset decodes");
     assert_eq!(decoded, asset.dialogue);
     assert_text_snapshot(

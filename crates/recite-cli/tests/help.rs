@@ -129,7 +129,7 @@ locale = "en-GB"
         .env("RECITE_CONFIG", &config));
     compile.assert_success().assert_stderr("");
     compile.assert_stdout_contains("Usage: recite compile [OPTIONS] [PATHS]...");
-    compile.assert_stdout_contains("Compile dialogue source to a MessagePack .recitec asset");
+    compile.assert_stdout_contains("Compile dialogue source to a flat .recitec asset");
     compile.assert_stdout_contains("--output <OUTPUT>");
     compile.assert_stdout_contains("--schema <SCHEMA>");
 
@@ -156,7 +156,7 @@ locale = "en-GB"
         .arg("compile")
         .env("RECITE_CONFIG", &config));
     help_compile.assert_success().assert_stderr("");
-    help_compile.assert_stdout_contains("Compile dialogue source to a MessagePack .recitec asset");
+    help_compile.assert_stdout_contains("Compile dialogue source to a flat .recitec asset");
     help_compile.assert_stdout_contains("Print help");
 }
 
@@ -260,7 +260,7 @@ fn help_ignores_malformed_ui_config() {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
-            .contains("Compile dialogue source to a MessagePack .recitec asset")
+            .contains("Compile dialogue source to a flat .recitec asset")
     );
 
     let invalid_locale_config = write_file(
@@ -279,7 +279,7 @@ locale = "not a locale"
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
-            .contains("Compile dialogue source to a MessagePack .recitec asset")
+            .contains("Compile dialogue source to a flat .recitec asset")
     );
 
     let output = run(recite().arg("--help").env("RECITE_CONFIG", temp.path()));
@@ -289,7 +289,7 @@ locale = "not a locale"
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
-            .contains("Compile dialogue source to a MessagePack .recitec asset")
+            .contains("Compile dialogue source to a flat .recitec asset")
     );
 }
 

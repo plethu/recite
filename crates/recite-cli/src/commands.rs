@@ -16,7 +16,7 @@ use crate::ink::Ink;
 use crate::play::run_play_command;
 use crate::runtime_fixture::{
     RuntimeFixtureOptions, RuntimeInputs, dialogue_preview_from_fixture, execute_runtime_fixture,
-    load_compiled_asset,
+    materialize_fixture_dialogue,
 };
 use crate::watch::run_watch_command;
 use recite_compiler::{
@@ -239,14 +239,14 @@ fn write_compiled(
     let schema = load_optional_schema(choice.path.as_deref(), stderr, messages)?;
     let options = compile_options(sources.asset_id(output), schema.as_ref())?;
     let inputs = sources.named_inputs();
-    let mut report = CompileRequest::new(inputs, options, schema.as_ref()).messagepack()?;
+    let mut report = CompileRequest::new(inputs, options, schema.as_ref()).asset_bytes()?;
     sources.relocate(&mut report.diagnostics);
 
     let reported = report_diagnostics(stderr, messages, report.diagnostics.iter())?;
-    let Some(messagepack) = report.messagepack else {
+    let Some(bytes) = report.bytes else {
         return Err(CliError::Diagnostics);
     };
-    write_staged_asset(output, &messagepack)?;
+    write_staged_asset(output, &bytes)?;
     Ok(Compiled {
         files: sources.named.len(),
         reported_diagnostics: reported,
@@ -342,7 +342,7 @@ fn runtime_command_with_options(
     messages: &Messages,
 ) -> Result<(), CliError> {
     let inputs = RuntimeInputs::resolve(args)?;
-    let asset = load_compiled_asset(&inputs.asset)?;
+    let asset = materialize_fixture_dialogue(&inputs.asset)?;
     let fixture = recite_fixture::load_fixture(&inputs.fixture)?;
     warn_keyed_choices(&inputs.fixture, &fixture, stderr, messages)?;
     let dialogue_preview = dialogue_preview_from_fixture(&fixture)?

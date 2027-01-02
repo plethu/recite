@@ -60,7 +60,7 @@ pub(super) fn prompt(fixture: BenchmarkFixture) -> Steps {
 }
 
 pub(super) fn bytes(fixture: BenchmarkFixture) -> Vec<u8> {
-    compiled(fixture).asset().messagepack.clone()
+    compiled(fixture).asset().bytes.clone()
 }
 
 pub(super) fn must<T>(result: BenchmarkResult<T>) -> T {

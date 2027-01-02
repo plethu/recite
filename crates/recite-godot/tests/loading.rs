@@ -30,7 +30,7 @@ fn adapter_preflight_reports_stale_producer_content_without_host_scanning() {
 }
 
 #[test]
-fn loads_messagepack_bytes_and_runs_full_scene_flow() {
+fn loads_flat_bytes_and_runs_full_scene_flow() {
     let asset = compile_asset(
         "dialogue/full.recite",
         "dialogue/full.recitec",
@@ -70,7 +70,7 @@ fn loads_messagepack_bytes_and_runs_full_scene_flow() {
 }
 
 #[test]
-fn loads_messagepack_from_path() {
+fn loads_flat_from_path() {
     let bytes = compile_bytes(
         "dialogue/path.recite",
         "dialogue/path.recitec",
@@ -99,8 +99,8 @@ fn loads_messagepack_from_path() {
 }
 
 #[test]
-fn malformed_messagepack_uses_contract_error_category() {
-    let error = match ReciteDialogueAsset::load_from_bytes(b"not messagepack") {
+fn malformed_flat_bytes_use_contract_error_category() {
+    let error = match ReciteDialogueAsset::load_from_bytes(b"RECITEF\0") {
         Ok(_) => panic!("malformed compiled bytes should fail"),
         Err(error) => error,
     };
@@ -121,14 +121,15 @@ fn schema_mismatch_uses_dedicated_adapter_error_category() {
 
 #[test]
 fn a_retained_flat_asset_plays_after_the_caller_drops_its_bytes() {
-    use recite_adapter::LoadedDialogue;
     use recite_core::compiled::{decode_compiled_dialogue_messagepack, encode_compiled_dialogue};
 
+    let legacy = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
+    let error = ReciteDialogueAsset::load_from_bytes(legacy).unwrap_err();
+    assert!(error.message().contains("recite upgrade FILE.recitec"));
     let asset = {
-        let legacy = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
         let compiled = decode_compiled_dialogue_messagepack(legacy).unwrap();
         let flat = encode_compiled_dialogue(&compiled).unwrap();
-        ReciteDialogueAsset::from(LoadedDialogue::from_bytes(&flat).unwrap())
+        ReciteDialogueAsset::load_from_bytes(&flat).unwrap()
     };
     let mut driver = ReciteDialogueDriver::new();
     let outputs = must_ok(driver.start(&asset, None, None));

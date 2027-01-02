@@ -6,8 +6,8 @@ mod lowered;
 mod pipeline;
 mod report;
 pub use report::{
-    CataloguedModel, CataloguedModelCompileReport, CompileReport, CompiledAssetOutput,
-    MessagepackCompileReport, ModelCompileReport,
+    AssetBytesCompileReport, CataloguedModel, CataloguedModelCompileReport, CompileReport,
+    CompiledAssetOutput, ModelCompileReport,
 };
 mod validation;
 pub use validation::validate_build_request;

@@ -21,7 +21,7 @@ fn tiny_memory_profile_reports_core_size_metrics() -> Result<(), Box<dyn std::er
     assert_eq!(fixture.counts.locale_catalogs, 1);
     assert!(fixture.project_bytes.locale_catalogs > 0);
     assert!(fixture.project_bytes.total >= fixture.project_bytes.sources);
-    assert!(fixture.compiled_asset.messagepack_bytes > 0);
+    assert!(fixture.compiled_asset.asset_bytes > 0);
     assert_eq!(fixture.compiled_asset.blocks, 10);
     assert_eq!(fixture.lsp_index.source_files, 2);
     assert!(fixture.lsp_index.estimated_summary_bytes >= fixture.lsp_index.indexed_source_bytes);

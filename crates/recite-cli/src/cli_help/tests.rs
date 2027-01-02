@@ -141,7 +141,7 @@ fn full_path_and_legacy_keys_render_fixture_overrides() {
     let play = command.find_subcommand("play").expect("play command");
     assert_eq!(
         compile.get_about().map(ToString::to_string).as_deref(),
-        Some("Compile dialogue source to a MessagePack .recitec artefact")
+        Some("Compile dialogue source to a flat .recitec artefact")
     );
     let mut lsp = command.find_subcommand("lsp").expect("lsp command").clone();
     let lsp_help = lsp.render_long_help().to_string();

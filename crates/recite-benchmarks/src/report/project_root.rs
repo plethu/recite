@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use recite_core::{
-    compiled::{decode_compiled_dialogue_messagepack, project_source_candidates},
+    compiled::{FlatDialogue, project_source_candidates},
     project::ProjectManifest,
 };
 use recite_parser::parse;
@@ -81,13 +81,13 @@ fn project_root_operations(
             || {
                 let mut dialogues = Vec::with_capacity(project.assets.len());
                 for asset in &project.assets {
-                    let dialogue =
-                        decode_compiled_dialogue_messagepack(std::hint::black_box(&asset.bytes))
-                            .map_err(|decode_error| {
-                                error(format!(
-                                    "failed to decode compiled project asset: {decode_error}"
-                                ))
-                            })?;
+                    let dialogue = FlatDialogue::read(std::hint::black_box(&asset.bytes)).map_err(
+                        |decode_error| {
+                            error(format!(
+                                "failed to decode compiled project asset: {decode_error}"
+                            ))
+                        },
+                    )?;
                     dialogues.push(dialogue);
                 }
                 Ok(std::hint::black_box(dialogues))
@@ -164,8 +164,9 @@ impl ProjectRootBenchProject {
         for scene in &manifest.scenes {
             let asset_path = project_root.join(&scene.asset);
             let bytes = fs::read(&asset_path)?;
-            let dialogue =
-                decode_compiled_dialogue_messagepack(&bytes).map_err(|decode_error| {
+            let dialogue = FlatDialogue::read(&bytes)
+                .and_then(|asset| asset.materialize_dialogue())
+                .map_err(|decode_error| {
                     error(format!(
                         "failed to decode compiled project asset `{}`: {decode_error}",
                         asset_path.display()

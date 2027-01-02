@@ -2,7 +2,7 @@ use recite_adapter::{LoadedDialogue, host_output::HostCalls};
 use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use recite_core::compiled::{decode_compiled_dialogue_messagepack, views::SchemaFingerprintView};
+use recite_core::compiled::views::SchemaFingerprintView;
 
 use crate::buffer::checked_bytes;
 use crate::error::set_last_error;
@@ -59,20 +59,15 @@ pub unsafe extern "C" fn recite_asset_load(
                 return crate::ReciteStatus::Validation;
             }
         };
-        let loaded = decode_compiled_dialogue_messagepack(bytes_slice)
-            .map_err(|error| error.to_string())
-            .and_then(|dialogue| {
-                LoadedDialogue::new(dialogue).map_err(|error| error.message().to_owned())
-            });
-        match loaded {
+        match LoadedDialogue::from_bytes(bytes_slice) {
             Ok(dialogue) => {
                 let handle = AssetHandle::allocate();
                 lock_assets().insert(handle, dialogue);
                 unsafe { *asset_handle_out = handle.to_abi() };
                 crate::ReciteStatus::Ok
             }
-            Err(e) => {
-                set_last_error(&e);
+            Err(error) => {
+                set_last_error(error.message());
                 crate::ReciteStatus::AssetLoadOrDecode
             }
         }

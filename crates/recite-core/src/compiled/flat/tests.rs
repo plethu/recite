@@ -153,7 +153,7 @@ fn rejects_hostile_prefix_and_directory_fields() -> Result<(), EnvelopeError> {
     let bytes = fixture()?;
     for (offset, value, error) in [
         (0, 0, EnvelopeError::Prefix),
-        (8, 2, EnvelopeError::Version),
+        (8, 2, EnvelopeError::Version(2)),
         (12, 1 << 31, EnvelopeError::Features),
         (16, 2, EnvelopeError::Directory),
         (16, u32::MAX, EnvelopeError::Directory),

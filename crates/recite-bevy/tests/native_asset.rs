@@ -24,7 +24,7 @@ fn compile(source: &str) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     Ok(report
         .asset
         .ok_or_else(|| std::io::Error::other("missing asset"))?
-        .messagepack)
+        .bytes)
 }
 
 #[test]

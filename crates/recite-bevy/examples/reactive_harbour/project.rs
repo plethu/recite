@@ -46,10 +46,7 @@ pub(super) fn load(app: &mut App, root: &Path) -> Result<(ReciteDialogueAsset, S
     .asset()?;
     assert!(report.is_ok(), "{:?}", report.diagnostics);
     let asset = ReciteDialogueAsset::from_bytes(
-        &report
-            .asset
-            .ok_or("missing compiled harbour scene")?
-            .messagepack,
+        &report.asset.ok_or("missing compiled harbour scene")?.bytes,
     )?;
     let po_path = "locales/fr.po";
     app.world_mut()

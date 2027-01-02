@@ -205,8 +205,22 @@ fn rejects_unknown_flags_versions_and_hostile_string_extents() -> Result<(), Com
     );
     let widths = &SCENE_HEADER_WIDTHS;
     for (offset, value, error) in [
-        (0, 1, SceneHeaderError::Versions),
-        (4, 1, SceneHeaderError::Versions),
+        (
+            0,
+            1,
+            SceneHeaderError::Versions {
+                format: 1,
+                compatibility: 0,
+            },
+        ),
+        (
+            4,
+            1,
+            SceneHeaderError::Versions {
+                format: 0,
+                compatibility: 1,
+            },
+        ),
         (8, 2, SceneHeaderError::Flags),
         (8, u32::MAX, SceneHeaderError::Flags),
         (16, 1, SceneHeaderError::Strings), // Splits 編.
@@ -301,13 +315,19 @@ fn encoder_rejects_unsupported_versions() -> Result<(), CompiledValueError> {
     header.format_version = 1;
     assert_eq!(
         EncodedSceneHeader::encode(&header, DEFAULT_BLOCK).err(),
-        Some(SceneHeaderError::Versions)
+        Some(SceneHeaderError::Versions {
+            format: 1,
+            compatibility: 0
+        })
     );
     header.format_version = v0_format;
     header.compiler_compatibility_version = 1;
     assert_eq!(
         EncodedSceneHeader::encode(&header, DEFAULT_BLOCK).err(),
-        Some(SceneHeaderError::Versions)
+        Some(SceneHeaderError::Versions {
+            format: 0,
+            compatibility: 1
+        })
     );
     Ok(())
 }

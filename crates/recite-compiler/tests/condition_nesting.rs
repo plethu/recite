@@ -1,7 +1,7 @@
 use recite_compiler::compile::{CompileInput, CompileOptions, CompileReport, compile_inputs};
 use recite_core::compiled::{
-    CompiledAssetId, CompilerVersion, MAX_COMPILED_CONDITION_DEPTH, SchemaFingerprint, SourceMapId,
-    decode_compiled_dialogue_messagepack,
+    CompiledAssetId, CompilerVersion, FlatDialogue, MAX_COMPILED_CONDITION_DEPTH,
+    SchemaFingerprint, SourceMapId,
 };
 
 #[test]
@@ -74,7 +74,8 @@ fn assert_compiled_round_trip(expression: &str) -> Result<(), Box<dyn std::error
     let asset = report
         .asset
         .ok_or("supported condition must emit an asset")?;
-    let decoded = decode_compiled_dialogue_messagepack(&asset.messagepack)?;
+    let decoded =
+        FlatDialogue::read(&asset.bytes).and_then(|asset| asset.materialize_dialogue())?;
     assert_eq!(decoded, asset.dialogue);
     assert_eq!(decoded.clone(), decoded);
     Ok(())

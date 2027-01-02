@@ -23,7 +23,7 @@ pub fn validate_project_scene_references(
         Some(manifest.spans_ref()),
     );
     for (index, scene) in manifest.manifest().scenes.iter().enumerate() {
-        diagnostics.extend(validate_scene_block(dialogue, scene, || {
+        diagnostics.extend(validate_scene_block(dialogue.into(), scene, || {
             manifest.scene_key_span(index, "block")
         }));
         validate_scene_participants(scene, schema, &mut diagnostics, || {
@@ -34,28 +34,23 @@ pub fn validate_project_scene_references(
 }
 
 pub(super) fn validate_scene_block(
-    dialogue: &CompiledDialogue,
+    dialogue: crate::compiled::DialogueRef<'_>,
     scene: &ProjectScene,
     span: impl FnOnce() -> SourceSpan,
 ) -> Option<Diagnostic> {
-    dialogue
-        .block_lookup
-        .as_slice()
-        .binary_search_by(|entry| entry.id.as_str().cmp(scene.block.as_str()))
-        .is_err()
-        .then(|| {
-            project_contracts::UNKNOWN_START_BLOCK.error(
-                format!(
-                    "scene '{}' references unknown block '{}'",
-                    scene.id, scene.block
-                ),
-                span(),
-                arguments::SceneIdBlock {
-                    scene_id: scene.id.clone(),
-                    block: scene.block.clone(),
-                },
-            )
-        })
+    (!matches!(dialogue.block_index(&scene.block), Ok(Some(_)))).then(|| {
+        project_contracts::UNKNOWN_START_BLOCK.error(
+            format!(
+                "scene '{}' references unknown block '{}'",
+                scene.id, scene.block
+            ),
+            span(),
+            arguments::SceneIdBlock {
+                scene_id: scene.id.clone(),
+                block: scene.block.clone(),
+            },
+        )
+    })
 }
 
 /// Validate manifest-only project policy.

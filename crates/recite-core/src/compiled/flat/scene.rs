@@ -19,7 +19,7 @@ mod encode;
 #[cfg(test)]
 mod tests;
 
-pub(super) use encode::encode;
+pub(super) use encode::{encode, encode_under};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum SceneError {

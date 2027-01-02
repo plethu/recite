@@ -3,6 +3,8 @@
 
 use std::io::Write;
 
+use recite_build::AssetError;
+use recite_core::compiled::FlatDialogue;
 use recite_runtime::resume::{PromptResume, ResumeOptions, SessionResume, resume_session};
 use recite_runtime::snapshot::{
     DialogueLandmarkSnapshot, DialogueSessionSnapshot, decode_session_snapshot_messagepack,
@@ -34,7 +36,14 @@ pub(super) fn run(
         .asset
         .as_ref()
         .map(|path| {
-            let asset = crate::runtime_fixture::load_compiled_asset(path)?;
+            let bytes = std::fs::read(path).map_err(|source| AssetError::Read {
+                path: path.clone(),
+                source,
+            })?;
+            let asset = FlatDialogue::read(&bytes).map_err(|source| AssetError::Decode {
+                path: path.clone(),
+                source,
+            })?;
             let outcome = resume_session(&asset, snapshot.clone(), &ResumeOptions::new())?;
             Ok::<_, CliError>((display_path(path), outcome))
         })

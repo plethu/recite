@@ -1,7 +1,7 @@
 use crate::commands::upgrade::UpgradeRefusal;
 use crate::dialogue_locale::DialogueCatalogMalformedReason;
 use crate::schema_inspection::error;
-use recite_core::compiled::CompiledAssetDecodeError;
+use recite_core::compiled::FlatAssetError;
 use std::io;
 use std::path::PathBuf;
 
@@ -47,7 +47,7 @@ pub(crate) enum CliError {
     CompiledValue(recite_core::compiled::CompiledValueError),
     DecodeAsset {
         path: PathBuf,
-        source: CompiledAssetDecodeError,
+        source: FlatAssetError,
     },
     Diagnostics,
     /// The command needed every file of a project that has some it couldn't read. Both output

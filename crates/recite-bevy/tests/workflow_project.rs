@@ -57,7 +57,7 @@ fn asset(edited: bool) -> Result<ReciteDialogueAsset, Box<dyn std::error::Error>
     let report = CompileRequest::new(inputs, options, Some(&schema)).asset()?;
     assert_eq!(report.diagnostics, []);
     Ok(ReciteDialogueAsset::from_bytes(
-        &report.asset.ok_or("compiled asset")?.messagepack,
+        &report.asset.ok_or("compiled asset")?.bytes,
     )?)
 }
 

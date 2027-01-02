@@ -13,9 +13,7 @@ use recite_compiler::authoring::{
 };
 use recite_config::{ProjectDiscoveryReport, discover_project};
 use recite_core::Diagnostic;
-use recite_core::compiled::{
-    CompiledAssetDecodeError, CompiledDialogue, decode_compiled_dialogue_messagepack,
-};
+use recite_core::compiled::{CompiledDialogue, FlatAssetError, FlatDialogue};
 
 use crate::engine::asset_header;
 use crate::preparation::{SourceCheck, prepare_discovered_with_previous};
@@ -143,7 +141,7 @@ pub enum AssetError {
     #[error("failed to decode compiled asset {}: {source}", path.display())]
     Decode {
         path: PathBuf,
-        source: CompiledAssetDecodeError,
+        source: FlatAssetError,
     },
     #[error(transparent)]
     Preparation(#[from] ProjectBuildPreparationError),
@@ -183,7 +181,7 @@ pub fn load_baseline_dialogue(
 ) -> Result<Option<DialogueBuild>, AssetError> {
     match baseline {
         Baseline::Asset(path) => {
-            read_compiled_asset(path).map(|dialogue| Some(DialogueBuild::single(dialogue)))
+            materialize_compiled_asset(path).map(|dialogue| Some(DialogueBuild::single(dialogue)))
         }
         Baseline::Revision(reference) => dialogue_at_revision(project, reference, control),
     }
@@ -196,19 +194,21 @@ pub fn load_dialogue(path: &Path) -> Result<Option<DialogueBuild>, AssetError> {
         let discovery = discover_project(path).map_err(ProjectBuildPreparationError::Discovery)?;
         build_dialogue(&discovery, &BuildControl::new())
     } else {
-        read_compiled_asset(path).map(|dialogue| Some(DialogueBuild::single(dialogue)))
+        materialize_compiled_asset(path).map(|dialogue| Some(DialogueBuild::single(dialogue)))
     }
 }
 
-pub fn read_compiled_asset(path: &Path) -> Result<CompiledDialogue, AssetError> {
+pub fn materialize_compiled_asset(path: &Path) -> Result<CompiledDialogue, AssetError> {
     let bytes = std::fs::read(path).map_err(|source| AssetError::Read {
         path: path.to_owned(),
         source,
     })?;
-    decode_compiled_dialogue_messagepack(&bytes).map_err(|source| AssetError::Decode {
-        path: path.to_owned(),
-        source,
-    })
+    FlatDialogue::read(&bytes)
+        .and_then(|asset| asset.materialize_dialogue())
+        .map_err(|source| AssetError::Decode {
+            path: path.to_owned(),
+            source,
+        })
 }
 
 pub(crate) fn assets_at_revision(
@@ -322,9 +322,11 @@ fn rejected(discovery: &ProjectDiscoveryReport, diagnostics: Vec<Diagnostic>) ->
 }
 
 fn decode(candidate: &BuildCandidate) -> Result<CompiledDialogue, AssetError> {
-    decode_compiled_dialogue_messagepack(candidate.bytes()).map_err(|source| AssetError::Build {
-        detail: source.to_string(),
-    })
+    FlatDialogue::read(candidate.bytes())
+        .and_then(|asset| asset.materialize_dialogue())
+        .map_err(|source| AssetError::Build {
+            detail: source.to_string(),
+        })
 }
 
 /// `dialogue` with the header a build writes `asset` with.
