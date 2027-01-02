@@ -65,7 +65,7 @@ fn preserves_source_ordinals_and_borrows_strings_and_digest_bytes() -> Result<()
     let Ok(envelope) = Envelope::read(&bytes, &WIDTHS) else {
         panic!("invalid envelope")
     };
-    let Ok(files) = SourceFiles::read(&envelope, &mut envelope.body_strings.len()) else {
+    let Ok(files) = SourceFiles::read(&envelope, &mut envelope.string_budget()) else {
         panic!("invalid source files")
     };
     assert_eq!(SOURCE_FILE_WIDTHS, WIDTHS[5..]);
@@ -113,7 +113,7 @@ fn assert_rejected(tables: &[Vec<u8>; 3], pool: &str, error: SourceFilesError) {
         panic!("invalid envelope")
     };
     assert_eq!(
-        SourceFiles::read(&envelope, &mut envelope.body_strings.len()).err(),
+        SourceFiles::read(&envelope, &mut envelope.string_budget()).err(),
         Some(error)
     );
 }

@@ -17,6 +17,7 @@ use super::super::{
         fixture::{all_tables, repeated_rows, string_bytes},
         packing::{set_row_word as set, set_table_word},
     },
+    text_rows::CHOICE_TABLE,
     word, write,
 };
 use super::*;
@@ -108,6 +109,7 @@ fn assert_padding_rejected_when_malformed(mut bytes: Vec<u8>) {
     let pad = u32::try_from(start).unwrap();
     let source = envelope.table(SOURCE_FILE_TABLE).unwrap().row(1).unwrap();
     let (offset, len) = (word(source, 0).unwrap(), word(source, 4).unwrap());
+    let key_len = word(envelope.table(METADATA_TABLE).unwrap().row(0).unwrap(), 4).unwrap();
 
     let short = &bytes[..bytes.len() - 1];
     assert_eq!(
@@ -151,12 +153,45 @@ fn assert_padding_rejected_when_malformed(mut bytes: Vec<u8>) {
         Scene::read(&bad_ref).unwrap_err(),
         SceneError::Metadata(MetadataError::Key)
     );
+    let shift = len - key_len;
+    let without_alias = move_header(&bytes, shift);
+
     set_table_word(&mut bytes, METADATA_TABLE, 0, offset);
     set_table_word(&mut bytes, METADATA_TABLE, 4, len);
     assert_eq!(
         Scene::read(&bytes).unwrap_err(),
         SceneError::Reasons(AvailabilityReasonError::Lookup(LookupError::String))
     );
+    let mut relocated = move_header(&bytes, shift);
+    assert_eq!(relocated.len(), bytes.len());
+    assert_eq!(
+        Scene::read(&relocated).unwrap_err(),
+        SceneError::BodyPoolCoverage
+    );
+    // The empty requirement text is valid at the body end, but covers no bytes.
+    let header_start = word(&relocated, 28).unwrap();
+    set(&mut relocated, CHOICE_TABLE, 0, 28, header_start);
+    assert_eq!(
+        Scene::read(&relocated).unwrap_err(),
+        SceneError::BodyPoolCoverage
+    );
+    assert_eq!(
+        Scene::read(&without_alias).unwrap_err(),
+        SceneError::BodyPoolCoverage
+    );
+}
+
+fn move_header(bytes: &[u8], shift: u32) -> Vec<u8> {
+    let start = word(bytes, 28).unwrap();
+    let pool_len = word(bytes, 24).unwrap();
+    let end = word(bytes, 20).unwrap() + pool_len;
+    let mut relocated = bytes.to_vec();
+    relocated.resize(relocated.len().max((end + shift) as usize), 0);
+    relocated.copy_within(start as usize..end as usize, (start + shift) as usize);
+    relocated[start as usize..(start + shift) as usize].fill(0);
+    relocated[24..28].copy_from_slice(&(pool_len + shift).to_le_bytes());
+    relocated[28..32].copy_from_slice(&(start + shift).to_le_bytes());
+    relocated
 }
 
 #[test]
@@ -176,6 +211,16 @@ fn ordinary_asset_bytes_end_at_the_header_pool() {
         .unwrap()
     );
 
+    assert_eq!(
+        Scene::read(&move_header(&bytes, 4)).unwrap_err(),
+        SceneError::BodyPoolCoverage
+    );
+    let mut uncharged = bytes.clone();
+    set(&mut uncharged, CHOICE_TABLE, 1, 32, 0);
+    assert_eq!(
+        Scene::read(&uncharged).unwrap_err(),
+        SceneError::BodyPoolCoverage
+    );
     let mut extra = bytes;
     extra.push(0);
     assert_eq!(

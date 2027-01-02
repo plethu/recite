@@ -3,14 +3,14 @@ use crate::compiled::CompiledInterpolationMode;
 use crate::lexical::has_placeholder_shape;
 use crate::text::visit_placeholders;
 
-use super::super::strings::charge_string;
+use super::super::strings::StringBudget;
 use super::{
     BindingView, Bindings, InterpolationError, InterpolationRows, InterpolationView, ORDINAL_LEN,
     Result, RowCounts, TextPair, Witness, add_size, index, wire_size,
 };
 
 impl InterpolationRows<'_> {
-    pub(super) fn validate(&self, counts: RowCounts, remaining: &mut usize) -> Result<()> {
+    pub(super) fn validate(&self, counts: RowCounts, remaining: &mut StringBudget) -> Result<()> {
         if self.descriptors.len() != index(add_size(counts.lines, counts.choices)?)?
             || self.ordinals.len() != self.bindings.len()
         {
@@ -20,8 +20,7 @@ impl InterpolationRows<'_> {
         // Charge every stored reference before any text comparisons or scans. Legacy authored
         // text shares the decoded field by construction and is never scanned separately.
         let mut budget = *remaining;
-        let mut charge =
-            |value| charge_string(value, &mut budget).ok_or(InterpolationError::StringBudget);
+        let mut charge = |value: &str| budget.charge(value).ok_or(InterpolationError::StringBudget);
         let mut next = 0;
         for ordinal in 0..self.descriptors.len() {
             let (view, range) = self.descriptor(ordinal)?;

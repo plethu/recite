@@ -1,3 +1,4 @@
+use super::super::strings::StringBudget;
 use crate::compiled::{
     BlockIndex, CompiledDialogue, CompiledMatchPattern, CompiledStatementKind, LineIndex,
     MatchArmIndex, StatementIndex, canonical_compiled_dialogue_fingerprint,
@@ -30,9 +31,9 @@ fn round_trip(dialogue: &CompiledDialogue) -> CompiledDialogue {
 }
 
 fn reject(asset: &Asset, dialogue: &CompiledDialogue, error: Error) {
-    let mut budget = asset.budget;
+    let mut budget = StringBudget::new(asset.budget);
     assert_eq!(asset.read(dialogue, &mut budget, |_, _, _| ()), Err(error));
-    assert_eq!(budget, asset.budget);
+    assert_eq!(budget, StringBudget::new(asset.budget));
 }
 
 #[test]
@@ -45,7 +46,7 @@ fn v0_parity_preserves_variants_ranges_and_unowned_rows() {
     assert_eq!(owned.match_arms, input.match_arms);
     let asset = Asset::new(&owned);
     assert_eq!(asset.bytes, Asset::new(&input).bytes);
-    let mut budget = asset.budget;
+    let mut budget = StringBudget::new(asset.budget);
     asset.read(&owned, &mut budget, |rows, forest, envelope| {
         assert_eq!((STATEMENT_TABLE, ARM_TABLE), (30, 31));
         assert_eq!((rows.statement_count(), rows.arm_count()), (13, 5));
@@ -106,7 +107,7 @@ fn v0_parity_preserves_variants_ranges_and_unowned_rows() {
             }
         }
     }).unwrap();
-    assert_eq!(budget, 0);
+    assert_eq!(budget.remaining(), 0);
 }
 
 #[test]
@@ -369,7 +370,7 @@ fn disjoint_ownership_has_linear_encoder_and_reader_work() {
         .collect();
     let dialogue = CompiledDialogue::new(input);
     let (asset, encoded_work) = count_owner_visits(|| Asset::new(&dialogue));
-    let mut budget = asset.budget;
+    let mut budget = StringBudget::new(asset.budget);
     let (result, read_work) = count_owner_visits(|| {
         asset.read(&dialogue, &mut budget, |rows, _, _| {
             assert_eq!(rows.statement_count(), COUNT * 2);
@@ -399,7 +400,7 @@ fn repeated_full_arm_ranges_are_bounded_and_late_nonempty_overlap_wins() {
     let dialogue = CompiledDialogue::new(input.clone());
     let (asset, encoded_work) = count_owner_visits(|| Asset::new(&dialogue));
     assert_eq!(encoded_work, 4 * size);
-    let mut budget = asset.budget;
+    let mut budget = StringBudget::new(asset.budget);
     let (result, read_work) = count_owner_visits(|| {
         asset.read(&dialogue, &mut budget, |rows, _, _| {
             assert_eq!(rows.statement_count(), COUNT);
@@ -435,7 +436,7 @@ fn every_variant_reference_is_budgeted_including_unowned_arms() {
     input.match_arms[0].pattern = CompiledMatchPattern::Variant(variant.clone());
     let dialogue = CompiledDialogue::new(input);
     let mut asset = Asset::new(&dialogue);
-    let mut budget = asset.budget;
+    let mut budget = StringBudget::new(asset.budget);
     asset
         .read(&dialogue, &mut budget, |rows, _, _| {
             assert_eq!(
@@ -445,7 +446,7 @@ fn every_variant_reference_is_budgeted_including_unowned_arms() {
             assert_eq!(rows.arm(MatchArmIndex::new(4)).unwrap().owner, None);
         })
         .unwrap();
-    assert_eq!(budget, 0);
+    assert_eq!(budget.remaining(), 0);
 
     let start = table_start(&asset.bytes, ARM_TABLE);
     asset

@@ -2,7 +2,7 @@ use crate::compiled::{BLAKE3_DIGEST_LEN, CompiledSourceFile, SourceFileIndex};
 
 use super::lookup::CHOICE_LOOKUP_TABLE;
 use super::reserve_tables;
-use super::strings::{BodyPool, append_body_string, charge_string};
+use super::strings::{BodyPool, StringBudget, append_body_string};
 use super::{
     Envelope, EnvelopeError, Table, add_size, file_range, index, row_bytes, wire_size, word,
 };
@@ -54,7 +54,7 @@ pub(super) struct SourceFiles<'a> {
 impl<'a> SourceFiles<'a> {
     pub(super) fn read(
         envelope: &Envelope<'a>,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self, SourceFilesError> {
         let files = envelope
             .table(SOURCE_FILE_TABLE)
@@ -136,7 +136,7 @@ impl<'a> SourceFiles<'a> {
         })
     }
 
-    fn validate_ranges(&self, remaining: &mut usize) -> Result<(), SourceFilesError> {
+    fn validate_ranges(&self, remaining: &mut StringBudget) -> Result<(), SourceFilesError> {
         // Source strings occupy one contiguous run within the shared body pool.
         // Prove each row's ranges disjoint before inspecting strings for content.
         let mut string_cursor = None;
@@ -157,8 +157,12 @@ impl<'a> SourceFiles<'a> {
             let file = row
                 .view(self.pool, self.digests)
                 .ok_or(SourceFilesError::Range)?;
-            charge_string(file.path, remaining).ok_or(SourceFilesError::StringBudget)?;
-            charge_string(file.algorithm, remaining).ok_or(SourceFilesError::StringBudget)?;
+            remaining
+                .charge(file.path)
+                .ok_or(SourceFilesError::StringBudget)?;
+            remaining
+                .charge(file.algorithm)
+                .ok_or(SourceFilesError::StringBudget)?;
             if file.path.is_empty() {
                 return Err(SourceFilesError::Path);
             }

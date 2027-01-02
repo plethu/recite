@@ -6,7 +6,7 @@ use crate::text::visit_placeholders;
 use super::condition::ARGUMENT_TABLE;
 use super::lookup::{LOOKUP_WIDTH, Lookup, LookupError, LookupRows};
 use super::scalar::{self, SCALAR_LEN, SCALAR_WIDTH, ScalarError, ScalarView};
-use super::strings::{BodyPool, STRING_REF_LEN, charge_string};
+use super::strings::{BodyPool, STRING_REF_LEN, StringBudget};
 use super::{Envelope, EnvelopeError, Table, index, word};
 
 mod encode;
@@ -119,7 +119,7 @@ struct MappingRow<'a> {
 impl<'a> AvailabilityReasons<'a> {
     pub(super) fn read(
         envelope: &Envelope<'a>,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self, AvailabilityReasonError> {
         let reasons = envelope
             .table(REASON_TABLE)
@@ -204,10 +204,12 @@ impl<'a> Rows<'a> {
     fn validate_references(
         &self,
         binding_count: u32,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<(), AvailabilityReasonError> {
-        let charge = |value, remaining: &mut usize| {
-            charge_string(value, remaining).ok_or(AvailabilityReasonError::StringBudget)
+        let charge = |value, remaining: &mut StringBudget| {
+            remaining
+                .charge(value)
+                .ok_or(AvailabilityReasonError::StringBudget)
         };
         for ordinal in 0..self.reasons.row_count {
             let reason = self.reason(ordinal)?;

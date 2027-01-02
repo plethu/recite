@@ -1,4 +1,5 @@
 use super::super::super::schema::{place, place_rows};
+use super::super::super::strings::StringBudget;
 use crate::compiled::CompiledDialogue;
 
 use super::super::super::tests::packing::{schema_prefix, write_fixture};
@@ -60,12 +61,12 @@ impl Asset {
     pub(super) fn read<'a, T>(
         &'a self,
         dialogue: &CompiledDialogue,
-        budget: &mut usize,
+        budget: &mut StringBudget,
         inspect: impl FnOnce(StatementRows<'a>, &condition::Conditions<'a>, &Envelope<'a>) -> T,
     ) -> super::super::Result<T> {
         let envelope = Envelope::read(&self.bytes, &SCHEMA).unwrap();
         let conditions =
-            condition::Conditions::read(&envelope, &mut envelope.body_strings.len()).unwrap();
+            condition::Conditions::read(&envelope, &mut envelope.string_budget()).unwrap();
         let counts = ReferencedCounts {
             blocks: wire_size(dialogue.blocks.len()).unwrap(),
             lines: wire_size(dialogue.lines.len()).unwrap(),

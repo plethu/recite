@@ -2,6 +2,7 @@ use crate::compiled::{BlockIndex, MatchArmIndex, StatementIndex, StatementRange}
 
 use super::condition::Conditions;
 use super::strings::BodyPool;
+use super::strings::StringBudget;
 use super::{Envelope, EnvelopeError, Table};
 
 mod encode;
@@ -63,7 +64,7 @@ impl<'a> StatementRows<'a> {
         block_range: impl Fn(BlockIndex) -> Option<StatementRange>,
         conditions: &Conditions<'a>,
         consumed_roots: u32,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self> {
         let statements = envelope
             .table(STATEMENT_TABLE)

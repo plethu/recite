@@ -13,6 +13,7 @@ use super::{Envelope, EnvelopeError, block_speaker, statements, text_rows};
 
 use super::identity::expansion_limit;
 use super::schema::WIDTHS;
+use super::strings::StringBudget;
 
 mod encode;
 #[cfg(test)]
@@ -36,6 +37,7 @@ pub(super) enum SceneError {
     Statements(StatementError),
     ExpansionLimit { limit: usize },
     ExpansionSize,
+    BodyPoolCoverage,
 }
 
 impl SceneError {
@@ -92,7 +94,7 @@ pub(super) struct Scene<'a> {
 impl<'a> Scene<'a> {
     pub(super) fn read(bytes: &'a [u8]) -> Result<Self, SceneError> {
         let (envelope, tail) = Envelope::read_prefix(bytes, &WIDTHS)?;
-        let scene = Self::read_tables(&envelope, &mut envelope.body_strings.len())?;
+        let scene = Self::read_checked_tables(&envelope)?;
         let required = scene.required_file_len(bytes.len() - tail.len())?;
         if bytes.len() < required {
             return Err(SceneError::ExpansionLimit {
@@ -105,7 +107,19 @@ impl<'a> Scene<'a> {
         Ok(scene)
     }
 
-    fn read_tables(envelope: &Envelope<'a>, remaining: &mut usize) -> Result<Self, SceneError> {
+    fn read_checked_tables(envelope: &Envelope<'a>) -> Result<Self, SceneError> {
+        let mut budget = envelope.string_budget();
+        let scene = Self::read_tables(envelope, &mut budget)?;
+        if !budget.covers(envelope.body_strings) {
+            return Err(SceneError::BodyPoolCoverage);
+        }
+        Ok(scene)
+    }
+
+    fn read_tables(
+        envelope: &Envelope<'a>,
+        remaining: &mut StringBudget,
+    ) -> Result<Self, SceneError> {
         let header = CompiledAssetHeaderView::read(envelope).map_err(SceneError::Header)?;
         let source_map = SourceMap::read(envelope, remaining).map_err(SceneError::SourceMap)?;
         let metadata = MetadataRows::read(envelope, remaining).map_err(SceneError::Metadata)?;

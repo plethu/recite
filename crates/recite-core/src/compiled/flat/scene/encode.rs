@@ -116,7 +116,7 @@ pub(in super::super) fn encode(dialogue: &CompiledDialogue) -> Result<Vec<u8>, S
     }
     let mut bytes = write(&WIDTHS, &tables, &pool, &header.header_strings)?;
     let envelope = Envelope::read(&bytes, &WIDTHS)?;
-    let scene = Scene::read_tables(&envelope, &mut envelope.body_strings.len())?;
+    let scene = Scene::read_checked_tables(&envelope)?;
     let required = scene.required_file_len(bytes.len())?;
     bytes
         .try_reserve_exact(required - bytes.len())

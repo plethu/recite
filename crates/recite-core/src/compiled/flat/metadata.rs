@@ -7,7 +7,7 @@ use super::block_speaker::SPEAKER_TABLE;
 use super::reserve_tables;
 use super::scalar::{self, SCALAR_LEN, SCALAR_WIDTH, ScalarError, ScalarView};
 use super::source_files::SOURCE_MAP_TABLE;
-use super::strings::{BodyPool, append_body_string, charge_string};
+use super::strings::{BodyPool, StringBudget, append_body_string};
 use super::{Envelope, EnvelopeError, Table, add_size, index, row_bytes, wire_size};
 
 #[cfg(test)]
@@ -89,7 +89,7 @@ enum ValueKind {
 impl<'a> MetadataRows<'a> {
     pub(super) fn read(
         envelope: &Envelope<'a>,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self, MetadataError> {
         let entries = envelope.table(METADATA_TABLE).ok_or(MetadataError::Table)?;
         let scalars = envelope
@@ -118,7 +118,7 @@ impl<'a> MetadataRows<'a> {
         &self,
         source_map_count: u32,
         scalar_count: u32,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<(), MetadataError> {
         let mut next = 0;
         for ordinal in 0..self.entries.row_count {
@@ -128,7 +128,9 @@ impl<'a> MetadataRows<'a> {
             }
             next = row.scalars.end;
             validate_source_map(row.source_map, source_map_count)?;
-            charge_string(row.key, remaining).ok_or(MetadataError::StringBudget)?;
+            remaining
+                .charge(row.key)
+                .ok_or(MetadataError::StringBudget)?;
         }
         if next != scalar_count {
             return Err(MetadataError::ScalarRange);
@@ -137,7 +139,7 @@ impl<'a> MetadataRows<'a> {
             if let ScalarView::String(value) =
                 scalar::read(self.pool, row).map_err(MetadataError::Scalar)?
             {
-                charge_string(value, remaining).ok_or(MetadataError::StringBudget)?;
+                remaining.charge(value).ok_or(MetadataError::StringBudget)?;
             }
         }
         Ok(())

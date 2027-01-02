@@ -22,23 +22,23 @@ const CHOICE_WIDTH: usize = TEXT_ROW_WIDTHS[1] as usize;
 
 fn with_rows<'a, T>(
     bytes: &'a [u8],
-    remaining: &mut usize,
+    remaining: &mut StringBudget,
     inspect: impl FnOnce(LineChoiceRows<'a>, &Conditions<'a>, &Envelope<'a>) -> T,
 ) -> Result<T> {
     let envelope = Envelope::read(bytes, &WIDTHS).unwrap();
-    let conditions = Conditions::read(&envelope, &mut envelope.body_strings.len()).unwrap();
-    let reasons = AvailabilityReasons::read(&envelope, &mut envelope.body_strings.len()).unwrap();
+    let conditions = Conditions::read(&envelope, &mut envelope.string_budget()).unwrap();
+    let reasons = AvailabilityReasons::read(&envelope, &mut envelope.string_budget()).unwrap();
     let rows = LineChoiceRows::read(&envelope, COUNTS, &conditions, &reasons, remaining)?;
     Ok(inspect(rows, &conditions, &envelope))
 }
 
 fn assert_rejected(bytes: &[u8], budget: usize, expected: Error) {
-    let mut remaining = budget;
+    let mut remaining = StringBudget::new(budget);
     assert_eq!(
         with_rows(bytes, &mut remaining, |_, _, _| ()),
         Err(expected)
     );
-    assert_eq!(remaining, budget);
+    assert_eq!(remaining, StringBudget::new(budget));
 }
 
 fn assert_interpolation(
@@ -65,7 +65,8 @@ fn borrows_v0_fields_in_source_order_and_preserves_later_roots() {
     let owned = decode_compiled_dialogue_messagepack(&v0).unwrap();
     assert_eq!(owned.lines, original.lines);
     assert_eq!(owned.choices, original.choices);
-    let (bytes, mut remaining) = fixture::encode(&owned);
+    let (bytes, remaining) = fixture::encode(&owned);
+    let mut remaining = StringBudget::new(remaining);
     assert_eq!(fixture::encode(&original).0, bytes);
 
     with_rows(&bytes, &mut remaining, |rows, conditions, envelope| {
@@ -81,10 +82,9 @@ fn borrows_v0_fields_in_source_order_and_preserves_later_roots() {
         };
         assert_eq!(conditions.call(trailing).unwrap().function, "statement");
 
-        let spans =
-            source_map::SourceMap::read(envelope, &mut envelope.body_strings.len()).unwrap();
+        let spans = source_map::SourceMap::read(envelope, &mut envelope.string_budget()).unwrap();
         let metadata =
-            metadata::MetadataRows::read(envelope, &mut envelope.body_strings.len()).unwrap();
+            metadata::MetadataRows::read(envelope, &mut envelope.string_budget()).unwrap();
         for (ordinal, line) in (0..).zip(&owned.lines) {
             let view = rows.line(LineIndex::new(ordinal)).unwrap();
             assert_eq!(view.id, line.id.as_str());
@@ -184,14 +184,15 @@ fn borrows_v0_fields_in_source_order_and_preserves_later_roots() {
         }
     })
     .unwrap();
-    assert_eq!(remaining, 0);
+    assert_eq!(remaining.remaining(), 0);
 }
 
 #[test]
 fn optional_fields_use_independent_presence_and_zero_unused_words() {
     let mut payload = text_payload();
     payload.choices[2].availability_reason_override = Some("missing".try_into().unwrap());
-    let (bytes, mut budget) = fixture::encode(&CompiledDialogue::new(payload));
+    let (bytes, budget) = fixture::encode(&CompiledDialogue::new(payload));
+    let mut budget = StringBudget::new(budget);
     with_rows(&bytes, &mut budget, |rows, _, envelope| {
         let table = envelope.table(CHOICE_TABLE).unwrap();
         let first = table.row(0).unwrap();
@@ -221,7 +222,7 @@ fn optional_fields_use_independent_presence_and_zero_unused_words() {
         );
     })
     .unwrap();
-    assert_eq!(budget, 0);
+    assert_eq!(budget.remaining(), 0);
 }
 
 #[test]
@@ -328,8 +329,8 @@ fn shared_budget_charges_aliased_source_text_for_each_choice() {
     let mut payload = text_payload();
     let long_source = "x".repeat(64 * 1024);
     payload.choices[0].availability_requirement_source_text = Some(long_source.clone());
-    let (mut bytes, mut budget) = fixture::encode(&CompiledDialogue::new(payload));
-    let exact_budget = budget;
+    let (mut bytes, exact_budget) = fixture::encode(&CompiledDialogue::new(payload));
+    let mut budget = StringBudget::new(exact_budget);
     with_rows(&bytes, &mut budget, |rows, _, _| {
         let source = rows
             .choice(ChoiceIndex::new(0))
@@ -338,7 +339,7 @@ fn shared_budget_charges_aliased_source_text_for_each_choice() {
         assert_eq!(source, Some(long_source.as_str()));
     })
     .unwrap();
-    assert_eq!(budget, 0);
+    assert_eq!(budget.remaining(), 0);
     assert_rejected(&bytes, exact_budget - 1, Error::StringBudget);
 
     let table = table_start(&bytes, CHOICE_TABLE);
@@ -373,7 +374,8 @@ fn zero_lines_and_choices_keep_empty_lookups_and_leave_roots_available() {
     payload.choices.clear();
     payload.line_lookup = Default::default();
     payload.choice_lookup = Default::default();
-    let (bytes, mut budget) = fixture::encode(&CompiledDialogue::new(payload));
+    let (bytes, budget) = fixture::encode(&CompiledDialogue::new(payload));
+    let mut budget = StringBudget::new(budget);
     with_rows(&bytes, &mut budget, |rows, conditions, _| {
         assert_eq!((rows.counts().lines, rows.counts().choices), (0, 0));
         assert!(rows.line(LineIndex::new(0)).is_none());
@@ -384,7 +386,7 @@ fn zero_lines_and_choices_keep_empty_lookups_and_leave_roots_available() {
         assert_eq!(conditions.len(), 1);
     })
     .unwrap();
-    assert_eq!(budget, 0);
+    assert_eq!(budget.remaining(), 0);
 }
 
 #[test]
@@ -419,6 +421,7 @@ fn interpolation_row_and_lookup_aliases_share_the_same_budget() {
     assert_rejected(&bytes, pool_len, Error::Lookup(LookupError::String));
 
     assert_rejected(&bytes, exact_budget - 1, Error::StringBudget);
+    let mut exact_budget = StringBudget::new(exact_budget);
     with_rows(&bytes, &mut exact_budget, |rows, _, _| {
         let line = rows.line(LineIndex::new(0)).unwrap();
         assert_eq!(line.interpolation.singular.decoded, long_id);
@@ -432,5 +435,5 @@ fn interpolation_row_and_lookup_aliases_share_the_same_budget() {
         );
     })
     .unwrap();
-    assert_eq!(exact_budget, 0);
+    assert_eq!(exact_budget.remaining(), 0);
 }

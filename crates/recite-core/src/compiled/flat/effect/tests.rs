@@ -50,7 +50,7 @@ fn fixture(effects: &[CompiledEffect]) -> Vec<u8> {
 fn read_error(bytes: &[u8]) -> EffectError {
     {
         let envelope = &Envelope::read(bytes, &WIDTHS).expect("valid envelope");
-        Effects::read(envelope, &mut envelope.body_strings.len())
+        Effects::read(envelope, &mut envelope.string_budget())
     }
     .unwrap_err()
 }
@@ -77,8 +77,7 @@ fn reads_source_order_and_borrows_every_argument_type() {
         ),
     ]);
     let envelope = Envelope::read(&bytes, &WIDTHS).expect("valid envelope");
-    let effects =
-        Effects::read(&envelope, &mut envelope.body_strings.len()).expect("valid effects");
+    let effects = Effects::read(&envelope, &mut envelope.string_budget()).expect("valid effects");
     assert_eq!(effects.len(), 3);
     let first = effects.get(EffectIndex::new(0)).expect("first effect");
     assert_eq!(
@@ -131,7 +130,7 @@ fn accepts_empty_tables() {
     let bytes = fixture(&[]);
     let envelope = Envelope::read(&bytes, &WIDTHS).expect("valid envelope");
     assert_eq!(
-        Effects::read(&envelope, &mut envelope.body_strings.len())
+        Effects::read(&envelope, &mut envelope.string_budget())
             .expect("valid effects")
             .len(),
         0

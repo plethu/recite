@@ -8,7 +8,7 @@ use super::argument::{self, ARGUMENT_WIDTH, ArgumentError, Arguments};
 use super::metadata::METADATA_SCALARS_TABLE;
 use super::reserve_tables;
 use super::source_files::SOURCE_MAP_TABLE;
-use super::strings::{BodyPool, append_body_string, charge_string};
+use super::strings::{BodyPool, StringBudget, append_body_string};
 use super::{Envelope, EnvelopeError, Table, add_size, index, row_bytes, wire_size, word};
 
 #[cfg(test)]
@@ -71,7 +71,7 @@ struct EffectRow<'a> {
 impl<'a> Effects<'a> {
     pub(super) fn read(
         envelope: &Envelope<'a>,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self, EffectError> {
         let rows = envelope.table(EFFECT_TABLE).ok_or(EffectError::Table)?;
         let args = envelope
@@ -106,8 +106,10 @@ impl<'a> Effects<'a> {
                 return Err(EffectError::ArgumentRange);
             }
             next = row.args.end;
-            charge_string(row.id, &mut budget).ok_or(EffectError::StringBudget)?;
-            charge_string(row.function, &mut budget).ok_or(EffectError::StringBudget)?;
+            budget.charge(row.id).ok_or(EffectError::StringBudget)?;
+            budget
+                .charge(row.function)
+                .ok_or(EffectError::StringBudget)?;
             validate_fields(row.id, row.function, row.source_map, source_map_count)?;
         }
         if next != arg_count {

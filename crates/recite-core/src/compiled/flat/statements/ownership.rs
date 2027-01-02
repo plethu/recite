@@ -5,7 +5,7 @@ use crate::compiled::{
 };
 
 use super::super::condition::{Conditions, RootView};
-use super::super::strings::charge_string;
+use super::super::strings::StringBudget;
 use super::super::word;
 use super::row::ARM_PREFIX_OFFSET;
 use super::{
@@ -19,7 +19,7 @@ impl StatementRows<'_> {
         block_range: &impl Fn(BlockIndex) -> Option<StatementRange>,
         conditions: &Conditions<'_>,
         mut next_root: u32,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<()> {
         let mut claims = Claims::default();
         let owned_arms = self.validate_arms(counts, &mut claims, remaining)?;
@@ -96,7 +96,7 @@ impl StatementRows<'_> {
         &self,
         counts: ReferencedCounts,
         claims: &mut Claims,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<u32> {
         let mut nonempty = 0u32;
         let mut owned = 0;
@@ -104,7 +104,9 @@ impl StatementRows<'_> {
             super::visit_owner();
             let row = self.arm(MatchArmIndex::new(ordinal))?;
             if let Pattern::Variant(value) = row.pattern {
-                charge_string(value, remaining).ok_or(StatementError::StringBudget)?;
+                remaining
+                    .charge(value)
+                    .ok_or(StatementError::StringBudget)?;
             }
             check_index(row.source_map.as_u32(), counts.source_maps)?;
             let empty = row.statements.is_empty();

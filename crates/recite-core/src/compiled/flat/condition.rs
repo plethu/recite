@@ -3,7 +3,7 @@ use crate::lexical::has_name_shape;
 
 use super::argument::{ARGUMENT_WIDTH, ArgumentError, Arguments};
 use super::effect::EFFECT_ID_INDEX_TABLE;
-use super::strings::{BodyPool, charge_string};
+use super::strings::{BodyPool, StringBudget};
 use super::{Envelope, EnvelopeError, Table, index, word};
 
 mod encode;
@@ -109,7 +109,7 @@ impl ExactSizeIterator for Children<'_> {}
 impl<'a> Conditions<'a> {
     pub(super) fn read(
         envelope: &Envelope<'a>,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self, ConditionError> {
         let [roots, nodes, calls, args] = [ROOT_TABLE, NODE_TABLE, CALL_TABLE, ARGUMENT_TABLE]
             .map(|ordinal| envelope.table(ordinal).ok_or(ConditionError::Table));
@@ -268,7 +268,11 @@ impl<'a> Conditions<'a> {
         Ok(())
     }
 
-    fn validate_calls(&self, arg_count: u32, remaining: &mut usize) -> Result<(), ConditionError> {
+    fn validate_calls(
+        &self,
+        arg_count: u32,
+        remaining: &mut StringBudget,
+    ) -> Result<(), ConditionError> {
         let mut next = 0;
         for ordinal in 0..self.calls.row_count {
             let [offset, len, start, count] = self.call_row(ordinal)?;
@@ -280,7 +284,9 @@ impl<'a> Conditions<'a> {
                 .filter(|&end| end <= arg_count)
                 .ok_or(ConditionError::ArgumentRange)?;
             let function = self.function(offset, len)?;
-            charge_string(function, remaining).ok_or(ConditionError::StringBudget)?;
+            remaining
+                .charge(function)
+                .ok_or(ConditionError::StringBudget)?;
             if !has_name_shape(function) {
                 return Err(ConditionError::Function);
             }

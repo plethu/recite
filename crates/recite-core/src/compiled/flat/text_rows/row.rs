@@ -4,6 +4,7 @@ use crate::compiled::{
 
 use super::super::interpolation::{InterpolationRows, InterpolationView, ORDINAL_TABLE, RowCounts};
 use super::super::strings::BodyPool;
+use super::super::strings::StringBudget;
 use super::super::{Envelope, Table, add_size, word};
 use super::{Result, TextRowError};
 
@@ -58,7 +59,7 @@ pub(super) struct Rows<'a> {
 }
 
 impl<'a> Rows<'a> {
-    pub(super) fn read(envelope: &Envelope<'a>, remaining: &mut usize) -> Result<Self> {
+    pub(super) fn read(envelope: &Envelope<'a>, remaining: &mut StringBudget) -> Result<Self> {
         let lines = envelope.table(LINE_TABLE).ok_or(TextRowError::Table)?;
         let choices = envelope.table(CHOICE_TABLE).ok_or(TextRowError::Table)?;
         if [lines.row_width, choices.row_width] != TEXT_ROW_WIDTHS {

@@ -22,6 +22,10 @@ impl<'a> BodyPool<'a> {
 }
 
 impl<'a> Envelope<'a> {
+    pub(super) fn string_budget(&self) -> StringBudget {
+        StringBudget::new(self.body_strings.len())
+    }
+
     pub(super) fn body_pool(&self) -> BodyPool<'a> {
         BodyPool::new(self.pool_offset, self.body_strings)
     }
@@ -46,7 +50,40 @@ pub(super) fn append_body_string(
     Ok(reference)
 }
 
-pub(super) fn charge_string(value: &str, remaining: &mut usize) -> Option<()> {
-    *remaining = remaining.checked_sub(value.len())?;
-    Some(())
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) struct StringBudget {
+    remaining: usize,
+    last_end: usize,
+}
+
+impl StringBudget {
+    pub(super) fn new(remaining: usize) -> Self {
+        Self {
+            remaining,
+            last_end: 0,
+        }
+    }
+
+    pub(super) fn charge(&mut self, value: &str) -> Option<()> {
+        self.remaining = self.remaining.checked_sub(value.len())?;
+        self.last_end = self.last_end.max(nonempty_end(value));
+        Some(())
+    }
+
+    pub(super) fn remaining(self) -> usize {
+        self.remaining
+    }
+
+    pub(super) fn covers(self, body: &str) -> bool {
+        // Aliases can exhaust the charge without reaching the declared body end.
+        self.remaining() == 0 && self.last_end == nonempty_end(body)
+    }
+}
+
+fn nonempty_end(value: &str) -> usize {
+    if value.is_empty() {
+        return 0;
+    }
+    // Compare addresses of validated subslices of the same body pool.
+    value.as_bytes().as_ptr_range().end.addr()
 }

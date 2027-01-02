@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 
 use super::scene_header::SCENE_HEADER_WIDTHS;
-use super::strings::{BodyPool, STRING_REF_LEN, append_body_string, charge_string};
+use super::strings::{BodyPool, STRING_REF_LEN, StringBudget, append_body_string};
 use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size, word};
 
 #[cfg(test)]
@@ -37,7 +37,7 @@ impl<'a> Lookup<'a> {
         envelope: &Envelope<'a>,
         ordinal: usize,
         target_count: u32,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
         target_id: impl Fn(u32) -> Option<&'row str>,
     ) -> Result<Self, LookupError> {
         let mut budget = *remaining;
@@ -76,7 +76,7 @@ impl<'a> LookupRows<'a> {
         envelope: &Envelope<'a>,
         ordinal: usize,
         target_count: u32,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self, LookupError> {
         let table = envelope.table(ordinal).ok_or(LookupError::Table)?;
         if table.row_width != LOOKUP_WIDTH {
@@ -93,7 +93,7 @@ impl<'a> LookupRows<'a> {
         // Budget the keys before comparisons so overlapping references cannot amplify scans.
         for ordinal in 0..target_count {
             let (id, _) = lookup.entry(ordinal)?;
-            charge_string(id, remaining).ok_or(LookupError::String)?;
+            remaining.charge(id).ok_or(LookupError::String)?;
         }
         Ok(lookup)
     }

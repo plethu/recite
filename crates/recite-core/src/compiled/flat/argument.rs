@@ -4,7 +4,7 @@ use crate::compiled::CompiledArgument;
 use crate::lexical::has_name_shape;
 
 use super::scalar::{self, SCALAR_LEN, SCALAR_WIDTH, ScalarError, ScalarView};
-use super::strings::{BodyPool, append_body_string, charge_string};
+use super::strings::{BodyPool, StringBudget, append_body_string};
 use super::{Envelope, EnvelopeError, Table, index, word};
 
 #[cfg(test)]
@@ -38,7 +38,7 @@ impl<'a> Arguments<'a> {
     pub(super) fn read(
         envelope: &Envelope<'a>,
         table: &Table<'a>,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self, ArgumentError> {
         if table.row_width != ARGUMENT_WIDTH {
             return Err(ArgumentError::Table);
@@ -51,13 +51,13 @@ impl<'a> Arguments<'a> {
         for argument in args.iter() {
             match argument? {
                 ArgumentView::Identifier(name) => {
-                    charge_string(name, remaining).ok_or(ArgumentError::StringBudget)?;
+                    remaining.charge(name).ok_or(ArgumentError::StringBudget)?;
                     if !has_name_shape(name) {
                         return Err(ArgumentError::Identifier);
                     }
                 }
                 ArgumentView::Value(ScalarView::String(value)) => {
-                    charge_string(value, remaining).ok_or(ArgumentError::StringBudget)?;
+                    remaining.charge(value).ok_or(ArgumentError::StringBudget)?;
                 }
                 ArgumentView::Value(_) => {}
             }

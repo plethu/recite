@@ -1,3 +1,4 @@
+use super::super::strings::StringBudget;
 use crate::ast::InterpolationType::{Boolean, Float, Integer, String as StringType};
 use crate::compiled::{
     CompiledChoice, CompiledChoiceEcho, CompiledDivertTarget, CompiledInterpolationBinding,
@@ -114,9 +115,9 @@ fn views_borrow_text_and_keep_binding_order_and_presence() {
     let (tables, pool, _) = encoded();
     let bytes = pack(&tables, &pool);
     let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
-    let mut remaining = pool.len() - PREFIX.len();
+    let mut remaining = StringBudget::new(pool.len() - PREFIX.len());
     let rows = InterpolationRows::read(&envelope, COUNTS, &mut remaining).unwrap();
-    assert_eq!(remaining, 0);
+    assert_eq!(remaining.remaining(), 0);
     let plural = rows.get(0).unwrap();
     assert_eq!(plural.mode, Current);
     assert_eq!(plural.singular.decoded, "先 {literal} {z} {a} {z}");
@@ -244,7 +245,7 @@ fn rejects_noncanonical_tables_and_witnesses() {
         let bytes = pack(&changed, &pool);
         let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
         assert_eq!(
-            InterpolationRows::read(&envelope, COUNTS, &mut pool.len()).unwrap_err(),
+            InterpolationRows::read(&envelope, COUNTS, &mut envelope.string_budget()).unwrap_err(),
             expected,
             "table {table}, byte {at}"
         );
@@ -259,7 +260,7 @@ fn a_plural_count_used_in_text_cannot_claim_to_be_unused() {
     let bytes = pack(&tables, &pool);
     let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
     assert_eq!(
-        InterpolationRows::read(&envelope, COUNTS, &mut pool.len()).unwrap_err(),
+        InterpolationRows::read(&envelope, COUNTS, &mut envelope.string_budget()).unwrap_err(),
         Error::Witness
     );
 }
@@ -286,7 +287,7 @@ fn rejects_wrong_row_counts_and_aliases_over_the_shared_budget() {
         ),
     ] {
         assert_eq!(
-            InterpolationRows::read(&envelope, counts, &mut pool.len()).unwrap_err(),
+            InterpolationRows::read(&envelope, counts, &mut envelope.string_budget()).unwrap_err(),
             error
         );
     }
@@ -295,12 +296,12 @@ fn rejects_wrong_row_counts_and_aliases_over_the_shared_budget() {
     tables[0][8..12].copy_from_slice(&u32::try_from(pool.len()).unwrap().to_le_bytes());
     let bytes = pack(&tables, &pool);
     let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
-    let mut remaining = pool.len() - PREFIX.len();
+    let mut remaining = StringBudget::new(pool.len() - PREFIX.len());
     assert_eq!(
         InterpolationRows::read(&envelope, COUNTS, &mut remaining).unwrap_err(),
         Error::StringBudget
     );
-    assert_eq!(remaining, pool.len() - PREFIX.len());
+    assert_eq!(remaining, StringBudget::new(pool.len() - PREFIX.len()));
 }
 
 #[test]

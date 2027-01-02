@@ -7,7 +7,7 @@ use super::lookup::{BLOCK_LOOKUP_TABLE, Lookup, LookupError};
 use super::scene_header::CompiledAssetHeaderView;
 use super::source_files::SOURCE_MAP_TABLE;
 use super::source_map::SourceMap;
-use super::strings::{BodyPool, append_body_string, charge_string};
+use super::strings::{BodyPool, StringBudget, append_body_string};
 use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size, word};
 use super::{checked_range, reserve_tables};
 
@@ -68,7 +68,7 @@ impl<'a> BlockSpeakerRows<'a> {
         counts: RowCounts,
         header: &CompiledAssetHeaderView<'a>,
         source_map: &SourceMap<'a>,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self, BlockSpeakerError> {
         let blocks = envelope
             .table(BLOCK_TABLE)
@@ -88,7 +88,7 @@ impl<'a> BlockSpeakerRows<'a> {
             for ordinal in 0..table.row_count {
                 let row = table.row(ordinal).ok_or(BlockSpeakerError::Table)?;
                 let id = row_id(pool, row).ok_or(BlockSpeakerError::Id)?;
-                charge_string(id, &mut budget).ok_or(BlockSpeakerError::StringBudget)?;
+                budget.charge(id).ok_or(BlockSpeakerError::StringBudget)?;
             }
         }
         let block_lookup = Lookup::read(

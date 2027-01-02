@@ -5,6 +5,7 @@ use crate::compiled::CompiledInterpolationMode;
 
 use super::availability_reason::MAPPING_LOOKUP_TABLE;
 use super::strings::BodyPool;
+use super::strings::StringBudget;
 use super::{Envelope, EnvelopeError, add_size, index, wire_size, word};
 
 mod encode;
@@ -145,7 +146,7 @@ impl<'a> InterpolationRows<'a> {
     pub(super) fn read(
         envelope: &Envelope<'a>,
         counts: RowCounts,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self> {
         let tables = [0, 1, 2].map(|i| envelope.table(DESCRIPTOR_TABLE + i));
         let [Some(descriptors), Some(bindings), Some(ordinals)] = tables else {

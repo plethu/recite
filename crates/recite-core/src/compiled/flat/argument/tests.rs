@@ -1,4 +1,5 @@
 use super::super::scalar::{self, ScalarError};
+use super::super::strings::StringBudget;
 use super::super::{body_pool_offset, write};
 use super::{
     ARGUMENT_WIDTH, ArgumentError, Arguments, CompiledArgument, Envelope, IDENTIFIER, SCALAR_LEN,
@@ -9,7 +10,7 @@ fn read_error(row: [u8; SCALAR_LEN], pool: &str, budget: usize) -> ArgumentError
     let bytes = write(&[ARGUMENT_WIDTH], &[&row], pool, "header").expect("envelope bytes");
     let envelope = Envelope::read(&bytes, &[ARGUMENT_WIDTH]).expect("valid envelope");
     let table = envelope.table(0).expect("argument table");
-    let mut remaining = budget;
+    let mut remaining = StringBudget::new(budget);
     Arguments::read(&envelope, &table, &mut remaining).unwrap_err()
 }
 

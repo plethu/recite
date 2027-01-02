@@ -347,7 +347,7 @@ fn read_lookup<'a, 'row>(
         envelope,
         ordinal,
         count,
-        &mut envelope.body_strings.len(),
+        &mut envelope.string_budget(),
         target_id,
     )
 }

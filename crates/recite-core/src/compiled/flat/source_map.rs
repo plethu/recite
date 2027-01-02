@@ -4,6 +4,7 @@ use crate::compiled::{
 };
 
 use super::source_files::{SOURCE_MAP_TABLE, SourceFiles, SourceFilesError};
+use super::strings::StringBudget;
 use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size};
 
 #[cfg(test)]
@@ -43,7 +44,7 @@ pub(super) struct SourceMap<'a> {
 impl<'a> SourceMap<'a> {
     pub(super) fn read(
         envelope: &Envelope<'a>,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self, SourceMapError> {
         let table = envelope
             .table(SOURCE_MAP_TABLE)

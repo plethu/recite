@@ -1,3 +1,4 @@
+use super::super::strings::StringBudget;
 use crate::compiled::{
     BlockIndex, ChoiceIndex, CompiledChoiceEcho, CompiledConditionCall, CompiledDialogue,
     EffectIndex, LineIndex, MatchArmIndex, MetadataIndex, SchemaFingerprint, SourceFileIndex,
@@ -121,9 +122,9 @@ fn all_32_tables_match_v0_and_borrow_from_the_input() {
             "empty table {ordinal}"
         );
     }
-    let mut budget = envelope.body_strings.len();
+    let mut budget = envelope.string_budget();
     Scene::read_tables(&envelope, &mut budget).unwrap();
-    assert_eq!(budget, 0);
+    assert_eq!(budget.remaining(), 0);
     assert_eq!(scene.header.asset_id, owned.header.asset_id.as_str());
     assert_eq!(
         scene.header.compiler_version,
@@ -403,9 +404,9 @@ fn source_path_and_metadata_aliases_spend_one_scene_budget() {
     );
 
     let envelope = Envelope::read(&bytes, &WIDTHS).unwrap();
-    let mut budget = exact;
+    let mut budget = StringBudget::new(exact);
     let scene = Scene::read_tables(&envelope, &mut budget).unwrap();
-    assert_eq!(budget, 0);
+    assert_eq!(budget.remaining(), 0);
     let key = scene.metadata.get(MetadataIndex::new(0)).unwrap().key;
     assert!(std::ptr::eq(
         key,
@@ -416,7 +417,7 @@ fn source_path_and_metadata_aliases_spend_one_scene_budget() {
             .unwrap()
     ));
     assert!(matches!(
-        Scene::read_tables(&envelope, &mut (exact - 1)),
+        Scene::read_tables(&envelope, &mut StringBudget::new(exact - 1)),
         Err(SceneError::Statements(StatementError::StringBudget))
     ));
 }

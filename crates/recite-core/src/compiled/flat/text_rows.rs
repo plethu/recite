@@ -8,7 +8,7 @@ use super::interpolation::{InterpolationError, RowCounts};
 use super::lookup::{
     CHOICE_LOOKUP_TABLE, LINE_LOOKUP_TABLE, Lookup, LookupError, LookupRows, validate_disjoint_ids,
 };
-use super::strings::charge_string;
+use super::strings::StringBudget;
 use super::{Envelope, EnvelopeError, add_size, checked_range};
 
 mod encode;
@@ -76,7 +76,7 @@ impl<'a> LineChoiceRows<'a> {
         counts: ReferencedCounts,
         conditions: &Conditions<'a>,
         reasons: &AvailabilityReasons<'a>,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<Self> {
         let mut budget = *remaining;
         let rows = Rows::read(envelope, &mut budget)?;
@@ -140,7 +140,7 @@ impl Rows<'_> {
         &self,
         counts: ReferencedCounts,
         conditions: &Conditions<'_>,
-        remaining: &mut usize,
+        remaining: &mut StringBudget,
     ) -> Result<u32> {
         let RowCounts { lines, choices } = self.counts();
         for ordinal in 0..lines {
@@ -199,7 +199,7 @@ fn validate_common(
     metadata: MetadataRange,
     source_map: SourceMapIndex,
     counts: ReferencedCounts,
-    remaining: &mut usize,
+    remaining: &mut StringBudget,
 ) -> Result<()> {
     charge(id, remaining)?;
     if id.trim().is_empty() {
@@ -214,6 +214,6 @@ fn validate_common(
     Ok(())
 }
 
-fn charge(text: &str, remaining: &mut usize) -> Result<()> {
-    charge_string(text, remaining).ok_or(TextRowError::StringBudget)
+fn charge(text: &str, remaining: &mut StringBudget) -> Result<()> {
+    remaining.charge(text).ok_or(TextRowError::StringBudget)
 }

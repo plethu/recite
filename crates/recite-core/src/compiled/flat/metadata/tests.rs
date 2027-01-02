@@ -52,7 +52,7 @@ fn borrows_ordered_metadata_with_repeated_keys_and_distinct_value_shapes() {
     ]);
     let envelope = Envelope::read(&bytes, &WIDTHS).expect("valid envelope");
     let rows =
-        MetadataRows::read(&envelope, &mut envelope.body_strings.len()).expect("valid metadata");
+        MetadataRows::read(&envelope, &mut envelope.string_budget()).expect("valid metadata");
     let first = rows.get(MetadataIndex::new(0)).expect("first row");
     assert_eq!(first.key, "語");
     assert_eq!(first.source_map, Some(SourceMapIndex::new(0)));
@@ -92,7 +92,7 @@ fn borrows_ordered_metadata_with_repeated_keys_and_distinct_value_shapes() {
     let empty = fixture(&[]);
     let envelope = Envelope::read(&empty, &WIDTHS).expect("valid envelope");
     let rows =
-        MetadataRows::read(&envelope, &mut envelope.body_strings.len()).expect("empty metadata");
+        MetadataRows::read(&envelope, &mut envelope.string_budget()).expect("empty metadata");
     assert_eq!(
         rows.get(MetadataIndex::new(0)).unwrap_err(),
         MetadataError::Table
@@ -135,7 +135,7 @@ fn rejects_invalid_rows_and_noncanonical_scalar_coverage() {
         changed[at..at + 4].copy_from_slice(&word.to_le_bytes());
         let envelope = Envelope::read(&changed, &WIDTHS).expect("valid envelope");
         assert_eq!(
-            MetadataRows::read(&envelope, &mut envelope.body_strings.len()).unwrap_err(),
+            MetadataRows::read(&envelope, &mut envelope.string_budget()).unwrap_err(),
             error,
             "word at {at}"
         );
@@ -151,7 +151,7 @@ fn charges_keys_and_scalar_strings_to_one_body_pool_budget() {
     bytes.copy_within(metadata..metadata + 8, scalar + 4);
     let envelope = Envelope::read(&bytes, &WIDTHS).expect("valid envelope");
     assert_eq!(
-        MetadataRows::read(&envelope, &mut envelope.body_strings.len()).unwrap_err(),
+        MetadataRows::read(&envelope, &mut envelope.string_budget()).unwrap_err(),
         MetadataError::StringBudget
     );
 }

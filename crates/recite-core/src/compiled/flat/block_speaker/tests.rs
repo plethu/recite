@@ -301,7 +301,7 @@ fn writer_checks_sizes_and_rolls_back_pool_on_failure() -> Result<(), Box<dyn Er
 
 fn read_rows<'a>(envelope: &Envelope<'a>) -> Result<BlockSpeakerRows<'a>, BlockSpeakerError> {
     let header = CompiledAssetHeaderView::read(envelope).unwrap();
-    let mut remaining = envelope.body_strings.len();
+    let mut remaining = envelope.string_budget();
     let source_map = SourceMap::read(envelope, &mut remaining).unwrap();
     BlockSpeakerRows::read(envelope, COUNTS, &header, &source_map, &mut remaining)
 }
