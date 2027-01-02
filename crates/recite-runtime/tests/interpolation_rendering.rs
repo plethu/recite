@@ -208,7 +208,7 @@ fn literal_brackets_keep_their_backslashes_in_current_and_released_assets() {
     assert_eq!(asset.lines[0].authored_source_text, r"Read \[sic\] now.");
     let current = encode_compiled_dialogue_messagepack(&asset).expect("encode");
     // The same source compiled by Recite 0.3.1 as literal-brackets.recite.
-    let released = include_bytes!("support/literal_brackets_0_3_1.recitec");
+    let released = include_bytes!("../../../tests/support/literal_brackets_0_3_1.recitec");
     for bytes in [current.as_slice(), released.as_slice()] {
         let loaded = decode_compiled_dialogue_messagepack(bytes).expect("asset loads");
         let line = first_line(&loaded);

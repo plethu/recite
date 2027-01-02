@@ -355,3 +355,21 @@ fn load_stream_hash_and_first_access_have_fixed_allocation_cost() {
         observed_hash_cost = Some(cost);
     }
 }
+
+#[test]
+fn released_asset_keeps_canonical_bytes_and_identity_after_conversion() {
+    let released = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/support/literal_brackets_0_3_1.recitec"
+    ));
+    let legacy = decode_compiled_dialogue_messagepack(released).unwrap();
+    let flat = encode(&legacy).unwrap();
+    let (scene, identity) = Scene::read_with_identity(&flat, flat.len()).unwrap();
+    let mut canonical = Vec::new();
+    scene.write_canonical(flat.len(), &mut canonical).unwrap();
+    assert_eq!(canonical.as_slice(), released);
+    assert_eq!(
+        identity.digest().as_bytes(),
+        blake3::hash(released).as_bytes()
+    );
+}
