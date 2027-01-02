@@ -31,6 +31,7 @@ impl CliError {
             Self::ProjectSchema { source } => {
                 messages.format(MsgId::CliErrorGeneric, [("message", source.to_string())])
             }
+            Self::AssetUpgrade { path, refusal } => refusal.message(path, messages),
             Self::Upgrade(error) => {
                 messages.format(MsgId::CliErrorGeneric, [("message", error.to_string())])
             }

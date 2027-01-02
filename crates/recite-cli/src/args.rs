@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand};
 
 use crate::commands::publish_conversion::PublishConversionArgs;
+use crate::commands::upgrade::UpgradeArgs;
 
 mod edits;
 mod localisation;
@@ -49,6 +50,7 @@ pub(crate) enum Command {
     Schema(SchemaCommand),
     #[command(subcommand)]
     Project(ProjectCommand),
+    Upgrade(UpgradeArgs),
     #[command(subcommand)]
     Save(SaveCommand),
     Explain(ExplainArgs),

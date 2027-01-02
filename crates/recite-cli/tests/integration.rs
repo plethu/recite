@@ -139,6 +139,8 @@ mod trace_metrics;
 mod twee_export;
 #[path = "unreadable_files.rs"]
 mod unreadable_files;
+#[path = "upgrade_asset.rs"]
+mod upgrade_asset;
 #[path = "upgrade_host_rust.rs"]
 mod upgrade_host_rust;
 #[path = "upgrade_playback.rs"]

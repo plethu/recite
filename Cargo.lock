@@ -5854,6 +5854,7 @@ dependencies = [
  "recite-protocol",
  "recite-runtime",
  "recite-ui",
+ "rustix",
  "same-file",
  "serde",
  "serde_json",

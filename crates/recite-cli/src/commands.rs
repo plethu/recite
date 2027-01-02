@@ -45,6 +45,7 @@ pub(crate) mod save;
 mod schema;
 mod script_project;
 mod stats;
+pub(crate) mod upgrade;
 mod validate;
 #[cfg(feature = "bench")]
 use bench::bench_command;
@@ -91,6 +92,7 @@ fn dispatch(
         Command::Block(command) => block::run(command, stderr, messages),
         Command::Schema(command) => schema::run(command, stdout, stderr, messages),
         Command::Project(command) => project::run(command, stderr, messages),
+        Command::Upgrade(args) => upgrade::run(&args, stderr, messages),
         Command::Save(command) => save::run(command, stdout, stderr, messages),
         Command::Explain(args) => explain_command(&args, stdout, messages),
         Command::Lsp { .. } => {

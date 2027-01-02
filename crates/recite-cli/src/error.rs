@@ -1,3 +1,4 @@
+use crate::commands::upgrade::UpgradeRefusal;
 use crate::dialogue_locale::DialogueCatalogMalformedReason;
 use crate::schema_inspection::error;
 use recite_core::compiled::CompiledAssetDecodeError;
@@ -181,6 +182,10 @@ pub(crate) enum CliError {
     },
     /// An upgrade that stopped for a reason other than the project's diagnostics.
     Upgrade(recite_compiler::authoring::ProjectUpgradeError),
+    AssetUpgrade {
+        path: PathBuf,
+        refusal: UpgradeRefusal,
+    },
     /// A `--schema-source` the upgrade can't use.
     SchemaSource {
         path: PathBuf,

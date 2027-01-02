@@ -342,6 +342,7 @@ pub(crate) fn structured_error(
             fallback_operation,
             fallback_path,
         ),
+        CliError::AssetUpgrade { path, .. } => asset(ErrorCode::Upgrade, fallback_operation, path),
         CliError::SchemaSource { path, refusal } => project::schema_source(path, *refusal),
         CliError::UiCatalog { .. } => generic(
             ErrorCategory::Configuration,

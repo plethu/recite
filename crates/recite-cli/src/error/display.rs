@@ -189,6 +189,7 @@ impl std::fmt::Display for CliError {
             Self::ProjectDiscovery { source } => write!(formatter, "{source}"),
             Self::ProjectSchema { source } => write!(formatter, "{source}"),
             Self::Upgrade(error) => write!(formatter, "{error}"),
+            Self::AssetUpgrade { path, refusal } => write!(formatter, "asset upgrade {}: {refusal:?}", display_path(path)),
             Self::SchemaSource { path, refusal } => match refusal {
                 SchemaSourceRefusal::Unneeded => write!(
                     formatter,

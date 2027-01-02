@@ -16,16 +16,16 @@ diagnostics with stable codes; runtime and filesystem failures exit non-zero.
 Top-level commands operate on dialogue source or compiled assets; grouped commands manage IDs,
 prose, catalogues, recordings, schemas, projects, and saves:
 
-| Group       | Commands                                                                                                                                                              |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                                                               |
-| `prose`     | `check`                                                                                                                                                               |
-| `catalog`   | `status`, `refresh`                                                                                                                                                   |
-| `recording` | `status`, `export`, `import`                                                                                                                                          |
-| `schema`    | `inspect`, `export`, `check`                                                                                                                                          |
-| `project`   | `validate`, `upgrade`                                                                                                                                                 |
-| `save`      | `impact`, `inspect`                                                                                                                                                   |
-| Top-level   | `new`, `validate`, `fmt`, `compile`, `extract`, `watch`, `run`, `trace`, `coverage`, `report`, `export`, `stats`, `play`, `bench`, `import`, `explain`, `completions` |
+| Group       | Commands                                                                                                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`        | `check`, `assign`, `rename`, `reassign`                                                                                                                                          |
+| `prose`     | `check`                                                                                                                                                                          |
+| `catalog`   | `status`, `refresh`                                                                                                                                                              |
+| `recording` | `status`, `export`, `import`                                                                                                                                                     |
+| `schema`    | `inspect`, `export`, `check`                                                                                                                                                     |
+| `project`   | `validate`, `upgrade`                                                                                                                                                            |
+| `save`      | `impact`, `inspect`                                                                                                                                                              |
+| Top-level   | `new`, `validate`, `fmt`, `compile`, `upgrade`, `extract`, `watch`, `run`, `trace`, `coverage`, `report`, `export`, `stats`, `play`, `bench`, `import`, `explain`, `completions` |
 
 Run `recite <group>` to list its commands, or `recite <group> <command> --help` for full flag help.
 
@@ -156,6 +156,14 @@ and [JavaScript](/adapters/javascript/#effects-and-conditions).
 
 Compiles validated source into a deterministic MessagePack `.recitec` asset. Identical inputs and
 compile options produce byte-identical output.
+
+### `recite upgrade FILE.recitec [--dry-run] [-o FILE]`
+
+Convert one legacy MessagePack asset to flat format without opening a project or recompiling source.
+The command verifies the converted asset has the same save identity before replacing the original.
+Use `--output` to keep the original and write to a different file in an existing directory. An
+existing output is accepted only when its bytes already match. Use `--dry-run` to validate the
+conversion and check for conflicts without writing files.
 
 ### `recite project validate [--fresh] [PROJECT_ROOT]`
 

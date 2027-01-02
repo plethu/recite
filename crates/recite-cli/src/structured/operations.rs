@@ -156,6 +156,7 @@ fn dispatch(command: Command, messages: &Messages) -> Result<StructuredOutcome, 
             SchemaCommand::Inspect(_) | SchemaCommand::Check(_) | SchemaCommand::Bindings(_),
         )
         | Command::Project(ProjectCommand::Validate(_) | ProjectCommand::Upgrade(_))
+        | Command::Upgrade(_)
         | Command::Save(_)
         | Command::New(_)
         | Command::Explain(_)

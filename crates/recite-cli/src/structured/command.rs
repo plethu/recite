@@ -59,6 +59,7 @@ impl Command {
                 SchemaCommand::Inspect(_) | SchemaCommand::Check(_) | SchemaCommand::Bindings(_),
             )
             | Self::Project(ProjectCommand::Validate(_) | ProjectCommand::Upgrade(_))
+            | Self::Upgrade(_)
             | Self::Save(_)
             | Self::New(_)
             | Self::Explain(_)

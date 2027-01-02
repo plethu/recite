@@ -980,6 +980,49 @@ files = "string"
 [arguments."cli-error-stable-id-catalog-malformed"]
 catalog = "string"
 
+[arguments."cli-asset-upgrade-unchanged"]
+path = "string"
+
+[arguments."cli-asset-upgrade-planned"]
+path = "string"
+
+[arguments."cli-asset-upgrade-written"]
+path = "string"
+
+[arguments."cli-asset-upgrade-size"]
+path = "string"
+
+[arguments."cli-asset-upgrade-not-regular"]
+path = "string"
+
+[arguments."cli-asset-upgrade-changed"]
+path = "string"
+
+[arguments."cli-asset-upgrade-conflict"]
+path = "string"
+
+[arguments."cli-asset-upgrade-identity-mismatch"]
+path = "string"
+
+[arguments."cli-asset-upgrade-unsupported"]
+path = "string"
+
+[arguments."cli-asset-upgrade-expansion"]
+path = "string"
+limit = "string"
+
+[arguments."cli-asset-upgrade-flat"]
+path = "string"
+reason = "string"
+
+[arguments."cli-asset-upgrade-legacy"]
+path = "string"
+reason = "string"
+
+[arguments."cli-asset-upgrade-identity"]
+path = "string"
+reason = "string"
+
 [arguments."cli-upgrade-moved"]
 count = "integer"
 

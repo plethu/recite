@@ -11,7 +11,7 @@ fn help_covers_issue_25_commands_and_options() {
     output.assert_success().assert_stderr("");
     for command in [
         "validate", "compile", "extract", "id", "project", "schema", "explain", "watch", "run",
-        "trace", "play", "bench",
+        "upgrade", "trace", "play", "bench",
     ] {
         output.assert_stdout_contains(command);
     }
@@ -51,6 +51,12 @@ fn help_covers_issue_25_commands_and_options() {
     project.assert_success().assert_stderr("");
     project.assert_stdout_contains("recite.project.toml");
     project.assert_stdout_contains("compiled assets are fresh");
+
+    let upgrade = run(recite().args(["upgrade", "--help"]));
+    upgrade.assert_success().assert_stderr("");
+    upgrade.assert_stdout_contains("Usage: recite upgrade [OPTIONS] <FILE>");
+    upgrade.assert_stdout_contains("-o, --output <FILE>");
+    upgrade.assert_stdout_contains("Validate the conversion and check for conflicts");
 
     let inspect = run(recite().args(["schema", "inspect", "--help"]));
     inspect.assert_success().assert_stderr("");

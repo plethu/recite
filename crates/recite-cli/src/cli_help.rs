@@ -80,7 +80,7 @@ const COMMAND_GROUPS: [(MsgId, &[&str]); 6] = [
     ),
     (
         MsgId::CliHelpGroupBuilding,
-        &["compile", "project", "schema", "watch", "save"],
+        &["compile", "upgrade", "project", "schema", "watch", "save"],
     ),
     (
         MsgId::CliHelpGroupLocalisation,
