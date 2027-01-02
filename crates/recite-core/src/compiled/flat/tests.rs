@@ -233,3 +233,5 @@ fn bounds_schema_and_rejects_incomplete_rows() -> Result<(), EnvelopeError> {
 }
 
 pub(super) mod fixture;
+
+pub(super) mod packing;

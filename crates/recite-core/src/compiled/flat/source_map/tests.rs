@@ -2,9 +2,8 @@ use std::{error::Error, ptr};
 
 use crate::{SourceSpan, compiled::ContentFingerprint};
 
-use super::super::lookup::LOOKUP_WIDTH;
-use super::super::scene_header::SCENE_HEADER_WIDTHS;
-use super::super::source_files::{self, SOURCE_FILE_WIDTHS};
+use super::super::source_files::{self, SOURCE_MAP_TABLE};
+use super::super::tests::packing::schema_prefix;
 use super::super::{body_pool_offset, write};
 use super::{
     CompiledSourceFile, CompiledSourceMapEntry, Envelope, EnvelopeError, SOURCE_MAP_WIDTH,
@@ -12,17 +11,7 @@ use super::{
     encode, table_byte_len,
 };
 
-const WIDTHS: [u32; 9] = [
-    SCENE_HEADER_WIDTHS[0],
-    SCENE_HEADER_WIDTHS[1],
-    LOOKUP_WIDTH,
-    LOOKUP_WIDTH,
-    LOOKUP_WIDTH,
-    SOURCE_FILE_WIDTHS[0],
-    SOURCE_FILE_WIDTHS[1],
-    SOURCE_FILE_WIDTHS[2],
-    SOURCE_MAP_WIDTH,
-];
+const WIDTHS: [u32; SOURCE_MAP_TABLE + 1] = schema_prefix();
 
 fn source(path: &str) -> Result<CompiledSourceFile, Box<dyn Error>> {
     Ok(CompiledSourceFile {

@@ -1,13 +1,13 @@
+use super::super::super::schema::{place, place_rows};
 use crate::compiled::{CompiledChoice, CompiledDialogue};
 
 use super::super::super::tests::fixture::call;
+use super::super::super::tests::packing::{schema_prefix, write_fixture};
 use super::super::super::{
     availability_reason as reasons, body_pool_offset, condition, interpolation, lookup, metadata,
-    source_files, source_map, write,
+    source_files, source_map,
 };
-use super::super::{
-    self as text_rows, CHOICE_TABLE, LINE_TABLE, ReferencedCounts, TEXT_ROW_WIDTHS,
-};
+use super::super::{self as text_rows, CHOICE_TABLE, LINE_TABLE, ReferencedCounts};
 
 pub(super) const COUNTS: ReferencedCounts = ReferencedCounts {
     blocks: 1,
@@ -16,44 +16,7 @@ pub(super) const COUNTS: ReferencedCounts = ReferencedCounts {
     source_maps: 2,
 };
 
-const SOURCE_TABLE: usize = lookup::CHOICE_LOOKUP_TABLE + 1;
-const ROOT_TABLE: usize = condition::ARGUMENT_TABLE + 1 - condition::CONDITION_WIDTHS.len();
-const REASON_TABLE: usize =
-    reasons::MAPPING_LOOKUP_TABLE + 1 - reasons::AVAILABILITY_REASON_WIDTHS.len();
-const DESCRIPTOR_TABLE: usize = reasons::MAPPING_LOOKUP_TABLE + 1;
-pub(super) const WIDTHS: [u32; CHOICE_TABLE + 1] = {
-    let mut widths = [4; CHOICE_TABLE + 1];
-    widths[lookup::LINE_LOOKUP_TABLE] = lookup::LOOKUP_WIDTH;
-    widths[lookup::CHOICE_LOOKUP_TABLE] = lookup::LOOKUP_WIDTH;
-    widths[source_files::SOURCE_MAP_TABLE] = source_map::SOURCE_MAP_WIDTH;
-    put(&mut widths, SOURCE_TABLE, source_files::SOURCE_FILE_WIDTHS);
-    put(
-        &mut widths,
-        metadata::METADATA_TABLE,
-        metadata::METADATA_WIDTHS,
-    );
-    put(&mut widths, ROOT_TABLE, condition::CONDITION_WIDTHS);
-    put(
-        &mut widths,
-        REASON_TABLE,
-        reasons::AVAILABILITY_REASON_WIDTHS,
-    );
-    put(
-        &mut widths,
-        DESCRIPTOR_TABLE,
-        interpolation::INTERPOLATION_WIDTHS,
-    );
-    put(&mut widths, LINE_TABLE, TEXT_ROW_WIDTHS);
-    widths
-};
-
-const fn put<const N: usize>(target: &mut [u32], start: usize, values: [u32; N]) {
-    let mut i = 0;
-    while i < N {
-        target[start + i] = values[i];
-        i += 1;
-    }
-}
+pub(super) const WIDTHS: [u32; CHOICE_TABLE + 1] = schema_prefix();
 
 pub(super) fn encode(dialogue: &CompiledDialogue) -> (Vec<u8>, usize) {
     let trailing = call("statement");
@@ -77,26 +40,41 @@ pub(super) fn pack_with_interpolation_choices(
         lookup::lookup_byte_len(dialogue.line_lookup.len()).unwrap();
     lengths[lookup::CHOICE_LOOKUP_TABLE] =
         lookup::lookup_byte_len(dialogue.choice_lookup.len()).unwrap();
-    lengths[SOURCE_TABLE..source_files::SOURCE_MAP_TABLE]
-        .copy_from_slice(&source_files::table_byte_lengths(&dialogue.sources).unwrap());
+    place(
+        &mut lengths,
+        source_files::SOURCE_FILE_TABLE,
+        source_files::table_byte_lengths(&dialogue.sources).unwrap(),
+    );
     lengths[source_files::SOURCE_MAP_TABLE] =
         source_map::table_byte_len(dialogue.source_maps.len()).unwrap();
-    lengths[metadata::METADATA_TABLE..=metadata::METADATA_SCALARS_TABLE]
-        .copy_from_slice(&metadata::table_byte_lengths(&dialogue.metadata).unwrap());
-    lengths[ROOT_TABLE..REASON_TABLE]
-        .copy_from_slice(&condition::table_byte_lengths(roots).unwrap());
-    lengths[REASON_TABLE..DESCRIPTOR_TABLE].copy_from_slice(
-        &reasons::table_byte_lengths(
+    place(
+        &mut lengths,
+        metadata::METADATA_TABLE,
+        metadata::table_byte_lengths(&dialogue.metadata).unwrap(),
+    );
+    place(
+        &mut lengths,
+        condition::ROOT_TABLE,
+        condition::table_byte_lengths(roots).unwrap(),
+    );
+    place(
+        &mut lengths,
+        reasons::REASON_TABLE,
+        reasons::table_byte_lengths(
             &dialogue.availability_reasons,
             &dialogue.condition_availability_reasons,
         )
         .unwrap(),
     );
-    lengths[DESCRIPTOR_TABLE..LINE_TABLE].copy_from_slice(
-        &interpolation::table_byte_lengths(&dialogue.lines, interpolation_choices).unwrap(),
+    place(
+        &mut lengths,
+        interpolation::DESCRIPTOR_TABLE,
+        interpolation::table_byte_lengths(&dialogue.lines, interpolation_choices).unwrap(),
     );
-    lengths[LINE_TABLE..].copy_from_slice(
-        &text_rows::table_byte_lengths(dialogue.lines.len(), dialogue.choices.len()).unwrap(),
+    place(
+        &mut lengths,
+        LINE_TABLE,
+        text_rows::table_byte_lengths(dialogue.lines.len(), dialogue.choices.len()).unwrap(),
     );
     let offset = body_pool_offset(&WIDTHS, &lengths).unwrap();
     let mut pool = String::new();
@@ -133,18 +111,15 @@ pub(super) fn pack_with_interpolation_choices(
     let mut tables: [&[u8]; WIDTHS.len()] = [&[]; WIDTHS.len()];
     tables[lookup::LINE_LOOKUP_TABLE] = &lines;
     tables[lookup::CHOICE_LOOKUP_TABLE] = &choices;
-    tables[SOURCE_TABLE..source_files::SOURCE_MAP_TABLE]
-        .copy_from_slice(&sources.each_ref().map(Vec::as_slice));
+    place_rows(&mut tables, source_files::SOURCE_FILE_TABLE, &sources);
     tables[source_files::SOURCE_MAP_TABLE] = &spans;
-    tables[metadata::METADATA_TABLE..=metadata::METADATA_SCALARS_TABLE]
-        .copy_from_slice(&metadata.each_ref().map(Vec::as_slice));
-    tables[ROOT_TABLE..REASON_TABLE].copy_from_slice(&conditions.each_ref().map(Vec::as_slice));
-    tables[REASON_TABLE..DESCRIPTOR_TABLE].copy_from_slice(&reasons.each_ref().map(Vec::as_slice));
-    tables[DESCRIPTOR_TABLE..LINE_TABLE].copy_from_slice(&texts.each_ref().map(Vec::as_slice));
-    tables[LINE_TABLE..].copy_from_slice(&rows.each_ref().map(Vec::as_slice));
-    assert_eq!(tables.map(<[u8]>::len), lengths);
+    place_rows(&mut tables, metadata::METADATA_TABLE, &metadata);
+    place_rows(&mut tables, condition::ROOT_TABLE, &conditions);
+    place_rows(&mut tables, reasons::REASON_TABLE, &reasons);
+    place_rows(&mut tables, interpolation::DESCRIPTOR_TABLE, &texts);
+    place_rows(&mut tables, LINE_TABLE, &rows);
     (
-        write(&WIDTHS, &tables, &pool, "header").unwrap(),
+        write_fixture(&WIDTHS, lengths, tables, &pool),
         pool.len() - prefix_len,
     )
 }

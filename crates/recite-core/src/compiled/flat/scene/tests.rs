@@ -23,14 +23,10 @@ use super::super::statements::{
     ARM_TABLE, Pattern, STATEMENT_TABLE, StatementError, StatementKind,
 };
 use super::super::tests::fixture::all_tables;
+use super::super::tests::packing::set_table_word as set;
 use super::super::text_rows::{CHOICE_TABLE, EchoView, LINE_TABLE, TextRowError};
-use super::super::{ENTRY_LEN, PREFIX_LEN, index, word};
-use super::{Envelope, Scene, SceneError, TABLE_COUNT, WIDTHS, encode};
-
-fn set(bytes: &mut [u8], table: usize, field: usize, value: u32) {
-    let start = index(word(bytes, PREFIX_LEN + ENTRY_LEN * table).unwrap()).unwrap() + field;
-    bytes[start..start + 4].copy_from_slice(&value.to_le_bytes());
-}
+use super::super::{schema::TABLE_COUNT, word};
+use super::{Envelope, Scene, SceneError, WIDTHS, encode};
 
 fn assert_borrowed(bytes: &[u8], view: &[u8]) {
     let start = view

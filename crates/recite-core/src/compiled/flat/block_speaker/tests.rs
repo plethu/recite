@@ -1,3 +1,4 @@
+use super::super::tests::packing::{schema_prefix, table_start};
 use super::super::{scene_header::SceneHeaderView, source_map::SourceMap};
 use std::{error::Error, fmt::Debug, ptr};
 
@@ -7,32 +8,20 @@ use crate::compiled::{
 };
 use crate::{BlockId, SourcePosition, SourceSpan, SpeakerId};
 
-use super::super::lookup::{self, LOOKUP_WIDTH};
-use super::super::scene_header::{EncodedSceneHeader, SCENE_HEADER_WIDTHS};
-use super::super::source_files::{self, SOURCE_FILE_WIDTHS};
-use super::super::source_map::{self, SOURCE_MAP_WIDTH};
-use super::super::{ENTRY_LEN, PREFIX_LEN, body_pool_offset, write};
+use super::super::lookup;
+use super::super::scene_header::EncodedSceneHeader;
+use super::super::source_files;
+use super::super::source_map;
+use super::super::{body_pool_offset, write};
 use super::{
-    BLOCK_LOOKUP_TABLE, BLOCK_SPEAKER_WIDTHS, BLOCK_TABLE, BLOCK_WIDTH, BlockIndex,
-    BlockSpeakerError, BlockSpeakerRows, BlockView, CompiledBlock, CompiledSpeaker, Envelope,
-    EnvelopeError, LookupError, MetadataIndex, MetadataRange, NO_SPEAKER, RowCounts, SPEAKER_TABLE,
-    SPEAKER_WIDTH, SourceFileIndex, SourceMapIndex, SpeakerIndex, StatementIndex, StatementRange,
-    encode, index, table_byte_lengths, wire_size, word,
+    BLOCK_LOOKUP_TABLE, BLOCK_TABLE, BLOCK_WIDTH, BlockIndex, BlockSpeakerError, BlockSpeakerRows,
+    BlockView, CompiledBlock, CompiledSpeaker, Envelope, EnvelopeError, LookupError, MetadataIndex,
+    MetadataRange, NO_SPEAKER, RowCounts, SPEAKER_TABLE, SPEAKER_WIDTH, SourceFileIndex,
+    SourceMapIndex, SpeakerIndex, StatementIndex, StatementRange, encode, index,
+    table_byte_lengths, wire_size, word,
 };
 
-const WIDTHS: [u32; 11] = [
-    SCENE_HEADER_WIDTHS[0],
-    SCENE_HEADER_WIDTHS[1],
-    LOOKUP_WIDTH,
-    LOOKUP_WIDTH,
-    LOOKUP_WIDTH,
-    SOURCE_FILE_WIDTHS[0],
-    SOURCE_FILE_WIDTHS[1],
-    SOURCE_FILE_WIDTHS[2],
-    SOURCE_MAP_WIDTH,
-    BLOCK_SPEAKER_WIDTHS[0],
-    BLOCK_SPEAKER_WIDTHS[1],
-];
+const WIDTHS: [u32; SPEAKER_TABLE + 1] = schema_prefix();
 const COUNTS: RowCounts = RowCounts {
     statements: super::StatementCount(4),
     metadata: 2,
@@ -145,13 +134,6 @@ fn fixture(speaker_ids: [&str; 3]) -> Result<(Vec<u8>, [CompiledBlock; 2]), Box<
         &header.header_strings,
     ));
     Ok((bytes, blocks))
-}
-
-fn table_start(bytes: &[u8], ordinal: usize) -> usize {
-    let Some(offset) = word(bytes, PREFIX_LEN + ENTRY_LEN * ordinal) else {
-        panic!("missing fixture table {ordinal}");
-    };
-    must(index(offset))
 }
 
 fn assert_rejected(bytes: &[u8], error: BlockSpeakerError) {

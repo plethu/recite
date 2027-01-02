@@ -4,8 +4,9 @@ use crate::compiled::{
 };
 
 use super::super::condition::Root;
+use super::super::reserve_tables;
 use super::super::strings::append_body_string;
-use super::super::{EnvelopeError, add_size, index, row_bytes, wire_size};
+use super::super::{add_size, index, row_bytes, wire_size};
 use super::ownership::{check_index, checked_range};
 use super::plan::Owners;
 use super::row::{
@@ -49,12 +50,7 @@ pub(in super::super) fn encode(
         effects: wire_size(dialogue.effects.len())?,
         source_maps: wire_size(dialogue.source_maps.len())?,
     };
-    let mut tables = [Vec::new(), Vec::new()];
-    for (table, len) in tables.iter_mut().zip(lengths) {
-        table
-            .try_reserve_exact(len)
-            .map_err(|_| EnvelopeError::Allocation)?;
-    }
+    let mut tables = reserve_tables(lengths)?;
     let [statements, arms] = &mut tables;
     let mut next_root = consumed_roots;
     for (statement, owner) in dialogue.statements.iter().zip(owners.statements) {
@@ -68,11 +64,14 @@ pub(in super::super) fn encode(
     }
 
     let initial_len = pool.len();
+    let mut nonempty = 0;
     let result = dialogue
         .match_arms
         .iter()
         .zip(owners.arms)
         .try_for_each(|(arm, owner)| {
+            super::visit_owner();
+            nonempty = add_size(nonempty, u32::from(!arm.statements.is_empty()))?;
             check_index(arm.source_map.as_u32(), counts.source_maps)?;
             match &arm.pattern {
                 CompiledMatchPattern::Wildcard => push(arms, [WILDCARD, 0, 0]),
@@ -88,6 +87,7 @@ pub(in super::super) fn encode(
                     arm.statements.len,
                     arm.source_map.as_u32(),
                     owner.map_or(ABSENT, |owner| owner.as_u32()),
+                    nonempty,
                 ],
             );
             Ok::<_, StatementError>(())

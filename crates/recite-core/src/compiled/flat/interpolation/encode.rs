@@ -3,6 +3,7 @@ use crate::compiled::{
     CompiledChoice, CompiledInterpolationBinding, CompiledInterpolationMode, CompiledLine,
 };
 
+use super::super::reserve_tables;
 use super::super::strings::{STRING_REF_LEN, append_body_string};
 use super::super::{EnvelopeError, row_bytes};
 use super::validate::visit_occurrences;
@@ -40,12 +41,7 @@ pub(in super::super) fn encode(
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 3]> {
     let lengths = table_byte_lengths(lines, choices)?;
-    let mut tables = [Vec::new(), Vec::new(), Vec::new()];
-    for (table, len) in tables.iter_mut().zip(lengths) {
-        table
-            .try_reserve_exact(len)
-            .map_err(|_| EnvelopeError::Allocation)?;
-    }
+    let tables = reserve_tables(lengths)?;
     let original_len = pool.len();
     let result = (|| {
         let mut writer = Writer {

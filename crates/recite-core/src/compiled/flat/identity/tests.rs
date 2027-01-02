@@ -18,13 +18,12 @@ use crate::{
     },
 };
 
+use super::super::tests::packing::set_row_word as set;
 use super::super::{
-    ENTRY_LEN, PREFIX_LEN,
     availability_reason::REASON_TABLE,
     scene::{SceneError, encode},
     source_files::SOURCE_MAP_TABLE,
     tests::fixture::{all_tables, call},
-    word,
 };
 use super::{IdentityError, Scene, charge};
 
@@ -182,14 +181,6 @@ fn repeated_rows(count: usize) -> CompiledDialoguePayload {
         payload.condition_availability_reasons.push(mapping);
     }
     payload
-}
-
-fn set(bytes: &mut [u8], table: usize, row: usize, field: usize, value: u32) {
-    let entry = PREFIX_LEN + table * ENTRY_LEN;
-    let offset = word(bytes, entry).unwrap() as usize;
-    let width = word(bytes, entry + 12).unwrap() as usize;
-    let start = offset + width * row + field;
-    bytes[start..start + 4].copy_from_slice(&value.to_le_bytes());
 }
 
 fn string_bytes(value: &str) -> usize {

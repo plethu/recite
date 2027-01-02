@@ -54,17 +54,8 @@ pub(in super::super) fn encode(
         AvailabilityReasonError::Function,
     )?;
 
-    let mut reason_rows = Vec::new();
-    let mut mapping_rows = Vec::new();
-    let mut binding_rows = Vec::new();
-    for (rows, len) in [
-        (&mut reason_rows, reasons_len),
-        (&mut mapping_rows, mappings_len),
-        (&mut binding_rows, bindings_len),
-    ] {
-        rows.try_reserve_exact(len)
-            .map_err(|_| EnvelopeError::Allocation)?;
-    }
+    let [mut reason_rows, mut mapping_rows, mut binding_rows] =
+        super::super::reserve_tables([reasons_len, mappings_len, bindings_len])?;
 
     let initial_len = pool.len();
     let result = (|| {

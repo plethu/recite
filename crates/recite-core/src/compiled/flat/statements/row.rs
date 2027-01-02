@@ -8,7 +8,9 @@ use super::{Result, StatementError};
 
 pub(in super::super) const STATEMENT_TABLE: usize = CHOICE_TABLE + 1;
 pub(in super::super) const ARM_TABLE: usize = STATEMENT_TABLE + 1;
-pub(in super::super) const WIDTHS: [u32; 2] = [36, 28];
+pub(in super::super) const WIDTHS: [u32; 2] = [36, 32];
+// This count includes the arm that stores it; the prefix at boundary zero is implicit.
+pub(super) const ARM_PREFIX_OFFSET: usize = 28;
 pub(super) const ABSENT: u32 = u32::MAX;
 
 pub(super) const LINE: u32 = 0;
@@ -129,7 +131,7 @@ pub(super) fn statement(row: &[u8]) -> Result<StatementView> {
 }
 
 pub(super) fn arm<'a>(pool: BodyPool<'a>, row: &[u8]) -> Result<ArmView<'a>> {
-    let [tag, offset, len, start, count, source_map, owner] = words(row)?;
+    let [tag, offset, len, start, count, source_map, owner, _] = words(row)?;
     let pattern = match (tag, offset, len) {
         (WILDCARD, 0, 0) => Pattern::Wildcard,
         (VARIANT, offset, len) => {

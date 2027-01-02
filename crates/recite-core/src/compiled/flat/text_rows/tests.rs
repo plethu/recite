@@ -1,4 +1,5 @@
 use super::super::tests::fixture::{call, text_payload};
+use super::super::tests::packing::{set_table_word as set, table_start};
 use crate::compiled::{
     ChoiceIndex, ChoiceLookupTable, CompiledChoiceEcho, CompiledConditionExpression,
     CompiledDialogue, CompiledInterpolationBinding, LineIndex, SpeakerIndex,
@@ -10,7 +11,7 @@ use crate::AvailabilityReasonId;
 use super::super::condition::{NodeView, Root, RootView};
 use super::super::interpolation::{InterpolationView, TextPair};
 use super::super::lookup::LOOKUP_WIDTH;
-use super::super::{ENTRY_LEN, PREFIX_LEN, index, metadata, source_map, word};
+use super::super::{index, metadata, source_map, word};
 use super::{TextRowError as Error, *};
 
 mod fixture;
@@ -38,15 +39,6 @@ fn assert_rejected(bytes: &[u8], budget: usize, expected: Error) {
         Err(expected)
     );
     assert_eq!(remaining, budget);
-}
-
-fn table_start(bytes: &[u8], table: usize) -> usize {
-    index(word(bytes, PREFIX_LEN + ENTRY_LEN * table).unwrap()).unwrap()
-}
-
-fn set(bytes: &mut [u8], table: usize, offset: usize, value: u32) {
-    let start = table_start(bytes, table) + offset;
-    bytes[start..start + 4].copy_from_slice(&value.to_le_bytes());
 }
 
 fn assert_interpolation(

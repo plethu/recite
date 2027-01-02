@@ -1,6 +1,7 @@
 use crate::compiled::{BLAKE3_DIGEST_LEN, CompiledSourceFile, SourceFileIndex};
 
 use super::lookup::CHOICE_LOOKUP_TABLE;
+use super::reserve_tables;
 use super::strings::{BodyPool, append_body_string, charge_string};
 use super::{
     Envelope, EnvelopeError, Table, add_size, file_range, index, row_bytes, wire_size, word,
@@ -236,12 +237,7 @@ pub(super) fn encode(
         return Err(SourceFilesError::Path);
     }
 
-    let mut tables = [Vec::new(), Vec::new(), Vec::new()];
-    for (table, len) in tables.iter_mut().zip(lengths) {
-        table
-            .try_reserve_exact(len)
-            .map_err(|_| EnvelopeError::Allocation)?;
-    }
+    let mut tables = reserve_tables(lengths)?;
     let [files, digests, sorted] = &mut tables;
     for (_, ordinal) in order {
         sorted.extend_from_slice(&u32::to_le_bytes(ordinal));

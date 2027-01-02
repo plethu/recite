@@ -6,6 +6,7 @@ use crate::compiled::{
 use crate::lexical::has_name_shape;
 
 use super::super::argument::{ARGUMENT_WIDTH, encode as encode_argument};
+use super::super::reserve_tables;
 use super::super::strings::append_body_string;
 use super::super::{EnvelopeError, add_size, index, row_bytes, wire_size};
 use super::{
@@ -76,12 +77,7 @@ pub(in super::super) fn encode(
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 4], ConditionError> {
-    let mut tables = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
-    for (table, len) in tables.iter_mut().zip(table_byte_lengths(roots)?) {
-        table
-            .try_reserve_exact(len)
-            .map_err(|_| EnvelopeError::Allocation)?;
-    }
+    let mut tables = reserve_tables(table_byte_lengths(roots)?)?;
     let initial_len = pool.len();
     let [root_rows, node_rows, call_rows, arg_rows] = &mut tables;
     let mut writer = Writer {
