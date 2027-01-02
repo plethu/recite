@@ -316,27 +316,41 @@ fn writer_rejects_invalid_rows_and_rolls_back_the_pool() {
     bad[0].authored_plural_source_text = None;
     reject(&bad, &choices, &mut pool, Error::Plural);
     let mut bad = lines.clone();
-    bad[0].interpolation_bindings.remove(1);
-    reject(&bad, &choices, &mut pool, Error::Plural);
-    let mut bad = lines.clone();
-    bad[0].interpolation_bindings[0].value = "bad value".into();
-    reject(&bad, &choices, &mut pool, Error::Binding);
-    let mut bad = lines.clone();
     bad[0].interpolation_bindings[1].name = "z".into();
     reject(&bad, &choices, &mut pool, Error::Order);
-    let mut bad = lines.clone();
-    bad[0].interpolation_bindings[1].name = "unused".into();
-    reject(&bad, &choices, &mut pool, Error::Witness);
     let mut bad = lines.clone();
     bad[1].authored_source_text.push('!');
     reject(&bad, &choices, &mut pool, Error::Text);
     let mut bad_choice = choices.clone();
     bad_choice[0].authored_source_text = "{missing}".into();
     reject(&lines, &bad_choice, &mut pool, Error::Binding);
-    let mut bad_choice = choices.clone();
+    let mut bad_choice = choices;
     bad_choice[0].authored_source_text = "{yes}}".into();
     reject(&lines, &bad_choice, &mut pool, Error::Text);
-    let mut bad_choice = choices;
-    bad_choice[0].source_text = "different".into();
-    reject(&lines, &bad_choice, &mut pool, Error::Text);
+}
+
+#[test]
+fn public_encoder_rejects_invalid_interpolation_before_publication() {
+    use super::super::{encode_compiled_dialogue, tests::fixture::all_tables};
+    use crate::compiled::CompiledDialogue;
+
+    let ([plural, ..], [choice, ..]) = fixture();
+    let mut payload = all_tables();
+    let id = payload.lines[0].id.clone();
+    payload.lines[0] = CompiledLine { id, ..plural };
+    let id = payload.choices[0].id.clone();
+    payload.choices[0] = CompiledChoice { id, ..choice };
+    encode_compiled_dialogue(&CompiledDialogue::new(payload.clone())).unwrap();
+
+    let mut bad = payload.clone();
+    bad.lines[0].interpolation_bindings.remove(1);
+    assert!(encode_compiled_dialogue(&CompiledDialogue::new(bad)).is_err());
+    let mut bad = payload.clone();
+    bad.lines[0].interpolation_bindings[0].value = "bad value".into();
+    assert!(encode_compiled_dialogue(&CompiledDialogue::new(bad)).is_err());
+    let mut bad = payload.clone();
+    bad.lines[0].interpolation_bindings[1].name = "unused".into();
+    assert!(encode_compiled_dialogue(&CompiledDialogue::new(bad)).is_err());
+    payload.choices[0].source_text = "different".into();
+    assert!(encode_compiled_dialogue(&CompiledDialogue::new(payload)).is_err());
 }

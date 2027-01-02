@@ -8,8 +8,8 @@ use super::super::strings::{STRING_REF_LEN, append_body_string};
 use super::super::{EnvelopeError, row_bytes};
 use super::validate::visit_occurrences;
 use super::{
-    BINDING_LEN, BodyPool, HAS_PLURAL, INTERPOLATION_WIDTHS, InterpolationError, InterpolationRows,
-    LEGACY, Result, RowCounts, TextPair, Witness, add_size, index, wire_size,
+    BINDING_LEN, HAS_PLURAL, INTERPOLATION_WIDTHS, InterpolationError, LEGACY, Result, TextPair,
+    Witness, add_size, index, wire_size,
 };
 
 pub(in super::super) fn table_byte_lengths(
@@ -80,14 +80,6 @@ pub(in super::super) fn encode(
                 bindings: &choice.interpolation_bindings,
             })?;
         }
-        let counts = RowCounts {
-            lines: wire_size(lines.len())?,
-            choices: wire_size(choices.len())?,
-        };
-        let strings = BodyPool::new(pool_offset, writer.pool);
-        let rows =
-            InterpolationRows::from_tables(strings, writer.tables.each_ref().map(Vec::as_slice))?;
-        rows.validate(counts, &mut (writer.pool.len() - original_len))?;
         Ok(writer.tables)
     })();
     if result.is_err() {
