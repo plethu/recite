@@ -1,21 +1,16 @@
 use std::ptr;
 
 use super::super::source_map::SOURCE_MAP_WIDTH;
-use super::super::{ENTRY_LEN, PREFIX_LEN, body_pool_offset, word, write};
+use super::super::tests::packing::{schema_prefix, table_start};
+use super::super::{body_pool_offset, word, write};
 use super::{
     CompiledMetadataEntry, Envelope, EnvelopeError, METADATA_SCALARS_TABLE, METADATA_TABLE,
-    METADATA_WIDTH, METADATA_WIDTHS, MetadataError, MetadataIndex, MetadataRows, MetadataValueView,
-    SCALAR_WIDTH, SOURCE_MAP_TABLE, ScalarError, ScalarValue, ScalarView, SourceMapIndex, Value,
-    encode, index, table_byte_lengths,
+    METADATA_WIDTH, MetadataError, MetadataIndex, MetadataRows, MetadataValueView, SCALAR_WIDTH,
+    SOURCE_MAP_TABLE, ScalarError, ScalarValue, ScalarView, SourceMapIndex, Value, encode,
+    table_byte_lengths,
 };
 
-const WIDTHS: [u32; METADATA_SCALARS_TABLE + 1] = {
-    let mut widths = [4; METADATA_SCALARS_TABLE + 1];
-    widths[SOURCE_MAP_TABLE] = SOURCE_MAP_WIDTH;
-    widths[METADATA_TABLE] = METADATA_WIDTHS[0];
-    widths[METADATA_SCALARS_TABLE] = METADATA_WIDTHS[1];
-    widths
-};
+const WIDTHS: [u32; METADATA_SCALARS_TABLE + 1] = schema_prefix();
 
 fn fixture(entries: &[CompiledMetadataEntry]) -> Vec<u8> {
     let source_map = [0; SOURCE_MAP_WIDTH as usize];
@@ -40,10 +35,6 @@ fn entry(key: &str, value: impl Into<Value>) -> CompiledMetadataEntry {
         value: value.into(),
         source_map: None,
     }
-}
-
-fn table_start(bytes: &[u8], ordinal: usize) -> usize {
-    index(word(bytes, PREFIX_LEN + ENTRY_LEN * ordinal).expect("table offset")).expect("offset")
 }
 
 #[test]

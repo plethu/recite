@@ -2,25 +2,15 @@ use std::{error::Error, ptr};
 
 use crate::compiled::{ContentFingerprint, FingerprintAlgorithm, FingerprintDigest};
 
-use super::super::lookup::LOOKUP_WIDTH;
-use super::super::scene_header::SCENE_HEADER_WIDTHS;
+use super::super::tests::packing::schema_prefix;
 use super::super::{body_pool_offset, write};
 use super::{
-    BLAKE3_DIGEST_LEN, CompiledSourceFile, DIGEST_WIDTH, Envelope, EnvelopeError, FILE_WIDTH,
-    INDEX_WIDTH, SOURCE_DIGEST_TABLE, SOURCE_FILE_WIDTHS, SourceFileIndex, SourceFiles,
+    BLAKE3_DIGEST_LEN, CompiledSourceFile, Envelope, EnvelopeError, FILE_WIDTH,
+    SOURCE_DIGEST_TABLE, SOURCE_FILE_WIDTHS, SOURCE_INDEX_TABLE, SourceFileIndex, SourceFiles,
     SourceFilesError, encode, table_byte_lengths, table_lengths,
 };
 
-const WIDTHS: [u32; 8] = [
-    SCENE_HEADER_WIDTHS[0],
-    SCENE_HEADER_WIDTHS[1],
-    LOOKUP_WIDTH,
-    LOOKUP_WIDTH,
-    LOOKUP_WIDTH,
-    FILE_WIDTH,
-    DIGEST_WIDTH,
-    INDEX_WIDTH,
-];
+const WIDTHS: [u32; SOURCE_INDEX_TABLE + 1] = schema_prefix();
 
 fn source(path: &str, algorithm: &str, bytes: &[u8]) -> Result<CompiledSourceFile, Box<dyn Error>> {
     Ok(CompiledSourceFile {

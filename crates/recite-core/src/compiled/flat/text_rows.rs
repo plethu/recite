@@ -9,7 +9,7 @@ use super::lookup::{
     CHOICE_LOOKUP_TABLE, LINE_LOOKUP_TABLE, Lookup, LookupError, LookupRows, validate_disjoint_ids,
 };
 use super::strings::charge_string;
-use super::{Envelope, EnvelopeError, add_size};
+use super::{Envelope, EnvelopeError, add_size, checked_range};
 
 mod encode;
 mod row;
@@ -208,8 +208,7 @@ fn validate_common(
     if source_map.as_u32() >= counts.source_maps {
         return Err(TextRowError::SourceMap);
     }
-    let end = metadata.start.as_u32().checked_add(metadata.len);
-    if end.is_none_or(|end| end > counts.metadata) {
+    if checked_range(metadata.start.as_u32(), metadata.len, counts.metadata).is_none() {
         return Err(TextRowError::Metadata);
     }
     Ok(())

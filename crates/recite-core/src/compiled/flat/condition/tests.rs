@@ -7,22 +7,17 @@ use crate::compiled::{
 
 use super::super::argument::ArgumentView;
 use super::super::scalar::{ScalarError, ScalarView};
-use super::super::{ENTRY_LEN, PREFIX_LEN, body_pool_offset, index, word, write};
+use super::super::tests::packing::{
+    pack_group, schema_prefix, set_table_word as set_word, table_start,
+};
+use super::super::{body_pool_offset, word};
 use super::{
-    ARGUMENT_TABLE, ArgumentError, CALL_TABLE, CONDITION_WIDTHS, ConditionError, Conditions,
-    Envelope, EnvelopeError, MAX_COMPILED_CONDITION_DEPTH, NODE_TABLE, NodeView, ROOT_TABLE, Root,
-    RootView, encode, table_byte_lengths,
+    ARGUMENT_TABLE, ArgumentError, CALL_TABLE, ConditionError, Conditions, Envelope, EnvelopeError,
+    MAX_COMPILED_CONDITION_DEPTH, NODE_TABLE, NodeView, ROOT_TABLE, Root, RootView, encode,
+    table_byte_lengths,
 };
 
-const WIDTHS: [u32; ARGUMENT_TABLE + 1] = {
-    let mut widths = [4; ARGUMENT_TABLE + 1];
-    let mut i = 0;
-    while i < CONDITION_WIDTHS.len() {
-        widths[ROOT_TABLE + i] = CONDITION_WIDTHS[i];
-        i += 1;
-    }
-    widths
-};
+const WIDTHS: [u32; ARGUMENT_TABLE + 1] = schema_prefix();
 
 fn call(name: &str, args: Vec<Arg>) -> Call {
     Call {
@@ -45,20 +40,7 @@ fn fixture(roots: &[Root<'_>]) -> Vec<u8> {
 }
 
 fn pack(tables: &[Vec<u8>; 4], pool: &str) -> Vec<u8> {
-    let mut rows: [&[u8]; WIDTHS.len()] = [&[]; WIDTHS.len()];
-    for (target, table) in rows[ROOT_TABLE..].iter_mut().zip(tables) {
-        *target = table;
-    }
-    write(&WIDTHS, &rows, pool, "header").unwrap()
-}
-
-fn table_start(bytes: &[u8], table: usize) -> usize {
-    index(word(bytes, PREFIX_LEN + ENTRY_LEN * table).unwrap()).unwrap()
-}
-
-fn set_word(bytes: &mut [u8], table: usize, offset: usize, value: u32) {
-    let start = table_start(bytes, table) + offset;
-    bytes[start..start + 4].copy_from_slice(&value.to_le_bytes());
+    pack_group(&WIDTHS, ROOT_TABLE, tables, pool)
 }
 
 fn read_error(bytes: &[u8]) -> ConditionError {

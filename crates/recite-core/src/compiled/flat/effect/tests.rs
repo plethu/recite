@@ -5,26 +5,22 @@ use crate::ScalarValue;
 use crate::compiled::CompiledArgument;
 
 use super::super::argument::ArgumentView;
-use super::super::metadata::{METADATA_TABLE, METADATA_WIDTHS};
 use super::super::scalar::{ScalarError, ScalarView};
 use super::super::source_map::SOURCE_MAP_WIDTH;
-use super::super::{ENTRY_LEN, PREFIX_LEN, body_pool_offset, write};
+use super::super::tests::packing::{
+    schema_prefix, set_table_word as set_word, table_start, write_fixture,
+};
+use super::super::{
+    body_pool_offset,
+    schema::{place, place_rows},
+};
 use super::{
     ArgumentError, CompiledEffect, EFFECT_ARGUMENT_TABLE, EFFECT_ID_INDEX_TABLE, EFFECT_TABLE,
-    EFFECT_WIDTH, EFFECT_WIDTHS, EffectError, EffectIndex, EffectMode, Effects, Envelope,
-    EnvelopeError, SOURCE_MAP_TABLE, SourceMapIndex, encode, index, table_byte_lengths, word,
+    EFFECT_WIDTH, EffectError, EffectIndex, EffectMode, Effects, Envelope, EnvelopeError,
+    SOURCE_MAP_TABLE, SourceMapIndex, encode, index, table_byte_lengths, word,
 };
 
-const WIDTHS: [u32; EFFECT_ID_INDEX_TABLE + 1] = {
-    let mut widths = [4; EFFECT_ID_INDEX_TABLE + 1];
-    widths[SOURCE_MAP_TABLE] = SOURCE_MAP_WIDTH;
-    widths[METADATA_TABLE] = METADATA_WIDTHS[0];
-    widths[METADATA_TABLE + 1] = METADATA_WIDTHS[1];
-    widths[EFFECT_TABLE] = EFFECT_WIDTHS[0];
-    widths[EFFECT_ARGUMENT_TABLE] = EFFECT_WIDTHS[1];
-    widths[EFFECT_ID_INDEX_TABLE] = EFFECT_WIDTHS[2];
-    widths
-};
+const WIDTHS: [u32; EFFECT_ID_INDEX_TABLE + 1] = schema_prefix();
 
 fn effect(id: &str, mode: EffectMode, args: Vec<CompiledArgument>) -> CompiledEffect {
     CompiledEffect {
@@ -38,30 +34,17 @@ fn effect(id: &str, mode: EffectMode, args: Vec<CompiledArgument>) -> CompiledEf
 
 fn fixture(effects: &[CompiledEffect]) -> Vec<u8> {
     let source_map = [0; 2 * SOURCE_MAP_WIDTH as usize];
-    let [rows, args, sorted] = table_byte_lengths(effects).expect("table sizes");
+    let sizes = table_byte_lengths(effects).expect("table sizes");
     let mut lengths = [0; WIDTHS.len()];
     lengths[SOURCE_MAP_TABLE] = source_map.len();
-    lengths[EFFECT_TABLE] = rows;
-    lengths[EFFECT_ARGUMENT_TABLE] = args;
-    lengths[EFFECT_ID_INDEX_TABLE] = sorted;
+    place(&mut lengths, EFFECT_TABLE, sizes);
     let offset = body_pool_offset(&WIDTHS, &lengths).expect("pool offset");
     let mut pool = String::new();
-    let [rows, args, sorted] = encode(effects, 2, &mut pool, offset).expect("encodable effects");
+    let effects = encode(effects, 2, &mut pool, offset).expect("encodable effects");
     let mut tables: [&[u8]; WIDTHS.len()] = [&[]; WIDTHS.len()];
     tables[SOURCE_MAP_TABLE] = &source_map;
-    tables[EFFECT_TABLE] = &rows;
-    tables[EFFECT_ARGUMENT_TABLE] = &args;
-    tables[EFFECT_ID_INDEX_TABLE] = &sorted;
-    write(&WIDTHS, &tables, &pool, "header").expect("encodable envelope")
-}
-
-fn table_start(bytes: &[u8], ordinal: usize) -> usize {
-    index(word(bytes, PREFIX_LEN + ENTRY_LEN * ordinal).expect("table offset")).expect("offset")
-}
-
-fn set_word(bytes: &mut [u8], table: usize, offset: usize, value: u32) {
-    let start = table_start(bytes, table) + offset;
-    bytes[start..start + 4].copy_from_slice(&value.to_le_bytes());
+    place_rows(&mut tables, EFFECT_TABLE, &effects);
+    write_fixture(&WIDTHS, lengths, tables, &pool)
 }
 
 fn read_error(bytes: &[u8]) -> EffectError {

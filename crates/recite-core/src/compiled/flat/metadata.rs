@@ -4,6 +4,7 @@ use crate::compiled::{CompiledMetadataEntry, MetadataIndex, SourceMapIndex};
 use crate::{ScalarValue, Value};
 
 use super::block_speaker::SPEAKER_TABLE;
+use super::reserve_tables;
 use super::scalar::{self, SCALAR_LEN, SCALAR_WIDTH, ScalarError, ScalarView};
 use super::source_files::SOURCE_MAP_TABLE;
 use super::strings::{BodyPool, append_body_string, charge_string};
@@ -236,12 +237,7 @@ pub(super) fn encode(
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 2], MetadataError> {
-    let mut tables = [Vec::new(), Vec::new()];
-    for (table, len) in tables.iter_mut().zip(table_byte_lengths(entries)?) {
-        table
-            .try_reserve_exact(len)
-            .map_err(|_| EnvelopeError::Allocation)?;
-    }
+    let mut tables = reserve_tables(table_byte_lengths(entries)?)?;
     let [metadata, scalar_rows] = &mut tables;
     let initial_len = pool.len();
     let result = (|| {

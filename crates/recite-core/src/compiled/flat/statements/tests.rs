@@ -5,7 +5,8 @@ use crate::compiled::{
 };
 
 use super::super::condition::{NodeView, Root, RootView};
-use super::super::{ENTRY_LEN, PREFIX_LEN, index, word};
+use super::super::tests::packing::{set_table_word as set, table_start};
+use super::super::{index, word};
 use super::row::ABSENT;
 use super::{
     ARM_TABLE, Pattern, STATEMENT_TABLE, StatementError as Error, StatementKind, StatementOwner,
@@ -25,12 +26,6 @@ const ARM_LEN: usize = super::WIDTHS[1] as usize;
 fn round_trip(dialogue: &CompiledDialogue) -> CompiledDialogue {
     decode_compiled_dialogue_messagepack(&encode_compiled_dialogue_messagepack(dialogue).unwrap())
         .unwrap()
-}
-
-fn set(asset: &mut Asset, table: usize, offset: usize, value: u32) {
-    let start =
-        index(word(&asset.bytes, PREFIX_LEN + ENTRY_LEN * table).unwrap()).unwrap() + offset;
-    asset.bytes[start..start + 4].copy_from_slice(&value.to_le_bytes());
 }
 
 fn reject(asset: &Asset, dialogue: &CompiledDialogue, error: Error) {
@@ -154,7 +149,7 @@ fn malformed_tags_indices_ranges_and_links_are_rejected() {
         (ARM_TABLE, 4 * ARM_LEN + 12, 13, Error::Range), // Unowned arm bounds.
     ] {
         let mut asset = Asset::new(&dialogue);
-        set(&mut asset, table, byte, value);
+        set(&mut asset.bytes, table, byte, value);
         reject(&asset, &dialogue, error);
     }
 }
@@ -188,8 +183,18 @@ fn orphan_arm_cannot_hide_overlapping_block_claims() {
     let mut asset = Asset::new(&CompiledDialogue::new(input.clone()));
     input.blocks[1].statements = range(0, 2);
     for ordinal in 2..4 {
-        set(&mut asset, STATEMENT_TABLE, ordinal * STATEMENT_LEN + 28, 4);
-        set(&mut asset, STATEMENT_TABLE, ordinal * STATEMENT_LEN + 32, 0);
+        set(
+            &mut asset.bytes,
+            STATEMENT_TABLE,
+            ordinal * STATEMENT_LEN + 28,
+            4,
+        );
+        set(
+            &mut asset.bytes,
+            STATEMENT_TABLE,
+            ordinal * STATEMENT_LEN + 32,
+            0,
+        );
     }
     reject(&asset, &CompiledDialogue::new(input), Error::Owner);
 }
@@ -300,7 +305,7 @@ fn repeated_full_arm_ranges_are_bounded_and_late_nonempty_overlap_wins() {
     let mut asset = Asset::new(&CompiledDialogue::new(input.clone()));
     for ordinal in 0..size {
         set(
-            &mut asset,
+            &mut asset.bytes,
             STATEMENT_TABLE,
             ordinal * STATEMENT_LEN + 12,
             COUNT,
@@ -345,7 +350,7 @@ fn every_variant_reference_is_budgeted_including_unowned_arms() {
         .unwrap();
     assert_eq!(budget, 0);
 
-    let start = index(word(&asset.bytes, PREFIX_LEN + ENTRY_LEN * ARM_TABLE).unwrap()).unwrap();
+    let start = table_start(&asset.bytes, ARM_TABLE);
     asset
         .bytes
         .copy_within(start + 4..start + 12, start + 4 * ARM_LEN + 4);

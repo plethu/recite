@@ -12,6 +12,7 @@ mod metadata;
 mod scalar;
 mod scene;
 mod scene_header;
+mod schema;
 mod source_files;
 mod source_map;
 mod statements;
@@ -180,6 +181,23 @@ pub(super) fn write(
     bytes.extend_from_slice(body_strings.as_bytes());
     bytes.extend_from_slice(header_strings.as_bytes());
     Ok(bytes)
+}
+
+pub(super) fn reserve_tables<const N: usize>(
+    lengths: [usize; N],
+) -> Result<[Vec<u8>; N], EnvelopeError> {
+    let mut tables = std::array::from_fn(|_| Vec::new());
+    for (table, len) in tables.iter_mut().zip(lengths) {
+        table
+            .try_reserve_exact(len)
+            .map_err(|_| EnvelopeError::Allocation)?;
+    }
+    Ok(tables)
+}
+
+pub(super) fn checked_range(start: u32, len: u32, count: u32) -> Option<std::ops::Range<u32>> {
+    let end = start.checked_add(len)?;
+    (end <= count).then_some(start..end)
 }
 
 pub(super) fn body_pool_offset(

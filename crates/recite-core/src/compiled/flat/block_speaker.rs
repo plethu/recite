@@ -9,6 +9,7 @@ use super::source_files::SOURCE_MAP_TABLE;
 use super::source_map::SourceMap;
 use super::strings::{BodyPool, append_body_string, charge_string};
 use super::{Envelope, EnvelopeError, Table, index, row_bytes, wire_size, word};
+use super::{checked_range, reserve_tables};
 
 #[cfg(test)]
 mod tests;
@@ -129,18 +130,22 @@ impl<'a> BlockSpeakerRows<'a> {
             {
                 return Err(BlockSpeakerError::Speaker);
             }
-            if !range_fits(
+            if checked_range(
                 block.statements.start.as_u32(),
                 block.statements.len,
                 counts.statements.0,
-            ) {
+            )
+            .is_none()
+            {
                 return Err(BlockSpeakerError::Statements);
             }
-            if !range_fits(
+            if checked_range(
                 block.metadata.start.as_u32(),
                 block.metadata.len,
                 counts.metadata,
-            ) {
+            )
+            .is_none()
+            {
                 return Err(BlockSpeakerError::Metadata);
             }
         }
@@ -214,10 +219,6 @@ fn validate_id(id: &str) -> Result<(), BlockSpeakerError> {
     Ok(())
 }
 
-fn range_fits(start: u32, len: u32, count: u32) -> bool {
-    start.checked_add(len).is_some_and(|end| end <= count)
-}
-
 pub(super) fn table_byte_lengths(
     blocks: usize,
     speakers: usize,
@@ -234,15 +235,7 @@ pub(super) fn encode(
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 2], EnvelopeError> {
-    let mut tables = [Vec::new(), Vec::new()];
-    for (table, len) in tables
-        .iter_mut()
-        .zip(table_byte_lengths(blocks.len(), speakers.len())?)
-    {
-        table
-            .try_reserve_exact(len)
-            .map_err(|_| EnvelopeError::Allocation)?;
-    }
+    let mut tables = reserve_tables(table_byte_lengths(blocks.len(), speakers.len())?)?;
     let [block_rows, speaker_rows] = &mut tables;
     let initial_len = pool.len();
     let result = (|| {

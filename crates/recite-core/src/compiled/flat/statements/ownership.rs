@@ -221,11 +221,7 @@ pub(super) fn check_index(index: u32, count: u32) -> Result<()> {
 }
 
 pub(super) fn checked_range(start: u32, len: u32, count: u32) -> Result<Range<u32>> {
-    let end = start
-        .checked_add(len)
-        .filter(|&end| end <= count)
-        .ok_or(StatementError::Range)?;
-    Ok(start..end)
+    super::super::checked_range(start, len, count).ok_or(StatementError::Range)
 }
 
 pub(super) fn statement_range(

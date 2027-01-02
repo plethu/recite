@@ -7,24 +7,16 @@ use crate::compiled::{
 };
 use crate::text::{PlaceholderSyntaxKind, extract_placeholder_names, placeholder_names_where};
 
-use super::super::{ENTRY_LEN, PREFIX_LEN, body_pool_offset, write};
+use super::super::tests::packing::{pack_group, schema_prefix, set_table_word as set_word};
+use super::super::{ENTRY_LEN, PREFIX_LEN, body_pool_offset};
 use super::{
-    AVAILABILITY_REASON_WIDTHS, AvailabilityReasonError as Error, AvailabilityReasons,
-    BINDING_TABLE, BINDING_WIDTH, BindingView, Envelope, EnvelopeError, LookupError,
-    MAPPING_LOOKUP_TABLE, MAPPING_TABLE, REASON_LOOKUP_TABLE, REASON_TABLE, ReasonValueView,
-    ReasonView, ScalarError, ScalarView, encode, has_placeholder_shape, index, table_byte_lengths,
-    word,
+    AvailabilityReasonError as Error, AvailabilityReasons, BINDING_TABLE, BINDING_WIDTH,
+    BindingView, Envelope, EnvelopeError, LookupError, MAPPING_LOOKUP_TABLE, MAPPING_TABLE,
+    REASON_LOOKUP_TABLE, REASON_TABLE, ReasonValueView, ReasonView, ScalarError, ScalarView,
+    encode, has_placeholder_shape, index, table_byte_lengths, word,
 };
 
-const WIDTHS: [u32; MAPPING_LOOKUP_TABLE + 1] = {
-    let mut widths = [4; MAPPING_LOOKUP_TABLE + 1];
-    let mut i = 0;
-    while i < AVAILABILITY_REASON_WIDTHS.len() {
-        widths[REASON_TABLE + i] = AVAILABILITY_REASON_WIDTHS[i];
-        i += 1;
-    }
-    widths
-};
+const WIDTHS: [u32; MAPPING_LOOKUP_TABLE + 1] = schema_prefix();
 
 const TEMPLATE: &str = r"先 \{literal\} \[目\] {café} / {café}";
 
@@ -71,11 +63,7 @@ fn data() -> ([Reason; 2], [Mapping; 2]) {
 }
 
 fn pack(tables: &[Vec<u8>; 5], pool: &str) -> Vec<u8> {
-    let mut rows: [&[u8]; WIDTHS.len()] = [&[]; WIDTHS.len()];
-    for (target, table) in rows[REASON_TABLE..].iter_mut().zip(tables) {
-        *target = table;
-    }
-    write(&WIDTHS, &rows, pool, "header").unwrap()
+    pack_group(&WIDTHS, REASON_TABLE, tables, pool)
 }
 
 fn encode_fixture(reasons: &[Reason], mappings: &[Mapping]) -> ([Vec<u8>; 5], String, u32) {
@@ -92,11 +80,6 @@ fn fixture() -> Vec<u8> {
     let (reasons, mappings) = data();
     let (tables, pool, _) = encode_fixture(&reasons, &mappings);
     pack(&tables, &pool)
-}
-
-fn set_word(bytes: &mut [u8], table: usize, offset: usize, value: u32) {
-    let start = index(word(bytes, PREFIX_LEN + ENTRY_LEN * table).unwrap()).unwrap() + offset;
-    bytes[start..start + 4].copy_from_slice(&value.to_le_bytes());
 }
 
 fn read_error(bytes: &[u8]) -> Error {

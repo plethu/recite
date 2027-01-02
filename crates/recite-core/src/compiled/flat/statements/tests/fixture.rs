@@ -1,23 +1,14 @@
+use super::super::super::schema::{place, place_rows};
 use crate::compiled::CompiledDialogue;
 
-use super::super::super::{Envelope, body_pool_offset, condition, text_rows, wire_size, write};
+use super::super::super::tests::packing::{schema_prefix, write_fixture};
+use super::super::super::{Envelope, body_pool_offset, condition, text_rows, wire_size};
 use super::super::{
-    ARM_TABLE, ReferencedCounts, STATEMENT_TABLE, StatementRows, WIDTHS, condition_roots, encode,
+    ARM_TABLE, ReferencedCounts, STATEMENT_TABLE, StatementRows, condition_roots, encode,
     table_byte_lengths,
 };
 
-const ROOT_TABLE: usize = condition::ARGUMENT_TABLE + 1 - condition::CONDITION_WIDTHS.len();
-const SCHEMA: [u32; ARM_TABLE + 1] = {
-    let mut widths = [4; ARM_TABLE + 1];
-    let mut i = 0;
-    while i < condition::CONDITION_WIDTHS.len() {
-        widths[ROOT_TABLE + i] = condition::CONDITION_WIDTHS[i];
-        i += 1;
-    }
-    widths[STATEMENT_TABLE] = WIDTHS[0];
-    widths[ARM_TABLE] = WIDTHS[1];
-    widths
-};
+const SCHEMA: [u32; ARM_TABLE + 1] = schema_prefix();
 
 pub(super) struct Asset {
     pub(super) bytes: Vec<u8>,
@@ -41,10 +32,15 @@ impl Asset {
         consumed: u32,
     ) -> Self {
         let mut lengths = [0; SCHEMA.len()];
-        lengths[ROOT_TABLE..=condition::ARGUMENT_TABLE]
-            .copy_from_slice(&condition::table_byte_lengths(roots).unwrap());
-        lengths[STATEMENT_TABLE..].copy_from_slice(
-            &table_byte_lengths(dialogue.statements.len(), dialogue.match_arms.len()).unwrap(),
+        place(
+            &mut lengths,
+            condition::ROOT_TABLE,
+            condition::table_byte_lengths(roots).unwrap(),
+        );
+        place(
+            &mut lengths,
+            STATEMENT_TABLE,
+            table_byte_lengths(dialogue.statements.len(), dialogue.match_arms.len()).unwrap(),
         );
         let offset = body_pool_offset(&SCHEMA, &lengths).unwrap();
         let mut pool = String::new();
@@ -52,12 +48,10 @@ impl Asset {
         let prefix = pool.len();
         let rows = encode(dialogue, consumed, &mut pool, offset).unwrap();
         let mut tables: [&[u8]; SCHEMA.len()] = [&[]; SCHEMA.len()];
-        tables[ROOT_TABLE..=condition::ARGUMENT_TABLE]
-            .copy_from_slice(&condition_rows.each_ref().map(Vec::as_slice));
-        tables[STATEMENT_TABLE..].copy_from_slice(&rows.each_ref().map(Vec::as_slice));
-        assert_eq!(tables.map(<[u8]>::len), lengths);
+        place_rows(&mut tables, condition::ROOT_TABLE, &condition_rows);
+        place_rows(&mut tables, STATEMENT_TABLE, &rows);
         Self {
-            bytes: write(&SCHEMA, &tables, &pool, "").unwrap(),
+            bytes: write_fixture(&SCHEMA, lengths, tables, &pool),
             consumed,
             budget: pool.len() - prefix,
         }

@@ -5,6 +5,7 @@ use crate::compiled::{
 };
 
 use super::super::condition::Root;
+use super::super::reserve_tables;
 use super::super::strings::{STRING_REF_LEN, append_body_string};
 use super::super::{EnvelopeError, add_size, index, row_bytes, wire_size};
 use super::row::{
@@ -41,15 +42,7 @@ pub(in super::super) fn encode(
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 2]> {
-    let mut tables = [Vec::new(), Vec::new()];
-    for (table, len) in tables
-        .iter_mut()
-        .zip(table_byte_lengths(lines.len(), choices.len())?)
-    {
-        table
-            .try_reserve_exact(len)
-            .map_err(|_| EnvelopeError::Allocation)?;
-    }
+    let mut tables = reserve_tables(table_byte_lengths(lines.len(), choices.len())?)?;
 
     let initial_len = pool.len();
     let result: Result<()> = (|| {

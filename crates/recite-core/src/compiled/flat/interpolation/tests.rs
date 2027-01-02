@@ -6,22 +6,16 @@ use crate::compiled::{
 };
 use crate::text::{decode_interpolation_text, is_decoded_from};
 
-use super::super::{body_pool_offset, write};
+use super::super::body_pool_offset;
+use super::super::tests::packing::{pack_group, schema_prefix};
 use super::validate::decoded_matches;
 use super::{
-    BINDING_LEN, DESCRIPTOR_LEN, DESCRIPTOR_TABLE, Envelope, HAS_PLURAL, INTERPOLATION_WIDTHS,
-    InterpolationError as Error, InterpolationRows, LEGACY, RowCounts, TextPair, encode,
-    table_byte_lengths,
+    BINDING_LEN, DESCRIPTOR_LEN, DESCRIPTOR_TABLE, Envelope, HAS_PLURAL,
+    InterpolationError as Error, InterpolationRows, LEGACY, ORDINAL_TABLE, RowCounts, TextPair,
+    encode, table_byte_lengths,
 };
 
-const WIDTHS: [u32; DESCRIPTOR_TABLE + 3] = {
-    let [descriptor, binding, ordinal] = INTERPOLATION_WIDTHS;
-    let mut widths = [4; DESCRIPTOR_TABLE + 3];
-    widths[DESCRIPTOR_TABLE] = descriptor;
-    widths[DESCRIPTOR_TABLE + 1] = binding;
-    widths[DESCRIPTOR_TABLE + 2] = ordinal;
-    widths
-};
+const WIDTHS: [u32; ORDINAL_TABLE + 1] = schema_prefix();
 const COUNTS: RowCounts = RowCounts {
     lines: 3,
     choices: 2,
@@ -112,9 +106,7 @@ fn encoded() -> ([Vec<u8>; 3], String, u32) {
 }
 
 fn pack(tables: &[Vec<u8>; 3], pool: &str) -> Vec<u8> {
-    let mut rows: [&[u8]; WIDTHS.len()] = [&[]; WIDTHS.len()];
-    rows[DESCRIPTOR_TABLE..].copy_from_slice(&tables.each_ref().map(Vec::as_slice));
-    write(&WIDTHS, &rows, pool, "header").unwrap()
+    pack_group(&WIDTHS, DESCRIPTOR_TABLE, tables, pool)
 }
 
 #[test]

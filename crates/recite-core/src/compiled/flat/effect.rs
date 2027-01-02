@@ -6,6 +6,7 @@ use crate::lexical::has_name_shape;
 
 use super::argument::{self, ARGUMENT_WIDTH, ArgumentError, Arguments};
 use super::metadata::METADATA_SCALARS_TABLE;
+use super::reserve_tables;
 use super::source_files::SOURCE_MAP_TABLE;
 use super::strings::{BodyPool, append_body_string, charge_string};
 use super::{Envelope, EnvelopeError, Table, add_size, index, row_bytes, wire_size, word};
@@ -223,12 +224,7 @@ pub(super) fn encode(
     pool: &mut String,
     pool_offset: u32,
 ) -> Result<[Vec<u8>; 3], EffectError> {
-    let mut tables = [Vec::new(), Vec::new(), Vec::new()];
-    for (table, len) in tables.iter_mut().zip(table_byte_lengths(effects)?) {
-        table
-            .try_reserve_exact(len)
-            .map_err(|_| EnvelopeError::Allocation)?;
-    }
+    let mut tables = reserve_tables(table_byte_lengths(effects)?)?;
     let [rows, args, sorted] = &mut tables;
     let mut order = Vec::new();
     order
